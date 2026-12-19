@@ -1,0 +1,12 @@
+node_modules/
+dist/
+books/*/output/
+books/*/assets/scenes/*/base.png
+books/herr-niemand-weltreise/assets/scenes/*/scene.png
+books/herr-niemand/assets/scenes/07-drachen-schwarzmarkt/scene.png
+books/*/assets/characters/niemand-sheet.png
+gdrive-sync.json
+scratch/
+*.tmp.png
+.DS_Store
+Thumbs.db

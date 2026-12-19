@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2688 1512" width="2688" height="1512">
+  <defs>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#F59E0B" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Foreground dark carved timber grandstand corner beams framing ONLY outer upper corners -->
+  <g stroke="#1C1917" stroke-width="5" stroke-linejoin="round" fill="#3B2416" opacity="0.90">
+    <!-- Upper-left timber beam + diagonal brace -->
+    <polygon points="-20,-20 110,-20 110,440 48,440 -20,380"/>
+    <polygon points="88,-20 430,-20 110,270 88,180" fill="#4A2E1C"/>
+    <!-- Upper-right timber beam + diagonal brace -->
+    <polygon points="2708,-20 2578,-20 2578,420 2640,420 2708,360"/>
+    <polygon points="2600,-20 2260,-20 2578,260 2600,170" fill="#4A2E1C"/>
+  </g>
+
+  <!-- Hanging wrought-iron medieval lanterns with warm glowing candle halos -->
+  <g>
+    <line x1="210" y1="90" x2="210" y2="210" stroke="#1C1917" stroke-width="6"/>
+    <circle cx="210" cy="245" r="78" fill="url(#lanternGlow)"/>
+    <polygon points="184,210 236,210 244,226 176,226" fill="#292524" stroke="#0C0A09" stroke-width="3"/>
+    <polygon points="182,226 238,226 230,276 190,276" fill="#FDE68A" stroke="#1C1917" stroke-width="3.5" opacity="0.92"/>
+    <polygon points="180,276 240,276 226,292 194,292" fill="#292524" stroke="#0C0A09" stroke-width="3"/>
+
+    <line x1="2478" y1="86" x2="2478" y2="205" stroke="#1C1917" stroke-width="6"/>
+    <circle cx="2478" cy="240" r="78" fill="url(#lanternGlow)"/>
+    <polygon points="2452,205 2504,205 2512,221 2444,221" fill="#292524" stroke="#0C0A09" stroke-width="3"/>
+    <polygon points="2450,221 2506,221 2498,271 2458,271" fill="#FDE68A" stroke="#1C1917" stroke-width="3.5" opacity="0.92"/>
+    <polygon points="2448,271 2508,271 2494,287 2462,287" fill="#292524" stroke="#0C0A09" stroke-width="3"/>
+  </g>
+
+  <!-- Subtle bottom-corner vertical wooden lances / heraldic spears framing edge -->
+  <g stroke="#1C1917" stroke-width="4" opacity="0.80">
+    <line x1="26" y1="1520" x2="54" y2="1220" stroke="#451A03" stroke-width="10"/>
+    <polygon points="56,1190 42,1234 68,1236" fill="#94A3B8"/>
+    <line x1="2662" y1="1520" x2="2634" y2="1210" stroke="#451A03" stroke-width="10"/>
+    <polygon points="2632,1180 2646,1224 2620,1226" fill="#94A3B8"/>
+  </g>
+</svg>

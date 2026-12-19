@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4032 2268" width="4032" height="2268">
+  <!-- Subtle dark foreground ship mast / rope / bird silhouettes tucked strictly into far outer edges -->
+  <g fill="#1c1917" opacity="0.52">
+    <!-- Far top-left spar & hanging rope end -->
+    <polygon points="-40,-20 260,-20 185,42 -40,86"/>
+    <path d="M 110,45 Q 92,165 118,295 Q 124,312 114,322 Q 102,312 96,292 Q 70,165 88,45 Z"/>
+    <!-- Far bottom-left anchor rope curve -->
+    <path d="M -30,2080 Q 120,2135 245,2290 L 185,2290 Q 82,2175 -30,2122 Z"/>
+    <!-- Far bottom-right dark palm tip silhouette -->
+    <path d="M 4070,1960 Q 3910,2040 3845,2220 Q 3945,2095 4070,2030 Z"/>
+    <path d="M 4070,2060 Q 3930,2135 3890,2290 L 3955,2290 Q 3990,2175 4070,2120 Z"/>
+    <!-- Far top-right distant ship rope & two tiny gull silhouettes -->
+    <path d="M 3820,-20 Q 3940,70 4070,115 L 4070,136 Q 3930,90 3785,-20 Z"/>
+    <path d="M 3590,198 Q 3618,176 3642,196 Q 3668,176 3696,198 Q 3668,190 3642,208 Q 3618,190 3590,198 Z"/>
+    <path d="M 3665,248 Q 3685,233 3702,246 Q 3720,233 3740,248 Q 3720,242 3702,254 Q 3685,242 3665,248 Z"/>
+    <path d="M 278,225 Q 302,205 322,224 Q 344,205 366,225 Q 344,218 322,235 Q 302,218 278,225 Z"/>
+  </g>
+</svg>

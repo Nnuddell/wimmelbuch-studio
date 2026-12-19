@@ -1,0 +1,667 @@
+import { SceneViewer } from './viewer.js';
+import { StudioEditor } from './editor.js';
+
+const state = {
+  studioMode: false,
+  staticMode: false,
+  staticMultiBook: false,
+  books: [],
+  bookId: 'wo-steckt-leo',
+  config: null,
+  currentView: 'overview',
+  currentSceneIdx: 0,
+  foundByScene: {},
+  hintStages: {},
+  showSolutions: false,
+  soundEnabled: true,
+  timerInterval: null,
+  elapsedSeconds: 0,
+  viewer: null,
+  editor: null
+};
+
+let audioCtx = null;
+
+function playChime() {
+  if (!state.soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const playTone = (freq, start, dur) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + dur);
+    };
+    playTone(587.33, now, 0.22);
+    playTone(880.0, now + 0.11, 0.34);
+  } catch {
+    // Audio optional
+  }
+}
+
+function showToast(message, type = 'info', link = null) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  if (link) {
+    const a = document.createElement('a');
+    a.href = link.href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = link.text;
+    el.appendChild(a);
+  }
+  container.appendChild(el);
+  setTimeout(() => el.remove(), link ? 8000 : 3200);
+}
+
+function assetUrl(rel) {
+  if (!rel) return '';
+  if (/^(https?:|data:|\/)/.test(rel)) return rel;
+  const offlineAssets = window.__OFFLINE_BUNDLE__?.assets;
+  if (offlineAssets && offlineAssets[rel]) return offlineAssets[rel];
+  if (state.staticMultiBook) return `./books/${encodeURIComponent(state.bookId)}/${rel}`;
+  if (state.staticMode) return `./book/${rel}`;
+  return `/books/${encodeURIComponent(state.bookId)}/${rel}`;
+}
+
+function storageKey() {
+  return `wimmelbuch-progress:${state.bookId}`;
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(storageKey());
+    state.foundByScene = raw ? JSON.parse(raw) : {};
+  } catch {
+    state.foundByScene = {};
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify(state.foundByScene));
+  } catch {
+    // Storage voll/gesperrt ignorieren
+  }
+}
+
+function renderStars(difficulty) {
+  const full = Math.round(Number(difficulty) || 1);
+  return '★'.repeat(Math.max(1, Math.min(5, full))) + '☆'.repeat(Math.max(0, 5 - Math.max(1, Math.min(5, full))));
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function applyTheme() {
+  const t = state.config?.theme;
+  if (!t) return;
+  if (t.primaryColor) document.documentElement.style.setProperty('--primary', t.primaryColor);
+  if (t.accentColor) document.documentElement.style.setProperty('--accent', t.accentColor);
+  if (t.paperColor) document.documentElement.style.setProperty('--paper', t.paperColor);
+}
+
+function getColorForTarget(target) {
+  if (target.markerColor) return target.markerColor;
+  const ch = (state.config?.characters || []).find((c) => c.id === target.characterId);
+  return ch?.markerColor || '#F97316';
+}
+
+function updateGlobalProgress() {
+  const scenes = state.config?.scenes || [];
+  let total = 0;
+  let found = 0;
+  for (const s of scenes) {
+    const targets = s.targets || [];
+    total += targets.length;
+    const set = new Set(state.foundByScene[s.id] || []);
+    found += targets.filter((t) => set.has(t.id)).length;
+  }
+  document.getElementById('global-progress').textContent = `${found} / ${total} gefunden`;
+}
+
+function isCompactViewport() {
+  return window.matchMedia('(max-width: 920px), (max-height: 540px)').matches;
+}
+
+function setSidebarCollapsed(collapsed) {
+  const sb = document.getElementById('search-sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (sb) sb.classList.toggle('collapsed', collapsed);
+  if (bd) bd.classList.toggle('hidden', collapsed || !isCompactViewport());
+}
+
+function switchView(viewName) {
+  state.currentView = viewName;
+  document.body.classList.toggle('in-search-view', viewName === 'search');
+  document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+  document.getElementById(`view-${viewName}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
+
+  if (viewName === 'overview') {
+    stopTimer();
+    document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    renderOverview();
+  } else if (viewName === 'search') {
+    if (isCompactViewport()) setSidebarCollapsed(true);
+    else setSidebarCollapsed(false);
+    requestAnimationFrame(() => state.viewer?.handleResize());
+    openScene(state.currentSceneIdx);
+  } else if (viewName === 'editor' && state.studioMode) {
+    stopTimer();
+    document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    if (state.editor) state.editor.load(state.bookId, state.config, state.currentSceneIdx);
+  }
+}
+
+function renderOverview() {
+  const cfg = state.config;
+  if (!cfg) return;
+  applyTheme();
+  document.title = cfg.meta.title;
+  document.getElementById('topbar-title').textContent = cfg.meta.title;
+
+  const heroCard = document.querySelector('.hero-card');
+  if (heroCard) heroCard.classList.toggle('is-spread-wrap', cfg.cover?.layout === 'spread-wrap');
+  document.getElementById('cover-img').src = assetUrl(cfg.cover?.image || '');
+  document.getElementById('cover-badge').textContent = cfg.cover?.badgeText || `${cfg.scenes.length} Welten`;
+  document.getElementById('meta-author').textContent = cfg.meta.author || 'Wimmelbuch Studio';
+  document.getElementById('meta-title').textContent = cfg.meta.title;
+  document.getElementById('meta-subtitle').textContent = cfg.meta.subtitle;
+  document.getElementById('meta-dedication').textContent = cfg.meta.dedication || '';
+
+  const charGrid = document.getElementById('characters-grid');
+  charGrid.innerHTML = '';
+  for (const ch of cfg.characters || []) {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.innerHTML = `
+      <div class="char-avatar-wrap" style="border-color:${ch.markerColor || '#F97316'}">
+        <img src="${assetUrl(ch.avatar || '')}" alt="${ch.name}">
+      </div>
+      <div>
+        <span class="char-role">${ch.shortLabel || 'Figur'}</span>
+        <h3>${ch.name}</h3>
+        <p>${ch.description || ''}</p>
+      </div>
+    `;
+    charGrid.appendChild(card);
+  }
+
+  const sceneGrid = document.getElementById('scenes-grid');
+  sceneGrid.innerHTML = '';
+  cfg.scenes.forEach((scene, idx) => {
+    const targets = scene.targets || [];
+    const foundSet = new Set(state.foundByScene[scene.id] || []);
+    const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
+    const pct = targets.length > 0 ? Math.round((foundCount / targets.length) * 100) : 0;
+    const done = targets.length > 0 && foundCount === targets.length;
+
+    const card = document.createElement('article');
+    card.className = 'scene-card';
+    card.innerHTML = `
+      <div class="scene-thumb">
+        <img src="${assetUrl(scene.thumb || scene.image)}" alt="${scene.title}">
+        <span class="scene-num-badge">Szene ${idx + 1}</span>
+        ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
+      </div>
+      <div class="scene-card-body">
+        <div class="scene-card-tags">
+          <span class="meta-tag">${scene.world || 'Welt'}</span>
+          <span class="meta-tag meta-tag-soft">${scene.style || 'Wimmelbild'}</span>
+        </div>
+        <h3>${scene.title}</h3>
+        <div class="scene-stars-row">
+          <span class="stars">${renderStars(scene.difficulty)}</span>
+          <span style="color:var(--muted);font-weight:700">${foundCount} / ${targets.length} gefunden</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      state.currentSceneIdx = idx;
+      switchView('search');
+    });
+    sceneGrid.appendChild(card);
+  });
+
+  updateGlobalProgress();
+}
+
+function startTimer() {
+  stopTimer();
+  state.elapsedSeconds = 0;
+  const el = document.getElementById('scene-timer');
+  el.textContent = '⏱ 00:00';
+  state.timerInterval = setInterval(() => {
+    state.elapsedSeconds++;
+    el.textContent = `⏱ ${formatTime(state.elapsedSeconds)}`;
+  }, 1000);
+}
+
+function stopTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+}
+
+async function openScene(idx) {
+  const scenes = state.config?.scenes || [];
+  if (!scenes.length) return;
+  state.currentSceneIdx = Math.max(0, Math.min(scenes.length - 1, idx));
+  const scene = scenes[state.currentSceneIdx];
+
+  state.showSolutions = false;
+  state.hintStages = {};
+  document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
+  document.getElementById('hint-box').classList.add('hidden');
+  document.getElementById('scene-complete-banner').classList.add('hidden');
+
+  document.getElementById('scene-chapter').textContent = `Szene ${state.currentSceneIdx + 1} / ${scenes.length}`;
+  document.getElementById('scene-title').textContent = scene.title;
+  document.getElementById('scene-world').textContent = scene.world || 'Wimmelwelt';
+  document.getElementById('scene-style').textContent = scene.style || 'Illustration';
+  const variantPill = document.getElementById('scene-variant-pill');
+  if (variantPill) {
+    variantPill.textContent = scene.variantTag ? `🎭 ${scene.variantTag}` : '';
+    variantPill.classList.toggle('hidden', !scene.variantTag);
+  }
+  document.getElementById('scene-stars').textContent = renderStars(scene.difficulty);
+  document.getElementById('scene-diff-label').textContent = scene.difficultyLabel || '';
+  document.getElementById('scene-story').textContent = scene.story || '';
+
+  document.getElementById('btn-prev-scene').disabled = state.currentSceneIdx <= 0;
+  document.getElementById('btn-next-scene').disabled = state.currentSceneIdx >= scenes.length - 1;
+
+  const foundSet = new Set(state.foundByScene[scene.id] || []);
+  renderTargetChecklist(scene, foundSet);
+
+  const resolvedTiles = scene.tiles?.items?.length
+    ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
+    : null;
+
+  try {
+    await state.viewer.setScene(assetUrl(scene.thumb || scene.image), scene.targets || [], {
+      foundIds: foundSet,
+      showAllSolutions: false,
+      getColor: getColorForTarget,
+      tiles: resolvedTiles
+    });
+  } catch {
+    showToast('Szenenbild konnte nicht geladen werden.', 'error');
+  }
+
+  const allDone = scene.targets.length > 0 && scene.targets.every((t) => foundSet.has(t.id));
+  if (allDone) {
+    stopTimer();
+    document.getElementById('scene-complete-banner').classList.remove('hidden');
+    document.getElementById('complete-stats').textContent = 'Du hast hier bereits alle Ziele entdeckt!';
+  } else {
+    startTimer();
+  }
+}
+
+function renderTargetChecklist(scene, foundSet) {
+  const list = document.getElementById('targets-list');
+  list.innerHTML = '';
+  const charMap = new Map((state.config.characters || []).map((c) => [c.id, c]));
+
+  const targets = scene.targets || [];
+  list.classList.toggle('is-dense', targets.length >= 11);
+
+  let foundCount = 0;
+  for (const t of targets) {
+    const isFound = foundSet.has(t.id);
+    if (isFound) foundCount++;
+    const ch = t.characterId ? charMap.get(t.characterId) : null;
+    const avatarRel = t.avatar || ch?.avatar;
+    const color = getColorForTarget(t);
+    const stage = state.hintStages[t.id] || 0;
+
+    const item = document.createElement('div');
+    item.className = `target-item ${isFound ? 'found' : ''}`;
+    item.innerHTML = `
+      <div class="target-icon" style="border-color:${isFound ? '#16A34A' : color}">
+        ${avatarRel ? `<img src="${assetUrl(avatarRel)}" alt="${t.label}">` : (t.tier === 'micro' ? '🔬' : '🔎')}
+      </div>
+      <div class="target-info">
+        <span class="target-name">${t.label}${t.tier === 'micro' ? '<span class="target-tier-pill">Mikro</span>' : ''}</span>
+        ${t.variantNote ? `<span class="target-variant">${t.variantNote}</span>` : ''}
+        <span class="target-status">${isFound ? '✓ Gefunden!' : (stage > 0 ? `Tipp ${stage}/3 aktiv` : 'Noch versteckt')}</span>
+      </div>
+      ${!isFound ? `<button class="hint-btn" data-hint-id="${t.id}">💡 Tipp${stage > 0 ? ` ${stage + 1}` : ''}</button>` : ''}
+    `;
+
+    const hintBtn = item.querySelector('[data-hint-id]');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerHint(scene, t);
+      });
+    }
+    list.appendChild(item);
+  }
+
+  document.getElementById('scene-found-count').textContent = `${foundCount} / ${targets.length}`;
+  const hudCount = document.getElementById('hud-found-count');
+  if (hudCount) hudCount.textContent = `${foundCount}/${targets.length}`;
+  updateGlobalProgress();
+}
+
+function triggerHint(scene, target) {
+  const current = state.hintStages[target.id] || 0;
+  const next = current >= 3 ? 3 : current + 1;
+  state.hintStages[target.id] = next;
+
+  const box = document.getElementById('hint-box');
+  const title = document.getElementById('hint-box-title');
+  const text = document.getElementById('hint-box-text');
+  box.classList.remove('hidden');
+
+  if (next === 1) {
+    title.textContent = `Tipp 1/3 · ${target.label}`;
+    text.textContent = target.hint || 'Halte die Augen offen!';
+    state.viewer.updateState({ hintTargetId: null });
+    if (isCompactViewport()) showToast(`💡 ${target.label}: ${target.hint || 'Halte die Augen offen!'}`);
+  } else if (next === 2) {
+    title.textContent = `Tipp 2/3 · Suchbereich für ${target.label}`;
+    text.textContent = `${target.hint || ''} Der pulsierende Kreis zeigt dir den ungefähren Bereich!`;
+    state.viewer.updateState({ hintTargetId: target.id });
+    if (isCompactViewport()) showToast(`💡 Suchbereich für ${target.label} markiert!`);
+  } else {
+    title.textContent = `Tipp 3/3 · Direkt-Zoom auf ${target.label}`;
+    text.textContent = 'Die Kamera zoomt dich direkt heran – schau in den Kreis!';
+    state.viewer.updateState({ hintTargetId: target.id });
+    state.viewer.flyTo(target.x, target.y, 3.2);
+  }
+
+  if (isCompactViewport()) setSidebarCollapsed(true);
+  renderTargetChecklist(scene, new Set(state.foundByScene[scene.id] || []));
+}
+
+function handleTargetHit(target) {
+  const scene = state.config.scenes[state.currentSceneIdx];
+  if (!scene) return;
+
+  if (!Array.isArray(state.foundByScene[scene.id])) state.foundByScene[scene.id] = [];
+  if (!state.foundByScene[scene.id].includes(target.id)) {
+    state.foundByScene[scene.id].push(target.id);
+    saveProgress();
+  }
+
+  const foundSet = new Set(state.foundByScene[scene.id]);
+  state.viewer.updateState({ foundIds: foundSet, hintTargetId: null });
+  renderTargetChecklist(scene, foundSet);
+  playChime();
+  showToast(`Gefunden: ${target.label}!`, 'success');
+
+  const allDone = scene.targets.every((t) => foundSet.has(t.id));
+  if (allDone) {
+    stopTimer();
+    const banner = document.getElementById('scene-complete-banner');
+    banner.classList.remove('hidden');
+    document.getElementById('complete-stats').textContent = `Alle ${scene.targets.length} Ziele in ${formatTime(state.elapsedSeconds)} entdeckt!`;
+    document.getElementById('btn-complete-next').textContent =
+      state.currentSceneIdx < state.config.scenes.length - 1 ? 'Nächste Szene →' : 'Zur Übersicht';
+  }
+}
+
+async function triggerBuildPdf() {
+  if (!state.studioMode) return;
+  showToast('Erstelle druckfertiges A4-PDF …');
+  try {
+    const res = await fetch(`/api/books/${encodeURIComponent(state.bookId)}/build-pdf`, { method: 'POST' });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || 'PDF-Erstellung fehlgeschlagen');
+    showToast(`PDF fertig (${json.pages} Seiten, ${json.sizeKb} KB)!`, 'success', {
+      href: json.pdfUrl,
+      text: 'PDF öffnen'
+    });
+  } catch (err) {
+    showToast(`PDF-Fehler: ${err.message}`, 'error');
+  }
+}
+
+async function loadBook(bookId) {
+  state.bookId = bookId;
+  const cfgUrl = state.staticMultiBook
+    ? `./books/${encodeURIComponent(bookId)}/book.config.json`
+    : state.staticMode
+      ? './book/book.config.json'
+      : `/api/books/${encodeURIComponent(bookId)}/config`;
+  const res = await fetch(cfgUrl);
+  if (!res.ok) throw new Error('Buch konnte nicht geladen werden.');
+  state.config = await res.json();
+  state.currentSceneIdx = 0;
+  loadProgress();
+  renderOverview();
+  if (state.currentView === 'editor' && state.editor) {
+    state.editor.load(state.bookId, state.config, 0);
+  } else if (state.currentView === 'search') {
+    openScene(0);
+  }
+}
+
+async function refreshBookSwitcher() {
+  if (!state.studioMode) return;
+  const res = await fetch('/api/books');
+  const json = await res.json();
+  state.books = json.books || [];
+  const select = document.getElementById('book-switcher');
+  select.innerHTML = state.books.map((b) => `<option value="${b.id}" ${b.id === state.bookId ? 'selected' : ''}>${b.title}</option>`).join('');
+  select.classList.toggle('hidden', state.books.length === 0);
+}
+
+async function init() {
+  state.viewer = new SceneViewer(document.getElementById('search-viewer'), {
+    editMode: false,
+    onTargetHit: handleTargetHit,
+    onZoomChange: (pct) => {
+      document.getElementById('zoom-readout').textContent = `${pct}%`;
+    }
+  });
+
+  // Einzeldatei-Offline-Bundle direkt laden (kein fetch, funktioniert per file:// auf Handy & PC!)
+  if (window.__OFFLINE_BUNDLE__) {
+    state.staticMode = true;
+    state.studioMode = false;
+    state.bookId = window.__OFFLINE_BUNDLE__.bookId || 'herr-niemand';
+    state.config = window.__OFFLINE_BUNDLE__.config;
+    state.currentSceneIdx = 0;
+    loadProgress();
+    renderOverview();
+  } else {
+    // Studio-Modus erkennen, sonst statischen Export laden (auf GitHub Pages ohne /api/health-404)
+    const forcedStatic = document.querySelector('meta[name="wimmelbuch-mode"]')?.content === 'static';
+    if (!forcedStatic) {
+      try {
+        const health = await fetch('/api/health', { cache: 'no-store' });
+        if (health.ok) {
+          const info = await health.json();
+          if (info.mode === 'studio') state.studioMode = true;
+        }
+      } catch {
+        state.studioMode = false;
+      }
+    }
+
+    if (state.studioMode && typeof StudioEditor !== 'undefined') {
+      document.getElementById('nav-editor').classList.remove('hidden');
+      document.getElementById('btn-quick-pdf').classList.remove('hidden');
+      state.editor = new StudioEditor({
+        assetUrl,
+        toast: showToast,
+        onBuildPdf: triggerBuildPdf,
+        onConfigSaved: (updated) => {
+          state.config = updated;
+          renderOverview();
+          refreshBookSwitcher();
+        },
+        onBookCloned: async (newId) => {
+          await refreshBookSwitcher();
+          await loadBook(newId);
+        }
+      });
+      await refreshBookSwitcher();
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get('book');
+      const availableIds = new Set(state.books.map((b) => b.id));
+      let initialId = 'wo-steckt-leo';
+      if (requested && availableIds.has(requested)) initialId = requested;
+      else if (availableIds.has('herr-niemand')) initialId = 'herr-niemand';
+      else if (state.books[0]?.id) initialId = state.books[0].id;
+      await loadBook(initialId);
+      const select = document.getElementById('book-switcher');
+      if (select) select.value = initialId;
+    } else {
+      state.staticMode = true;
+      let initialId = 'wo-steckt-leo';
+      try {
+        const meta = await fetch('./static-mode.json').then((r) => r.json());
+        if (meta.multiBook && Array.isArray(meta.books) && meta.books.length > 0) {
+          state.staticMultiBook = true;
+          state.books = meta.books;
+          const availableIds = new Set(state.books.map((b) => b.id));
+          const params = new URLSearchParams(window.location.search);
+          const requested = params.get('book');
+          if (requested && availableIds.has(requested)) initialId = requested;
+          else if (meta.defaultBook && availableIds.has(meta.defaultBook)) initialId = meta.defaultBook;
+          else initialId = state.books[0].id;
+          const select = document.getElementById('book-switcher');
+          if (select) {
+            select.innerHTML = state.books.map((b) => `<option value="${b.id}" ${b.id === initialId ? 'selected' : ''}>${b.title}</option>`).join('');
+            select.classList.toggle('hidden', state.books.length <= 1);
+          }
+        } else {
+          initialId = meta.bookId || 'wo-steckt-leo';
+        }
+      } catch {
+        initialId = 'wo-steckt-leo';
+      }
+      state.bookId = initialId;
+      await loadBook(initialId);
+
+      if (
+        !window.__OFFLINE_BUNDLE__ &&
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+  }
+
+  // Events
+  document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
+  document.getElementById('btn-back-overview').addEventListener('click', () => switchView('overview'));
+  document.getElementById('btn-start-first').addEventListener('click', () => switchView('search'));
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  document.getElementById('book-switcher').addEventListener('change', (e) => {
+    loadBook(e.target.value);
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', (e) => {
+    state.soundEnabled = !state.soundEnabled;
+    e.currentTarget.textContent = state.soundEnabled ? '🔊' : '🔇';
+  });
+
+  document.getElementById('btn-quick-pdf').addEventListener('click', triggerBuildPdf);
+
+  document.getElementById('btn-reset-progress').addEventListener('click', () => {
+    state.foundByScene = {};
+    saveProgress();
+    renderOverview();
+    showToast('Fortschritt zurückgesetzt.');
+  });
+
+  document.getElementById('btn-mobile-back')?.addEventListener('click', () => switchView('overview'));
+  document.getElementById('btn-close-sidebar')?.addEventListener('click', () => setSidebarCollapsed(true));
+  document.getElementById('sidebar-backdrop')?.addEventListener('click', () => setSidebarCollapsed(true));
+
+  document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+    const sb = document.getElementById('search-sidebar');
+    const willCollapse = !sb.classList.contains('collapsed');
+    setSidebarCollapsed(willCollapse);
+    if (!isCompactViewport()) {
+      setTimeout(() => state.viewer.fitToContainer(), 240);
+    }
+  });
+
+  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left').forEach((el) => {
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  });
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => state.viewer.zoomBy(1.3));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => state.viewer.zoomBy(1 / 1.3));
+  document.getElementById('btn-zoom-fit').addEventListener('click', () => state.viewer.toggleFitMode());
+
+  const fsBtn = document.getElementById('btn-fullscreen');
+  if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+    fsBtn.classList.remove('hidden');
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {
+        showToast('Vollbild wird von diesem Browser nicht unterstützt.', 'error');
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const active = !!document.fullscreenElement;
+      fsBtn.classList.toggle('active', active);
+      fsBtn.textContent = active ? '⤓' : '⛶';
+      state.viewer?.handleResize();
+      requestAnimationFrame(() => state.viewer?.handleResize());
+    });
+  }
+
+  document.getElementById('btn-toggle-solutions').addEventListener('click', (e) => {
+    state.showSolutions = !state.showSolutions;
+    e.currentTarget.textContent = state.showSolutions ? '🙈 Lösungen ausblenden' : '👁 Alle Lösungen zeigen';
+    state.viewer.updateState({ showAllSolutions: state.showSolutions });
+    if (isCompactViewport()) setSidebarCollapsed(true);
+  });
+
+  document.getElementById('btn-prev-scene').addEventListener('click', () => {
+    if (isCompactViewport()) setSidebarCollapsed(true);
+    openScene(state.currentSceneIdx - 1);
+  });
+  document.getElementById('btn-next-scene').addEventListener('click', () => {
+    if (isCompactViewport()) setSidebarCollapsed(true);
+    openScene(state.currentSceneIdx + 1);
+  });
+
+  document.getElementById('btn-complete-next').addEventListener('click', () => {
+    if (state.currentSceneIdx < state.config.scenes.length - 1) {
+      openScene(state.currentSceneIdx + 1);
+    } else {
+      switchView('overview');
+    }
+  });
+}
+
+init().catch((err) => {
+  console.error(err);
+  showToast(`Startfehler: ${err.message}`, 'error');
+});

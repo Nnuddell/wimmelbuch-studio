@@ -1,0 +1,24 @@
+{
+  "name": "wimmelbuch-studio",
+  "version": "1.0.0",
+  "description": "Modulares Wimmelbuch-Studio: Web-App mit Editor & druckfertiger A4-Querformat-PDF-Generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/server.mjs",
+    "test": "node src/scripts/validate-all.mjs --web",
+    "build": "node src/scripts/build-pages.mjs",
+    "build:pages": "node src/scripts/build-pages.mjs",
+    "validate": "node src/scripts/validate-book.mjs",
+    "validate:all": "node src/scripts/validate-all.mjs",
+    "analyze:diff": "node src/scripts/analyze-diff.mjs",
+    "verify:crops": "node src/scripts/verify-crops.mjs",
+    "build:pdf": "node src/pdf/build-pdf.mjs",
+    "build:web": "node src/scripts/build-web.mjs",
+    "build:offline": "node src/scripts/build-offline.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0",
+    "sharp": "^0.33.5"
+  }
+}

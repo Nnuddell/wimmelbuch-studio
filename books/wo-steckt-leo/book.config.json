@@ -1,0 +1,143 @@
+{
+  "id": "wo-steckt-leo",
+  "meta": {
+    "title": "Wo steckt Leo?",
+    "subtitle": "Die große Wimmel-Reise durch 8 fantastische Welten",
+    "author": "Wimmelbuch Studio",
+    "dedication": "Für alle Adleraugen und Wimmelbild-Entdecker!",
+    "language": "de"
+  },
+  "theme": {
+    "primaryColor": "#0F766E",
+    "accentColor": "#F97316",
+    "paperColor": "#FFFDF7"
+  },
+  "cover": {
+    "image": "assets/cover.png",
+    "badgeText": "8 Welten · Von leicht bis Meister-Level"
+  },
+  "characters": [
+    {
+      "id": "leo",
+      "role": "protagonist",
+      "name": "Leo",
+      "shortLabel": "Hauptfigur",
+      "description": "Orangefarbene Bommelmütze, türkis-weiß gestreifter Pullover, runde Brille & gelber Rucksack.",
+      "avatar": "assets/characters/leo-avatar.png",
+      "referenceSheet": "assets/characters/leo-sheet.png",
+      "markerColor": "#EF4444"
+    },
+    {
+      "id": "keks",
+      "role": "companion",
+      "name": "Keks",
+      "shortLabel": "Begleiter",
+      "description": "Kleiner weiß-brauner Dackel mit rotem Halstuch.",
+      "avatar": "assets/characters/keks-avatar.png",
+      "markerColor": "#3B82F6"
+    },
+    {
+      "id": "kompass",
+      "role": "recurring_item",
+      "name": "Goldener Kompass",
+      "shortLabel": "Bonus-Objekt",
+      "description": "Leos geöffneter, goldener Reisekompass mit roter Nadel.",
+      "avatar": "assets/characters/kompass-avatar.png",
+      "markerColor": "#D97706"
+    }
+  ],
+  "pdf": {
+    "format": "A4",
+    "landscape": true,
+    "marginMm": 8,
+    "includeSolutions": true,
+    "solutionZoomFactor": 4.0
+  },
+  "intro": {
+    "heading": "Willkommen, Entdecker!",
+    "rulesTitle": "So geht’s:",
+    "rules": "In jedem Wimmelbild verstecken sich <b>genau einmal</b> unsere drei Freunde sowie lustige Extra-Details. Hake alles direkt auf der Seite ab – und wenn du feststeckst, warten ganz hinten alle Zoom-Auflösungen!"
+  },
+  "backCover": {
+    "heading": "Adleraugen gesucht!",
+    "blurb": "Begleite <strong>Leo</strong> und seine treuen Begleiter auf einer bunten Entdeckungsreise voller witziger Geschichten, versteckter Details und steigender Herausforderungen – vom entspannten Stadtpark bis zum kniffligen Meister-Level!",
+    "tip": "<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.",
+    "worlds": [
+      { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Stadtpark & Bahnhof" },
+      { "icon": "🌍", "title": "Weltreise", "subtitle": "Riesenstrand & Jahrmarkt" },
+      { "icon": "⏳", "title": "Zeitreise", "subtitle": "Ritterburg & Piratenhafen" },
+      { "icon": "🐉", "title": "Fantasy & Sci-Fi", "subtitle": "Drachenmarkt & Raumstation" }
+    ],
+    "footerRight": "Schwierigkeit: ★☆☆☆☆ Einstieg bis ★★★★★ Meister-Level · A4 Querformat"
+  },
+  "scenes": [
+    {
+      "id": "01-stadtpark",
+      "order": 1,
+      "title": "Sonntag im Stadtpark & Mini-Zoo",
+      "world": "Alltag & Stadt",
+      "style": "Moderner Bilderbuch-Stil",
+      "difficulty": 1,
+      "difficultyLabel": "Einstieg",
+      "story": "Leos große Reise startet entspannt im sonnigen Stadtpark – zwischen Lama-Gehege, Brezelwagen und Ententeich herrscht schon munteres Gewusel!",
+      "image": "assets/scenes/01-stadtpark/scene.png",
+      "baseImage": "assets/scenes/01-stadtpark/base.png",
+      "targets": [
+        {
+          "id": "leo",
+          "characterId": "leo",
+          "label": "Leo",
+          "hint": "Schau einmal auf dem sonnigen Weg zwischen Brunnen und Eiswagen vorbei.",
+          "x": 0.793,
+          "y": 0.648,
+          "radius": 0.085
+        },
+        {
+          "id": "keks",
+          "characterId": "keks",
+          "label": "Keks",
+          "hint": "Keks schnuppert bestimmt ganz in der Nähe des Brezelwagens und der Picknickdecken!",
+          "x": 0.256,
+          "y": 0.766,
+          "radius": 0.056
+        },
+        {
+          "id": "kompass",
+          "characterId": "kompass",
+          "label": "Goldener Kompass",
+          "hint": "Suche oben links im Gras neben einer Parklaterne, einer Bank und zwei Fahrrädern.",
+          "x": 0.318,
+          "y": 0.151,
+          "radius": 0.036
+        },
+        {
+          "id": "ballon",
+          "label": "Roter Luftballon",
+          "hint": "Ups! Ein Ballon hat sich in einer Baumkrone in der Parkmitte verfangen.",
+          "markerColor": "#E11D48",
+          "x": 0.422,
+          "y": 0.352,
+          "radius": 0.042
+        },
+        {
+          "id": "lama",
+          "label": "Flauschiges Lama",
+          "hint": "Im Streichelzoo auf der linken Seite lässt sich ein weißes Tier streicheln.",
+          "markerColor": "#0D9488",
+          "x": 0.222,
+          "y": 0.415,
+          "radius": 0.072
+        },
+        {
+          "id": "eichhoernchen",
+          "label": "Eichhörnchen",
+          "hint": "Ganz rechts unten sitzt ein kleiner Kletterkünstler auf einem Ast!",
+          "markerColor": "#9333EA",
+          "x": 0.958,
+          "y": 0.808,
+          "radius": 0.045
+        }
+      ]
+    }
+  ]
+}

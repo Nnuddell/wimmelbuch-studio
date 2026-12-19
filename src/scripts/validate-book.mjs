@@ -1,0 +1,314 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '../..');
+
+function parseArgs(argv) {
+  const args = { book: 'wo-steckt-leo', web: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--book' && argv[i + 1]) {
+      args.book = argv[i + 1];
+      i++;
+    } else if (argv[i] === '--web') {
+      args.web = true;
+    }
+  }
+  return args;
+}
+
+async function exists(filePath) {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function validateBook(bookId, { web = false } = {}) {
+  const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
+  const configPath = path.join(bookDir, 'book.config.json');
+  const errors = [];
+  const warnings = [];
+  const summaryRows = [];
+
+  if (!(await exists(configPath))) {
+    console.error(`FEHLER: Konfigurationsdatei fehlt: ${configPath}`);
+    process.exit(1);
+  }
+
+  let config;
+  try {
+    config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  } catch (err) {
+    console.error(`FEHLER: Ungültiges JSON in ${configPath}: ${err.message}`);
+    process.exit(1);
+  }
+
+  // Pflichtfelder prüfen
+  if (!config.id || typeof config.id !== 'string') errors.push('Feld "id" fehlt oder ist kein String.');
+  if (!config.meta?.title) errors.push('Feld "meta.title" fehlt.');
+  if (!config.meta?.subtitle) errors.push('Feld "meta.subtitle" fehlt.');
+  if (!config.cover?.image) errors.push('Feld "cover.image" fehlt.');
+  if (!Array.isArray(config.characters) || config.characters.length === 0) {
+    errors.push('Feld "characters" fehlt oder ist leer.');
+  }
+  if (!Array.isArray(config.scenes) || config.scenes.length === 0) {
+    errors.push('Feld "scenes" fehlt oder ist leer.');
+  }
+
+  // Cover-Bild & Layout prüfen
+  if (config.cover?.layout && !['full', 'spread-wrap'].includes(config.cover.layout)) {
+    errors.push(`Ungültiges cover.layout: "${config.cover.layout}" (erlaubt: "full", "spread-wrap").`);
+  }
+  if (config.cover?.spineWidthMm !== undefined) {
+    const sw = Number(config.cover.spineWidthMm);
+    if (!Number.isFinite(sw) || sw < 4 || sw > 24) {
+      errors.push(`Ungültige cover.spineWidthMm: ${config.cover.spineWidthMm} (erlaubt: 4 bis 24 mm).`);
+    }
+  }
+  if (config.cover?.image) {
+    const coverPath = path.join(bookDir, config.cover.image);
+    if (!(await exists(coverPath))) {
+      errors.push(`Cover-Bild fehlt: ${config.cover.image}`);
+    } else {
+      try {
+        const meta = await sharp(coverPath).metadata();
+        if (!meta.width || !meta.height) {
+          errors.push(`Cover-Dimensionen nicht lesbar: ${config.cover.image}`);
+        } else {
+          if (meta.width <= meta.height) {
+            errors.push(`Cover ist nicht im Querformat (${meta.width}x${meta.height}).`);
+          }
+          if (meta.width < 1000) {
+            errors.push(`Cover-Breite unter 1000px (${meta.width}px).`);
+          }
+          summaryRows.push(['Cover', config.cover.image, `${meta.width}x${meta.height}`, 'OK']);
+        }
+      } catch (err) {
+        errors.push(`Cover-Bild nicht lesbar: ${err.message}`);
+      }
+    }
+  }
+
+  // Figuren prüfen
+  const charIds = new Set();
+  for (const ch of config.characters || []) {
+    if (!ch.id) {
+      errors.push('Eine Figur hat keine "id".');
+      continue;
+    }
+    if (charIds.has(ch.id)) {
+      errors.push(`Doppelte Figuren-ID: "${ch.id}"`);
+    }
+    charIds.add(ch.id);
+
+    if (!ch.name) errors.push(`Figur "${ch.id}" hat keinen "name".`);
+    if (ch.avatar) {
+      const avatarPath = path.join(bookDir, ch.avatar);
+      if (!(await exists(avatarPath))) {
+        errors.push(`Avatar fehlt für Figur "${ch.id}": ${ch.avatar}`);
+      } else {
+        try {
+          const meta = await sharp(avatarPath).metadata();
+          summaryRows.push([`Figur: ${ch.name}`, ch.avatar, `${meta.width}x${meta.height}`, 'OK']);
+        } catch (err) {
+          errors.push(`Avatar nicht lesbar für "${ch.id}": ${err.message}`);
+        }
+      }
+    } else {
+      warnings.push(`Figur "${ch.id}" hat keinen Avatar.`);
+    }
+
+    if (ch.referenceSheet) {
+      const refPath = path.join(bookDir, ch.referenceSheet);
+      if (!(await exists(refPath))) {
+        warnings.push(`Referenz-Sheet fehlt für Figur "${ch.id}": ${ch.referenceSheet}`);
+      }
+    }
+  }
+
+  // Szenen prüfen
+  const sceneIds = new Set();
+  for (const scene of config.scenes || []) {
+    if (!scene.id) {
+      errors.push('Eine Szene hat keine "id".');
+      continue;
+    }
+    if (sceneIds.has(scene.id)) {
+      errors.push(`Doppelte Szenen-ID: "${scene.id}"`);
+    }
+    sceneIds.add(scene.id);
+
+    if (!scene.title) errors.push(`Szene "${scene.id}" hat keinen "title".`);
+    if (typeof scene.difficulty !== 'number' || scene.difficulty < 1 || scene.difficulty > 5) {
+      errors.push(`Szene "${scene.id}": "difficulty" muss zwischen 1 und 5 liegen.`);
+    }
+    if (!scene.image) {
+      errors.push(`Szene "${scene.id}" hat kein "image".`);
+      continue;
+    }
+
+    const hasTiles = Array.isArray(scene.tiles?.items) && scene.tiles.items.length > 0;
+    const imgPath = path.join(bookDir, scene.image);
+    const imgExists = await exists(imgPath);
+
+    if (web && hasTiles) {
+      if (scene.thumb) {
+        const thumbPath = path.join(bookDir, scene.thumb);
+        if (!(await exists(thumbPath))) {
+          errors.push(`Thumbnail fehlt für "${scene.id}": ${scene.thumb}`);
+        } else {
+          try {
+            const tm = await sharp(thumbPath).metadata();
+            if (!tm.width || !tm.height) errors.push(`Thumbnail nicht lesbar für "${scene.id}": ${scene.thumb}`);
+          } catch (err) {
+            errors.push(`Thumbnail nicht lesbar für "${scene.id}": ${err.message}`);
+          }
+        }
+      }
+      let tilesOk = 0;
+      for (const tileRel of scene.tiles.items) {
+        const tilePath = path.join(bookDir, tileRel);
+        if (!(await exists(tilePath))) {
+          errors.push(`Kachel fehlt für "${scene.id}": ${tileRel}`);
+        } else {
+          try {
+            const meta = await sharp(tilePath).metadata();
+            if (!meta.width || !meta.height) {
+              errors.push(`Kachel-Dimensionen nicht lesbar: ${tileRel}`);
+            } else {
+              tilesOk++;
+            }
+          } catch (err) {
+            errors.push(`Kachel nicht lesbar für "${scene.id}": ${err.message}`);
+          }
+        }
+      }
+      if (tilesOk === scene.tiles.items.length) {
+        summaryRows.push([
+          `Szene: ${scene.title}`,
+          `${tilesOk} Kacheln (${scene.tiles.cols}x${scene.tiles.rows})`,
+          `${scene.tiles.width}x${scene.tiles.height}`,
+          `${(scene.targets || []).length} Ziele`
+        ]);
+      }
+    } else if (!imgExists) {
+      errors.push(`Szenenbild fehlt für "${scene.id}": ${scene.image}`);
+    } else {
+      try {
+        const meta = await sharp(imgPath).metadata();
+        if (!meta.width || !meta.height) {
+          errors.push(`Szenenbild-Dimensionen nicht lesbar: ${scene.image}`);
+        } else {
+          if (meta.width <= meta.height) {
+            errors.push(`Szene "${scene.id}" ist nicht im Querformat (${meta.width}x${meta.height}).`);
+          }
+          if (meta.width < 1000) {
+            errors.push(`Szene "${scene.id}" ist schmaler als 1000px (${meta.width}px).`);
+          }
+          summaryRows.push([
+            `Szene: ${scene.title}`,
+            scene.image,
+            `${meta.width}x${meta.height}`,
+            `${(scene.targets || []).length} Ziele`
+          ]);
+        }
+      } catch (err) {
+        errors.push(`Szenenbild nicht lesbar für "${scene.id}": ${err.message}`);
+      }
+    }
+
+    if (scene.baseImage && !web) {
+      const basePath = path.join(bookDir, scene.baseImage);
+      if (!(await exists(basePath))) {
+        warnings.push(`Basisbild (baseImage) fehlt für "${scene.id}": ${scene.baseImage}`);
+      }
+    }
+
+    // Targets prüfen
+    if (!Array.isArray(scene.targets) || scene.targets.length === 0) {
+      errors.push(`Szene "${scene.id}" hat keine Suchziele ("targets").`);
+      continue;
+    }
+
+    const targetIds = new Set();
+    for (const t of scene.targets) {
+      if (!t.id) {
+        errors.push(`Ein Ziel in Szene "${scene.id}" hat keine "id".`);
+        continue;
+      }
+      if (targetIds.has(t.id)) {
+        errors.push(`Doppelte Ziel-ID "${t.id}" in Szene "${scene.id}".`);
+      }
+      targetIds.add(t.id);
+
+      if (!t.label || !String(t.label).trim()) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}" hat kein "label".`);
+      }
+      if (!t.hint || !String(t.hint).trim()) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}" hat keinen "hint".`);
+      }
+      if (typeof t.x !== 'number' || t.x < 0 || t.x > 1) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": x (${t.x}) muss in [0, 1] liegen.`);
+      }
+      if (typeof t.y !== 'number' || t.y < 0 || t.y > 1) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": y (${t.y}) muss in [0, 1] liegen.`);
+      }
+      if (typeof t.radius !== 'number' || t.radius < 0.005 || t.radius > 0.25) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": radius (${t.radius}) muss in [0.005, 0.25] liegen.`);
+      }
+      if (t.characterId && !charIds.has(t.characterId)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
+      }
+      if (t.tier !== undefined && !['hero', 'gag', 'micro'].includes(t.tier)) {
+        errors.push(`Ungültiges target.tier "${t.tier}" in Szene "${scene.id}" (erlaubt: "hero", "gag", "micro").`);
+      }
+      if (t.avatar) {
+        const targetAvatarPath = path.join(bookDir, t.avatar);
+        if (!(await exists(targetAvatarPath))) {
+          errors.push(`Welt-Avatar fehlt für Ziel "${t.id}" in "${scene.id}": ${t.avatar}`);
+        } else {
+          try {
+            const meta = await sharp(targetAvatarPath).metadata();
+            if (!meta.width || !meta.height) {
+              errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${t.avatar}`);
+            }
+          } catch (err) {
+            errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${err.message}`);
+          }
+        }
+      }
+    }
+  }
+
+  console.log(`\n=== Validierung: ${bookId}${web ? ' (Web-Modus)' : ''} ===`);
+  console.log(`Titel: ${config.meta?.title || '(fehlt)'}`);
+  console.log(`Figuren: ${(config.characters || []).length} | Szenen: ${(config.scenes || []).length}\n`);
+
+  for (const [label, file, dim, status] of summaryRows) {
+    console.log(`  ${label.padEnd(36)} ${dim.padEnd(12)} ${status.padEnd(10)} ${file}`);
+  }
+
+  if (warnings.length > 0) {
+    console.log(`\nWARNUNGEN (${warnings.length}):`);
+    for (const w of warnings) console.log(`  - ${w}`);
+  }
+
+  if (errors.length > 0) {
+    console.error(`\nFEHLER (${errors.length}):`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+
+  console.log('\nERFOLG: Buchkonfiguration und Assets sind vollständig gültig.\n');
+}
+
+const args = parseArgs(process.argv.slice(2));
+validateBook(args.book, { web: args.web }).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

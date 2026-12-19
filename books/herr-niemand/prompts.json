@@ -1,0 +1,104 @@
+{
+  "bookId": "herr-niemand",
+  "edition": "Erwachsenen-Ausgabe (satirisch, schräg & popkulturell)",
+  "characters": {
+    "niemand": {
+      "sheetPrompt": "16:9 sharp European indie-comic / Ligne-Claire turnaround sheet of Herr Niemand: deep burgundy terrycloth bathrobe over black turtleneck & dark charcoal sweatpants, opaque black rectangular retro sunglasses, deadpan poker face, white crew socks in black-and-white striped slide sandals, metallic silver aluminum briefcase handcuffed to wrist with subtle eerie neon-green glow leaking from seam, plain paper takeaway coffee cup. 4 poses, pure white background, no text.",
+      "avatarCrop": "Extracted cleanly from pose 1 of niemand-sheet.png (512x512 square, white background)."
+    },
+    "taube": {
+      "prompt": "Square 1:1 Ligne-Claire comic illustration of Taube 47, a slightly chubby unimpressed grey city pigeon wearing tiny opaque black retro sunglasses, pure white background, no text."
+    },
+    "thermos": {
+      "prompt": "Square 1:1 Ligne-Claire comic illustration of a dented bright canary-yellow retro metal thermos flask with brushed stainless steel cup cap, dark strap, red-and-black triangular exclamation hazard sticker, pure white background, no text."
+    }
+  },
+  "cover": {
+    "prompt": "Landscape 16:9 satirical adult Ligne-Claire Wimmelbuch cover (NO text): calm pale dusk sky upper 28% for title, deadpan Herr Niemand in foreground with glowing silver briefcase, yellow thermos & Taube 47 at feet, chaotic adult panoramic collage of flea market, late train station, festival/beach towel war, medieval sponsor jousting, pirate tax haven, sarcastic dragon black market & bureaucratic retro spaceport."
+  },
+  "scenes": [
+    {
+      "id": "01-flohmarkt",
+      "order": 1,
+      "title": "Sonntag auf dem Großstadt-Flohmarkt",
+      "world": "Alltag & Stadt",
+      "style": "Satirischer Ligne-Claire-Comic",
+      "difficulty": 1.5,
+      "basePrompt": "16:9 sharp European adult indie-comic / Ligne-Claire bird's-eye panoramic flea market (~110-130 quirky adults): vinyl/vintage stalls, oat-milk espresso phone queue, chandelier & monstera carriers, CRT/gnomes/mannequins junk stall, toaster argument, dog in stroller, tuba-accordion duo, currywurst stand, tangled bikes, floor-lamp tug-of-war, portrait artist, canal vintage furniture with claw-foot tub & pink flamingo, food trucks, beer-crate loungers, penny-farthing rider. Negative: no burgundy bathrobe, no glowing silver briefcase, no pigeon with sunglasses, no canary-yellow thermos.",
+      "insertPrompt": "Preserve base.png 100%, insert exactly one Herr Niemand (left of floor-lamp tug-of-war), one Taube 47 (flat square stone pillar cap at right end of bike rack), and one yellow Thermoskanne (coffee table between red velvet & tan sofa)."
+    },
+    {
+      "id": "02-bahnhof-delay",
+      "order": 2,
+      "title": "Hauptbahnhof: +145 Minuten Verspätung",
+      "world": "Alltag & Stadt",
+      "style": "Klassischer Erwachsenen-Tusche-Stil",
+      "difficulty": 2,
+      "status": "complete"
+    },
+    {
+      "id": "03-all-inclusive-strand",
+      "order": 3,
+      "title": "Handtuchkrieg am All-Inclusive-Strand",
+      "world": "Weltreise",
+      "style": "Schräger Indie-Comic / Ligne-Claire",
+      "difficulty": 2.5,
+      "status": "complete"
+    },
+    {
+      "id": "04-openair-festival",
+      "order": 4,
+      "title": "Schlammschlacht am Open-Air-Festival",
+      "world": "Weltreise",
+      "style": "Detailreicher Tusche- & Aquarell-Stil",
+      "difficulty": 3,
+      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
+      "status": "complete"
+    },
+    {
+      "id": "05-mittelalter-messe",
+      "order": 5,
+      "title": "Mittelalter-Turnier mit Sponsoren-Zelt",
+      "world": "Zeitreise",
+      "style": "Feiner Tusche-Wimmelbild-Stil (Ultra-HD)",
+      "difficulty": 4,
+      "resolution": "2688x1512",
+      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
+      "status": "complete"
+    },
+    {
+      "id": "06-piraten-steueroase",
+      "order": 6,
+      "title": "Die Piraten-Steueroase",
+      "world": "Zeitreise",
+      "style": "A0-auf-A4 Mega-Detail-Tusche (4K)",
+      "difficulty": 4.5,
+      "resolution": "4032x2268",
+      "grid": "3x3",
+      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
+      "status": "complete"
+    },
+    {
+      "id": "07-drachen-schwarzmarkt",
+      "order": 7,
+      "title": "Der magische Schwarzmarkt & Drachen-TÜV",
+      "world": "Fantasy & Sci-Fi",
+      "style": "DIN-A0-auf-A4 Mega-Wimmelbild (23 MP)",
+      "difficulty": 4.5,
+      "resolution": "6400x3600",
+      "grid": "5x5",
+      "viewerTiles": "4x2",
+      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
+      "status": "complete"
+    },
+    {
+      "id": "08-raumhafen-buerokratie",
+      "order": 8,
+      "title": "Galaktischer Raumhafen „Wartemarke B-42“",
+      "world": "Fantasy & Sci-Fi",
+      "style": "Ultra-dichter Retro-Sci-Fi-Tusche-Stil",
+      "difficulty": 5,
+      "planned": true
+    }
+  ]
+}

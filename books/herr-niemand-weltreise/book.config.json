@@ -1,0 +1,541 @@
+{
+  "id": "herr-niemand-weltreise",
+  "meta": {
+    "title": "Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie",
+    "subtitle": "Acht abgründige Wimmelwelten · Ab 18",
+    "author": "Wimmelbuch Studio · Ausgabe Ab 18",
+    "dedication": "Für alle, die selbst in der Antike, im Weltall und beim Amt niemals die Badelatschen ausziehen.",
+    "language": "de"
+  },
+  "theme": {
+    "primaryColor": "#7F1D1D",
+    "accentColor": "#D97706",
+    "paperColor": "#FAF7F0"
+  },
+  "cover": {
+    "image": "assets/cover.png",
+    "layout": "spread-wrap",
+    "spineWidthMm": 10,
+    "badgeText": "AB 18 · 8 WELTEN",
+    "frontTitle": "Herr Niemand 2.0",
+    "frontSubtitle": "Durch Raum, Zeit & Bürokratie",
+    "frontFooterRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen",
+    "spineTitle": "Herr Niemand 2.0 · Durch Raum, Zeit & Bürokratie",
+    "spineTag": "2.0",
+    "backEyebrow": "Erwachsenen-Ausgabe · Ab 18",
+    "barcodeCode": "978-3-00-000047-2",
+    "barcodeNote": "AB 18 · UNGEKÜRZTE AUSGABE"
+  },
+  "intro": {
+    "heading": "Akte 2.0: Herr Niemand",
+    "rulesTitle": "Einsatzbefehl:",
+    "rules": "In jeder Wimmelwelt verstecken sich <b>genau einmal</b> Herr Niemand, Taube 47 und die gelbe Thermoskanne – immer <b>passend zur Welt verkleidet</b> und von Kapitel zu Kapitel gerissener getarnt. Dazu warten jede Menge derbe, blutige und leicht versaute Cartoon-Szenen zum Entdecken."
+  },
+  "backCover": {
+    "heading": "Ein Mann. Ein Bademantel. Acht Epochen Chaos.",
+    "blurb": "<strong>Herr Niemand</strong> zieht niemals die Badelatschen aus – auch nicht mitten im blutigen, derben und leicht versauten Cartoon-Chaos. Vom antiken Rom bis zum Cyberpunk-Amt warten <strong>acht vollgepackte Welten</strong> und <strong>105 fiese Verstecke</strong> auf Adleraugen.",
+    "worlds": [
+      { "icon": "🏛️", "title": "Antikes Rom", "subtitle": "Streitwagen-Stau · Lorbeer-Toga" },
+      { "icon": "🪓", "title": "Wikinger-Möbelhaus", "subtitle": "SKÅL-BÄU · Hörnerhelm" },
+      { "icon": "🏊", "title": "80er-Freibad", "subtitle": "Pommes-Schlange · Schwimmflügel" },
+      { "icon": "🚂", "title": "Steampunk-Bahnhof", "subtitle": "+90 Min. · Zylinder & Brille" },
+      { "icon": "🧙", "title": "Zauberschule", "subtitle": "Prüfungsstress · Spitzhut" },
+      { "icon": "🦖", "title": "Dino-Freizeitpark", "subtitle": "TÜV abgelaufen · Tropenhelm" },
+      { "icon": "🌕", "title": "Mondbasis Krater 4", "subtitle": "All-Inclusive · Glashelm" },
+      { "icon": "🤖", "title": "Cyberpunk-Amt 2099", "subtitle": "Wartemarke ∞ · Neon-Cyan" }
+    ],
+    "footerRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen"
+  },
+  "pdf": {
+    "solutionZoomFactor": 8.8,
+    "includeSolutions": true
+  },
+  "characters": [
+    {
+      "id": "niemand",
+      "role": "protagonist",
+      "name": "Herr Niemand",
+      "shortLabel": "Zielperson",
+      "description": "Burgunderroter Frottee-Bademantel, schwarzer Rollkragen, Retro-Sonnenbrille, weiße Socken in Badelatschen, Kaffee & leuchtender Alukoffer – plus Epochen-Verkleidung.",
+      "avatar": "assets/characters/niemand-avatar.png",
+      "referenceSheet": "assets/characters/niemand-sheet.png",
+      "markerColor": "#9F1239"
+    },
+    {
+      "id": "taube",
+      "role": "companion",
+      "name": "Taube 47",
+      "shortLabel": "Komplizin",
+      "description": "Leicht pummelige, völlig unbeeindruckte graue Stadttaube mit winziger schwarzer Retro-Sonnenbrille und Mini-Accessoire passend zur Welt.",
+      "avatar": "assets/characters/taube-avatar.png",
+      "markerColor": "#475569"
+    },
+    {
+      "id": "thermos",
+      "role": "recurring_item",
+      "name": "Geheime Thermoskanne",
+      "shortLabel": "Beweisstück",
+      "description": "Knallgelbe Retro-Metallkanne mit Stahldeckel, dunklem Griff, markantem Warndreieck und wechselndem Welt-Detail.",
+      "avatar": "assets/characters/thermos-avatar.png",
+      "markerColor": "#D97706"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "01-rom-streitwagen-stau",
+      "title": "Antikes Rom im Streitwagen-Stau",
+      "world": "Antikes Rom",
+      "style": "Ab 18",
+      "variantTag": "Lorbeer-Toga-Look",
+      "difficulty": 3.5,
+      "difficultyLabel": "Warm-up",
+      "story": "Im Streitwagen-Kreisverkehr stehen alle Räder still, sechs Senatoren begutachten hochprofessionell genau einen Bauarbeiter, und neben der Forica-Latrine fliegt der erste Backenzahn. Dazwischen flaniert Herr Niemand im Lorbeerkranz-Bademantel.",
+      "image": "assets/scenes/01-rom-streitwagen-stau/scene.png",
+      "baseImage": "assets/scenes/01-rom-streitwagen-stau/base.png",
+      "thumb": "assets/scenes/01-rom-streitwagen-stau/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-0-0.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-0-1.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-0-2.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-0-3.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-1-0.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-1-1.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-1-2.webp",
+          "assets/scenes/01-rom-streitwagen-stau/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-niemand.png",
+          "variantNote": "mit goldenem Lorbeerkranz & Toga-Schärpe überm Bademantel",
+          "markerColor": "#9F1239",
+          "x": 0.7597,
+          "y": 0.3335,
+          "radius": 0.039,
+          "hint": "Er steht völlig entspannt zwischen dem Steinträger und der Amphoren-Frau auf dem Platz unterhalb des Kolosseums."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-taube.png",
+          "variantNote": "mit winzigem rotem Legionärs-Helmbusch",
+          "markerColor": "#475569",
+          "x": 0.2499,
+          "y": 0.4428,
+          "radius": 0.022,
+          "hint": "Sie hat sich einen sonnigen Platz auf dem schrägen Ziegeldach oberhalb der Handwerkergasse gesichert."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-thermos.png",
+          "variantNote": "mit kleinem goldenem Lorbeer-Kranz unterm Deckel",
+          "markerColor": "#D97706",
+          "x": 0.8157,
+          "y": 0.5835,
+          "radius": 0.018,
+          "hint": "Sie steht knallgelb direkt auf dem Holztresen beim Garum-Koch – genau neben der weißen Knoblauchknolle und dem Rattenschwanz-Spieß."
+        },
+        {
+          "id": "radkralle",
+          "label": "Radkralle am Gold-Wagen",
+          "tier": "gag",
+          "markerColor": "#CA8A04",
+          "x": 0.525,
+          "y": 0.598,
+          "radius": 0.034,
+          "hint": "Mitten im zentralen Streitwagen-Kreisverkehr schnappt ein pfeifender Ordnungshüter das gelbe Metallschloss ans Rad."
+        },
+        {
+          "id": "mosaik-leger",
+          "label": "Eingemauerter Mosaik-Leger",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.529,
+          "y": 0.715,
+          "radius": 0.033,
+          "hint": "Kniet verzweifelt mit Kelle auf dem nassen Mosaik-Platz links neben dem runden Brunnen – und eine Katze latscht drüber."
+        },
+        {
+          "id": "loewe-friseur",
+          "label": "Löwe beim Friseur",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.196,
+          "y": 0.372,
+          "radius": 0.036,
+          "hint": "Links beim Gladiatoren-Casting sitzt ein tiefenentspannter Löwe im Stuhl – neben einer angeknabberten Sandale."
+        },
+        {
+          "id": "sechs-senatoren",
+          "label": "6 Senatoren, 1 Arbeiter",
+          "tier": "gag",
+          "markerColor": "#7C2D12",
+          "x": 0.656,
+          "y": 0.312,
+          "radius": 0.052,
+          "hint": "Auf dem hellen Forum-Platz rechts neben dem Tempel starren sechs Wichtigtuer in eine einzige kleine Baugrube."
+        },
+        {
+          "id": "holzpferd",
+          "label": "Holzpferd auf Rädern",
+          "tier": "gag",
+          "markerColor": "#92400E",
+          "x": 0.903,
+          "y": 0.911,
+          "radius": 0.044,
+          "hint": "Ganz unten rechts an der Via-Appia-Schranke schiebt ein Kapuzenmann ein verdächtig tropfendes Mini-Pferd vorbei."
+        },
+        {
+          "id": "mini-toga",
+          "label": "Eingelaufene Mini-Toga",
+          "tier": "micro",
+          "markerColor": "#0284C7",
+          "x": 0.096,
+          "y": 0.143,
+          "radius": 0.022,
+          "hint": "Oben links auf der mittleren Aquädukt-Galerie halten zwei lachende Römer das winzig eingelaufene Stoffteil hoch."
+        },
+        {
+          "id": "rote-socke",
+          "label": "Rote Socke im Weinbottich",
+          "tier": "micro",
+          "markerColor": "#DC2626",
+          "x": 0.348,
+          "y": 0.926,
+          "radius": 0.020,
+          "hint": "Unten im großen Holzbottich der Weinpresse hebt ein erschrockener Stampfer seinen knallroten Fuß hoch."
+        }
+      ]
+    },
+    {
+      "id": "02-wikinger-moebelhaus",
+      "title": "Das Wikinger-Möbelhaus „SKÅL-BÄU“",
+      "world": "Nordische Satire",
+      "style": "Ab 18",
+      "variantTag": "Hörnerhelm-Look",
+      "difficulty": 4,
+      "difficultyLabel": "Knifflig",
+      "story": "Riesige Drachenboote parken quer über den Kiesparkplatz, Wikinger scheitern blutig an einer einzigen fehlenden Schraube und zwischen Gardinen, Duschen und Bällebad mischen sich sogar Zeitreise-Gäste aus Rom und dem Weltall ins Chaos. Dazwischen sucht Herr Niemand im Hörnerhelm völlig entspannt sein Regal.",
+      "image": "assets/scenes/02-wikinger-moebelhaus/scene.png",
+      "baseImage": "assets/scenes/02-wikinger-moebelhaus/base.png",
+      "thumb": "assets/scenes/02-wikinger-moebelhaus/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-0-0.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-0-1.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-0-2.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-0-3.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-1-0.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-1-1.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-1-2.webp",
+          "assets/scenes/02-wikinger-moebelhaus/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-niemand.png",
+          "variantNote": "mit schiefem Hörnerhelm, Inbusschlüssel & Papp-Brettern am Bein",
+          "markerColor": "#9F1239",
+          "x": 0.5836,
+          "y": 0.5711,
+          "radius": 0.044,
+          "hint": "Er steht völlig unbeeindruckt mit Hörnerhelm, Kaffee und Inbusschlüssel im Gang rechts neben dem Gabelstapler-Chaos."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-taube.png",
+          "variantNote": "mit kuscheligem braunem Wikinger-Fellkragen über der Sonnenbrille",
+          "markerColor": "#475569",
+          "x": 0.4895,
+          "y": 0.8293,
+          "radius": 0.022,
+          "hint": "Sie hockt getarnt auf dem hölzernen Vordach der Hotdog-Bude – ruhig über den klauenden Möwen."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-thermos.png",
+          "variantNote": "mit blau-gelber Stoffschleife um den dunklen Griff",
+          "markerColor": "#D97706",
+          "x": 0.7038,
+          "y": 0.3262,
+          "radius": 0.020,
+          "hint": "Sie steht knallgelb auf der Werkbank im Werkzeug-Raum – direkt neben der einfachen gelben Werkzeugkiste und der erschrockenen Maus."
+        },
+        {
+          "id": "falschparker-drachenboot",
+          "label": "Falschparker-Drachenboot",
+          "tier": "gag",
+          "markerColor": "#92400E",
+          "x": 0.0688,
+          "y": 0.1069,
+          "radius": 0.048,
+          "hint": "Oben links auf dem Kiesparkplatz liegt ein komplettes Wikinger-Langboot stolz quer über vier weißen Parkbuchten."
+        },
+        {
+          "id": "einkaufswagen-schild",
+          "label": "Einkaufswagen mit Schild",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.5180,
+          "y": 0.1306,
+          "radius": 0.030,
+          "hint": "Oben in der Mitte am Drehkreuz der Flachpaket-Ausgabe verkeilt ein wütender Krieger seinen Wagen samt Rundschild."
+        },
+        {
+          "id": "bett-fehlende-latten",
+          "label": "Bett mit fehlenden Latten",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.2383,
+          "y": 0.3240,
+          "radius": 0.036,
+          "hint": "Im linken Schlafzimmer-Bereich kracht ein entsetzter Wikinger samt Kissen durchs durchgebrochene Lattenrost."
+        },
+        {
+          "id": "baellebad-krieger",
+          "label": "Wütender Krieger im Bällebad",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.2758,
+          "y": 0.4833,
+          "radius": 0.036,
+          "hint": "Im runden Holz-Bällebad dampft ein wütender Krieger vor Zorn und holt mit einem roten Ball aus – neben einem Skelett-Arm."
+        },
+        {
+          "id": "koettbullar-turm",
+          "label": "Köttbullar-Teller-Turm",
+          "tier": "gag",
+          "markerColor": "#7C2D12",
+          "x": 0.6880,
+          "y": 0.4570,
+          "radius": 0.035,
+          "hint": "In der Kantine rechts vom Lager trägt ein nervöser Kellner einen wankenden Stapel Fleischbällchen-Teller."
+        },
+        {
+          "id": "letzte-schraube",
+          "label": "Letzte Schraube vorm Regal",
+          "tier": "micro",
+          "markerColor": "#0284C7",
+          "x": 0.5220,
+          "y": 0.3055,
+          "radius": 0.017,
+          "hint": "In der oberen Selbstbau-Arena knien zwei Wikinger vor dem fertigen Holzregal und starren gebannt auf ein winziges Metallteil."
+        },
+        {
+          "id": "bart-bleistift",
+          "label": "Winziger Bleistift im Bart",
+          "tier": "micro",
+          "markerColor": "#CA8A04",
+          "x": 0.8345,
+          "y": 0.1403,
+          "radius": 0.015,
+          "hint": "Oben rechts vor dem blau-gelben Eingang steht ein breit grinsender Rotschopf – schau ganz genau in seinen Schnurrbart."
+        },
+        {
+          "id": "inbusschluessel",
+          "label": "Verlorener Inbusschlüssel",
+          "tier": "micro",
+          "markerColor": "#475569",
+          "x": 0.6625,
+          "y": 0.3690,
+          "radius": 0.017,
+          "hint": "Im Werkzeug-Raum direkt unterhalb der Thermoskanne liegt ein winziger silberner L-Schlüssel neben dem Stachelhammer."
+        }
+      ]
+    },
+    {
+      "id": "03-80er-freibad",
+      "title": "80er-Jahre-Freibad & Pommes-Schlange",
+      "world": "Alltag & Retro",
+      "style": "Ab 18",
+      "variantTag": "Neon-Schwimmflügel",
+      "difficulty": 4,
+      "difficultyLabel": "Sommer-Chaos",
+      "story": "Boombox-Schlachten, riesige Föhnwellen, Wespen über dem Pommes-Teller und ein 10-Meter-Turm voller Angst-Schweiß – plus Zeitreise-Gäste vom römischen Legionär bis zur schwebenden Drohne am Drehkreuz. Herr Niemand hat sicherheitshalber neon-orangene Schwimmflügel über den Bademantel gezogen.",
+      "image": "assets/scenes/03-80er-freibad/scene.png",
+      "baseImage": "assets/scenes/03-80er-freibad/base.png",
+      "thumb": "assets/scenes/03-80er-freibad/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/03-80er-freibad/tiles/t-0-0.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-0-1.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-0-2.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-0-3.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-1-0.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-1-1.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-1-2.webp",
+          "assets/scenes/03-80er-freibad/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/03-80er-freibad/avatar-niemand.png",
+          "variantNote": "mit neon-pinkem Stirnband & orangenen Schwimmflügeln überm Bademantel",
+          "markerColor": "#9F1239",
+          "x": 0.7470,
+          "y": 0.5069,
+          "radius": 0.032,
+          "hint": "Er steht völlig entspannt im kühlen Baumschatten zwischen dem Regenbogen-Schirm und dem Eichhörnchen auf der Liegewiese."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/03-80er-freibad/avatar-taube.png",
+          "variantNote": "mit winzigem neon-grünem Stirnband über der Sonnenbrille",
+          "markerColor": "#475569",
+          "x": 0.0866,
+          "y": 0.7762,
+          "radius": 0.020,
+          "hint": "Sie hockt ruhig auf dem gestreiften Vordach der Eis-Ecke unten links – genau über den Sandwich-Möwen."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/03-80er-freibad/avatar-thermos.png",
+          "variantNote": "mit kleinem pinkem Cocktail-Schirmchen am Griff",
+          "markerColor": "#D97706",
+          "x": 0.3330,
+          "y": 0.1403,
+          "radius": 0.017,
+          "hint": "Sie steht knallgelb im Baumschatten direkt links neben der blauen Kühlbox – über dem nassen Schüttel-Hund."
+        },
+        {
+          "id": "zoegerer-turm",
+          "label": "Zögerer auf 10-Meter-Turm",
+          "tier": "gag",
+          "markerColor": "#0284C7",
+          "x": 0.2066,
+          "y": 0.0883,
+          "radius": 0.034,
+          "hint": "Oben links zittert ein blasser Mann ganz vorn am höchsten Sprungbrett – hinter ihm kocht eine wütende Schlange."
+        },
+        {
+          "id": "knoten-rutsche",
+          "label": "Knoten auf der Rutsche",
+          "tier": "gag",
+          "markerColor": "#EA580C",
+          "x": 0.4523,
+          "y": 0.2681,
+          "radius": 0.038,
+          "hint": "Mitten in der unteren Kurve der orangen Wasserrutsche haben sich fünf Badegäste samt Blut-Beule komplett verkeilt."
+        },
+        {
+          "id": "wespen-kiosk",
+          "label": "Wespen-Überfall am Kiosk",
+          "tier": "gag",
+          "markerColor": "#CA8A04",
+          "x": 0.6594,
+          "y": 0.2361,
+          "radius": 0.034,
+          "hint": "Direkt vor der Pommes-Luke fuchtelt ein schreiender Junge voller roter Beulen in einem wütenden Wespen-Schwarm."
+        },
+        {
+          "id": "socken-planschbecken",
+          "label": "Socken im Planschbecken",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.0914,
+          "y": 0.5736,
+          "radius": 0.035,
+          "hint": "Links im runden Kinder-Planschbecken sitzt ein tiefenentspannter Onkel mit weißen Tennissocken in Sandalen auf dem Klappstuhl."
+        },
+        {
+          "id": "bademeister-sessel",
+          "label": "Bademeister im Rettungssessel",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.2555,
+          "y": 0.4542,
+          "radius": 0.036,
+          "hint": "Am Beckenrand thront ein Schnauzbart-Bademeister mit Drink und Megafon und ignoriert das gesamte Becken-Chaos."
+        },
+        {
+          "id": "boombox-duell",
+          "label": "Boombox-Duell auf Liege",
+          "tier": "gag",
+          "markerColor": "#7C3AED",
+          "x": 0.5289,
+          "y": 0.5236,
+          "radius": 0.042,
+          "hint": "Auf der mittleren Liegewiese beschallen sich zwei Nachbarn auf Klapp-Liegen mit riesigen silbernen Kassetten-Rekordern."
+        },
+        {
+          "id": "goldene-trillerpfeife",
+          "label": "Goldene Trillerpfeife im Gras",
+          "tier": "micro",
+          "markerColor": "#B45309",
+          "x": 0.4586,
+          "y": 0.6117,
+          "radius": 0.017,
+          "hint": "Auf der Wiese unterhalb des Boombox-Duells blitzt sie mit roter Kordel halb unter einem blau-weiß gestreiften Handtuch."
+        },
+        {
+          "id": "wasserball-flicken",
+          "label": "Geplatzter Wasserball-Flicken",
+          "tier": "micro",
+          "markerColor": "#0369A1",
+          "x": 0.1164,
+          "y": 0.6050,
+          "radius": 0.019,
+          "hint": "Im runden Planschbecken treibt der platte bunte Ball mit großem weißem Kreuz-Flicken genau zwischen zwei gelben Gummienten."
+        },
+        {
+          "id": "schwimmbrille-pommes",
+          "label": "Schwimmbrille im Pommeskorb",
+          "tier": "micro",
+          "markerColor": "#BE123C",
+          "x": 0.6781,
+          "y": 0.2139,
+          "radius": 0.016,
+          "hint": "Direkt auf dem metallenen Kiosk-Tresen liegt sie knallrot mitten in der gelben Schale voller heißer Pommes."
+        }
+      ]
+    }
+  ]
+}

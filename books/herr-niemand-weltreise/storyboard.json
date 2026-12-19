@@ -1,0 +1,4270 @@
+{
+  "bookId": "herr-niemand-weltreise",
+  "meta": {
+    "title": "Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie",
+    "subtitle": "Acht abgründige Wimmelwelten · Ab 18",
+    "author": "Wimmelbuch Studio · Ausgabe Ab 18",
+    "dedication": "Für alle, die selbst in der Antike, im Weltall und beim Amt niemals die Badelatschen ausziehen.",
+    "language": "de"
+  },
+  "theme": {
+    "primaryColor": "#7F1D1D",
+    "accentColor": "#D97706",
+    "paperColor": "#FAF7F0"
+  },
+  "cover": {
+    "image": "assets/cover.png",
+    "layout": "spread-wrap",
+    "spineWidthMm": 10,
+    "badgeText": "AB 18 · 8 WELTEN",
+    "frontTitle": "Herr Niemand 2.0",
+    "frontSubtitle": "Durch Raum, Zeit & Bürokratie",
+    "frontFooterRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen",
+    "spineTitle": "Herr Niemand 2.0 · Durch Raum, Zeit & Bürokratie",
+    "spineTag": "2.0",
+    "backEyebrow": "Erwachsenen-Ausgabe · Ab 18",
+    "barcodeCode": "978-3-00-000047-2",
+    "barcodeNote": "AB 18 · UNGEKÜRZTE AUSGABE",
+    "generationPrompt": "Hand-inked Ligne Claire European comic book wraparound dust-jacket illustration (A4 landscape spread, 16:9), strictly NO TEXT, NO LETTERS, NO NUMBERS, NO SIGNS anywhere in the image. Divided seamlessly into 3 zones across the horizontal canvas: LEFT ZONE (x=0%-47%, back cover background): calm atmospheric time-swirl panorama combining distant scenes from 8 epochs in warm muted mist — Roman aqueduct, Viking fjord, retro 80s pool waterslide, brass steampunk clocktower, wizard tower, steaming volcano, glass moon dome, and soft neon skyline — keeping the upper and middle areas low-contrast and uncluttered so a back-cover blurb card sits cleanly on top, with small humorous slapstick cameos along the very bottom strip (tiny sliding Roman, sheep dragging flat-pack box, tiny dino chasing rubber duck). CENTER ZONE (x=47%-53%, spine fold): smooth atmospheric mist and distant architectural transition with zero faces, characters, or focal objects crossing x=50%. RIGHT ZONE (x=53%-100%, front cover): bright calm cream-and-gold sky across the upper right third (y=0%-38%) leaving clean breathing room for the title typography; below (y=38%-96%) crisp hero composition featuring Herr Niemand (burgundy terrycloth bathrobe, black turtleneck, black retro sunglasses, white socks in striped slides, takeaway paper coffee cup, chained silver briefcase glowing faintly neon-green with a small tilted golden laurel wreath on top and colorful picture-only travel stickers on the briefcase), flanked by Taube 47 (chubby grey pigeon with tiny black retro sunglasses) and the canary-yellow metal thermos flask (steel cup cap, dark handle, sharp red-white-black `!` hazard triangle), surrounded by tiny comic cameos from the 8 eras (gladiator helmet, tiny Viking horn, orange floatie, brass goggles, mini wizard hat, baby dino, astronaut bubble, cyan drone). Rich clean ink outlines, warm sunlit golden-hour palette matching #7F1D1D, #D97706, #FAF7F0."
+  },
+  "backCover": {
+    "heading": "Ein Mann. Ein Bademantel. Acht Epochen Chaos.",
+    "blurb": "<strong>Herr Niemand</strong> zieht niemals die Badelatschen aus – auch nicht mitten im blutigen, derben und leicht versauten Cartoon-Chaos. Vom antiken Rom bis zum Cyberpunk-Amt warten <strong>acht vollgepackte Welten</strong> und <strong>105 fiese Verstecke</strong> auf Adleraugen.",
+    "worlds": [
+      {
+        "icon": "🏛️",
+        "title": "Antikes Rom",
+        "subtitle": "Streitwagen-Stau · Lorbeer-Toga"
+      },
+      {
+        "icon": "🪓",
+        "title": "Wikinger-Möbelhaus",
+        "subtitle": "SKÅL-BÄU · Hörnerhelm"
+      },
+      {
+        "icon": "🏊",
+        "title": "80er-Freibad",
+        "subtitle": "Pommes-Schlange · Schwimmflügel"
+      },
+      {
+        "icon": "🚂",
+        "title": "Steampunk-Bahnhof",
+        "subtitle": "+90 Min. · Zylinder & Brille"
+      },
+      {
+        "icon": "🧙",
+        "title": "Zauberschule",
+        "subtitle": "Prüfungsstress · Spitzhut"
+      },
+      {
+        "icon": "🦖",
+        "title": "Dino-Freizeitpark",
+        "subtitle": "TÜV abgelaufen · Tropenhelm"
+      },
+      {
+        "icon": "🌕",
+        "title": "Mondbasis Krater 4",
+        "subtitle": "All-Inclusive · Glashelm"
+      },
+      {
+        "icon": "🤖",
+        "title": "Cyberpunk-Amt 2099",
+        "subtitle": "Wartemarke ∞ · Neon-Cyan"
+      }
+    ],
+    "footerRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen"
+  },
+  "productionStandard": {
+    "resolution": "6400x3600",
+    "megapixels": 23.04,
+    "printDpiA4": 580,
+    "pipeline": "2-Stufen: Menschenleere 2x2-Architektur -> 5x5-Besiedlung in 9 echten sequenziellen Diagonal-Wellen (Kachel-Extraktion aus live besiedeltem Canvas) + Smart-DP-Min-Cut-Stitching (--smart-seam --empty, ±10 px Naht + Tonwert-Angleich) + 8-Naht-Vollaudit",
+    "viewerTiles": "4x2 WebP (8x 1600x1800 px)",
+    "gagsPerScene": 75,
+    "rules": [
+      "Jede Figur im Generator ~115–155 px hoch (0 % Hintergrund-Matsch)",
+      "0 Text / 0 Buchstaben / 0 Zahlen auf Schildern oder Bannern (nur klare Symbole/Icons)",
+      "Echte sequenzielle 9-Wellen-Extraktion: Für Welten 3–8 wird jede Kachel erst nach dem Stitchen ihrer linken und oberen Nachbarn aus dem live besiedelten Canvas extrahiert, damit Figuren in den Überlappungszonen sauber weitergezeichnet werden.",
+      "Pflicht-Vollaudit vor den Helden-Inserts: `tile-upscale.mjs stitch --smart-seam --empty` plus komplette Sichtprüfung von `audit-vertical-seams.jpg`, `audit-horizontal-seams.jpg` und `audit-16-junctions.jpg` (0 Geist-Figuren, 0 abgeschnittene Gliedmaßen, 0 Farbkanten).",
+      "Vollflächen-Audit jeder einzelnen Kachel vor dem Stitchen",
+      "Welt-Verkleidung mit fester Kern-Signatur (burgunderroter Bademantel, Retro-Sonnenbrille, neon-grün leuchtender Alukoffer)",
+      "Maximale Wimmel- & Tier-Dichte: Jede Kachel enthält neben den 3 Haupt-Gags reichlich lebendiges Nebengewusel (8–14 Figuren + 2–5 chaotische Tiere wie Gänse, Ziegen, Schweine, Hunde, Katzen, Waschbären, Möwen, Hühner, Ratten) – keine toten Leerflächen.",
+      "Welten-Übergänge (Cross-World-Cameos): In jeder Welt tauchen 4–7 witzige Zeitreise-Gäste oder Objekte aus den anderen 7 Welten von Buch 3 auf (z. B. römischer Legionär im Wikinger-Möbelhaus, Baby-Dino an der Surströmming-Dose, 80er-Schwimmer in der Musterdusche, Cyberpunk-Drohne im Gardinen-Labyrinth, Zauberschüler bei der Reklamation, Astronaut in der Fundgrube, Steampunk-Schaffner an der Kasse)."
+    ]
+  },
+  "toneAndRating": {
+    "rating": "FSK 18 (blutiger Cartoon-Splatter, Ekel-Slapstick, leicht versauter Erwachsenen-Humor, dichtes Tier-Chaos & Welten-Cameos)",
+    "styleReference": "Europäische Ligne-Claire-Satire trifft Monty Python, Itchy & Scratchy, Nichtlustig & Mad Magazine",
+    "targetFsk18Share": "ca. 45–60 % der 600 Situationen (mind. 28–36 blutige, eklige, rabenschwarze oder leicht versaute Gags pro Welt, eingebettet in dichtes Tier-Gewusel & Cross-World-Cameos)",
+    "generatorSafetyGuidelines": [
+      "Blutigerer Monty-Python-/Itchy-&-Scratchy-Cartoon-Splatter (Blutfontänen, Lachen, abgetrennte Gliedmaßen, Ekel-Slapstick, Skelette) plus frecher, leicht versauter Erwachsenen-Comic-Humor (nackte Cartoon-Hintern, knutschende Paare hinter Paravents/Handtüchern, Feigenblatt-Pannen, verspielter Paddel-/Spanking-Slapstick) – humorvoller Erwachsenen-Comic, keine explizite Pornografie oder sexuelle Gewalt.",
+      "Jede Kachel sprüht vor dichtem Neben-Gewusel mit vielen chaotischen Tieren sowie gezielten Zeitreise-Cameos aus den anderen 7 Welten des Buchs.",
+      "Sollte eine einzelne Kachel beim späteren Generieren am Modell-Filter scheitern, wird nur diese eine Szene 10 % cartoonhafter umformuliert – alle übrigen Gags bleiben voll erhalten.",
+      "Weiterhin strikt 0 Text / 0 Buchstaben / 0 Zahlen auf Schildern oder Bannern in den Bildern (nur klare visuelle Icons)."
+    ]
+  },
+  "integrationSystem": {
+    "totalTargetsPlanned": 105,
+    "targetProgression": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      14,
+      15,
+      16
+    ],
+    "coreRules": [
+      "Identische Tiefen-Skalierung: Herr Niemand, Taube 47 & Thermoskanne exakt so groß wie Nachbarfiguren derselben Ebene (~115–155 px in der Kachel, in fernen oberen Reihen kleiner).",
+      "Lokales Licht, Strichstärke & Kontaktschatten (0 % Sticker-Look): Jedes Patch-Insert übernimmt exakte Linienstärke, Sonnenrichtung, Farbstich (Terrakotta/Dampf/Neon/Blätterschatten) und echten Boden-/Auflageschatten.",
+      "Steigende Teilverdeckung: Von ~80–90 % Sichtbarkeit (Stufe 1) über ~60–75 % (Stufe 2) und ~50–65 % (Stufe 3) bis ~45–60 % (Stufe 4 – hinter Geländern, Regalen, Schlangen, Glaskuppel-Streben, Holo-Trennwänden), während Kern-Signaturmerkmale im Zoom 100 % eindeutig bleiben.",
+      "Gezielte Finten & Doppelgänger (decoyQuota): Schon beim Besiedeln der 25 Basis-Kacheln werden bordeauxrote Mäntel/Umhänge, normale graue Tauben (ohne Sonnenbrille), gelbe Krüge/Flaschen (ohne !-Dreieck) und silberne Koffer (ohne grünes Leuchten) eingebaut. Fairness-Regel: Jede Finte weicht in mindestens 2 eindeutigen Kernmerkmalen vom Original ab.",
+      "Organische Extra- & Mikro-Ziele: Alle 7–13 Extra-Ziele pro Welt werden direkt nativ in die 25 Hochauflösungs-Kacheln eingezeichnet (in Händen, Regalen, Körben, unter Wagen) – inklusive 2 bis 5 gezielter micro-Suchobjekte pro Welt."
+    ],
+    "tiers": {
+      "tier1": {
+        "label": "Stufe 1 · Fair integriert",
+        "worlds": [
+          1
+        ],
+        "visibility": "80–90 % sichtbar, max. leichte Kanten-Verdeckung",
+        "decoys": "dezent (3–4 ähnliche Mäntel, 4–5 normale Tauben, 2–3 gelbe Amphoren)"
+      },
+      "tier2": {
+        "label": "Stufe 2 · Gut getarnt",
+        "worlds": [
+          2,
+          3
+        ],
+        "visibility": "60–75 % sichtbar, hinter Möbeln/Badegästen/Geländern",
+        "decoys": "spürbar (6–7 Farb-Doppelgänger, 6–8 normale Tauben, 4–5 gelbe Behälter)"
+      },
+      "tier3": {
+        "label": "Stufe 3 · Schwer & tief verwoben",
+        "worlds": [
+          4,
+          5,
+          6
+        ],
+        "visibility": "50–65 % sichtbar, in Rauch/Gewölben/Blattwerk/Schlangen mit lokalem Schatten",
+        "decoys": "dicht (8–10 Mäntel/Umhänge, 8–10 Tauben/Eulen, 5–6 gelbe Requisiten, 2–3 silberne Koffer)"
+      },
+      "tier4": {
+        "label": "Stufe 4 · Meister-Tarnung",
+        "worlds": [
+          7,
+          8
+        ],
+        "visibility": "45–60 % sichtbar, hinter Glasstreben, Holo-Trennwänden & engen Warteschlangen",
+        "decoys": "maximal fair (10–12 Farb-Finten, 10–12 Vögel/Drohnen, 6–8 gelbe Objekte, 3–4 Alukoffer ohne Leuchtspalt)"
+      }
+    }
+  },
+  "baseCharacters": [
+    {
+      "id": "niemand",
+      "name": "Herr Niemand",
+      "signature": "Burgunderroter Frottee-Bademantel, schwarzer Rollkragen, schwarze Retro-Sonnenbrille, weiße Socken in gestreiften Badelatschen, Papp-Kaffeebecher, angeketteter silberner Alukoffer mit neon-grünem Leuchtspalt.",
+      "referenceSheet": "assets/characters/niemand-sheet.png",
+      "baseAvatar": "assets/characters/niemand-avatar.png"
+    },
+    {
+      "id": "taube",
+      "name": "Taube 47",
+      "signature": "Leicht pummelige, komplett unbeeindruckte graue Stadttaube mit winziger schwarzer Retro-Sonnenbrille.",
+      "baseAvatar": "assets/characters/taube-avatar.png"
+    },
+    {
+      "id": "thermos",
+      "name": "Geheime Thermoskanne",
+      "signature": "Knallgelbe Retro-Metallkanne mit gebürstetem Stahldeckel, dunklem Griff und scharfem rot-weiß-schwarzem `!`-Warndreieck.",
+      "baseAvatar": "assets/characters/thermos-avatar.png"
+    }
+  ],
+  "worlds": [
+    {
+      "order": 1,
+      "id": "01-rom-streitwagen-stau",
+      "title": "Antikes Rom im Streitwagen-Stau",
+      "world": "Antike",
+      "difficulty": 3.5,
+      "difficultyLabel": "Warm-up",
+      "targetCount": 10,
+      "integrationTier": 1,
+      "occlusionStrategy": "Herr Niemand steht hüftfrei neben einer Marmorbalustrade/Streitwagenkante (~80–90 % sichtbar) in exakt gleichem Schattenfall wie die Nachbarrömer; Taube 47 hockt farblich ruhig getönt auf einem Brunnen- oder Helmsims; Thermoskanne steht natürlich zwischen Terrakotta-Amphoren (nur Unterkante leicht verdeckt).",
+      "decoyQuota": "3–4 Senatoren mit bordeauxroten Togen, 5 normale graue Tauben ohne Sonnenbrille, 3 gelbe Tonkrüge ohne !-Dreieck",
+      "plannedExtraTargets": [
+        {
+          "label": "Radkralle am Gold-Wagen",
+          "tier": "gag"
+        },
+        {
+          "label": "Eingemauerter Mosaik-Leger",
+          "tier": "gag"
+        },
+        {
+          "label": "Löwe beim Friseur",
+          "tier": "gag"
+        },
+        {
+          "label": "6 Senatoren, 1 Arbeiter",
+          "tier": "gag"
+        },
+        {
+          "label": "Holzpferd auf Rädern",
+          "tier": "gag"
+        },
+        {
+          "label": "Eingelaufene Mini-Toga",
+          "tier": "micro"
+        },
+        {
+          "label": "Rote Socke im Weinbottich",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Warmes Terrakotta, cremiger Travertin-Marmor, mediterranes Zypressengrün, Purpurrot & Gold",
+      "variantTag": "Lorbeer-Toga-Look",
+      "story": "Im Streitwagen-Kreisverkehr stehen alle Räder still, ein Ochsen-Abschleppwagen hat Hochkonjunktur, und sechs Senatoren begutachten hochprofessionell denselben Bauarbeiter. Dazwischen flaniert Herr Niemand im Lorbeerkranz-Bademantel.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-niemand.png",
+          "variantNote": "mit goldenem Lorbeerkranz & Toga-Schärpe überm Bademantel",
+          "insertPrompt": "Herr Niemand wearing a crisp golden Roman laurel wreath on his tousled hair and a white linen toga sash draped diagonally across his burgundy terrycloth bathrobe over black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & takeaway coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-taube.png",
+          "variantNote": "mit winzigem rotem Legionärs-Helmbusch",
+          "insertPrompt": "Taube 47 wearing her tiny opaque black retro sunglasses AND a comical tiny red Roman centurion crest/mini helmet perched behind her brow."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-thermos.png",
+          "variantNote": "mit gemaltem Lorbeer-Kranz rund ums `!`-Dreieck",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cup cap, dark handle, crisp red-white-black `!` hazard sticker, plus a subtle miniature painted golden laurel wreath ribbon tied around its neck."
+        }
+      },
+      "districts": {
+        "row0": "Aquädukt-Waschanlage, Streitwagen-Einfahrt & Blitzer, Marmor-Senatsportal, Tauben-Postamt, Kolosseum-Oberrang & VIP-Eingang",
+        "row1": "Gladiatoren-Casting, Marmor- & Büsten-Werkstatt, Forum-Rednertribüne, antike Straßenbaustelle, Kolosseum-Ticketschalter",
+        "row2": "Sandalen-Manufaktur, Toga-Schneider & Mode, großer zentraler Streitwagen-Kreisverkehr, Sänften-Taxistand, Garum- & Brezel-Imbiss",
+        "row3": "Thermen-Becken, Handtuch-Terrasse & Bader, Tiber-Brücke mit Amphoren-Stau, Wein-Ausschank & Straßenmusik, Bacchus-Fasskeller-Hof",
+        "row4": "Weinpressen-Hof, Mosaik-Platz, Brunnen-Platz & Latrinen-Ecke, Olivenöl-Schwarzmarkt, Via-Appia-Mautstation"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of ancient Rome (aqueduct washing ramps, wide marble forum plaza, central cobblestone chariot roundabout, tiered amphitheater/Colosseum ticket arches, Senate steps, Roman bathhouse pool terrace, stone latrine bench alcove, arched stone river bridge, terracotta-roofed workshops, cypress trees, market stalls, empty queue stanchions, mosaic courtyard). 100% DESERTED: ZERO people, ZERO horses, ZERO oxen, ZERO chariots, ZERO birds, ZERO statues, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Aquädukt-Waschanlage",
+          "gags": [
+            {
+              "text": "Legionär schrubbt einen Streitwagen unterm Aquädukt-Wasserfall mit einem riesigen Schwamm.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Römer hängen weiße Togen an eine Leine zwischen Marmorbögen – eine eingelaufene Mini-Toga baumelt klitzeklein daneben.",
+              "tone": "satire"
+            },
+            {
+              "text": "Arbeiter wird vom Wasserstrahl rückwärts genau gegen die Steinkante geschleudert und spuckt zwei lose Comic-Zähne aus.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Streitwagen-Einfahrt & Blitzer",
+          "gags": [
+            {
+              "text": "Übereifriger Wachmann steht mit Sanduhr und Wachstafel hinter einer Säule und „blitzt“ einen rasenden Streitwagen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Streitwagen-Lenker streiten über eine abgebrochene Speiche, während ihre Pferde gelangweilt gähnen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein betrunkener Legionär wird beim Abbremsen mit dem Helm voran auf einen hölzernen Poller gespießt – Blutlache & kleine Sternchen.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Marmor-Senatsportal",
+          "gags": [
+            {
+              "text": "Senator stolpert auf den Marmorstufen über seine zu lange Toga und verliert einen Berg Wachstafeln.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei bärtige Senatoren tuscheln dramatisch mit vorgehaltenem Fächer, während ein dritter heimlich Popel an die Säule klebt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Wachposten schläft im Stehen – seine Nasenspitze blutet leicht, weil sie genau auf der Speerspitze ruht.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Antikes Tauben-Postamt",
+          "gags": [
+            {
+              "text": "Verzweifelter Postbeamter rennt mit Kescher hinter einer Wolke aus weißen Tauben her, die Briefrollen abwerfen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine dicke Taube klatscht eine riesige weiße Kot-Ladung genau auf die Glatze eines wütenden Senators.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Bote klebt ein riesiges rotes Wachssiegel versehentlich fest an seine eigene Nase und reißt sich beim Ziehen die Haut wund.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Kolosseum-Oberrang & VIP-Eingang",
+          "gags": [
+            {
+              "text": "Dickbäuchiger VIP-Römer zeigt dem Türsteher ein riesiges goldenes Steinticket, während andere genervt auf Sanduhren starren.",
+              "tone": "satire"
+            },
+            {
+              "text": "Kleiner Junge angelt mit Schnur und Brezel vom Geländer nach dem Helm des Wachmanns.",
+              "tone": "satire"
+            },
+            {
+              "text": "Vom Oberrang fällt ein blutender Speer knapp an einem Zuschauer vorbei und nagelt dessen Sandale samt kleinem Zeh an den Boden.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Gladiatoren-Casting",
+          "gags": [
+            {
+              "text": "Klappriger Bewerber stemmt hohle Ton-Hanteln, während ein muskulöser Gladiator misstrauisch zuschaut.",
+              "tone": "satire"
+            },
+            {
+              "text": "Entspannter Löwe beim Friseur lässt sich die Mähne kämmen – während er ganz nebenbei an einer blutigen Sandale samt abgetrenntem Fuß kaut.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Monty-Python-Gladiator hebt lächelnd seinen eigenen abgetrennten linken Arm mit kleinem Comic-Blutstrahl als Bewerbung vor.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Marmor- & Büsten-Werkstatt",
+          "gags": [
+            {
+              "text": "Steinmetz haut versehentlich die Marmor-Nase ab – sie fliegt in einen Suppentopf, während der reiche Kunde entsetzt schaut.",
+              "tone": "satire"
+            },
+            {
+              "text": "Arbeiter parken einen Marmorblock falsch ab und quetschen dem Kollegen den Fuß flach – grelle Comic-Blutpfütze und Schrei-Gesicht.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein frecher Hund pinkelt im hohen Bogen genau gegen eine fertige Kaiser-Büste.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Forum-Rednertribüne",
+          "gags": [
+            {
+              "text": "Pathetischer Redner gestikuliert wild – sämtliche Zuhörer schnarchen auf ihren Klappstühlen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Taschendieb angelt mit Zange nach dem Münzbeutel eines schlafenden Patriziers.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein wütender Zuhörer wirft einen halben vergammelten Fischkopf genau in das weit geöffnete Maul des Redners.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Antike Straßenbaustelle",
+          "gags": [
+            {
+              "text": "Genau ein schwitzender Arbeiter schippt im Loch, während sechs wichtige Senatoren mit verschränkten Armen zusehen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im tieferen Graben steckt ein vergessenes Skelett mit Bauarbeiter-Helm und Spinnweben – niemand schaut hin.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine Ziege frisst den ausgerollten Bauplan vom Zeichentisch und würgt halb verdautes Pergament wieder aus.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Kolosseum-Ticketschalter",
+          "gags": [
+            {
+              "text": "Schwarzmarkthändler öffnet seinen Mantel voller glitzernder Ersatztickets und falscher Lorbeerkränze.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein völlig blutverschmierter Gladiator steht entspannt in der Schlange, trägt einen Helm mit Pfeil darin und feilt sich die Nägel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Besucher erbricht sich in voller Rüstung in einen Helm, den er seinem Nachbarn diskret zurückgibt.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Sandalen-Manufaktur",
+          "gags": [
+            {
+              "text": "Römer probiert absurde Luxus-Plateausandalen und kippt wackelig nach hinten.",
+              "tone": "satire"
+            },
+            {
+              "text": "Schuster verliert den Überblick in einem riesigen Berg aus lauter einzelnen linken Sandalen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Dem Schuster steckt eine lange Ledernadel quer durch den Daumen – Blut spritzt exakt aufs weiße Musterleder.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "Toga-Schneider & Mode",
+          "gags": [
+            {
+              "text": "Kunde wickelt sich im Spiegel so oft in seine Toga ein, dass er aussieht wie eine weiße Mumie.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Damen zerren an derselben purpurroten Seidenbahn, bis eine davon stolpert und mitten in einen offenen Scherenkorb fällt.",
+              "tone": "dark"
+            },
+            {
+              "text": "Der Schneider balanciert Stoffballen – während eine Schmeißfliegen-Wolke aus seiner stinkenden Achselhöhle steigt.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "ZENTRUM: Großer Streitwagen-Kreisverkehr",
+          "gags": [
+            {
+              "text": "Fünf Streitwagen haben sich quer verkeilt, ein Ochsen-Abschleppwagen zieht einen am Seil weg.",
+              "tone": "satire"
+            },
+            {
+              "text": "Verkehrswächter schnappt eine knallgelbe Radkralle an das Holzrad eines goldenen Streitwagens.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein unter ein Wagenrad geratener Legionär schaut völlig verdutzt hervor, Blutlache und verirrter Helm rollen über das Pflaster.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Sänften-Taxistand",
+          "gags": [
+            {
+              "text": "Vier Sänftenträger streiken mit durchgestrichenem Sänften-Icon neben einer Luxus-Sänfte.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein klappriger Gepäckträger schleppt sieben Amphoren auf einer Stange über der Schulter.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine überladene Sänfte bricht krachend durch – der Patrizier quetscht einen unglücklichen Träger platt wie einen Pfannkuchen mit Blutrand.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Garum- & Fischsaucen-Imbiss",
+          "gags": [
+            {
+              "text": "Ein geplatztes Garum-Fass ergießt vergammelte Fischköpfe, Maden und grünen Gestank quer über die Gasse.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein hungriger Tourist beißt in einen Spieß und bemerkt entsetzt, dass ein ganzer gekochter Rattenschwanz heraushängt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Der Imbisswirt schneidet sich beim Zwiebelhacken ungerührt ein Fingerstück mit ins Ragout – roter Spritzer im Topf.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Thermen-Becken",
+          "gags": [
+            {
+              "text": "Ein völlig betrunkener Patrizier lehnt über dem Beckenrand und kotzt im hohen grünen Bogen direkt ins Badewasser.",
+              "tone": "gross"
+            },
+            {
+              "text": "Drei Badegäste bemerken zu spät, dass ein Schwimmbecken-Nachbar bewusstlos mit Gesicht nach unten treibt und blubbert.",
+              "tone": "dark"
+            },
+            {
+              "text": "Im warmen Wasser schwimmt fröhlich ein einzelner abgenagter Hühnerknochen neben dicken grünen Algenklumpen.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Handtuch-Terrasse & Antiker Bader",
+          "gags": [
+            {
+              "text": "Morgen-Sprint zweier Römer mit roten Leinentüchern auf die einzige freie Steinliege.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein antiker Bader/Zahnarzt zieht mit riesiger Eisenzange einen blutigen Backenzahn samt Comic-Blutfontäne aus einem schreienden Kunden.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Blutegel-Quacksalber trägt stolz zwanzig pralle, knallrote Egel direkt auf seiner eigenen nackten Plauze.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Tiber-Brücke mit Amphoren-Stau",
+          "gags": [
+            {
+              "text": "Überladenes Holzboot kippt voller Amphoren, während der Fährmann panisch mit einer Mini-Schale Wasser schöpft.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Angler präsentiert einen winzigen Fisch, während unten ein Riesenfisch ein menschliches Bein mit Sandale anknabbert.",
+              "tone": "dark"
+            },
+            {
+              "text": "Entenfamilie mit Mini-Lorbeerblättern schwimmt brav in Einerreihe unter dem Brückenbogen durch.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Wein-Ausschank & Straßenmusik",
+          "gags": [
+            {
+              "text": "Schiefer Aulos-Bläser lässt versehentlich einen glitschigen Frosch aus dem Messingtrichter hüpfen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Kellner stolpert – sein Weingläser-Turm zerschellt genau auf dem Kopf eines Gastes, Scherben und rote Suppe spritzen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Zecher spuckt vor Lachen einen roten Wein-Schwall mit halb gekauter Olive direkt ins Gesicht seines Freundes.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Bacchus-Fasskeller-Hof",
+          "gags": [
+            {
+              "text": "Fröhlicher Bacchus-Fan reitet rückwärts auf einem störrischen Esel und balanciert eine übervolle Traubenschale.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus einem angezapften Fass schießt ein roter Strahl – ein Arbeiter ist darin eingeklemmt, nur seine strampelnden Beine schauen raus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Katapult-Lieferant hat versehentlich ein Fass genau auf einen schlafenden Hundekorb hoch in die Zypresse geschossen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Weinpressen-Hof",
+          "gags": [
+            {
+              "text": "Zwei Arbeiter stampfen barfuß Trauben – einer bemerkt zu spät, dass er noch seine knallrote Socke anhat.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kichernde Frau schüttet lila Traubensaft in den weißen Wäschekorb des Nachbarn.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein übervoller Stampfer zertritt versehentlich eine große Schnecken-Kolonie – grüner Schleim quillt eklig zwischen den Zehen hervor.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Mosaik-Platz",
+          "gags": [
+            {
+              "text": "Konzentrierter Mosaik-Leger sitzt entsetzt mitten im fertigen Platz – komplett eingemauert ohne Ausgang.",
+              "tone": "satire"
+            },
+            {
+              "text": "Neugierige Katze spaziert über die frischen Steine und hinterlässt bunte Pfotenabdrücke.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Lehrling stolpert über seinen Steineimer und klatscht mit dem Gesicht in eine frische rote Zement-Lache, Schneidezahn klebt im Mosaik.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Brunnen-Platz & Römische Latrine",
+          "gags": [
+            {
+              "text": "Hütchenspieler schwenkt drei Tonbecher, während eine freche Krähe den mittleren anhebt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Offene Gemeinschafts-Latrine („Forica“): drei Römer sitzen nebeneinander, während aus dem verstopften Kanal brauner Matsch quillt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Straßenhund würgt direkt neben dem Trinkbrunnen eine halbe nackte Toga-Schleife aus.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Olivenöl-Schwarzmarkt",
+          "gags": [
+            {
+              "text": "Ausgelaufene Olivenöl-Amphore macht den Boden spiegelglatt – drei Römer rutschen hilflos wie Eisläufer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein ausrutschender Händler fällt mit dem Kopf genau in eine Holz-Waage und verliert blutige Sternchen über der Nase.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Hund jagt einer rollenden Riesen-Olive hinterher.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Via-Appia-Mautstation",
+          "gags": [
+            {
+              "text": "Strenger Maut-Zenturio verlangt eine kilometerlange Papyrus-Siegel-Liste von einem winzigen Handkarren-Fahrer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Listiger Schmuggler schiebt ein hölzernes Mini-Pferd auf Rädern an der Schranke vorbei.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus dem hohlen Bauch des Schmuggel-Pferds tropft verdächtig Blut – eine Hand winkt verzweifelt durchs Astloch.",
+              "tone": "dark"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 2,
+      "id": "02-wikinger-moebelhaus",
+      "title": "Das Wikinger-Möbelhaus „SKÅL-BÄU“",
+      "world": "Nordische Satire",
+      "difficulty": 4,
+      "difficultyLabel": "Knifflig",
+      "targetCount": 11,
+      "integrationTier": 2,
+      "occlusionStrategy": "Herr Niemand steht halb hinter einem flachen Billy-Kartonstapel/Geländer (60–75 % sichtbar, Badelatschen & leuchtender Koffer klar lesbar); Taube 47 sitzt zwischen hängenden Fell-Teppichen und Schildern; Thermoskanne steckt teilweise zwischen gelben Maßbändern und Einkaufstüten im Selbstbau-Regal.",
+      "decoyQuota": "6 Wikinger mit rot-bordeaux Umhängen/Wollmänteln, 6 normale Tauben/Möwen ohne Brille, 4 gelbe Werkzeugkoffer/Tüten ohne !-Dreieck, 2 silberne Blechkisten",
+      "plannedExtraTargets": [
+        {
+          "label": "Falschparker-Drachenboot",
+          "tier": "gag"
+        },
+        {
+          "label": "Wütender Krieger im Bällebad",
+          "tier": "gag"
+        },
+        {
+          "label": "Bett mit fehlenden Latten",
+          "tier": "gag"
+        },
+        {
+          "label": "Köttbullar-Teller-Turm",
+          "tier": "gag"
+        },
+        {
+          "label": "Einkaufswagen mit Schild",
+          "tier": "gag"
+        },
+        {
+          "label": "Letzte Schraube unter Regal",
+          "tier": "micro"
+        },
+        {
+          "label": "Winziger Bleistift im Bart",
+          "tier": "micro"
+        },
+        {
+          "label": "Verlorener Inbusschlüssel",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Nordisches Holz, Blau-Gelb, warmes Kupfer, Schneeweiß, Rot-Ocker",
+      "variantTag": "Hörnerhelm-Look",
+      "story": "Riesige Drachenboote parken quer auf dem Kiesparkplatz, Wikinger kämpfen verzweifelt mit zu kurzen Anleitungen und einer viel zu kleinen Schraube – während Herr Niemand mit Hörnerhelm und Inbusschlüssel völlig entspannt die Köttbullar-Schlange ignoriert.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-niemand.png",
+          "variantNote": "mit Wikinger-Hörnerhelm & kleinem Inbusschlüssel am Kaffee",
+          "insertPrompt": "Herr Niemand wearing a slightly crooked steel Viking horned helmet over his tousled hair, burgundy bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & coffee cup, holding a tiny silver Allen wrench."
+        },
+        "taube": {
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-taube.png",
+          "variantNote": "mit winziger Fell-Kapuze über der Brille",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a tiny fluffy Viking fur collar/scarf."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-thermos.png",
+          "variantNote": "mit blau-gelbem Stoffband um den Griff",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, blue-and-yellow striped cloth ribbon tied around handle."
+        }
+      },
+      "zonesSummary": "Kiesparkplatz mit Drachenboot-Stau, Bällebad für wütende Krieger, Flache-Pakete-Labyrinth, Köttbullar-Kantine, Selbstbau-Arena voller fehlender Schrauben & Kassen-Schlange.",
+      "districts": {
+        "row0": "Kiesparkplatz & Drachenboot-Stau, Plumpsklo-Ecke, Flachpaket-Ausgabe, Bällebad-Eingang, Wikinger-Werbe-Mast",
+        "row1": "Schlafzimmer-Ausstellung, Küchen- & Fleischwolf-Demo, Selbstbau-Arena West, Werkzeugwand, Wohnzimmer-Kojen",
+        "row2": "Große Flachpaket-Halle (Zentrum), Bällebad für Berserker, Kreissägen-Zuschnitt, Köttbullar-Kantine, Teppich-Rollbahn",
+        "row3": "Surströmming-Feinkost, Gardinen-Labyrinth, Axt-Testbereich, Kundenservice & Reklamation, Bad- & Klo-Musterkojen",
+        "row4": "Fundgrube & Schrott-Ecke, Kassen-Schlange, Hotdog-Bude, Anhänger-Verleih, Ausgang mit Schranke"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a giant Nordic Viking flat-pack furniture mega-store (gravel parking lot with timber docks, blue-and-yellow Scandinavian warehouse open cutaway bays showing showroom rooms, flat-pack aisles, circular ball-pit frame, cafeteria counters, saw cutting bench, outhouse stalls, checkout lanes, wooden return desk, discount yard). 100% DESERTED: ZERO people, ZERO Viking ships, ZERO carts, ZERO meatballs, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Kiesparkplatz & Drachenboot-Stau",
+          "gags": [
+            {
+              "text": "Ein riesiges Drachenboot parkt als Falschparker quer über genau vier Parkplätze gleichzeitig.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Wikinger tragen ein 4-Meter-Regal und rammen den Bug eines Drachenboots genau ins Rücklicht eines anderen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Ruderer steckt kopfüber im Kies, weil der Drachenkopf-Kran ihn samt Blutspur abgeworfen hat.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Parkplatz-Plumpsklo-Reihe",
+          "gags": [
+            {
+              "text": "Überlaufendes Holz-Plumpsklo: braune Brühe sickert unterm Spalt direkt zu den wartenden Einkaufswagen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein ungeduldiger Krieger pinkelt gegen das Rad eines Holzkarrens während drei Schafe zuschauen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Im mittleren Klo schweben grüne Stinkwolken und tote Fliegen – ein Wikinger kommt ohnmächtig rausgefallen.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Flachpaket-Ausgabe",
+          "gags": [
+            {
+              "text": "Ein riesiger Karton rutscht von der Rampe und begräbt einen Kunden – nur seine zuckenden Stiefel gucken in roter Pfütze hervor.",
+              "tone": "blood"
+            },
+            {
+              "text": "Einkaufswagen mit großem Wikinger-Schild klemmt quer im Drehkreuz.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Wikinger versucht verzweifelt, ein 3-Meter-Brett in einen winzigen runden Wagenkorb zu quetschen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Bällebad-Eingang & Aufsicht",
+          "gags": [
+            {
+              "text": "Schild mit durchgestrichenem Helm-Icon: ein Vater gibt dennoch heimlich seine schwere Streitaxt an der Garderobe ab.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Kind kotzt im bunten Schwall direkt auf den Willkommens-Teppich vor der Ballgrube.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein überforderter Mitarbeiter schläft auf dem Stuhl während eine Ratte einen Helm davonschleppt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Wikinger-Banner-Mast & Eingangstor",
+          "gags": [
+            {
+              "text": "Zwei Berserker hämmern das große blaue Vorhangschild schief fest – einer haut dem anderen den Hammer voll auf den Daumen (Blutspritzer).",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Schaf zerrt am losen Seil und zieht einen Arbeiter samt blutender Nase rückwärts in den Busch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein stolzer Kundenvater steckt den winzigen Möbel-Bleistift tief in seinen dichten roten Bart.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Schlafzimmer-Ausstellung",
+          "gags": [
+            {
+              "text": "Ein großes Holzbett mit fehlenden Latten hängt gefährlich durch – der Tester kracht darunter in die Kiste.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein völlig blutiger Wildschweinkopf liegt gemütlich auf dem makellos weißen Vorzeige-Kissen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein eingeschlafener Mann schnarcht so heftig, dass er grüne Sabberfäden über drei Kissen zieht.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Küchen- & Fleischwolf-Demo",
+          "gags": [
+            {
+              "text": "Vorführkoch dreht ahnungslos am Fleischwolf – ein kleiner Wikingerhelm und ein Paar rote Handschuhe schauen oben raus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Kunde testet die neue Küchenaxt und hackt sich versehentlich eine rote Wurst samt eigener Fingerkuppe weg.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Wikinger messen ernsthaft mit einer Holzlatte, ob ein großer Schild in den Geschirrspüler passt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Selbstbau-Arena West",
+          "gags": [
+            {
+              "text": "Ein Krieger dreht seinen langen Bart versehentlich in den Akkuschrauber – Haarsträhnen und Bluttropfen wirbeln herum.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verzweifeltes Paar sucht auf allen Vieren nach der allerletzten Schraube unterm tiefen Regal.",
+              "tone": "satire"
+            },
+            {
+              "text": "Auf der Aufbauanleitung (nur Icons!) liegt ein abgehackter Daumen als Lesezeichen neben einer Blutspur.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Werkzeugwand & Inbus-Station",
+          "gags": [
+            {
+              "text": "Ein riesiger Wikinger starrt hilflos auf einen winzigen verlorenen Inbusschlüssel neben seinem riesigen Hammer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Kunden duellieren sich mit zwei langen Schraubenschlüsseln – einer hat schon eine Beule mit Pflaster.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Maus fällt in einen offenen Holzleim-Topf und klebt klebrig am Pinsel fest.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Wohnzimmer-Musterkojen",
+          "gags": [
+            {
+              "text": "Auf dem blütenweißen Ausstellungs-Sofa blutet ein halbes gegrilltes Reh direkt aufs Fell-Plaid.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Hund hinterlässt einen riesigen dampfenden braunen Haufen exakt auf dem teuersten Webteppich.",
+              "tone": "gross"
+            },
+            {
+              "text": "Drei Wikinger sitzen steif auf demselben Mini-Sofa und streiten über die einzige Armlehne.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Lampen- & Kronleuchter-Gang",
+          "gags": [
+            {
+              "text": "Ein schwerer Eisen-Kronleuchter reißt von der Decke und begräbt einen Kunden – kleine Blutlache rund ums Kabel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine Kundin verwickelt ihre Hörner in fünf hängenden Lichterketten gleichzeitig.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Verkäufer balanciert drei riesige Lampenschirme auf einer schwankenden Leiter.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "Bällebad für wütende Berserker",
+          "gags": [
+            {
+              "text": "Ein wütender bärtiger Krieger sitzt bis zur Brust im bunten Bällebad und schwingt erbost eine Plastik-Kugel.",
+              "tone": "satire"
+            },
+            {
+              "text": "Direkt daneben kotzt ein überfutterter Berserker in die bunten Bälle – zwei Kinder flüchten panisch.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein einzelner bleicher Knochenarm mit Armband winkt hilflos tief aus den unteren Bällen.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "ZENTRUM: Große Flachpaket-Halle",
+          "gags": [
+            {
+              "text": "Ganze Regalreihe kippt im Domino-Effekt um – Kunden hechten mit irrer Panik zur Seite.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Gabelstapler fährt versehentlich voll durch einen Kunden-Karren – Bretter, Köttbullar und rote Tomatensauce/Blut fliegen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verirrter Wikinger nutzt eine Bauanleitung als Landkarte und steht völlig ratlos im Kreis.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Köttbullar-Kantine",
+          "gags": [
+            {
+              "text": "Ein Kellner trägt einen grotesken Köttbullar-Teller-Turm von neun Stockwerken knapp über einem Niesenden.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein dicker Krieger grinst breit, während er aus einem Fleischbällchen einen winzigen Eisen-Nagel und Blut ausspuckt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Hund schleckt genüsslich direkt in der offenen Soßen-Schüssel am Buffet.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Kreissägen-Zuschnitt-Bank",
+          "gags": [
+            {
+              "text": "Durchgehende Kreissäge sprüht Sägespäne und rote Comic-Blutspritzer quer über ein Regalbrett, der Säger schaut verdutzt auf seinen Ärmel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Holzbalken fliegt beim Sägen nach hinten und haut dem Hintermann die Schneidezähne raus.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Azubi klebt stolz ein kleines Pflaster quer über ein riesiges durchgebrochenes Loch in der Wand.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Surströmming-Feinkost-Ecke",
+          "gags": [
+            {
+              "text": "Eine geöffnete Surströmming-Dose explodiert – riesige giftgrüne Stinkwolke, drei Kunden kotzen synchron im Kreis.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Verkäufer mit Holz-Wäscheklammer auf der Nase hält sich mühsam lächelnd ein Probierstäbchen hoch.",
+              "tone": "satire"
+            },
+            {
+              "text": "Auf einer offenen Fischdose krabbeln dicke weiße Maden fröhlich auf den Preis-Aufsteller.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Gardinen- & Stoff-Labyrinth",
+          "gags": [
+            {
+              "text": "Ein Paar hat sich in zwanzig Metern Gardine rettungslos verknotet und guckt nur noch mit den Nasen heraus.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Katze würgt direkt auf dem Samt-Vorhang einen ekligen Fell- und Gräten-Ballen hoch.",
+              "tone": "gross"
+            },
+            {
+              "text": "Hinter einem Vorhang lugt ein gruseliges Skelett hervor, das die Kassenschlange von 1245 nicht überlebt hat.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Axt- & Schaukelstuhl-Testbereich",
+          "gags": [
+            {
+              "text": "Ein Wikinger testet einen Schaukelstuhl mit voller Axt – ein Holzsplitter spießt genau seinen eigenen Hut und Ohrzipfel auf.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein übermütiges Kind schaukelt so wild, dass der Stuhl nach hinten überschlägt und ein altes Schild bricht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Verkäufer versucht verzweifelt, ein abgerissenes Holzbein mit Klebeband an den Tisch zu flicken.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Kundenservice & Reklamation",
+          "gags": [
+            {
+              "text": "Ein extrem verärgerter Kunde knallt ein brennendes, zerhacktes Regalbrett samt blutigem Daumenverband auf den Tresen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Der Sachbearbeiter drückt gelangweilt ein Riesensiegel auf ein winziges Rückgabe-Zettelchen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine ältere Wikingerin beschwert sich, weil ein echtes Schaf im verpackten Kleiderschrank lag.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Bad- & Klo-Musterkojen",
+          "gags": [
+            {
+              "text": "Ein Tourist verwechselt die Muster-Toilette mit einer echten – zwei andere erstarren voller Ekel vor der offenen Koje.",
+              "tone": "gross"
+            },
+            {
+              "text": "Im Muster-Waschbecken steckt eine geplatzte Seifen- und Rohr-Fontäne aus braunem Schaum.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Kind versucht, die angeklebte Plastik-Ente mit aller Gewalt abzureißen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Fundgrube & Schrott-Ecke",
+          "gags": [
+            {
+              "text": "Ein Schnäppchenjäger zieht stolz einen kaputten Stuhl hervor, an dem noch ein echtes kleines Pflaster und Blut klebt.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Wikinger balgen sich um eine einzelne verbogene Tischplatte ohne Beine.",
+              "tone": "satire"
+            },
+            {
+              "text": "Mitten im Schraubenkarton schnarcht ein dicker Dachs.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Kassen-Schlange",
+          "gags": [
+            {
+              "text": "Kunde klatscht beim Scannen wütend die Kasse zu und klemmt sich die eigenen Fingerkuppen ein – blutige Sternchen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Wikinger bezahlt seinen riesigen Einkauf mühsam mit vier Eimern voller kleiner Bronzemünzen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Hinter der Kasse stapelt sich eine Schlange bis tief in die nächste Kachel.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Hotdog- & Met-Bude",
+          "gags": [
+            {
+              "text": "Ein Hotdog spritzt im hohen Bogen Senf und Ketchup genau in das offene Auge eines Kriegers.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus dem Met-Fass trinkt ein Betrunkener direkt vom Hahn und kotzt rückwärts über den Holztisch.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Hund klaut eine riesige Wurst-Kette, während der Koch ihm mit dem blutverschmierten Messer nachrennt.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Anhänger-Verleih",
+          "gags": [
+            {
+              "text": "Ein völlig schief beladener Holzanhänger reißt sich los und rast rückwärts gegen die Hecke.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der Verleiher verlangt genau zehn Wachstafeln Pfand für ein kleines Seil.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein unter den Hänger gerutschtes Huhn liegt flach wie ein Pfannkuchen neben einzelnen Federn.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Ausgang & Parkplatz-Schranke",
+          "gags": [
+            {
+              "text": "Die Holzschranke knallt einem rausrennenden Wikinger voll auf die Stirn – Blutrinnsal und schief sitzender Hörnerhelm.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Kunde liest endlich entsetzt draußen die Anleitung: vierzig Bretter zu viel und ein Holzrad übrig.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleines Schaf frisst fröhlich die Kassenquittung direkt aus der Hand eines Vaters.",
+              "tone": "satire"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 3,
+      "id": "03-80er-freibad",
+      "title": "80er-Jahre-Freibad & Pommes-Schlange",
+      "world": "Alltag & Retro",
+      "difficulty": 4,
+      "difficultyLabel": "Sommer-Chaos",
+      "targetCount": 12,
+      "integrationTier": 2,
+      "occlusionStrategy": "Herr Niemand steht mitten im Handtuch- und Sonnenschirm-Dickicht (60–70 % sichtbar, leichter Schirm-Schlagschatten über Schultern & Bademantel); Taube 47 sitzt getarnt hinter einer Pommes-Tüte am Beckenrand; Thermoskanne lehnt halb verdeckt zwischen bunten Sonnencreme-Flaschen und Kühlboxen.",
+      "decoyQuota": "7 Badegäste in weinroten Bademänteln/Handtüchern, 8 normale Tauben/Möwen ohne Sonnenbrille, 5 gelbe Sonnencreme-/Ketchup-Flaschen ohne !-Dreieck",
+      "plannedExtraTargets": [
+        {
+          "label": "Zögerer auf 10-Meter-Turm",
+          "tier": "gag"
+        },
+        {
+          "label": "Boombox-Duell auf Liege",
+          "tier": "gag"
+        },
+        {
+          "label": "Wespen-Überfall am Kiosk",
+          "tier": "gag"
+        },
+        {
+          "label": "Knoten auf der Rutsche",
+          "tier": "gag"
+        },
+        {
+          "label": "Bademeister im Rettungssessel",
+          "tier": "gag"
+        },
+        {
+          "label": "Socken im Planschbecken",
+          "tier": "gag"
+        },
+        {
+          "label": "Goldene Trillerpfeife im Gras",
+          "tier": "micro"
+        },
+        {
+          "label": "Geplatzter Wasserball-Flicken",
+          "tier": "micro"
+        },
+        {
+          "label": "Schwimmbrille im Pommeskorb",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Sonniges Türkis, Neon-Pink, Zitronengelb, Grasgrün, Retro-Orange",
+      "variantTag": "Neon-Schwimmflügel",
+      "story": "Boombox-Schlachten, riesige Föhnwellen, Wespen über dem Pommes-Teller und ein 10-Meter-Turm mit langer Angst-Schlange. Herr Niemand hat sicherheitshalber neon-orangene Schwimmflügel über den Bademantel gezogen.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/03-80er-freibad/avatar-niemand.png",
+          "variantNote": "mit Neon-Schweißband & Schwimmflügeln überm Bademantel",
+          "insertPrompt": "Herr Niemand wearing a neon-pink 80s sweatband on his forehead and inflated bright-orange arm floaties strapped over the sleeves of his burgundy terrycloth bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/03-80er-freibad/avatar-taube.png",
+          "variantNote": "mit winzigem neon-grünem Stirnband",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a tiny neon-green sweatband."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/03-80er-freibad/avatar-thermos.png",
+          "variantNote": "mit kleinem buntem Cocktail-Schirmchen",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, tiny pink paper umbrella tucked beside the strap."
+        }
+      },
+      "zonesSummary": "Sprungturm-Zögern, überfülltes Schwimmerbecken, Rutschen-Stau, Liegewiesen-Handtuchlabyrinth, Pommes-Kiosk mit Möwen/Wespen, Umkleide-Chaos & Beach-Volleyball.",
+      "districts": {
+        "row0": "10-Meter-Sprungturm, Nichtschwimmer-Ecke, Rutschen-Turm & Start, Kiosk-Rückseite, Umkleidekabinen",
+        "row1": "Tiefe Sprunggrube, Schwimmerbecken West, Rutschen-Knotenkurve, Pommes- & Eis-Kiosk, Freibad-Klos",
+        "row2": "Planschbecken, zentrales Wellen- & Schwimmerbecken, Sonnenliegen-Labyrinth West, Sonnenschirm-Zentrum, Beach-Volleyball",
+        "row3": "Liegewiesen-Boombox-Zone, Kinder-Sandkasten, Handtuch-Blockade, Grills & Picknick, Hecke & Zaun",
+        "row4": "Eis-Wagen-Ecke, Duschen & Fußbecken, Fahrradständer, Parkplatz-Kies, Kassen-Eingang"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a sunny 1980s German outdoor swimming pool (10-meter diving tower, large turquoise Olympic pool, curving bright-orange waterslide, shallow kiddie splash pool, wooden changing cabins, brick restroom block, fries kiosk terrace, grassy sunbathing lawn, sand volleyball court, outdoor shower pads, chain-link fence, ticket booth). 100% DESERTED: ZERO people, ZERO towels, ZERO umbrellas, ZERO birds, ZERO wasps, ZERO boomboxes, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "10-Meter-Sprungturm",
+          "gags": [
+            {
+              "text": "Ein blasser Zögerer klammert sich zitternd ans 10-Meter-Brett, hinter ihm eine ewig lange wütende Schlange.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein posender Bodybuilder springt zu weit ab und knallt mit dem Gesicht genau auf den abgeknickten Zeh eines Kollegen am Brettende – Blut spritzt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Unten auf der Leiter steckt ein Mädchen mit Föhnwelle, die verzweifelt versucht rückwärts runter zu klettern.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Nichtschwimmer-Ecke",
+          "gags": [
+            {
+              "text": "Ein aufgeregter Vater trägt gleichzeitig Schwimmreifen, Taucherbrille und riesige Badekappe im knietiefen Wasser.",
+              "tone": "satire"
+            },
+            {
+              "text": "Direkt unterm Schild blubbert ein Kleinkind mit gelber Wasser-Wolke rundherum – drei Gäste flüchten panisch.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine geplatzte Luftmatratze schluckt einen dicken Onkel kopfüber ins Wasser.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Rutschen-Turm & Start",
+          "gags": [
+            {
+              "text": "Ein Jugendlicher hängt über dem Geländer des Rutschen-Turms und kotzt im großen grünen Bogen direkt auf die Sonnenanbeter darunter.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Jungs mit Neon-Stirnbändern drängeln und stoßen einen Mann unfreiwillig rückwärts die Treppe runter.",
+              "tone": "satire"
+            },
+            {
+              "text": "Am Start klemmt ein riesiger Badehosen-Knopf, der Mann rutscht splitterfasernackt los – erschreckte Hände vor Gesichtern.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Kiosk-Rückseite & Fett-Tonne",
+          "gags": [
+            {
+              "text": "Eine überquellende Frittenfett-Tonne läuft aus – drei dicke Kanalratten baden glücklich in gelbem Schmalz.",
+              "tone": "gross"
+            },
+            {
+              "text": "Der Kiosk-Helfer trägt drei volle Pommes-Säcke und stolpert in die Mülltonnen – Eiter- & Essens-Matsch spritzt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein riesiger Wespen-Schwarm umschwirrt den offenen Sirup-Kanister.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Umkleidekabinen",
+          "gags": [
+            {
+              "text": "Zwei Typen streiten um dieselbe Kabine und schlagen sich die Holztür gegenseitig blutig auf die Nasen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Unter einer Kabinentür schaut ein Paar weiße Tennissocken in neon-pinken Badelatschen raus.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Mann sucht verzweifelt seine geklaute Badehose und steht nur mit einem kleinen Eisbecher verdeckt im Gang.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Tiefe Sprunggrube",
+          "gags": [
+            {
+              "text": "Ein kolossaler Bauchklatscher vom 10-Meter-Turm färbt das ganze Gesicht feuerrot – blutige Nase und fliegende Zähne spritzen hoch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Taucher kommt genau unterm Springer hoch und wird mit voller Wucht geplättet – Comic-Blutringe im Wasser.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Bademeister mit Schnauzbart liest ruhig ein Heft und bemerkt den untergehenden Gast überhaupt nicht.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Schwimmerbecken West",
+          "gags": [
+            {
+              "text": "Ein älterer Herr im Retro-Anzug krault stoisch weiter, obwohl ihm eine große grüne Algen-Haarsträhne vom Kinn hängt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Der verstopfte Pool-Abfluss spuckt eine gewaltige Fontäne aus Haarknäueln, Pflastern und grünem Schleim.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Schwimmer prallen frontal zusammen – dicke Beulen und klirrende Schwimmbrillen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Rutschen-Knotenkurve",
+          "gags": [
+            {
+              "text": "Fünf Badegäste haben sich mitten auf der orangen Wasserrutsche zu einem riesigen menschlichen Knoten verkeilt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Kerl knallt mit dem Kopf voran auf das harte Kurven-Rohr – roter Blutspritzer und abgebrochener Schneidezahn.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein aufgeschlagenes Knie zieht eine dünne rote Spur hinter dem nächsten Rutscher her.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Pommes- & Eis-Kiosk",
+          "gags": [
+            {
+              "text": "Brutaler Wespen-Überfall am Kiosk: ein Junge mit zehn grotesken Beulen und platzendem Eiter-Stich auf der Nase schreit um Hilfe.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine dreiste Möwe stürzt herab und klaut ein ganzes Schnitzelbrötchen – eine rote Schwimmbrille liegt mitten im Pommeskorb.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der Kiosk-Verkäufer wischt sich triefenden Schweiß direkt von der Stirn in den offenen Ketchup-Eimer.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Freibad-Klos (Katastrophe)",
+          "gags": [
+            {
+              "text": "Überlaufende Freibad-Toiletten: eine stinkende braune Pfütze schiebt sich unterm Türspalt direkt Richtung Pommes-Schlange.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein völlig blasser Mann mit zusammengepressten Backen klammert sich panisch an die verschlossene Klotür.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kaputtes Waschbecken hat einen Jugendlichen voll gegen das Schienbein getroffen – deutliche Blutspur an den Fliesen.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Planschbecken",
+          "gags": [
+            {
+              "text": "Ein Onkel sitzt stolz mit weißen Socken in Sandalen mitten im knietiefen Kinder-Planschbecken.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Piranha oder Spielzeughai beißt einem Vater tief ins Hinterteil – kleiner roter Comic-Blutspritzer im Becken.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein geplatzter Wasserball mit großem Flicken treibt traurig zwischen zwei Gummienten.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Großes Schwimmerbecken",
+          "gags": [
+            {
+              "text": "Ein Bademeister thront lässig auf seinem hohen Rettungssessel und sonnt sich, während hinter ihm völliges Chaos ausbricht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein im Becken treibendes benutztes Pflaster verursacht bei drei Damen panisches Geschrei.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Arschbomben-König klatscht neben einem alten Herrn auf – dessen Gebiss fliegt im hohen Bogen raus.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Sonnenliegen-Labyrinth West",
+          "gags": [
+            {
+              "text": "Ein extrem sonnenverbrannter, krebsroter Urlauber schält sich einen riesigen Hautfetzen vom Rücken – eine Möwe frisst ihn gierig.",
+              "tone": "gross"
+            },
+            {
+              "text": "Boombox-Duell auf benachbarten Liegen: zwei riesige 80er-Rekorder beschallen sich gegenseitig, bis die Scheiben wackeln.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine goldene Trillerpfeife blitzt winzig halb unter einem gestreiften Handtuch im Gras.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Sonnenschirm-Zentrum",
+          "gags": [
+            {
+              "text": "Ein starker Windstoß reißt einen Sonnenschirm los – die spitze Stange bohrt sich knapp in den Hintern eines Sonnenanbeters (Blutstropfen!).",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine Gruppe mit riesigen 80er-Föhnwellen schützt ihre Haare panisch mit Plastiktüten vor Wasserspritzern.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein übervoller Sonnencreme-Flaschenturm kippt direkt ins offene Gesicht eines Schnarchenden.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Beach-Volleyball-Feld",
+          "gags": [
+            {
+              "text": "Ein Volleyball trifft eine Spielerin volle Kanne ins Gesicht – dicke krumme Nase und Comic-Blutfontäne über dem Netz.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Spieler vergräbt sich beim Hechtsprung bis zur Hüfte im heißen Sand.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Typen diskutieren hitzig über eine Linie, obwohl der Ball zwanzig Meter daneben lag.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Liegewiesen-Boombox-Zone",
+          "gags": [
+            {
+              "text": "Ein Typ mit Vokuhila tanzt so wild Breakdance, dass sein Fuß genau in der Gesichtsmaske seines Nachbarn landet – Blutige Lippe!",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine kaputte Kassette spult vierzig Meter schwarzes Band quer über drei Decken.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Hund schleppt stolz ein neon-pinkes Bikinioberteil im Maul davon.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Kinder-Sandkasten",
+          "gags": [
+            {
+              "text": "Eine streunende Katze verscharrt genau einen ekligen braunen Haufen neben der großen Sandburg.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Junge isst fröhlich eine Handvoll Sand inklusive kleinem Regenwurm – Mama kippt entsetzt um.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Papa hat sich einen riesigen Sand-Mermaid-Körper gebaut und ist darauf fest eingeschlafen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Handtuch-Blockade",
+          "gags": [
+            {
+              "text": "Zwei Rentner markieren bereits mit vier Handtüchern und zwei Gartenzwergen ein halbes Fußballfeld Liegewiese.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine ältere Dame tritt barfuß auf eine dicke rostige Coladose – kleine Blutspur auf dem weißen Handtuch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Dackel klaut eine Sonnencreme und zerbeißt sie mit weißem Schaum um die Schnauze.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Grill- & Picknick-Ecke",
+          "gags": [
+            {
+              "text": "Ein Griller schüttet Spiritus direkt in die Glut – seine ganzen Augenbrauen und Föhnwelle sind verkohlt, Haut knallrot mit Blasen.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine halb rohe Bratwurst platzt und spritzt heißes Fett genau ins offene Bierglas des Kumpels.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein überfressener Gast schläft tief neben einem angeknabberten Berg voller Fettpapier und Fliegen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Hecke & Maschendrahtzaun",
+          "gags": [
+            {
+              "text": "Ein Schwarz-Gucker hängt mit der Badehose hoch oben im Stacheldraht fest – kleine blutige Kratzer an den Waden.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Kinder werfen ein angeknabbertes Eis durch den Zaun genau ins Gesicht eines Joggers.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im dichten Gebüsch liegt ein vergessener alter Bade-Schuh voller großer brauner Schnecken.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Eis-Wagen-Ecke",
+          "gags": [
+            {
+              "text": "Ein Kleinkind lässt seine Dreier-Kugel fallen, kratzt sie samt Ameisen und Kies wieder auf und leckt genüsslich weiter.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein wütender Kunde starrt auf die geschmolzene Pfütze in seiner Hand, während eine Wespe auf seiner Lippe sitzt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Die Eis-Kühltruhe spuckt plötzlich schwarzen Qualm und der Verkäufer fliegt rückwärts weg.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Duschen & Fußbecken",
+          "gags": [
+            {
+              "text": "Ein Jugendlicher rutscht auf den glitschigen Fliesen aus und schlägt mit dem Kinn voll aufs Becken – blutige Platzwunde.",
+              "tone": "blood"
+            },
+            {
+              "text": "Im eiskalten Fußbecken treiben drei tote Käfer, ein gebrauchtes Taschentuch und grüne Fußpilz-Fetzen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Opa spült seine riesigen Ohrenschmalz-Stöpsel ungerührt direkt unter der Gemeinschafts-Brause ab.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Fahrradständer",
+          "gags": [
+            {
+              "text": "Zwölf BMX-Räder haben sich unlösbar zu einem einzigen riesigen Metall-Knoten verkeilt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Junge klemmt sich die Finger tief in der Fahrradkette ein – dickes Comic-Blut und Geschrei.",
+              "tone": "blood"
+            },
+            {
+              "text": "Auf dem Sattel eines Rennrads schläft zufrieden eine dicke Taube und hinterlässt eine weiße Spur.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Parkplatz-Kies",
+          "gags": [
+            {
+              "text": "Auf der glühend heißen Motorhaube brutzelt tatsächlich ein Spiegelei in einer Pfanne.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein vergessenes Meerschweinchen im Einkaufskorb guckt panisch durch die Ritzen – daneben eine wütende Mama.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Typen kämpfen um die letzte Parklücke, einer tritt versehentlich in einen großen Hundehaufen.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Kassen-Eingang & Drehkreuz",
+          "gags": [
+            {
+              "text": "Ein dicker Urlauber steckt bis zur Hüfte rettungslos im engen Metall-Drehkreuz fest – blauer Kopf und strampelnde Füße.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Kind versucht, sich in einem riesigen aufblasbaren Flamingo gratis reinzuschmuggeln.",
+              "tone": "satire"
+            },
+            {
+              "text": "Die Kassiererin klebt sich genervt eine Zigarette an die Unterlippe und schnippt Asche direkt auf die Eintrittskarten.",
+              "tone": "dark"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 4,
+      "id": "04-steampunk-bahnhof",
+      "title": "Steampunk-Hauptbahnhof „Dampfdruck +90 Min.“",
+      "world": "Zeitreise & Technik",
+      "difficulty": 4.5,
+      "difficultyLabel": "Fortgeschritten",
+      "targetCount": 13,
+      "integrationTier": 3,
+      "occlusionStrategy": "Herr Niemand wird halb von Dampfschwaden und einem schmiedeeisernen Geländer/Gepäckwagen verdeckt (55–65 % sichtbar, warmer Kupfer-Lichtsaum); Taube 47 hockt zwischen dunklen Messingrohren nahe einer Uhr; Thermoskanne ist in einem offenen Gepäcknetz zwischen Ölflaschen & Manometern eingeklemmt.",
+      "decoyQuota": "8 Herren in dunklen Zylindern/weinroten Gehröcken, 8 normale Tauben im Dachgebälk, 5 gelbe Ölkannen/Laternen ohne !-Dreieck, 3 silberne Reisekoffer",
+      "plannedExtraTargets": [
+        {
+          "label": "Weglaufender Uhrwerk-Koffer",
+          "tier": "gag"
+        },
+        {
+          "label": "Luftschiff verkeilt am Gleis",
+          "tier": "gag"
+        },
+        {
+          "label": "Roboter-Schaffner mit Stempel",
+          "tier": "gag"
+        },
+        {
+          "label": "Klemmendes Riesen-Zahnrad",
+          "tier": "gag"
+        },
+        {
+          "label": "Passagier im Kaffeewagen",
+          "tier": "gag"
+        },
+        {
+          "label": "Schrauber auf Pendeluhr",
+          "tier": "gag"
+        },
+        {
+          "label": "Verlorenes Monokel im Dampf",
+          "tier": "micro"
+        },
+        {
+          "label": "Mini-Druckventil auf Hut",
+          "tier": "micro"
+        },
+        {
+          "label": "Kleine Taschenuhr am Seil",
+          "tier": "micro"
+        },
+        {
+          "label": "Schaffner-Pfeife auf Kiste",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Warmes Messing, dunkles Mahagoni, Kupfer, Dampfweiß, Petrolgrün",
+      "variantTag": "Zylinder & Messingbrille",
+      "story": "Riesige Zahnräder klemmen, Luftschiffe blockieren Gleis 3½ und mechanische Koffer laufen selbstständig weg. Herr Niemand trägt zur Feier des Tages einen schiefen Zylinder mit Messing-Fliegerbrille.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-niemand.png",
+          "variantNote": "mit hohem Zylinder & Messing-Fliegerbrille",
+          "insertPrompt": "Herr Niemand wearing a slightly tilted Victorian black top hat fitted with brass steampunk goggles perched above his opaque black retro sunglasses, burgundy bathrobe, black turtleneck, white socks in striped slides, glowing silver briefcase & coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-taube.png",
+          "variantNote": "mit winziger Messing-Fliegerkappe",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a miniature brown leather aviator cap with tiny brass rivets."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-thermos.png",
+          "variantNote": "mit kleinem aufgesetztem Messing-Druckventil",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, tiny brass pressure gauge dial attached neatly to the cap side."
+        }
+      },
+      "zonesSummary": "Glas-Kuppelhalle mit Zahnrädern, Luftschiff-Steg, verspäteter Dampflok-Zug, Uhrwerk-Gepäckband, Ticket-Automat außer Betrieb, viktorianischer Kaffeewagen & Roboter-Schaffner.",
+      "districts": {
+        "row0": "Luftschiff-Steg & Propeller, Glas-Dachgebälk, Riesen-Uhrwerk, Dampf-Wartungshalle, Abwasser-Turm",
+        "row1": "Gleis 3½ Luftschiff-Brücke, Bahnsteig 2 & Pestdoktor, Dampflok-Führerstand, Ticket-Automat, Dach-Kran",
+        "row2": "Gleis- & Drehkreuz-Zentrum, Riesen-Zahnrad-Schacht, Uhrwerk-Gepäckband, Viktorianischer Kaffeewagen, Roboter-Schaffner-Insel",
+        "row3": "Wartesaal 1. Klasse, Kohle-Depot, Fundbüro & Rattenkeller, Rohrpost-Zentrale, Zeit-Telegraf",
+        "row4": "Bahnhofs-Vorplatz, Dampf-Droschken-Stau, Abwasser-Kanal-Deckel, Zeitungs-Stand, Schließfach-Tunnel"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a grand Victorian steampunk central train station (vaulted glass-and-iron cathedral roof cutaway, brass clocktower gears, elevated airship boarding pier, parallel iron tracks and stone platforms, recessed gear pit, brass conveyor belt bay, ornate waiting hall, coal chute yard, pneumatic tube desk, arched entrance plaza). 100% DESERTED: ZERO people, ZERO trains, ZERO airships, ZERO pigeons, ZERO suitcases, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Luftschiff-Steg & Propeller",
+          "gags": [
+            {
+              "text": "Eine neugierige Taube wird vom laufenden Luftschiff-Propeller geschreddert – Wolke aus Federn und roten Comic-Blutklecksen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein schweres Luftschiff hat sich quer über den Boarding-Steg verkeilt und drückt zwei Koffer platt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Mechaniker hängt nur noch am Hosenbund überm Abgrund, während ihm sein Schraubenschlüssel auf die Nase fällt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Glas-Dachgebälk & Taubennester",
+          "gags": [
+            {
+              "text": "Ein Fensterputzer steht schweißgebadet auf einem brüchigen Glasfeld – Risse breiten sich knackend aus.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein altes Skelett mit Putzlappen und Eimer hängt seit 1898 unbemerkt hoch oben im Dachbalken.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine dicke Tauben-Kolonie bombardiert die Bahnsteig-Gäste unterhalb mit einer weißen Regenwand.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Riesen-Uhrwerk",
+          "gags": [
+            {
+              "text": "Ein winziger Schrauber hangelt am langen Pendel über dem Abgrund – ein kleines Monokel baumelt verloren am Seil.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwischen zwei goldenen Zahnrädern schaut ein plattgewalzter Frack-Zipfel samt zerdrückter Hand und Blutfleck heraus.",
+              "tone": "blood"
+            },
+            {
+              "text": "Der Uhrmacher prüft stolz die Zeit – seine eigene Taschenuhr hängt ihm versehentlich am Ohrläppchen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Dampf-Wartungshalle",
+          "gags": [
+            {
+              "text": "Ein platzendes Kupfer-Dampfrohr schießt kochenden Strahl direkt ins Gesicht eines Arbeiters – knallrote Haut und pralle Blasen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Ingenieure reparieren ein großes Ventil mit einer einzigen Gabel und einem Stück Kaugummi.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Arbeiter spuckt vor Schreck eine ölige schwarze Ruß-Lache genau in den offenen Werkzeugkasten.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Abwasser- & Überdruckturm",
+          "gags": [
+            {
+              "text": "Ein verstopftes Messing-Abflussrohr platzt und flutet das Dachdeck mit dampfender brauner Brühe.",
+              "tone": "gross"
+            },
+            {
+              "text": "Aus dem Rohr schießt ein alter Zylinder direkt hinter einem erschrockenen Dampfratten-Schwarm her.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine klapprige Leiter bricht weg – zwei Kumpel schlagen aufeinander auf.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Gleis 3½ Luftschiff-Brücke",
+          "gags": [
+            {
+              "text": "Ein edler Lord stolpert mit seinem Koffer über das Geländer und hängt an seinem eigenen zu langen Schal.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine schwere Messing-Kiste fällt auf einen Passagierfuß – deutliche rote Lache und durchgestochene Stiefelspitze.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Schaffner ruft hektisch durch ein riesiges Megaphon, das ihm selbst die Brille wegbläst.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Bahnsteig 2 & Pestdoktor-Stand",
+          "gags": [
+            {
+              "text": "Ein Pestdoktor mit langer Schnabelmaske und blutiger Knochensäge amputiert lässig einem wartenden Fahrgast ein Holzbein – rote Tropfen spritzen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Glasbehälter mit einem schwimmenden Eingeweide-Klumpen kippt um und rollt Richtung Erste-Klasse-Bank.",
+              "tone": "gross"
+            },
+            {
+              "text": "Neben dem Doktor sitzt ein Patient mit dick verbundenem Kopf und wartet brav auf seinen Zug.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Dampflok-Führerstand",
+          "gags": [
+            {
+              "text": "Ein völlig verspäteter Dampflok-Führer kocht entspannt Tee auf den glühenden Kohlen statt abzufahren.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der Heizer hustet eine gewaltige Wolke aus tiefschwarzem Schleim und Ruß direkt auf das weiße Kleid einer Dame.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine zu fest angezogene Druckstange reißt ab und haut den Schaffner samt blutiger Lippe aus dem Fenster.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Ticket-Automat außer Betrieb",
+          "gags": [
+            {
+              "text": "Ein Fahrgast tritt vor Wut gegen den Automaten – die Messingklappe schnappt zu und klemmt seine Nase blutig ein.",
+              "tone": "blood"
+            },
+            {
+              "text": "Aus dem Ticket-Schlitz quellen fünfhundert Meter falsches Lochpapier über die halbe Plattform.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Damen prüfen einen winzigen Ticket-Schnipsel mit riesigen Messing-Lupen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Dach-Kran & Frachtnetz",
+          "gags": [
+            {
+              "text": "Ein offener Haken reißt einem schnieken Herrn das Toupet samt dünnem Stück Kopfhaut-Pflaster hoch in die Luft.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein schweres Schweine-Fass baumelt genau über einem verängstigten Bankier.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Kranführer versucht mit dem Kranhaken, eine verlorene Kaffeetasse aufzuheben.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Gleis- & Drehkreuz-Zentrum",
+          "gags": [
+            {
+              "text": "Eine alte Schaffner-Pfeife liegt unscheinbar neben einer rostigen Holzkiste mitten am Bahnsteig.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein übereifriger Fahrgast wird zwischen zwei zufahrenden Waggons leicht zerquetscht – Comic-Auge poppt raus, Blut spritzt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine elegante Dame balanciert ihre hohe Federfrisur unter einer niedrigen Rohrbrücke durch.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Riesen-Zahnrad-Schacht",
+          "gags": [
+            {
+              "text": "Ein gigantisches klemmendes Zahnrad steht still, weil ein Mechaniker-Skelett samt Werkzeug und Blutspritzer darin klemmt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein dicker Ingenieur quetscht verzweifelt einen winzigen Kupferkeil zwischen die Zähne, während drei Bosse zuschauen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Schwarzes klebriges Fett spritzt in hohem Bogen auf einen Passanten mit Zylinder.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Uhrwerk-Gepäckband",
+          "gags": [
+            {
+              "text": "Ein durchgegangener Uhrwerk-Koffer auf Metallbeinen rennt wild davon und verfolgt seinen Besitzer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein anderer mechanischer Koffer schnappt mit scharfen Zähnen zu und beißt dem Träger zwei Fingerkuppen ab – Blut spritzt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein völlig vergessenes Fleischpaket platzt auf dem Band und verstreut fliegende Maden & Knochen.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Viktorianischer Kaffeewagen",
+          "gags": [
+            {
+              "text": "Ein vornehmer Passagier verheddert sich komplett im fahrenden Kaffeewagen – heißer Tee übergießt seinen Schoß.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus dem offenen Auslauf des Kesselwagens tropft trübe Kaffeebrühe direkt aus einem rostigen Ventil neben einer toten Maus.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Kellner trägt drei dampfende Tassen und einen winzigen Mini-Druckventil-Hut.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Roboter-Schaffner-Insel",
+          "gags": [
+            {
+              "text": "Ein Roboter-Schaffner knipst vor lauter Übereifer ein Loch direkt durch Ticket, Hand und Mantelärmel – rote Tropfen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein zweiter Blech-Schaffner dreht durch, Rauch kommt aus den Ohren und er stempelt sich selbst die Brust.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verängstigter Reisender zeigt zitternd eine gigantische kupferne Fahrkarte.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Wartesaal 1. Klasse",
+          "gags": [
+            {
+              "text": "Ein feiner Herr sitzt schon so lange im Polstersessel, dass eine Spinne ihn halb eingewebt hat.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein verwöhnter Schoßhund erbricht sich elegant genau in den teuren Zylinder seines Herrchens.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine Dame liest mit hochgehobener Nase eine Zeitung verkehrt herum.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Kohle-Depot & Schaufelrampe",
+          "gags": [
+            {
+              "text": "Ein Arbeiter rutscht auf dem Kohlehaufen aus und schlägt genau mit dem Hinterkopf auf eine Schaufelkante – Blut und Ruß.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Schornsteinfeger hustet sich die Seele aus dem Leib in eine schwarze Schleimpfütze.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine riesige Kohlenschaufel dient zwei Arbeitern als improvisierte Sitzwippe.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Fundbüro & Rattenkeller",
+          "gags": [
+            {
+              "text": "Im staubigen Fundbüro-Keller nagen vier fette Ratten gemütlich an einer völlig vergessenen Leiche mit Ticket in der Hand.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Beamter archiviert einen abgetrennten Holzfuß und eine echte eingepackte Vogelhand im selben Fach.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Kunde sucht verzweifelt seinen verlorenen linken Stiefel zwischen tausend Regenschirmen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Rohrpost-Zentrale",
+          "gags": [
+            {
+              "text": "Eine falsch geladene Rohrpost-Kapsel schießt dem Postler volle Kanne ins Gesicht – dickes Nasenbluten und umherfliegende Briefe.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein riesiger Hamster ist ausversehen durchs Messingrohr geflitzt und klebt verstört an der Ausgangsklappe.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus einer geplatzten Kapsel spritzt eklig riechendes Fischöl direkt über die Beamtin.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Zeit-Telegraf & Schaltpult",
+          "gags": [
+            {
+              "text": "Ein Telegrafist steckt mit zwei Fingern in einer blanken Kupferleitung und zittert leuchtend wie ein Skelett.",
+              "tone": "dark"
+            },
+            {
+              "text": "Drei Kilometer gelochtes Papierband wickeln einen armen Lehrling bis zum Hals ein.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Kurzschluss versengt dem Chef den prächtigen Backenbart auf einer Seite.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Bahnhofs-Vorplatz",
+          "gags": [
+            {
+              "text": "Ein völlig erschöpfter Zeitreisender fällt aus einem dampfenden Portal direkt in einen offenen Pferdeapfel-Haufen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Herren mit Monokel stolpern übereinander und verlieren ihre Zahnprothesen auf dem Pflaster.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kleiner Zeitungsjunge rennt schreiend durch die Menge und verliert den halben Stapel.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Dampf-Droschken-Stau",
+          "gags": [
+            {
+              "text": "Eine Dampfdroschke rammt einen Pferdewagen – der Kutscher klebt platt mit rotem Blutrand am Kessel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein dampfendes Auspuffrohr sprüht rußige Wassertropfen voll in einen geöffneten Kinderwagen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein genervter Verkehrspolizist bläst seine Pfeife so heftig, dass seine Pickelhaube hochhüpft.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Abwasser-Kanal-Deckel",
+          "gags": [
+            {
+              "text": "Ein geplatztes viktorianisches Abwasserrohr schleudert den Deckel samt brauner Kot-Fontäne zwei Meter in die Luft.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei elegante Damen springen entsetzt hoch, um ihre weißen Rüschenkleider vor der Pfütze zu retten.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein einsamer Alligator-Schwanz lugt kurz neugierig aus dem dunklen Kanalloch.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Zeitungs- & Kuriositäten-Stand",
+          "gags": [
+            {
+              "text": "Ein Verkäufer preist gläserne Einmachgläser mit echten in Spiritus eingelegten Kröten und Hühnerfüßen an.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Kunde klappt die Zeitung auf – ein versteckter Dieb greift gleichzeitig nach seinem Beutel.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Stapel Klatschblätter rutscht in die Pfütze und wird vom Hund zerkaut.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Schließfach-Tunnel",
+          "gags": [
+            {
+              "text": "Aus dem leicht geöffneten Schließfach Nr. 7 tropft dickes dunkles Blut – ein gruseliger Zettel baumelt daneben.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Fahrgast ist viel zu fett und steckt mit dem Kopf im kleinen Gepäckfach fest.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein schlafender Wachmann hat sich den großen Schlüsselring um die Nase gebunden.",
+              "tone": "satire"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 5,
+      "id": "05-zauberschule-pruefung",
+      "title": "Zauberschule im Prüfungsstress",
+      "world": "Fantasy",
+      "difficulty": 4.5,
+      "difficultyLabel": "Vertrackt",
+      "targetCount": 14,
+      "integrationTier": 3,
+      "occlusionStrategy": "Herr Niemand steht halb verdeckt hinter einem schwebenden Treppenabsatz oder Kessel-Dampf (50–65 % sichtbar, kühles Kerzen-Gegenlicht); Taube 47 sitzt inkognito inmitten von Eulen & Raben auf einer Bücherbalustrade; Thermoskanne steht tief in einem Tränke-Regal zwischen gelben Kolben.",
+      "decoyQuota": "9 Magier in weinroten Roben & Spitzhüten, 10 Eulen/Tauben ohne Brille, 6 gelbe Trankflaschen ohne !-Dreieck, 2 silberne Zauberkisten",
+      "plannedExtraTargets": [
+        {
+          "label": "Rückwärts fliegender Besen",
+          "tier": "gag"
+        },
+        {
+          "label": "Schnappendes Prüfungsbuch",
+          "tier": "gag"
+        },
+        {
+          "label": "Überlaufender Schleim-Kessel",
+          "tier": "gag"
+        },
+        {
+          "label": "In Frosch verwandelter Prüfer",
+          "tier": "gag"
+        },
+        {
+          "label": "Schreiende Alraune im Topf",
+          "tier": "gag"
+        },
+        {
+          "label": "Eule mit Lesebrille",
+          "tier": "gag"
+        },
+        {
+          "label": "Schlafender Geist im Treppenhaus",
+          "tier": "gag"
+        },
+        {
+          "label": "Abgebrochene Zauberstab-Spitze",
+          "tier": "micro"
+        },
+        {
+          "label": "Winzige Sanduhr im Blumentopf",
+          "tier": "micro"
+        },
+        {
+          "label": "Kleiner Drachenzahn auf Buch",
+          "tier": "micro"
+        },
+        {
+          "label": "Verirrte Schreibfeder im Hut",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Schieferblau, Kerzen-Gold, Smaragdgrün, Altweinrot, warmes Pergament",
+      "variantTag": "Zaubererhut-Look",
+      "story": "Im großen Innenhof sind drei Abschlussklassen gleichzeitig durchgefallen: Besen fliegen rückwärts, Kessel schäumen über und Bücher schnappen nach Fingern. Herr Niemand rührt seinen Kaffee völlig ungerührt mit einem krummen Zauberstab um.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-niemand.png",
+          "variantNote": "mit schiefem spitzem Zaubererhut & Zauberstab im Kaffeebecher",
+          "insertPrompt": "Herr Niemand wearing a slightly slouchy crooked dark-charcoal pointed wizard hat, burgundy bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase, takeaway coffee cup with a tiny wooden magic wand sticking out like a stirrer."
+        },
+        "taube": {
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-taube.png",
+          "variantNote": "mit winzigem sternenbesetztem Spitzhut",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a miniature crooked starry pointed wizard hat."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-thermos.png",
+          "variantNote": "mit lila Funken-Banderole um den Hals",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, small purple starry ribbon tied around its neck."
+        }
+      },
+      "zonesSummary": "Schwebende Treppen-Terrassen, überlaufende Trank-Küche, Eulen-Nachhilfe, Besen-Flugprüfung, schreiende Alraunen-Beete, verwandelte Schüler im Innenhof & strenge Schulleiter-Loge.",
+      "districts": {
+        "row0": "Astronomieturm & Sternwarte, Besen-Flugprüfung West, Schulleiter-Loge, Eulen-Nachhilfe, Dach-Gargoyles",
+        "row1": "Schwebende Treppen-Terrassen, Sezier- & Kröten-Labor, Teleport-Kammer-Eingang, Prüfungs-Bibliothek, Zauberstab-Schmiede",
+        "row2": "Überlaufende Trank-Küche, zentraler Prüfungs-Innenhof, Verbotener Bücher-Käfig, Liebestrank-Brunnen, Alchimisten-Garten",
+        "row3": "Schreiende Alraunen-Beete, Geister-WC & Kanal, Verwandelte Schüler, Kantinen-Kessel, Schließfach-Gewölbe",
+        "row4": "Kerker-Prüfungstor, Besen-Abstellplatz, Verfluchte Hecke, Krankenstation, Schulhof-Ausgang"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a Gothic magical academy courtyard during exams (floating stone staircases, bubbling cauldron kitchen bays, terraced astronomy tower, raised headmaster balcony, glass greenhouse beds, carved stone arches, library balcony, dungeon iron grate, owl roost pergola, cobblestone inner square). 100% DESERTED: ZERO people, ZERO owls, ZERO ghosts, ZERO brooms, ZERO potions, ZERO books, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Astronomieturm & Sternwarte",
+          "gags": [
+            {
+              "text": "Ein übermüdeter Schüler stürzt durch ein falsches Fernrohr und hängt kopfüber über dem Zinnenrand.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine herabstürzende Kristallkugel zertrümmert das Steingeländer und knallt voll auf einen Schülerhelm – Blutrinnsal!",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein winziges Skelett hält auf dem Dach noch immer eisern eine halb verfaulte Hausaufgabe fest.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Besen-Flugprüfung West",
+          "gags": [
+            {
+              "text": "Ein rückwärts fliegender Besen schleudert einen panischen Prüfling direkt gegen eine Steinmauer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verunglückter Lehrer wird beim Abheben von seinem eigenen Besenstiel schmerzhaft am Umhang und Hintern aufgespießt – Blutstropfen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Besen krachen in der Luft zusammen – abgerissener Umhang und zwei fliegende Zähne.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Schulleiter-Loge",
+          "gags": [
+            {
+              "text": "Strenger Schulleiter vergibt gelangweilt Note Sechs per Riesenstempel, während hinter ihm eine Büste umkippt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im Sessel neben dem Chef sitzt tatsächlich ein in einen Frosch verwandelter Prüfer mit kleiner Brille und winzigem Notizblock.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein überforderter Lehrling kotzt vor Prüfungsangst genau über die goldene Brüstung direkt in den Ehrenpokal.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Eulen-Nachhilfe & Voliere",
+          "gags": [
+            {
+              "text": "Eine kluge Eule mit Lesebrille korrigiert wütend den Pergament-Aufsatz eines heulenden Schülers.",
+              "tone": "satire"
+            },
+            {
+              "text": "Drei große Eulen würgen gleichzeitig eklige graue Gewölle voller Mäuse-Knochen auf einen Bücherstapel.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein dicker Kater schleicht aufs Sims und zerkaut eine Post-Eule samt bunter Federn und Blutklecks.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Dach-Gargoyles & Regenrinne",
+          "gags": [
+            {
+              "text": "Ein belebter Stein-Gargoyle kotzt eine dicke fontänenartige Brühe aus Regenwasser und Taubenkot über den Hof.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Schüler versucht sich hinter der Dachfigur zu verstecken und rutscht ab – zerrissene Robe.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Raben streiten lautstark um einen einzelnen glitschigen Augapfel, der vom Turm gerollt ist.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Schwebende Treppen-Terrassen",
+          "gags": [
+            {
+              "text": "Eine schwebende Treppe dreht sich plötzlich weg – ein Lehrer tritt ins Leere und rudert hilflos.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im Treppenhaus schnarcht ein schlafender Geist mit Schlafmütze und versperrt drei Schülern den Weg.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kopfloser Geist kickt gut gelaunt seinen eigenen blutig tropfenden Kopf wie einen Fußball über die Stufen.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Sezier- & Kröten-Labor",
+          "gags": [
+            {
+              "text": "Ein Kröten-Sezier-Unfall: das geplatzte Tier spritzt schleimige grüne Innereien und Glibber genau auf die Brille des Lehrers.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Schüler säbelt mit dem stumpfen Messer aus Versehen in seinen eigenen Daumen – Comic-Blutspritzer im Glas.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine halb zerschnittene Zombie-Kröte hüpft wütend vom Seziertisch und beißt dem Schüler in die Nase.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Teleport-Kammer-Eingang",
+          "gags": [
+            {
+              "text": "Fehlgeschlagener Teleport-Zauber: ein Schüler steckt halb in der Steinwand fest, seine comic-artigen Rippen und Blutspuren schauen raus.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Schüler sind mit den Köpfen vertauscht – einer schreit entsetzt über den fremden Schnurrbart.",
+              "tone": "dark"
+            },
+            {
+              "text": "Aus dem Portal fällt nur ein einziger dampfender Stiefel mit Socke und Notiz.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Prüfungs-Bibliothek",
+          "gags": [
+            {
+              "text": "Ein fleischfressendes Prüfungsbuch schnappt zu und kaut kräftig auf einer Schülerhand herum – Blutstropfen auf dem Pergament.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Drachenzahn liegt unscheinbar offen auf einem dicken aufgeschlagenen Buch.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein gelehrter Geist niest eine gewaltige Wolke aus Schimmel-Staub und grünem Ektoplasma über zwei Reihen.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Zauberstab-Schmiede",
+          "gags": [
+            {
+              "text": "Eine abgebrochene Zauberstab-Spitze raucht unscheinbar zwischen alten Holzspänen auf der Werkbank.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein misslungener Funkenzauber röstet die Robe eines Azubis bis aufs glühende Comic-Skelett.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Lehrlinge fechten mit leuchtenden Stäben – einer bekommt eine rote Brandblase mitten auf die Stirn.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Überlaufende Trank-Küche",
+          "gags": [
+            {
+              "text": "Ein gigantischer überlaufender Schleim-Kessel überschwemmt den Gang mit grünem Glibber, Blasen und glitschigen Augäpfeln.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine explodierende Phiole überschüttet zwei Erstklässler mit grüner Kotz-Brühe und zappelnden Würmern.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Koch kippt ausversehen drei tote Ratten statt Kräutern in die kochende Suppe.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Prüfungs-Innenhof",
+          "gags": [
+            {
+              "text": "Ein verpeilter Prüfling verwandelt seinen eigenen linken Fuß versehentlich in einen zappelnden Fischkopf.",
+              "tone": "satire"
+            },
+            {
+              "text": "Drei Lehrer stehen ratlos um einen rauchenden schwarzen Krater, in dem nur noch zwei verkohlte Schuhe qualmen.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine verirrte Schreibfeder steckt schief in einem spitzen Schülerhut mitten im Gewimmel.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Verbotener Bücher-Käfig",
+          "gags": [
+            {
+              "text": "Ein wütendes Zauberbuch sprengt die Kette und beißt dem Wächter blutig ins Ohrläppchen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Aus dem Gitter schaut eine schleimige Tentakel und zieht heimlich eine Brille rein.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei mutige Schüler angeln mit einem Besen nach dem goldenen Schlüssel.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Liebestrank-Brunnen",
+          "gags": [
+            {
+              "text": "Ein völlig verpatzter Liebestrank verwandelt einen Prüfling in ein groteskes Eiterbeulen-Monster mit tropfender Nase.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein verliebter Troll umarmt so kräftig eine kleine Statue, dass der Steinkopf abbricht und ihm auf den Zeh fällt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Schüler küssen versehentlich denselben großen warzigen Frosch gleichzeitig.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Alchimisten-Garten",
+          "gags": [
+            {
+              "text": "Eine fleischfressende Riesenpflanze schnappt nach einem Schüler – seine Robe hängt zerfetzt samt Bluttropfen raus.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein riesiger Giftpilz spuckt giftig-lila Sporen direkt ins offene Gesicht eines Gärtners.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine winzige Sanduhr liegt halb vergraben in einem bunten Blumentopf.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Schreiende Alraunen-Beete",
+          "gags": [
+            {
+              "text": "Eine herausgezogene schreiende Alraune brüllt so ohrenbetäubend, dass zwei Schülern rote Comic-Bluttropfen aus den Ohren spritzen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein fauler Schüler schläft mit Ohrenschützern neben dem Beet während ein Topf über seinen Kopf rutscht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein alter Gärtner wirft sich verzweifelt mit einem riesigen Ohrschützer auf eine randalierende Wurzel.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Geister-WC & Kanalisation",
+          "gags": [
+            {
+              "text": "Ein durchsichtiges Klo-Gespenst lässt das ganze Becken überlaufen – braune Flutwelle und schreiende Schüler.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Zauberlehrling zieht die Spülung falsch rum und wird kopfüber mit grünem Schleim besprüht.",
+              "tone": "gross"
+            },
+            {
+              "text": "Aus dem Abfluss winkt ein kleines bleiches Knochenhändchen mit silbernem Ring.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Verwandelte Schüler",
+          "gags": [
+            {
+              "text": "Ein Schüler hat versehentlich den Kopf eines Esels gezaubert und frisst verstört seine eigenen Prüfungszettel.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein misslungener Schrumpfzauber lässt einen Jungen nur noch 10 cm groß neben einem riesigen Schuh stehen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein anderer Schüler kotzt einen bunten Regen aus glitschigen Kröten direkt auf den Hof.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Kantinen-Kessel & Essensausgabe",
+          "gags": [
+            {
+              "text": "Aus der großen Suppenschüssel lugt eine behaarte Spinne und ein gekochter Augapfel – ein Erstklässler fällt in Ohnmacht.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein wütender Poltergeist klatscht einem Professor einen ganzen Teller glibberige Leber ins Gesicht.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kleiner Hauself putzt den Boden stoisch mit einem großen Besen direkt unter einem schwebenden Tisch.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Schließfach-Gewölbe",
+          "gags": [
+            {
+              "text": "Ein verfluchter Spind öffnet sich und speit einen Berg staubiger Schädel samt alten Schulranzen aus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Schüler klemmt sich die Hand in einem beißenden Metallschloss ein – roter Tropfen fällt zu Boden.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein dicker Kater pennt seelenruhig in einem offenen Bücherfach.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Kerker-Prüfungstor",
+          "gags": [
+            {
+              "text": "Am Eisentor des Kerkers hängt ein verängstigter Schüler an den Handgelenken, darunter zwei grinsende Skelette.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine kleine Fledermaus hängt verkehrt herum am Schloss und lässt einen weißen Klecks auf den Hausmeister fallen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Wächter diskutieren ernsthaft, ob ein verirrter Kürbis eine Prüfungserlaubnis hat.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Besen-Abstellplatz",
+          "gags": [
+            {
+              "text": "Ein völlig verknoteter Haufen aus zwölf billigen Schulbesen kippt genau auf den Hausmeister.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Schüler will heimlich seinen Besen frisieren – der kleine Raketentank explodiert und reißt ihm die Augenbrauen weg.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine Maus knabbert genüsslich an den Borsten des teuren Rennbesens.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Verfluchte Hecke",
+          "gags": [
+            {
+              "text": "Die Hecke streckt stachelige Ranken aus und zieht einen Schüler samt zerrissenem Ärmel und Kratzer-Blut ins Dickicht.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verlorener Schuh mit weißen Socken liegt einsam direkt vor dem dunklen Gebüsch.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Kobold lacht schadenfroh hoch oben aus dem Laub heraus.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Krankenstation & Heiltrank-Zelt",
+          "gags": [
+            {
+              "text": "Eine Heilerin gießt einem Schüler ausversehen Haarwuchs- statt Heiltrank in den blutigen Arm – nun hat er Riesenfell.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im Bett daneben fehlt einem Patienten der ganze rechte Arm – er liegt daneben in Eis verpackt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein riesiger Eiterpickel am Kinn eines Patienten platzt beim Niesen wie ein kleiner Vulkan.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Schulhof-Ausgang",
+          "gags": [
+            {
+              "text": "Zwei völlig zerfetzte, rußverschmierte Prüflinge schleppen sich erschöpft Richtung Tor.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein stolzer Absolvent winkt mit seinem Diplom – sofort fliegt eine Krähe vorbei und klaut es.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein vergessener Koffer auf dem Weg schnappt plötzlich zu und verschluckt eine ganze Katze.",
+              "tone": "dark"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 6,
+      "id": "06-dino-freizeitpark",
+      "title": "Der Dinosaurier-Freizeitpark (TÜV abgelaufen)",
+      "world": "Urzeit-Satire",
+      "difficulty": 4.5,
+      "difficultyLabel": "Brutal",
+      "targetCount": 14,
+      "integrationTier": 3,
+      "occlusionStrategy": "Herr Niemand steht halb hinter Farnwedeln und einem wackeligen Holzzaun (50–60 % sichtbar, gesprenkelter Blätterschatten über dem Bademantel); Taube 47 hockt zwischen Souvenir-Gummidinos auf einem Verkaufsregal; Thermoskanne liegt schräg neben einem gelben Jeep-Kanister im Picknickkorb.",
+      "decoyQuota": "9 Ranger/Besucher in weinroten Westen/Regenjacken, 9 kleine Pterosaurier/Vögel ohne Brille, 6 gelbe Warn-Kanister/Eimer ohne !-Dreieck, 3 silberne Kühlboxen",
+      "plannedExtraTargets": [
+        {
+          "label": "T-Rex klaut Eis am Stiel",
+          "tier": "gag"
+        },
+        {
+          "label": "Raptoren in Achterbahn-Reihe",
+          "tier": "gag"
+        },
+        {
+          "label": "Triceratops in Waschanlage",
+          "tier": "gag"
+        },
+        {
+          "label": "Wackeliger Zaun mit Klebeband",
+          "tier": "gag"
+        },
+        {
+          "label": "Dino-Kostüm-Azubi beim Pausemachen",
+          "tier": "gag"
+        },
+        {
+          "label": "Jeep-Stau auf Hängebrücke",
+          "tier": "gag"
+        },
+        {
+          "label": "Flugsaurier mit Pommestüte",
+          "tier": "gag"
+        },
+        {
+          "label": "Bernstein-Mücke im Souvenirregal",
+          "tier": "micro"
+        },
+        {
+          "label": "Kleiner Dino-Zahn im Korb",
+          "tier": "micro"
+        },
+        {
+          "label": "Verlorene Park-Pfeife am Zaun",
+          "tier": "micro"
+        },
+        {
+          "label": "Minikamera im Farnbusch",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Üppiges Dschungelgrün, Vulkan-Rot, Sandstein, Warn-Gelb, Azurblau",
+      "variantTag": "Safari-Tropenhelm",
+      "story": "Die Sicherheitszäune wackeln, ein T-Rex klaut Souvenir-Eis am Stiel und die Veloziraptoren stehen brav an der Achterbahn an. Herr Niemand hat seinen Safari-Helm aufgesetzt und wirkt trotzdem gelangweilt.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-niemand.png",
+          "variantNote": "mit beigem Safari-Tropenhelm & Fernglas um den Hals",
+          "insertPrompt": "Herr Niemand wearing a classic khaki pith safari helmet and a small black binocular strap hanging around his neck over his burgundy bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-taube.png",
+          "variantNote": "mit winzigem Tropenhelmchen",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a miniature beige pith safari helmet."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-thermos.png",
+          "variantNote": "mit kleinem Dino-Fußabdruck-Aufkleber auf der Kappe",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, tiny green dinosaur footprint decal on the upper side."
+        }
+      },
+      "zonesSummary": "Fossilien-Achterbahn, T-Rex-Streichelzoo (mit Absperrband), Jeep-Stau auf der Brücke, Triceratops-Waschanlage, Souvenir-Shop mit Gummidinos, Vulkan-Rutsche & Picknick-Wiese.",
+      "districts": {
+        "row0": "Vulkan-Rutsche & Lava-Rand, Fossilien-Achterbahn Nord, Flugsaurier-Käfig, Park-Wachturm, Elektrozaun-Station",
+        "row1": "Achterbahn-Looping, Raptoren-Warteschlange, T-Rex-Streichelzoo, Souvenir-Shop, Dino-Futter-Küche",
+        "row2": "Jeep-Stau auf Hängebrücke, ZENTRUM: Großer Dino-Platz, Triceratops-Waschanlage, Picknick-Wiese, Kot-Berg-Zone",
+        "row3": "Mini-Dino-Gehege, Farnbusch-Versteck, Eis- & Pommes-Stand, Park-Toiletten, Erste-Hilfe-Hütte",
+        "row4": "Park-Eingangstor, Fossilien-Sandkasten, Maskottchen-Pause, Jeep-Werkstatt, Besucher-Parkplatz"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a chaotic dinosaur theme park (steaming volcano waterslide, wooden roller-coaster loop track, shaky chain-link fences with warning stripes, rickety rope suspension bridge, souvenir gift shop roof cutaway, open petting zoo paddock, car-wash style stone bay, fern picnic meadow, park restrooms, entrance arch). 100% DESERTED: ZERO people, ZERO dinosaurs, ZERO jeeps, ZERO birds, ZERO ice cream, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Vulkan-Rutsche & Lava-Rand",
+          "gags": [
+            {
+              "text": "Ein mutiger Rutschen-Gast rutscht versehentlich einen Meter über die Kante – Hintern in heißer Lava, roter Qualm und Brandblasen.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Touristen machen panisch ein Foto, während hinter ihnen ein vulkanischer Steinklumpen einen Liegestuhl zerquetscht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein riesiger Lava-Klecks grillt ein vergessenes Grillwürstchen schwarz.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Fossilien-Achterbahn Nord",
+          "gags": [
+            {
+              "text": "Im steilen Looping hängt der Sicherheitsbügel offen – zwei Passagiere klammern sich schreiend an den Knöcheln des Vordermanns.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Schraube springt knarzend aus der Schiene, während der Mechaniker unten wegguckt.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Tourist verliert vor Angst oben im Wagen sein Toupet – es landet auf der Nase eines Stegosaurus.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Flugsaurier-Käfig",
+          "gags": [
+            {
+              "text": "Ein Flugsaurier kreist über dem Weg und klaut einem Kind mit scharfem Schnabel eine ganze Pommestüte.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein größerer Pterosaurier lässt grinsend einen angeknabberten blutigen Puppen- oder Touristenarm auf eine Picknickdecke fallen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Auf den Zaunpfählen tropfen riesige weiße Dino-Kot-Ladungen direkt über eine Familie.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Park-Wachturm",
+          "gags": [
+            {
+              "text": "Der Sicherheits-Chef schläft mit Füßen auf dem Alarm-Knopf während unten ein Zaun reißt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Sein Kaffee kippt genau ins Funkgerät – dicke schwarze Funken und ein erschrockenes Gesicht.",
+              "tone": "satire"
+            },
+            {
+              "text": "An der Wand klebt ein kleiner verdorrter Dino-Knochen neben dem kaputten Fernglas.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Elektrozaun-Station",
+          "gags": [
+            {
+              "text": "Ein kaputter Elektrozaun brutzelt einen armen Mechaniker bis aufs leuchtende gelbe Comic-Skelett.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein großes Stück Zaun ist notdürftig mit nur drei Streifen gelbem Klebeband geflickt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Raptoren-Junge pinkelt mutig gegen das Kabel und fliegt funkend rückwärts weg.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Achterbahn-Looping (Kotz-Zone)",
+          "gags": [
+            {
+              "text": "Drei Passagiere kotzen im steilen Achterbahn-Looping synchron im großen grünen Bogen direkt auf die Warteschlange darunter.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Gast hält noch im Sturzflug seine große Cola hoch – braune Dusche über vier Köpfen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Mücke klebt plattgefahren auf der Stirn eines grölenden Teenagers.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Raptoren-Warteschlange",
+          "gags": [
+            {
+              "text": "Vier Veloziraptoren stehen völlig brav und gesittet in der Achterbahn-Schlange – einer hält sogar ein kleines Eis.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei unartige Raptoren zerlegen hinten im Gebüsch ein Park-Maskottchen – rote Füllung und Comic-Blut fliegen herum.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein panischer Park-Ordner versteckt sich zitternd hinter einer viel zu dünnen Palme.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "T-Rex-Streichelzoo (mit Absperrband)",
+          "gags": [
+            {
+              "text": "Ein frecher T-Rex beugt sich über den lächerlich niedrigen Zaun und klaut einem weinenden Kind das Eis am Stiel.",
+              "tone": "satire"
+            },
+            {
+              "text": "Direkt daneben kaut der T-Rex lässig an einem schreienden TÜV-Prüfer – nur Beine und Klemmbrett zappeln blutig aus dem Maul.",
+              "tone": "blood"
+            },
+            {
+              "text": "Der riesige Dino niest eine gigantische grüne Rotz-Fontäne quer über eine geschockte Reisegruppe.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Souvenir-Shop & Bernstein-Regal",
+          "gags": [
+            {
+              "text": "Ein Souvenir-Verkäufer versucht verzweifelt, einem Dino eine kleine Plüschfigur wieder aus dem Rachen zu ziehen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine Bernstein-Mücke funkelt unscheinbar ganz hinten im bunten Souvenirregal.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Gummidino liegt mitten in einer roten Ketchup-/Blutlache, weil ein Kunde hingefallen ist.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Dino-Futter-Küche",
+          "gags": [
+            {
+              "text": "Ein Metzger hackt gigantische blutige Rinderhälften – ein Fleischbrocken landet genau auf dem Kopf eines Touristen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein überlaufender Kübel voller stinkender Fischköpfe und Maden kippt Richtung Weg.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine Ziege schaut arglos durchs Fenster direkt auf eine riesige Schiefertafel mit Futter-Icon.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Jeep-Stau auf Hängebrücke",
+          "gags": [
+            {
+              "text": "Drei Safari-Jeeps haben sich mitten auf der wackeligen Hängebrücke völlig quer verkeilt – ein Rad hängt über dem Abgrund.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Brückenseil reißt und peitscht einem Fahrer genau die Nase blutig.",
+              "tone": "blood"
+            },
+            {
+              "text": "Unten im Fluss grinst ein riesiges Dino-Krokodil mit offener Schnauze.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Großer Dino-Platz",
+          "gags": [
+            {
+              "text": "Ein riesiger grüner Brontosaurus schläft quer über dem Hauptweg – fünf Touristen versuchen verzweifelt drüberzuklettern.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine verlorene Park-Pfeife liegt unscheinbar halb unterm wackeligen Holz-Absperrzaun.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Junge tritt mit Sandalen in einen riesigen grünen Schleim-Speichel-See.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Triceratops-Waschanlage",
+          "gags": [
+            {
+              "text": "Ein glücklicher Triceratops steht selig unter riesigen Schaumbürsten in der Waschanlage.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der Wärter hinter ihm wird von einer gewaltigen Dino-Schwanzbewegung gegen den Stein geschleudert – Blutspritzer.",
+              "tone": "blood"
+            },
+            {
+              "text": "Aus dem Abfluss quillt grauer Schlamm voller Dino-Zecken.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Picknick-Wiese",
+          "gags": [
+            {
+              "text": "Auf einer Picknickdecke steckt ein kleiner Dino-Zahn unscheinbar direkt im offenen Weidenkorb.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Familien kämpfen schreiend um das letzte belegte Brötchen während hinter ihnen ein Raptor schleicht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Touristen-Onkel kotzt nach zu viel warmem Kartoffelsalat genau hinter einen großen Busch.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Triceratops-Kot-Berg-Zone",
+          "gags": [
+            {
+              "text": "Ein gigantischer dampfender brauner Triceratops-Kothaufen begräbt komplett einen offenen Golfwagen – nur Fahrer-Hand und Fliegen ragen raus.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Touristen halten sich verzweifelt die Nasen zu und knipsen trotzdem begeistert ein Selfie.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Mistkäfer schiebt vergnügt eine Kugel größer als ein Autoreifen davon.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Mini-Dino-Gehege",
+          "gags": [
+            {
+              "text": "Fünf winzige süße Mini-Dinos beißen zwei schreienden Touristen fiese blutige Löcher in die Waden.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Dino klaut eine dicke Kamera und rennt damit rückwärts davon.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine besorgte Mutter hält ihr Kind hoch während ein kleiner Compy nach dem Schuh schnappt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Farnbusch-Versteck",
+          "gags": [
+            {
+              "text": "Eine winzige schwarze Minikamera lugt heimlich aus dem dichten Farnbusch hervor.",
+              "tone": "satire"
+            },
+            {
+              "text": "Hinter demselben Busch liegt eine halb angeknabberte Lederweste samt abgerissenem Ärmel und Blut.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Ranger zittert wie Espenlaub und guckt durch eine riesige Blatt-Tarnung.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Eis- & Pommes-Stand",
+          "gags": [
+            {
+              "text": "Ein Eis-Verkäufer schneidet versehentlich die rote Tüte samt Zeigefinger an – Bluttropfen landen im Erdbeereis.",
+              "tone": "blood"
+            },
+            {
+              "text": "Drei Touristen kippen um, weil ein Flugsaurier sein Mittagessen genau auf das Dach fallen ließ.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kleiner Hund frisst heimlich die heruntergefallenen Pommes unterm Tresen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Park-Toiletten (Katastrophe)",
+          "gags": [
+            {
+              "text": "Eine völlig überflutete Dino-Park-Toilette spuckt braune Wasserfontänen direkt unter dem Tor hervor.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Tourist im T-Rex-Outfit steckt kläglich mit dem großen Kopf in der schmalen Klotür fest.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Dino trinkt stoisch direkt aus dem kaputten Pfützen-Rohr.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Erste-Hilfe-Hütte",
+          "gags": [
+            {
+              "text": "Eine völlig überforderte Sanitäterin klebt ein winziges Herzchen-Pflaster auf einen klaffenden Dino-Biss am Oberschenkel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Auf dem Wartestuhl sitzt ein Mann ohne rechten Ärmel und zeigt brav seine Zettelnummer.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Verbandkasten ist komplett leer bis auf eine alte Bonbon-Tüte.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Park-Eingangstor",
+          "gags": [
+            {
+              "text": "Zwei Familien streiten am Drehkreuz, ob ein kleiner Dino-Schädel als Handgepäck gilt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Das schwere Holztor fällt genau einem eiligen Besucher auf die Zehen – roter Fleck auf dem Pflaster.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Foto-Automat knipst genau den Moment, in dem ein Tourist stolpert.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Fossilien-Sandkasten",
+          "gags": [
+            {
+              "text": "Ein stolzes Kind buddelt begeistert ein ganz frisches menschliches Skelett mit Armbanduhr statt eines Dinos aus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine Katze hinterlässt direkt im Ausgrabungsfeld ein frisches braunes Häufchen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Papa liest gelangweilt eine Zeitung während sein Kind ihm Sand in den offenen Schuh schaufelt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Maskottchen-Pausenecke",
+          "gags": [
+            {
+              "text": "Ein verschwitzter Dino-Kostüm-Azubi nimmt den schweren Kopf ab und trinkt erschöpft Kaffee mit Kippe.",
+              "tone": "satire"
+            },
+            {
+              "text": "Direkt daneben kotzt ein zweiter Kostümträger vor Hitze in seinen abgenommenen grünen Dino-Kopf.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein echtes Baby-Raptor beschnuppert misstrauisch den offenen Reißverschluss.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Jeep-Werkstatt",
+          "gags": [
+            {
+              "text": "Ein wütender Schrauber wirft einen Schlüssel – trifft genau die Ölwanne und spritzt den Chef schwarz voll.",
+              "tone": "satire"
+            },
+            {
+              "text": "Unter einer offenen Hebebühne schaut ein plattgedrückter Fuß samt Werkzeugkoffer und Blutfleck vor.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine kleine Ratte schleppt stolz eine rote Zündkerze weg.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Besucher-Parkplatz",
+          "gags": [
+            {
+              "text": "Ein riesiger Dino-Fußabdruck hat einen nagelneuen Kleinwagen komplett zu einer 20-cm-Pfanne zerdrückt.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Vater sucht hektisch nach seinem Autoschlüssel, während ein Flugsaurier ihn glänzend vom Dach fallen lässt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei Autos verkeilen sich an der Schranke und blockieren drei wütende Busse.",
+              "tone": "satire"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 7,
+      "id": "07-mondbasis-urlaub",
+      "title": "Mondbasis „All-Inclusive Krater 4“",
+      "world": "Sci-Fi & Urlaub",
+      "difficulty": 4.5,
+      "difficultyLabel": "Experte",
+      "targetCount": 15,
+      "integrationTier": 4,
+      "occlusionStrategy": "Herr Niemand steht halb verdeckt hinter gebogenen Glaskuppel-Streben und einer Sonnenschirm-Reihe (45–60 % sichtbar, kühles silbriges Mond-Rimlight); Taube 47 schwebt getarnt neben runden Glaskugeln am Alien-Souvenirstand; Thermoskanne steckt halb im offenen Schwerelos-Buffet zwischen gelben Astronauten-Tuben.",
+      "decoyQuota": "10 Urlauber in weinroten Thermoanzügen/Badehosen, 10 schwebende Drohnen/Raum-Enten ohne Brille, 7 gelbe Sauerstoffflaschen ohne !-Dreieck, 3 silberne Metallkoffer ohne grünes Leuchten",
+      "plannedExtraTargets": [
+        {
+          "label": "05:45-Handtuch auf Mondliege",
+          "tier": "gag"
+        },
+        {
+          "label": "Schwebendes All-Inclusive-Buffet",
+          "tier": "gag"
+        },
+        {
+          "label": "Mond-Buggy-Stau am Krater",
+          "tier": "gag"
+        },
+        {
+          "label": "Verirrter Golfball im Helm",
+          "tier": "gag"
+        },
+        {
+          "label": "Alien verkauft Erd-Magneten",
+          "tier": "gag"
+        },
+        {
+          "label": "Gepäckband im Leerlauf",
+          "tier": "gag"
+        },
+        {
+          "label": "Astronaut mit Schwimmring",
+          "tier": "gag"
+        },
+        {
+          "label": "Mini-Fahne im Sandkasten",
+          "tier": "micro"
+        },
+        {
+          "label": "Einzelne Socke in Schwerelosigkeit",
+          "tier": "micro"
+        },
+        {
+          "label": "Kleiner Kofferanhänger am Seil",
+          "tier": "micro"
+        },
+        {
+          "label": "Schraubenmutter über dem Pool",
+          "tier": "micro"
+        },
+        {
+          "label": "Sonnenbrille auf Mondstein",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Krater-Silbergrau, tiefes Nachtblau, Sonnen-Gold, Retro-Orange, Glaskuppel-Türkis",
+      "variantTag": "Astronauten-Glashelm",
+      "story": "Auch 384.400 Kilometer von der Erde entfernt reserviert jemand um 05:45 Uhr die beste Mondliege mit Handtuch. Herr Niemand trägt seinen runden Glashelm selbstverständlich über der Sonnenbrille.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-niemand.png",
+          "variantNote": "mit rundem Astronauten-Glashelm über der Sonnenbrille",
+          "insertPrompt": "Herr Niemand wearing a clear retro round glass astronaut fishbowl helmet with silver neck ring cleanly over his tousled hair and black retro sunglasses, burgundy bathrobe, black turtleneck, white socks in striped slides, glowing silver briefcase & coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-taube.png",
+          "variantNote": "mit winziger transparenter Raumfahrer-Glaskuppel",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses inside a comical tiny clear round glass space bubble helmet."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-thermos.png",
+          "variantNote": "mit kleiner weißer Weltraum-Antenne am Griff",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, tiny silver bent radio antenna clipped to its top strap."
+        }
+      },
+      "zonesSummary": "Große Glaskuppel-Poolanlage, Handtuchkrieg im Krater, Mond-Buggy-Stau, Schwerelosigkeits-Buffet, Raketen-Gepäckband, Alien-Souvenirstand & Golf-Abschlag mit verirrter Flagge.",
+      "districts": {
+        "row0": "Sternen-Beobachtungskanzel, Raketen-Gepäckband, Solar-Flügel, Meteoriten-Krater, Satelliten-Schüssel",
+        "row1": "Große Glaskuppel-Randzone, Astronauten-Schwimmbecken, Handtuchkrieg-Terrasse, Weltraum-Klo-Anlage, Alien-Imbiss",
+        "row2": "Schwerelosigkeits-Buffet, ZENTRUM: Pool- & Liegen-Atrium, Mond-Buggy-Stau, Alien-Souvenirstand, Druckschleuse Ost",
+        "row3": "Golf-Abschlag mit Kraterflagge, Sandkasten-Forschung, Mond-Cocktailbar, Sauerstoff-Depot, Kranken-Kapsel",
+        "row4": "Landefeld-Warteschlange, Buggy-Werkstatt, Krater-Liegewiese, Müll-Luftschleuse, Raumfähren-Gate"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a retro-futuristic Moon resort base ('All-Inclusive Crater 4') — giant geodesic turquoise glass dome cutaway over a resort pool deck, crater rim sunbathing terraces, curving lunar buggy road, buffet counter plaza, rocket baggage carousel, souvenir kiosk, miniature golf green, airlock chambers, silver-grey dust craters against deep starry sky. 100% DESERTED: ZERO people, ZERO aliens, ZERO towels, ZERO buggies, ZERO food, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Sternen-Beobachtungskanzel",
+          "gags": [
+            {
+              "text": "Ein unvorsichtiger Astronaut vergisst sein Helmvisier zu schließen – Augen quellen comic-artig hervor und Nasenbluten schwebt als rote Tropfen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Tourist hält ein winziges Teleskop verkehrt rum vor die Erde und schimpft über schlechte Sicht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Auf einem einsamen Mondstein liegt unscheinbar eine vergessene schwarze Sonnenbrille.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Raketen-Gepäckband",
+          "gags": [
+            {
+              "text": "Ein völlig leeres Gepäckband dreht sich stoisch im Leerlauf während fünfzig Urlauber fassungslos warten.",
+              "tone": "satire"
+            },
+            {
+              "text": "Plötzlich rutscht ein geplatzter Koffer voller vergammeltem Käse und schwebender Maden über die Rolle.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kleiner roter Kofferanhänger hängt unscheinbar allein am losen Sicherheitsseil.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Solar-Flügel & Kabelsteg",
+          "gags": [
+            {
+              "text": "Ein stolpernder Techniker hängt kopfüber im Kabelsalat und zieht sich blutige Funken-Kratzer am Arm.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei kleine Alien-Krabben knabbern gemütlich die Isolierung von einem Hochspannungskabel ab.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Astronaut putzt stoisch eine Solarzelle mit einer winzigen Zahnbürste.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Meteoriten-Kraterrand",
+          "gags": [
+            {
+              "text": "Ein winziger glühender Mini-Meteorit zerquetscht exakt die ausgebreitete Hand samt Reservierungs-Handtuch auf der besten Liege – Blutrand!",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein anderes älteres Skelett in Badehose winkt traurig aus einer tiefen Kratergrube.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Tourist versucht, einen heißen Stein in seinen kleinen Rucksack zu stecken.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Satelliten-Schüssel",
+          "gags": [
+            {
+              "text": "Ein astronautischer Techniker klebt mit dem Handschuh an einem vereisten Antennenkabel fest – rote Lippen-Platzwunde beim Losreißen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Auf dem Schüsselrand hockt eine verirrte Weltraum-Taube und lässt einen Klecks in die Schwerelosigkeit steigen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein genervter Urlauber hält ein Smartphone hoch auf der Suche nach Empfang.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "Glaskuppel-Randzone",
+          "gags": [
+            {
+              "text": "In der gebogenen Glaskuppel klafft ein winziges Loch – ein dicker Urlauber steckt seinen bloßen Hintern hinein, um es zuzuhalten.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Riss hat bereits den Ärmel eines Technikers eingesaugt – Blutstropfen perlen an der Scheibe ab.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Touristen bemerken überhaupt nichts und genießen weiter ihren blauen Cocktail.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Astronauten-Schwimmbecken",
+          "gags": [
+            {
+              "text": "Ein völlig unbeholfener Astronaut planscht in vollem Raumanzug mit pinkem Schwimmring im Becken.",
+              "tone": "satire"
+            },
+            {
+              "text": "Über dem ruhigen Poolwasser schwebt winzig eine verlorene silberne Schraubenmutter.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine große schwebende Urin- oder Kotzblase treibt direkt auf eine panisch kreischende Schwimmerin zu.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Handtuchkrieg-Terrasse",
+          "gags": [
+            {
+              "text": "Exakt um 05:45 sprinten sechs Astronauten mit roten Handtüchern auf die allerletzte freie Mondliege.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Urlauber haut seinem Rivalen im Streit mit einer vollen Sauerstoffflasche voll auf die Nase – Blut schwebt in Kügelchen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleines Kind ertränkt grinsend ein Spielzeug-Alien im Sonnenöl.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Defektes Vakuum-Weltraumklo",
+          "gags": [
+            {
+              "text": "Totalausfall am Vakuum-Klo: braune Klumpen und Toilettenpapier-Fahnen schießen in die Kuppel und schweben über den Gästen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Mann mit schmerzhaft verzerrtem Gesicht steckt fest angeschnallt im falsch gepolten Sitz.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei Techniker schrauben mit Gummihandschuhen und entsetzter Mimik am verstopften Saugrohr.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Alien-Imbiss-Stand",
+          "gags": [
+            {
+              "text": "Ein freundliches Alien serviert zappelnde grüne Schleim-Tentakel und echte Augäpfel, die wütend zurückbeißen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Tourist beißt mutig hinein und kotzt eine leuchtend blaue Fontäne über den Tresen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Im tiefen Frittierkorb winkt eine kleine silberne Roboterhand um Hilfe.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Schwerelosigkeits-Buffet",
+          "gags": [
+            {
+              "text": "Das komplette All-Inclusive-Buffet schwebt wild durch die Luft: Würstchen, Pudding und schreiende Urlauber.",
+              "tone": "satire"
+            },
+            {
+              "text": "Drei runde, eklig gelbgrüne Kotz-Kugeln treiben friedlich mitten zwischen den schwebenden Brötchen vorbei.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine einzelne gestreifte Socke schwebt einsam in Schwerelosigkeit nahe der Decke.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Pool- & Liegen-Atrium",
+          "gags": [
+            {
+              "text": "Ein schwereloses Abführmittel-Unglück: ein Astronaut im weißen Anzug treibt panisch mit brauner Rückseite weg.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Kellner jongliert sechs Cocktails im Raum, während einer genau im offenen Visier landet.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Sonne reflektiert scharf auf einem offenen silbernen Reisekoffer ohne Leuchtspalt.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Mond-Buggy-Stau",
+          "gags": [
+            {
+              "text": "Vier Mond-Buggys haben sich am Kraterrand quer verkeilt – ein Fahrer hupt wild mit dem Funkgerät.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein zu schneller Buggy überfährt einen unachtsamen Touristen – Blutperlen schweben wie eine rote Perlenkette hoch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Im offenen Anhänger sitzen drei völlig entspannte Schafe mit winzigen Mini-Helmen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Alien-Souvenirstand",
+          "gags": [
+            {
+              "text": "Ein grünes Alien verkauft stolz kitschige Erd-Magneten und Schneekugeln mit Mini-Pyramiden.",
+              "tone": "satire"
+            },
+            {
+              "text": "Plötzlich platzt ein niedliches Souvenir-Plüschtier auf – ein kleiner Alien-Parasit schießt samt grüner Schleimfontäne raus.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine kleine neugierige Kundin steckt sich ausversehen einen leuchtenden Alien-Finger in den Mund.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Druckschleuse Ost",
+          "gags": [
+            {
+              "text": "Ein hektischer Gast drückt den falschen roten Knopf – zwei Koffer samt einer Katze wirbeln wild raus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Wartender klemmt seinen Daumen in der schweren Stahl-Schleuse ein – grelle Comic-Blutspritzer.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Wachmann schläft entspannt an seinem Schaltpult mit Kopfhörern auf dem Glashelm.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Golf-Abschlag mit Kraterflagge",
+          "gags": [
+            {
+              "text": "Ein verirrter Golfball sprengt genau das runde Glasvisier eines Zuschauers – Scherben und roter Blut-Splat!",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein anderer Golfer wundert sich, warum sein Ball hoch in Richtung Erde abhebt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verirrter Golfball steckt komisch direkt im offenen Helm des zweiten Spielers.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Sandkasten-Forschung",
+          "gags": [
+            {
+              "text": "Eine winzige bunte Mini-Fahne steckt schief mitten im Mond-Sandkasten neben einem Plastik-Eimer.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Geologe gräbt tief – und entdeckt statt Eis eine alte leere Bierdose und ein halbes Skelett.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Kleinkind baut stolz eine Mond-Sandburg und wirft einen Klumpen Staub voll ins fremde Visier.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Mond-Cocktailbar",
+          "gags": [
+            {
+              "text": "Der Barkeeper schüttelt zu heftig – der rote Drink platzt wie ein Ballon und klatscht blutrot an drei Gesichter.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein betrunkener Astronaut erbricht sich elegant in eine flache Schüssel voller Eiswürfel.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kleiner Roboter zapft schäumendes grünes Bier direkt in einen alten Gummistiefel.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Sauerstoff-Depot",
+          "gags": [
+            {
+              "text": "Ein undichter Tank schleudert einen Mechaniker wie eine Rakete quer gegen den Pfosten – Blutrinnsal unter der Nase.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Tourist versucht verzweifelt, eine Luftmatratze mit einer ganzen Industriegasflasche aufzupumpen – sie platzt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei gelbe Flaschen ohne Warndreieck stehen dicht nebeneinander am Gitter.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Kranken-Kapsel",
+          "gags": [
+            {
+              "text": "Eine automatische OP-Kralle greift daneben und hält stolz einen abgerissenen Zeh statt eines Pflasters hoch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Patient mit dick geschwollenem blauen Gesicht schwebt hilflos an zwei dünnen Schnüren.",
+              "tone": "dark"
+            },
+            {
+              "text": "Auf der Liege daneben klemmt ein Roboter-Arm im eigenen Verband.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Landefeld-Warteschlange",
+          "gags": [
+            {
+              "text": "Ein verirrter Urlauber steht im falschen Anzug mit Badehose darüber und friert blaue Zitterzähne.",
+              "tone": "satire"
+            },
+            {
+              "text": "Unter der Landedüse einer startenden Rakete brutzeln zwei vergessene Koffer samt kleinem Skelett-Vogel.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Kinder ziehen sich gegenseitig am langen Sauerstoffschlauch wie bei einem Tauziehen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Buggy-Werkstatt",
+          "gags": [
+            {
+              "text": "Ein Mechaniker hebt die Haube – drei schraubende Aliens grinsen ihm schmierig entgegen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein riesiger Reifen platzt und haut den Monteur samt blutiger Lippe in den Staub.",
+              "tone": "blood"
+            },
+            {
+              "text": "Schwarzes Öl tropft eklig direkt auf den Helm eines schlafenden Azubis.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Krater-Liegewiese",
+          "gags": [
+            {
+              "text": "Eine Oma sonnt sich komplett im Raumanzug mit offener Sonnenblende und schmiert trotzdem Sonnencreme aufs Glas.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verbrannter Tourist zieht einen langen Hautfetzen ab, während sein Nachbar angeekelt wegguckt.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Hund im Kugelhelm gräbt begeistert nach einem verirrten Knochen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Müll-Luftschleuse",
+          "gags": [
+            {
+              "text": "Ein überquellender Müllberg quillt aus der Luke – vergammelte Bananen, leere Konserven und grüne Schleimpakete.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Arbeiter stürzt halb in die Presse – nur seine winkende Hand mit kleiner Uhr schaut heraus.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine kleine mutige Maus im Mini-Raumanzug nagt an einem Stück Käse.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Raumfähren-Gate",
+          "gags": [
+            {
+              "text": "Die Tür klemmt – der genervte Steward drückt einen dicken Passagier mit vollem Anlauf durch.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Passagier trägt aus Angst vor Übergepäck sieben Bademäntel übereinander.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der Ticket-Scanner schießt versehentlich einen roten Funkenstrahl auf den Schuh eines Herrn.",
+              "tone": "dark"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "order": 8,
+      "id": "08-cyberpunk-amt",
+      "title": "Cyberpunk-Bürokratieamt 2099 (Wartemarke ∞)",
+      "world": "Finale · Zukunft",
+      "difficulty": 5,
+      "difficultyLabel": "Meister-Finale",
+      "targetCount": 16,
+      "integrationTier": 4,
+      "occlusionStrategy": "Maximale Meister-Tarnung: Herr Niemand steht tief im 5-stöckigen Atrium hinter halbtransparenten Holo-Trennwänden und Aktentürmen (45–55 % sichtbar, Cyan- & Amber-Neonreflexionen über Bademantel und Glasbrille); Taube 47 hockt getarnt zwischen kleinen grauen Überwachungsdrohnen; Thermoskanne ist in einem überquellenden Aktenwagen zwischen gelben Warnkegeln & Postrohren versteckt.",
+      "decoyQuota": "12 Bürger/Cyborgs in weinroten Tech-Mänteln mit LED-Kragen, 12 graue Mini-Drohnen/Vögel ohne Sonnenbrille, 8 gelbe Warn-Hologramme/Rohrpost-Hülsen ohne !-Dreieck, 4 silberne Aktenkoffer ohne grünes Leuchten",
+      "plannedExtraTargets": [
+        {
+          "label": "Roboter verlangt Papier-Stempel",
+          "tier": "gag"
+        },
+        {
+          "label": "Warteschlange über 5 Etagen",
+          "tier": "gag"
+        },
+        {
+          "label": "Defekte Drohnen-Postkollision",
+          "tier": "gag"
+        },
+        {
+          "label": "Cyborg-Kaffeeautomat streikt",
+          "tier": "gag"
+        },
+        {
+          "label": "Schwebender Akten-Stau",
+          "tier": "gag"
+        },
+        {
+          "label": "Androiden im Pausenraum",
+          "tier": "gag"
+        },
+        {
+          "label": "Notausgang führt im Kreis",
+          "tier": "gag"
+        },
+        {
+          "label": "Hologramm-Topfpflanze gegossen",
+          "tier": "gag"
+        },
+        {
+          "label": "Winzige Büroklammer auf Drohne",
+          "tier": "micro"
+        },
+        {
+          "label": "Abgefallenes Cyan-Steckerchen",
+          "tier": "micro"
+        },
+        {
+          "label": "Kleiner Papierstempel unter Tisch",
+          "tier": "micro"
+        },
+        {
+          "label": "Verlorene USB-Diskette am Rohr",
+          "tier": "micro"
+        },
+        {
+          "label": "Mini-Kaffee-Chip neben Becher",
+          "tier": "micro"
+        }
+      ],
+      "palette": "Nacht-Indigo, Neon-Cyan, warmes Amber, Magenta-Akzente, Beton-Grau",
+      "variantTag": "Neon-Cyber-Look",
+      "story": "Fliegende Autos vor dem Fenster, Hologramm-Schlangen durch fünf Stockwerke und Roboter, die freundlich nach dem gestempelten Passierschein in Papierform fragen. Herr Niemand trägt Neon-Cyan-Kragen und ein leuchtendes Wartemarken-Armband.",
+      "characterVariants": {
+        "niemand": {
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-niemand.png",
+          "variantNote": "mit Neon-Cyan-Leuchtkragen & Holo-Wartemarken-Armband",
+          "insertPrompt": "Herr Niemand wearing a sleek subtle glowing neon-cyan LED trim clipped along the collar of his burgundy terrycloth bathrobe and a small glowing amber holographic wristband ticket around his wrist, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & coffee cup."
+        },
+        "taube": {
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-taube.png",
+          "variantNote": "mit winziger leuchtender Cyan-Ohrantenne",
+          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a comical tiny glowing cyan cyber ear-piece antenna."
+        },
+        "thermos": {
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-thermos.png",
+          "variantNote": "mit dünnem Neon-Cyan-Leuchtring unterm Deckel",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, thin subtle glowing neon-cyan ring collar below the steel cap."
+        }
+      },
+      "zonesSummary": "Fünfstöckiges Atrium voller Warteschlangen, defekte Drohnen-Post, Cyborg-Kaffeeautomat, Papier-Stempel-Insel mitten im Holo-Chaos, schwebender Akten-Stau, Androiden-Pausenraum & Notausgang-Labyrinth.",
+      "districts": {
+        "row0": "Flugauto-Anflugdeck, Drohnen-Post-Turm, Neon-Werbe-Gasse, Holo-Server-Brücke, Dach-Klimaanlage",
+        "row1": "5-stöckige Warteschlange West, Wartemarke-∞-Spender, Cyborg-Kaffeeautomat, Papier-Stempel-Insel, Pfusch-Cyber-OP-Ecke",
+        "row2": "Aktenvernichter-Reihe, ZENTRUM: Großes Holo-Atrium, Defekte Rohrpost-Kreuzung, Cyber-Klos 2. Etage, Androiden-Pausenraum",
+        "row3": "Schwebender Akten-Stau, Notausgang-Labyrinth, Beschwerde-Tresen, Kanalratten-Kabelschacht, Formular-4B-Presse",
+        "row4": "Skelett-Wartebank #0001, Sicherheits-Scanner, Regen-Gasse & Imbiss, Schrott-Container, Ausgang (führt im Kreis)"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a towering dystopian cyberpunk bureaucracy ministry atrium (5-tiered concrete balconies with glowing cyan-and-amber hologram dividers, central queue plaza, elevated pneumatic tube bridges, floating car landing deck window, stamping desk island, vending alcove, shredder counter, restroom wing, twisting exit corridor, wet neon alleyway outside). 100% DESERTED: ZERO people, ZERO robots, ZERO drones, ZERO flying cars, ZERO papers, ZERO text/letters/numbers.",
+      "tiles5x5": {
+        "R0C0": {
+          "zone": "Flugauto-Anflugdeck",
+          "gags": [
+            {
+              "text": "Ein fliegendes Taxi kracht voll durchs Glasdach – ein zerquetschter Drohnen-Lotse klebt platt samt Blutspur am Kotflügel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein gestresster Pendler hängt im strömenden Regen noch am Scheibenwischer seines verpassten Flugbusses.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein abgefallenes leuchtendes Cyan-Steckerchen liegt unscheinbar nahe der Pfütze am Fensterrahmen.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C1": {
+          "zone": "Drohnen-Post-Turm",
+          "gags": [
+            {
+              "text": "Zwei defekte Post-Drohnen kollidieren in der Luft – Briefe, Funken und rauchende Zahnräder regnen herab.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine Amok-Postdrohne säbelt einem Kunden sauber das Toupet samt blutiger Ohrspitze ab.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine winzige Büroklammer klebt unscheinbar genau auf dem Rücken einer kleinen grauen Drohne.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C2": {
+          "zone": "Neon-Werbe-Gasse",
+          "gags": [
+            {
+              "text": "Ein grelles kaputtes Neon-Rohr platzt über einem Passanten – rote Funken und eine kleine Platzwunde.",
+              "tone": "blood"
+            },
+            {
+              "text": "Im strömenden Regen steht ein Straßenhändler und gießt sorgfältig eine schimmernde Hologramm-Topfpflanze mit einer Gießkanne.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verirrter Cyborg-Streuner pinkelt Funken sprühend gegen eine blinkende Werbesäule.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R0C3": {
+          "zone": "Holo-Server-Brücke",
+          "gags": [
+            {
+              "text": "Ein Techniker rutscht auf verschüttetem Kühlmittel aus und bleibt genau mit den Haaren im Lüfter stecken – Blutstropfen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein völlig verhedderter Haufen aus hundert Kabeln pulsiert bedrohlich unter einem wackeligen Kaffeebecher.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Roboter fegt verzweifelt brennende Speichersticks in einen Plastikeimer.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R0C4": {
+          "zone": "Dach-Klimaanlage",
+          "gags": [
+            {
+              "text": "Eine verstopfte Dach-Klima spuckt ekligen braunen Kondensschlamm und tote Fliegen direkt in die Warteschlange.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein altes Skelett mit Werkzeuggürtel lehnt friedlich seit zwanzig Jahren am großen Ventilator.",
+              "tone": "dark"
+            },
+            {
+              "text": "Eine einsame Taube baut ein Nest komplett aus gestohlenen USB-Kabeln.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C0": {
+          "zone": "5-stöckige Warteschlange West",
+          "gags": [
+            {
+              "text": "Eine gigantische Schlange schlängelt sich über fünf Etagen – ein Mann hat sich bereits seinen eigenen Campingstuhl samt Zelt aufgebaut.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein völlig überarbeiteter Pendler kotzt einen giftgrünen Energy-Drink im hohen Bogen in einen flimmernden Holo-Mülleimer.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Cyborg-Bürger trägt stolz einen weinroten Tech-Mantel mit LED-Kragen (aber falscher Brille & Koffer!).",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R1C1": {
+          "zone": "Wartemarke-∞-Spender",
+          "gags": [
+            {
+              "text": "Ein wütender Kunde prügelt gegen den Spender – eine Endlos-Papierrolle begräbt fünf Wartende komplett.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein anderer Bürger weint verzweifelt, weil sein Ticket nur aus dem winzigen Unendlich-Zeichen besteht.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine Metallklappe schnappt zu und quetscht zwei Fingernägel blutig ein.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C2": {
+          "zone": "Cyborg-Kaffeeautomat",
+          "gags": [
+            {
+              "text": "Der Cyborg-Kaffeeautomat streikt total und schießt siedend heiße schwarze Brühe voll gegen einen Anzug.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein winziger glänzender Kaffee-Chip liegt unscheinbar direkt neben einem umgekippten Pappbecher.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Android schüttet flüssiges Maschinenöl direkt in seinen offenen Mund – es läuft schwarz über das Kinn.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R1C3": {
+          "zone": "Papier-Stempel-Insel",
+          "gags": [
+            {
+              "text": "Ein strenger Blech-Roboter schüttelt den Kopf und verlangt von einem Hologramm unbedingt einen gestempelten Papier-Passierschein.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Papierstempel liegt halb versteckt tief unterm schweren Stempeltisch.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein überhitzter Cyborg leckt gleichzeitig schwarzes Öl und grelles rotes Blut über den Tresen.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R1C4": {
+          "zone": "Pfusch-Cyber-OP-Ecke",
+          "gags": [
+            {
+              "text": "Pfusch-Cyberarm-OP direkt im Wartezimmer: Funken und eine hohe Comic-Blutfontäne spritzen genau auf das weiße Formular.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein nagelneues geplatztes Implantat-Auge rollt schleimig und glitschig quer über den Stempeltresen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein halb fertig verschraubter Kunde bezahlt genervt während ihm eine lose Kabelzange aus der Schulter ragt.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C0": {
+          "zone": "Aktenvernichter-Reihe",
+          "gags": [
+            {
+              "text": "Ein riesiger Aktenvernichter frisst nicht nur Papiere, sondern auch Krawatte und blutige Fingerspitzen eines panischen Beamten.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein zweiter Schredder spuckt wütend alle geschredderten Akten genau in das Gesicht des Chefs.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine kleine Schraube springt hoch und landet mitten im Auge eines Praktikanten.",
+              "tone": "blood"
+            }
+          ]
+        },
+        "R2C1": {
+          "zone": "ZENTRUM: Großes Holo-Atrium",
+          "gags": [
+            {
+              "text": "Zwei Holo-Projektoren überlappen sich falsch und zeigen plötzlich eine gigantische blinkende Kaffeetasse.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein wütender Kunde beißt vor Verzweiflung in seinen eigenen dicken Aktenordner.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine leuchtende Glas-Trennwand klemmt exakt auf einem silbernen Aktenkoffer und zerdrückt eine kleine Ratte.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R2C2": {
+          "zone": "Defekte Rohrpost-Kreuzung",
+          "gags": [
+            {
+              "text": "Eine verlorene USB-Diskette liegt unscheinbar dicht neben dem unteren offenen Messingrohr.",
+              "tone": "satire"
+            },
+            {
+              "text": "Aus einer geplatzten Rohrpost-Kapsel schießt eine eklige Mischung aus kaltem Kaffee, Essensresten und Schleim.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine fehlgeleitete Kapsel knallt direkt gegen die Stirn eines Androiden – Delle und Funken.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C3": {
+          "zone": "Cyber-Klos 2. Etage (Überflutung)",
+          "gags": [
+            {
+              "text": "Überlaufende Smart-Toiletten: neon-blaue und braune Abwasserbrühe flutet die halbe zweite Etage bis an die Treppen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Bürger versucht panisch, mit seinem Holo-Schirm trocken über den Klo-Sumpf zu hüpfen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein kaputter Roboter-Putz-Eimer dreht sich irre im Kreis und verteilt alles noch breiter.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R2C4": {
+          "zone": "Androiden-Pausenraum",
+          "gags": [
+            {
+              "text": "Vier erschöpfte Androiden hängen traurig an Steckdosen wie müde Büroleute an der Kaffeemaschine.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein Cyborg kocht sich in der Mikrowelle versehentlich seine eigene Metall-Gabel – große Rauchwolke.",
+              "tone": "satire"
+            },
+            {
+              "text": "Im offenen Kühlschrank schimmelt ein lebendiges Sandwich mit grünen Tentakeln.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R3C0": {
+          "zone": "Schwebender Akten-Stau",
+          "gags": [
+            {
+              "text": "Hunderte schwebende Anti-Grav-Ordner haben sich zu einem völlig undurchdringlichen Akten-Stau verkeilt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein schwerer Metall-Ordner fällt herab und knallt auf einen Kopf – Blutrinnsal und Sternchen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein fauler Mitarbeiter surft heimlich auf einem großen schwebenden Aktenkarton.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C1": {
+          "zone": "Notausgang-Labyrinth",
+          "gags": [
+            {
+              "text": "Ein endloses Korridor-Labyrinth: der grüne Notausgang-Pfeil führt im geschlossenen Kreis direkt zurück in die Schlange.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei verzweifelte Besucher knallen mit den Köpfen gegeneinander, als beide gleichzeitig eine Tür öffnen.",
+              "tone": "satire"
+            },
+            {
+              "text": "In der Ecke kauert ein weinender Bote unter einem Berg vergessener Stempel.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R3C2": {
+          "zone": "Beschwerde-Tresen",
+          "gags": [
+            {
+              "text": "Ein Kunde schmettert vor Wut seinen eigenen abmontierten Cyber-Arm krachend auf den Tresen – kleine Blutfäden.",
+              "tone": "blood"
+            },
+            {
+              "text": "Der Sachbearbeiter dahinter trägt riesige Kopfhörer und schaltet demonstrativ ein Holo-Pause-Icon an.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein älterer Herr trägt eine riesige Papierliste von 1998, die schon halb von Motten zerfressen ist.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R3C3": {
+          "zone": "Kanalratten-Kabelschacht",
+          "gags": [
+            {
+              "text": "Eine mutierte Riesen-Kanalratte beißt in ein blankes Hochspannungskabel und röstet sich blitzend bis zum leuchtenden Skelett.",
+              "tone": "dark"
+            },
+            {
+              "text": "Aus dem dunklen Schacht tropft grüne mutierte Glibber-Suppe direkt auf einen Aktenwagen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Techniker schielt erschrocken in den Schacht – zwei leuchtende rote Augen starren zurück.",
+              "tone": "dark"
+            }
+          ]
+        },
+        "R3C4": {
+          "zone": "Formular-4B-Presse",
+          "gags": [
+            {
+              "text": "Ein unachtsamer Lehrling wird halb von der automatischen Stempelpresse mitgezogen – flacher Comic-Arm und roter Fleck.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Roboter sortieren genau denselben Zettel stundenlang hin und her.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein übervoller Papier-Stapel reißt um und verschüttet einen ganzen Praktikanten.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C0": {
+          "zone": "Skelett-Wartebank (#0001)",
+          "gags": [
+            {
+              "text": "Auf der harten Wartebank sitzt ein halb verwestes Skelett mit Fliegenwolke und Spinnweben – es hält eisern seine allererste Wartemarke fest.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein völlig argloser Mann setzt sich genau daneben und beginnt entspannt sein Butterbrot zu essen.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein kleiner Hund knabbert frech am unteren Schuhknochen des Skeletts.",
+              "tone": "gross"
+            }
+          ]
+        },
+        "R4C1": {
+          "zone": "Sicherheits-Scanner",
+          "gags": [
+            {
+              "text": "Der Röntgen-Scanner zeigt versehentlich drei verborgene Messer, eine Ente und einen lebendigen Goldfisch im Magen eines Bürgers.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein zu starker Scan-Strahl versengt einem Mann den ganzen Bart und die Nase – blasige rote Haut.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei Sicherheits-Drohnen schlagen sich ausversehen gegenseitig mit ihren Metall-Stäben.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C2": {
+          "zone": "Regen-Gasse & Nudelsuppen-Imbiss",
+          "gags": [
+            {
+              "text": "Im schummrigen Neon-Imbiss hängt eine tote Ratte verdächtig nahe am Suppentopf – ein Gast kotzt hinter die Mülltonne.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein Cyborg schüttet Regenwasser direkt aus seinem eigenen geöffneten Helm zurück auf den Tisch.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein erschöpfter Angestellter schläft mit dem Gesicht in seiner Schüssel Nudelsuppe.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C3": {
+          "zone": "Schrott- & Implantat-Container",
+          "gags": [
+            {
+              "text": "Aus dem offenen Container ragen drei verrostete Roboter-Beine und eine ganz echte, blasse Hand mit Armbanduhr.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein Straßenjunge fischt stolz ein altes blinkendes Glasauge aus dem Dreck.",
+              "tone": "gross"
+            },
+            {
+              "text": "Eine kleine Katze schläft zufrieden auf einem defekten Server-Block.",
+              "tone": "satire"
+            }
+          ]
+        },
+        "R4C4": {
+          "zone": "Ausgang (führt im Kreis)",
+          "gags": [
+            {
+              "text": "Die große Ausgangstür führt schlicht in eine Drehtür zurück in die Warteschlange von Etage 1.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein verzweifelter Bürger schlägt mit der Stirn gegen das Panzerglas – dicke Beule und roter Streifen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein frecher Roboter drückt ihm lächelnd sofort eine brandneue Wartemarke in die Hand.",
+              "tone": "satire"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

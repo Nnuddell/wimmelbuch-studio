@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2688 1512" width="2688" height="1512">
+  <!-- Overhead medieval tournament bunting ropes (upper frame only — keeps entire arena & crowd 100% clear!) -->
+  <g stroke="#292524" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M -40 70 Q 640 205 1380 96 T 2740 82"/>
+    <path d="M -40 148 Q 720 26 1500 175 T 2740 22"/>
+  </g>
+
+  <!-- Rich medieval triangular & swallowtail heraldic pennants -->
+  <g stroke="#1C1917" stroke-width="3" stroke-linejoin="round">
+    <polygon points="80,96 150,110 105,195" fill="#881337"/>
+    <polygon points="210,122 280,132 238,218" fill="#D97706"/>
+    <polygon points="340,140 410,146 372,232" fill="#1E3A8A"/>
+    <polygon points="470,151 540,154 504,240" fill="#F59E0B"/>
+    <polygon points="600,158 670,158 638,244" fill="#065F46"/>
+    <polygon points="730,156 800,152 770,238" fill="#9F1239"/>
+    <polygon points="860,148 930,142 904,228" fill="#EAB308"/>
+    <polygon points="990,136 1060,128 1036,214" fill="#1D4ED8"/>
+
+    <polygon points="1580,98 1650,90 1622,178" fill="#9F1239"/>
+    <polygon points="1720,82 1790,76 1762,164" fill="#D97706"/>
+    <polygon points="1860,72 1930,68 1900,156" fill="#065F46"/>
+    <polygon points="2000,66 2070,66 2036,154" fill="#1E3A8A"/>
+    <polygon points="2140,68 2210,70 2174,158" fill="#881337"/>
+    <polygon points="2280,74 2350,78 2312,166" fill="#EAB308"/>
+    <polygon points="2420,82 2490,88 2450,174" fill="#1D4ED8"/>
+    <polygon points="2560,92 2630,98 2588,184" fill="#9F1239"/>
+  </g>
+
+  <!-- Subtle gold heraldic dots on alternating pennants -->
+  <g fill="#FEF08A" opacity="0.88">
+    <circle cx="112" cy="132" r="9"/>
+    <circle cx="374" cy="172" r="9"/>
+    <circle cx="636" cy="184" r="9"/>
+    <circle cx="1032" cy="160" r="9"/>
+    <circle cx="1618" cy="126" r="9"/>
+    <circle cx="1898" cy="100" r="9"/>
+    <circle cx="2174" cy="102" r="9"/>
+    <circle cx="2454" cy="116" r="9"/>
+  </g>
+</svg>

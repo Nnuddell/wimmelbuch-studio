@@ -1,0 +1,93 @@
+{
+  "bookId": "wo-steckt-leo",
+  "characters": {
+    "leo": {
+      "sheetPrompt": "Hand-drawn modern European storybook ink-and-watercolor character turnaround sheet (16:9) of Leo, age 10-12: bright orange knitted pom-pom beanie hat, messy dark brown hair, round dark-rimmed glasses, bright turquoise-and-white horizontal striped pullover sweater, navy blue shorts, yellow backpack, brown lace-up sneakers. 4 poses in a row on pure white background, no text.",
+      "avatarCrop": "Extracted cleanly from pose 1 of leo-sheet.png (512x512 square, white background)."
+    },
+    "keks": {
+      "prompt": "Square 1:1 Wimmelbuch ink-and-watercolor character illustration of Keks, a cheerful white-and-brown spotted dachshund puppy wearing a bright red triangular bandana, centered on pure white background, no text."
+    },
+    "kompass": {
+      "prompt": "Square 1:1 ink-and-watercolor illustration of an ornate open golden pocket compass with top loop ring, hinged lid, creamy tick-marked dial, red-and-dark needle, centered on pure white background, no text."
+    }
+  },
+  "cover": {
+    "prompt": "Landscape 16:9 vibrant storybook Wimmelbuch cover illustration (NO text): calm light sky blue upper 28% for title, Leo smiling/waving with golden pocket compass and Keks at feet, swirling miniature collage of park/train, beach/Ferris wheel, medieval castle/pirate ship, friendly green dragon/retro space station."
+  },
+  "scenes": [
+    {
+      "id": "01-stadtpark",
+      "order": 1,
+      "title": "Sonntag im Stadtpark & Mini-Zoo",
+      "world": "Alltag & Stadt",
+      "style": "Moderner Bilderbuch-Stil",
+      "difficulty": 1,
+      "basePrompt": "Wide 16:9 sunny European Wimmelbuch bird's-eye panoramic park scene (~50-65 well-spaced people): mini-zoo with goats/llama/rabbits (left), picnics and pretzel cart (lower-left), playground/brass trio/fountain (center), duck pond/bridge/swan boat/ice-cream cart/painter (right). Negative: no turquoise-white striped sweater, no orange pom-pom beanie, no spotted dachshund with red bandana, no golden pocket compass.",
+      "insertPrompt": "Preserve base.png 100%, insert exactly one Leo (right path between fountain and ice-cream cart), one Keks (lower-left path below pretzel cart), and one open golden pocket compass (upper-center-left grass near bench & bikes)."
+    },
+    {
+      "id": "02-bahnhof",
+      "order": 2,
+      "title": "Trubel am großen Bahnhof",
+      "world": "Alltag & Stadt",
+      "style": "Klassischer Tusche- & Aquarell-Stil",
+      "difficulty": 2,
+      "planned": true
+    },
+    {
+      "id": "03-riesenstrand",
+      "order": 3,
+      "title": "Sommertag am Riesenstrand",
+      "world": "Weltreise",
+      "style": "Moderner Comic- / Ligne-Claire-Stil",
+      "difficulty": 2.5,
+      "planned": true
+    },
+    {
+      "id": "04-jahrmarkt",
+      "order": 4,
+      "title": "Nacht auf dem Lichter-Jahrmarkt",
+      "world": "Weltreise",
+      "style": "Klassischer Tusche- & Aquarell-Wimmelbild-Stil",
+      "difficulty": 3,
+      "planned": true
+    },
+    {
+      "id": "05-ritterburg",
+      "order": 5,
+      "title": "Turnier auf der Ritterburg",
+      "world": "Zeitreise",
+      "style": "Klassischer Handford-inspirierter Tusche-Stil",
+      "difficulty": 4,
+      "planned": true
+    },
+    {
+      "id": "06-piratenhafen",
+      "order": 6,
+      "title": "Chaos im Piratenhafen",
+      "world": "Zeitreise",
+      "style": "Detailreicher Abenteuer-Comic-Stil",
+      "difficulty": 4,
+      "planned": true
+    },
+    {
+      "id": "07-drachenmarkt",
+      "order": 7,
+      "title": "Der große Drachen- & Zaubermarkt",
+      "world": "Fantasy & Abenteuer",
+      "style": "Magischer Bilderbuch- & Tusche-Mix",
+      "difficulty": 4.5,
+      "planned": true
+    },
+    {
+      "id": "08-raumstation",
+      "order": 8,
+      "title": "Raumstation „Wimmel-9“",
+      "world": "Fantasy & Abenteuer",
+      "style": "Ultra-dichter Retro-Comic- & Tusche-Stil",
+      "difficulty": 5,
+      "planned": true
+    }
+  ]
+}

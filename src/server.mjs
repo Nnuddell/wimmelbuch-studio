@@ -1,0 +1,310 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildPdf } from './pdf/build-pdf.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+const WEB_DIR = path.join(PROJECT_ROOT, 'src', 'web');
+const BOOKS_DIR = path.join(PROJECT_ROOT, 'books');
+const PORT = Number(process.env.PORT || 3000);
+const MAX_BODY_BYTES = 30 * 1024 * 1024;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.ico': 'image/x-icon'
+};
+
+function sendJson(res, status, data) {
+  const payload = JSON.stringify(data);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(payload);
+}
+
+function sendError(res, status, message) {
+  sendJson(res, status, { ok: false, error: message });
+}
+
+function sanitizeId(raw) {
+  const id = String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!id || id.length > 64) return null;
+  return id;
+}
+
+function sanitizeRelPath(raw) {
+  const normalized = path.posix.normalize('/' + String(raw || '').replace(/\\/g, '/')).replace(/^\/+/, '');
+  if (normalized.includes('..')) return null;
+  return normalized;
+}
+
+function resolveInside(baseDir, relPath) {
+  const resolved = path.resolve(baseDir, relPath);
+  const rel = path.relative(baseDir, resolved);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return resolved;
+}
+
+async function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error('PAYLOAD_TOO_LARGE'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error('INVALID_JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+async function serveFile(res, filePath) {
+  try {
+    const stat = await fs.stat(filePath);
+    if (!stat.isFile()) {
+      res.writeHead(404);
+      res.end('Nicht gefunden');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const data = await fs.readFile(filePath);
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Cache-Control': ext === '.json' || ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=300'
+    });
+    res.end(data);
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      res.writeHead(404);
+      res.end('Nicht gefunden');
+    } else {
+      res.writeHead(500);
+      res.end('Serverfehler');
+    }
+  }
+}
+
+async function listBooks() {
+  await fs.mkdir(BOOKS_DIR, { recursive: true });
+  const entries = await fs.readdir(BOOKS_DIR, { withFileTypes: true });
+  const books = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const cfgPath = path.join(BOOKS_DIR, entry.name, 'book.config.json');
+    try {
+      const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+      books.push({
+        id: entry.name,
+        title: cfg.meta?.title || entry.name,
+        subtitle: cfg.meta?.subtitle || '',
+        sceneCount: Array.isArray(cfg.scenes) ? cfg.scenes.length : 0,
+        cover: cfg.cover?.image ? `/books/${encodeURIComponent(entry.name)}/${cfg.cover.image}` : ''
+      });
+    } catch {
+      // Unvollständige Ordner überspringen
+    }
+  }
+  return books;
+}
+
+async function copyDirRecursive(src, dest, excludeTop = new Set()) {
+  await fs.mkdir(dest, { recursive: true });
+  const entries = await fs.readdir(src, { withFileTypes: true });
+  for (const entry of entries) {
+    if (excludeTop.has(entry.name)) continue;
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      await copyDirRecursive(srcPath, destPath);
+    } else {
+      await fs.copyFile(srcPath, destPath);
+    }
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = decodeURIComponent(parsedUrl.pathname);
+    const method = (req.method || 'GET').toUpperCase();
+
+    // API-Routen
+    if (pathname === '/api/health' && method === 'GET') {
+      return sendJson(res, 200, { ok: true, mode: 'studio' });
+    }
+
+    if (pathname === '/api/books' && method === 'GET') {
+      const books = await listBooks();
+      return sendJson(res, 200, { ok: true, books });
+    }
+
+    const configMatch = pathname.match(/^\/api\/books\/([^/]+)\/config$/);
+    if (configMatch) {
+      const bookId = sanitizeId(configMatch[1]);
+      if (!bookId) return sendError(res, 400, 'Ungültige Buch-ID.');
+      const cfgPath = resolveInside(BOOKS_DIR, path.join(bookId, 'book.config.json'));
+      if (!cfgPath) return sendError(res, 400, 'Ungültiger Pfad.');
+
+      if (method === 'GET') {
+        try {
+          const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+          return sendJson(res, 200, cfg);
+        } catch {
+          return sendError(res, 404, 'Buchkonfiguration nicht gefunden.');
+        }
+      }
+
+      if (method === 'PUT') {
+        const body = await readJsonBody(req);
+        if (!body || typeof body !== 'object' || !body.meta?.title || !Array.isArray(body.characters) || !Array.isArray(body.scenes)) {
+          return sendError(res, 400, 'Ungültige Buchkonfiguration: meta.title, characters und scenes erforderlich.');
+        }
+        body.id = bookId;
+        await fs.writeFile(cfgPath, JSON.stringify(body, null, 2) + '\n', 'utf8');
+        return sendJson(res, 200, { ok: true, savedAt: new Date().toISOString() });
+      }
+    }
+
+    const uploadMatch = pathname.match(/^\/api\/books\/([^/]+)\/upload$/);
+    if (uploadMatch && method === 'POST') {
+      const bookId = sanitizeId(uploadMatch[1]);
+      if (!bookId) return sendError(res, 400, 'Ungültige Buch-ID.');
+      const body = await readJsonBody(req);
+      const { subdir = 'uploads', filename, dataUrl } = body || {};
+      if (!filename || !dataUrl || typeof dataUrl !== 'string') {
+        return sendError(res, 400, 'filename und dataUrl erforderlich.');
+      }
+
+      const dataMatch = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!dataMatch) {
+        return sendError(res, 400, 'Nur PNG-, JPG- oder WebP-Bilder erlaubt.');
+      }
+
+      const ext = dataMatch[1] === 'jpeg' ? 'jpg' : dataMatch[1];
+      const cleanSubdir = sanitizeRelPath(subdir) || 'uploads';
+      const baseName = path.basename(String(filename), path.extname(String(filename)))
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, '-')
+        .replace(/-+/g, '-')
+        .slice(0, 48) || 'image';
+      const finalName = `${baseName}-${Date.now()}.${ext}`;
+
+      const assetsDir = resolveInside(BOOKS_DIR, path.join(bookId, 'assets'));
+      const targetDir = resolveInside(assetsDir, cleanSubdir);
+      if (!assetsDir || !targetDir) return sendError(res, 400, 'Ungültiger Zielpfad.');
+
+      await fs.mkdir(targetDir, { recursive: true });
+      const buffer = Buffer.from(dataMatch[2], 'base64');
+      await fs.writeFile(path.join(targetDir, finalName), buffer);
+
+      const relAssetPath = path.posix.join('assets', cleanSubdir, finalName);
+      return sendJson(res, 200, { ok: true, path: relAssetPath });
+    }
+
+    const duplicateMatch = pathname.match(/^\/api\/books\/([^/]+)\/duplicate$/);
+    if (duplicateMatch && method === 'POST') {
+      const sourceId = sanitizeId(duplicateMatch[1]);
+      if (!sourceId) return sendError(res, 400, 'Ungültige Quell-Buch-ID.');
+      const body = await readJsonBody(req);
+      const newId = sanitizeId(body?.newId);
+      const newTitle = String(body?.newTitle || '').trim();
+      if (!newId) return sendError(res, 400, 'Bitte eine gültige neue Buch-ID angeben.');
+
+      const srcDir = resolveInside(BOOKS_DIR, sourceId);
+      const dstDir = resolveInside(BOOKS_DIR, newId);
+      if (!srcDir || !dstDir) return sendError(res, 400, 'Ungültiger Pfad.');
+
+      try {
+        await fs.access(dstDir);
+        return sendError(res, 409, `Ein Buch mit der ID "${newId}" existiert bereits.`);
+      } catch {
+        // Gut, existiert noch nicht
+      }
+
+      await copyDirRecursive(srcDir, dstDir, new Set(['output']));
+      const cfgPath = path.join(dstDir, 'book.config.json');
+      const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+      cfg.id = newId;
+      if (newTitle) cfg.meta.title = newTitle;
+      await fs.writeFile(cfgPath, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
+
+      return sendJson(res, 200, { ok: true, id: newId });
+    }
+
+    const pdfMatch = pathname.match(/^\/api\/books\/([^/]+)\/build-pdf$/);
+    if (pdfMatch && method === 'POST') {
+      const bookId = sanitizeId(pdfMatch[1]);
+      if (!bookId) return sendError(res, 400, 'Ungültige Buch-ID.');
+      const result = await buildPdf(bookId, { preview: false });
+      return sendJson(res, 200, {
+        ok: true,
+        pdfUrl: `/books/${encodeURIComponent(bookId)}/output/${encodeURIComponent(bookId)}-druckfertig.pdf?t=${Date.now()}`,
+        pages: result.pages,
+        sizeKb: result.sizeKb
+      });
+    }
+
+    // Statische Buch-Assets (/books/<id>/...)
+    if (pathname.startsWith('/books/')) {
+      const rel = sanitizeRelPath(pathname.slice('/books/'.length));
+      if (!rel) return sendError(res, 400, 'Ungültiger Pfad.');
+      const target = resolveInside(BOOKS_DIR, rel);
+      if (!target) return sendError(res, 403, 'Zugriff verweigert.');
+      return serveFile(res, target);
+    }
+
+    // Web-App (/app/... oder /)
+    let webRel = 'index.html';
+    if (pathname === '/' || pathname === '/app' || pathname === '/app/') {
+      webRel = 'index.html';
+    } else if (pathname.startsWith('/app/')) {
+      webRel = sanitizeRelPath(pathname.slice('/app/'.length)) || 'index.html';
+    } else {
+      webRel = sanitizeRelPath(pathname.slice(1)) || 'index.html';
+    }
+
+    const target = resolveInside(WEB_DIR, webRel);
+    if (!target) return sendError(res, 403, 'Zugriff verweigert.');
+    return serveFile(res, target);
+  } catch (err) {
+    if (err.message === 'PAYLOAD_TOO_LARGE') return sendError(res, 413, 'Datei zu groß (max. 30 MB).');
+    if (err.message === 'INVALID_JSON') return sendError(res, 400, 'Ungültiges JSON.');
+    console.error('[Server-Fehler]', err);
+    return sendError(res, 500, err.message || 'Interner Serverfehler.');
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`\nWimmelbuch Studio läuft auf http://localhost:${PORT}`);
+  console.log(`Buch-Ordner: ${BOOKS_DIR}\n`);
+});

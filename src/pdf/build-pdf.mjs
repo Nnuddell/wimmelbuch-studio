@@ -1,0 +1,652 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import sharp from 'sharp';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '../..');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml'
+};
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderStars(difficulty) {
+  const full = Math.max(1, Math.min(5, Math.round(Number(difficulty) || 1)));
+  return '★'.repeat(full) + '☆'.repeat(5 - full);
+}
+
+async function findBrowserExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    try {
+      await fs.access(candidate);
+      return candidate;
+    } catch {
+      // Nächsten Pfad prüfen
+    }
+  }
+  throw new Error('Weder Google Chrome noch Microsoft Edge wurde gefunden.');
+}
+
+async function createLoupeCrop(scenePath, target, color, idx, outPath, zoomFactor = 4.0) {
+  const meta = await sharp(scenePath).metadata();
+  const W = meta.width;
+  const H = meta.height;
+  const rPx = target.radius * H;
+  const effectiveZoom = H >= 3000 ? Math.max(zoomFactor, 8.8) : H >= 2000 ? Math.max(zoomFactor, 6.2) : zoomFactor;
+  const baseSide = Math.round(Math.max(rPx * 3.6, H / Math.max(2.2, effectiveZoom)));
+  const side = Math.min(W, H, Math.max(96, baseSide));
+
+  const tx = target.x * W;
+  const ty = target.y * H;
+  let left = Math.round(tx - side / 2);
+  let top = Math.round(ty - side / 2);
+  left = Math.max(0, Math.min(W - side, left));
+  top = Math.max(0, Math.min(H - side, top));
+
+  const outSize = 360;
+  const scale = outSize / side;
+  const cx = (tx - left) * scale;
+  const cy = (ty - top) * scale;
+  const cr = rPx * scale;
+
+  const ringSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outSize}" height="${outSize}">
+    <circle cx="${cx}" cy="${cy}" r="${cr}" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.9"/>
+    <circle cx="${cx}" cy="${cy}" r="${cr}" fill="none" stroke="${escapeHtml(color)}" stroke-width="3"/>
+  </svg>`);
+
+  await sharp(scenePath)
+    .extract({ left, top, width: side, height: side })
+    .resize(outSize, outSize)
+    .composite([{ input: ringSvg, top: 0, left: 0 }])
+    .png()
+    .toFile(outPath);
+}
+
+function buildSolutionSvg(W, H, targets, charMap) {
+  const parts = [];
+  targets.forEach((t, idx) => {
+    const ch = t.characterId ? charMap.get(t.characterId) : null;
+    const color = t.markerColor || ch?.markerColor || '#F97316';
+    const cx = t.x * W;
+    const cy = t.y * H;
+    const r = t.radius * H;
+    const badgeR = Math.max(12, Math.round(H * 0.022));
+    const bx = cx + r * 0.72;
+    const by = cy - r * 0.72;
+
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="${Math.max(4, Math.round(H * 0.008))}"/>`);
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${escapeHtml(color)}" stroke-width="${Math.max(2.5, Math.round(H * 0.005))}"/>`);
+    parts.push(`<circle cx="${bx}" cy="${by}" r="${badgeR}" fill="${escapeHtml(color)}" stroke="#FFFFFF" stroke-width="2.5"/>`);
+    const fontSize = Math.round(badgeR * (idx >= 9 ? 0.94 : 1.15));
+    parts.push(`<text x="${bx}" y="${by + badgeR * 0.34}" text-anchor="middle" fill="#FFFFFF" font-size="${fontSize}" font-family="Segoe UI, Arial, sans-serif" font-weight="bold">${idx + 1}</text>`);
+  });
+
+  return `<svg class="sol-map-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`;
+}
+
+function buildBarcodeSvg(seedText = '978-3-00-000047-2') {
+  const str = String(seedText || '978-3-00-000047-2');
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  const bars = [];
+  const nextRand = () => {
+    hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
+    return hash;
+  };
+  const pushGuard = (gx) => {
+    bars.push(`<rect x="${gx.toFixed(1)}" y="0" width="1.6" height="32" fill="#0f172a"/>`);
+    bars.push(`<rect x="${(gx + 3.2).toFixed(1)}" y="0" width="1.6" height="32" fill="#0f172a"/>`);
+  };
+  const fillBand = (startX, endX) => {
+    let x = startX;
+    while (x + 1.4 < endX) {
+      const r = nextRand();
+      const w = (r & 3) === 0 ? 2.6 : (r & 1) === 0 ? 1.8 : 1.1;
+      const gap = ((r >>> 4) & 3) === 0 ? 2.2 : 1.4;
+      const clampedW = Math.min(w, endX - x);
+      if (clampedW < 0.9) break;
+      bars.push(`<rect x="${x.toFixed(1)}" y="0" width="${clampedW.toFixed(1)}" height="27.5" fill="#0f172a"/>`);
+      x += clampedW + gap;
+    }
+  };
+  pushGuard(2);
+  fillBand(8.6, 53.6);
+  pushGuard(55.6);
+  fillBand(62.2, 107.2);
+  pushGuard(109.2);
+  return `<svg class="cover-barcode-svg" viewBox="0 0 116 32" aria-hidden="true">${bars.join('')}</svg>`;
+}
+
+export function buildCoverPageHtml(config, { assetPrefix = '/book/' } = {}) {
+  const scenes = config.scenes || [];
+  const isSpreadWrap = config.cover?.layout === 'spread-wrap';
+  if (!isSpreadWrap) {
+    return `
+    <section class="book-page page-cover">
+      <img class="cover-bg" src="${assetPrefix}${escapeHtml(config.cover.image)}" alt="Cover">
+      <div class="cover-top-scrim"></div>
+      <div class="cover-bottom-scrim"></div>
+      <div class="cover-header">
+        <div class="cover-badge">${escapeHtml(config.cover.badgeText || `${scenes.length} Welten`)}</div>
+        <h1 class="cover-title">${escapeHtml(config.meta.title)}</h1>
+        <p class="cover-subtitle">${escapeHtml(config.meta.subtitle)}</p>
+      </div>
+      <div class="cover-footer">
+        <span>${escapeHtml(config.meta.author || 'Wimmelbuch Studio')}</span>
+        <span>${scenes.length} ${scenes.length === 1 ? 'Wimmelbild' : 'Wimmelbilder'} · inkl. Auflösungen</span>
+      </div>
+    </section>
+  `;
+  }
+
+  const spineMm = Math.max(4, Math.min(24, Number(config.cover?.spineWidthMm ?? 10)));
+  const backCfg = config.backCover || {};
+  const backEyebrow = config.cover?.backEyebrow || 'Über dieses Wimmelbuch';
+  const backHeading = backCfg.heading || config.cover?.backHeadline || 'Adleraugen gesucht!';
+  const backBlurb = backCfg.blurb || config.cover?.backBlurb || escapeHtml(config.meta?.dedication || '');
+  const backWorlds = Array.isArray(backCfg.worlds) && backCfg.worlds.length > 0
+    ? backCfg.worlds
+    : scenes.slice(0, 8).map((s, idx) => ({
+        icon: `${idx + 1}.`,
+        title: s.title,
+        subtitle: s.world || ''
+      }));
+  const backWorldsHtml = backWorlds.map((w) => `
+    <div class="cover-back-world">
+      <strong>${escapeHtml(w.icon ? `${w.icon} ${w.title}` : w.title)}</strong>
+      ${w.subtitle ? `<span>${escapeHtml(w.subtitle)}</span>` : ''}
+    </div>
+  `).join('');
+  const backCharsHtml = (config.characters || []).slice(0, 3).map((ch) => `
+    <div class="cover-back-char">
+      <img src="${assetPrefix}${escapeHtml(ch.avatar || '')}" alt="${escapeHtml(ch.name || '')}">
+      <div>
+        <strong>${escapeHtml(ch.name || '')}</strong>
+        <span>${escapeHtml(ch.shortLabel || 'Figur')}</span>
+      </div>
+    </div>
+  `).join('');
+
+  const spineTitle = config.cover?.spineTitle || config.meta?.title || '';
+  const spineTag = config.cover?.spineTag || '2.0';
+  const frontTitle = config.cover?.frontTitle || config.meta?.title || '';
+  const frontSubtitle = config.cover?.frontSubtitle || config.meta?.subtitle || '';
+  const frontFooterRight = config.cover?.frontFooterRight || `${scenes.length} ${scenes.length === 1 ? 'Wimmelbild' : 'Wimmelbilder'} · inkl. Auflösungen`;
+  const barcodeCode = config.cover?.barcodeCode || '978-3-00-000047-2';
+  const barcodeNote = config.cover?.barcodeNote || 'AB 18 · UNGEKÜRZTE AUSGABE';
+  const backFooterLeft = backCfg.footerRight || config.cover?.backFooterLeft || '8 Wimmelwelten · inkl. Auflösungen';
+
+  return `
+    <section class="book-page page-cover cover-spread-wrap" style="--spine-w:${spineMm}mm">
+      <img class="cover-bg" src="${assetPrefix}${escapeHtml(config.cover.image)}" alt="Buchumschlag">
+      <div class="cover-spread-grid">
+        <div class="cover-back">
+          <div class="cover-back-scrim"></div>
+          <div class="cover-back-card">
+            <span class="cover-back-eyebrow">${escapeHtml(backEyebrow)}</span>
+            <h2 class="cover-back-heading">${escapeHtml(backHeading)}</h2>
+            <p class="cover-back-blurb">${backBlurb}</p>
+            <div class="cover-back-worlds ${backWorlds.length > 4 ? 'is-compact-8' : ''}">${backWorldsHtml}</div>
+            <div class="cover-back-chars">${backCharsHtml}</div>
+          </div>
+          <div class="cover-back-footer">
+            <div class="cover-back-meta">
+              <strong>${escapeHtml(config.meta?.author || 'Wimmelbuch Studio')}</strong>
+              <span>${escapeHtml(backFooterLeft)}</span>
+            </div>
+            <div class="cover-barcode-box">
+              ${buildBarcodeSvg(barcodeCode)}
+              <div class="cover-barcode-code">${escapeHtml(barcodeCode)}</div>
+              <div class="cover-barcode-note">${escapeHtml(barcodeNote)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-spine" aria-label="Buchrücken">
+          <span class="spine-fold-mark spine-fold-top"></span>
+          <div class="cover-spine-top-dot"></div>
+          <div class="cover-spine-title">${escapeHtml(spineTitle)}</div>
+          <div class="cover-spine-tag">${escapeHtml(spineTag)}</div>
+          <span class="spine-fold-mark spine-fold-bottom"></span>
+        </div>
+
+        <div class="cover-front">
+          <div class="cover-front-top-scrim"></div>
+          <div class="cover-front-bottom-scrim"></div>
+          <div class="cover-front-header">
+            <div class="cover-badge">${escapeHtml(config.cover?.badgeText || `${scenes.length} Welten`)}</div>
+            <h1 class="cover-title ${frontTitle.length > 26 ? 'is-long' : ''}">${escapeHtml(frontTitle)}</h1>
+            <p class="cover-subtitle">${escapeHtml(frontSubtitle)}</p>
+          </div>
+          <div class="cover-front-footer">
+            <span>${escapeHtml(config.meta?.author || 'Wimmelbuch Studio')}</span>
+            <span>${escapeHtml(frontFooterRight)}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function buildScenePageHtml(scene, index, { assetPrefix = '/book/' } = {}) {
+  const targets = scene.targets || [];
+  const checkboxesHtml = targets.map((t) => `
+      <span class="check-item ${t.tier === 'micro' ? 'is-micro' : ''}"><span class="checkbox-sq"></span>${escapeHtml(t.label)}</span>
+    `).join('');
+  const isMegaChecks = targets.length >= 12;
+  const checkStripClass = isMegaChecks ? 'mega-checks' : targets.length >= 9 ? 'many-checks' : '';
+
+  return `
+      <section class="book-page page-scene">
+        <header class="scene-header">
+          <div class="scene-header-left">
+            <span class="scene-num">Szene ${index + 1}</span>
+            <h2 class="scene-heading">${escapeHtml(scene.title)}</h2>
+          </div>
+          <div class="scene-header-right">
+            <span class="pill-world">${escapeHtml(scene.world || 'Wimmelwelt')}</span>
+            <span class="pill-style">${escapeHtml(scene.style || 'Wimmelbild')}</span>
+            ${scene.variantTag ? `<span class="pill-variant">🎭 ${escapeHtml(scene.variantTag)}</span>` : ''}
+            <span class="stars">${renderStars(scene.difficulty)}</span>
+          </div>
+        </header>
+        <div class="scene-image-frame">
+          <img src="${assetPrefix}${escapeHtml(scene.image)}" alt="${escapeHtml(scene.title)}">
+        </div>
+        <footer class="scene-bottom-bar ${isMegaChecks ? 'has-mega-checks' : ''}">
+          <div class="scene-story-copy">${escapeHtml(scene.story || '')}</div>
+          <div class="scene-check-strip ${checkStripClass}">${checkboxesHtml}</div>
+        </footer>
+      </section>
+    `;
+}
+
+export function buildSolutionPagesHtml(sceneMeta, config, charMap, { assetPrefix = '/book/', loupePrefix = '/__loupes/' } = {}) {
+  const result = [];
+  let i = 0;
+  while (i < sceneMeta.length) {
+    const cur = sceneMeta[i];
+    const curCount = (cur.loupes || []).length;
+    let pair;
+    if (curCount >= 11) {
+      pair = [cur];
+      i += 1;
+    } else if (i + 1 < sceneMeta.length && (sceneMeta[i + 1].loupes || []).length <= 10) {
+      pair = [cur, sceneMeta[i + 1]];
+      i += 2;
+    } else {
+      pair = [cur];
+      i += 1;
+    }
+    const isSingle = pair.length === 1;
+    const blocksHtml = pair.map(({ scene, index, width, height, loupes }) => {
+      const svgOverlay = buildSolutionSvg(width, height, scene.targets || [], charMap);
+      const loupesHtml = loupes.map((l) => `
+          <div class="loupe-card">
+            <div class="loupe-visual">
+              <div class="loupe-circle-wrap" style="border-color:${escapeHtml(l.color)}">
+                <img src="${loupePrefix}${encodeURIComponent(l.fileName)}" alt="${escapeHtml(l.label)}">
+              </div>
+              <span class="loupe-badge" style="background:${escapeHtml(l.color)}">${l.num}</span>
+            </div>
+            <span class="loupe-label">${escapeHtml(l.label)}</span>
+          </div>
+        `).join('');
+      const gridClass = loupes.length >= 13 ? 'mega-targets' : loupes.length >= 9 ? 'ultra-targets' : loupes.length >= 7 ? 'many-targets' : '';
+
+      return `
+          <div class="sol-block ${isSingle ? 'single' : ''} ${loupes.length >= 13 ? 'has-mega-targets' : ''}">
+            <div class="sol-scene-col">
+              <div class="sol-scene-title">
+                <span class="scene-num">Szene ${index + 1}</span>
+                <span>${escapeHtml(scene.title)}</span>
+              </div>
+              <div class="sol-map-wrap">
+                <div class="sol-map-inner" style="aspect-ratio:${width} / ${height}">
+                  <img src="${assetPrefix}${escapeHtml(scene.image)}" alt="${escapeHtml(scene.title)}">
+                  ${svgOverlay}
+                </div>
+              </div>
+            </div>
+            <div class="sol-loupes-col">
+              <div class="sol-loupes-grid ${gridClass}">${loupesHtml}</div>
+            </div>
+          </div>
+        `;
+    }).join('');
+
+    result.push(`
+        <section class="book-page page-solutions">
+          <div class="sol-page-head">
+            <h2>Auflösungen &amp; Zoom-Lupen</h2>
+            <span>${escapeHtml(config.meta.title)}</span>
+          </div>
+          <div class="sol-stack">${blocksHtml}</div>
+        </section>
+      `);
+  }
+  return result;
+}
+
+export async function buildPdf(bookId = 'wo-steckt-leo', { preview = false } = {}) {
+  const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
+  const configPath = path.join(bookDir, 'book.config.json');
+  const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+
+  const outputDir = path.join(bookDir, 'output');
+  const loupeDir = path.join(outputDir, '_loupes');
+  const previewDir = path.join(outputDir, 'preview');
+  await fs.rm(loupeDir, { recursive: true, force: true });
+  await fs.mkdir(loupeDir, { recursive: true });
+  if (preview) {
+    await fs.rm(previewDir, { recursive: true, force: true });
+    await fs.mkdir(previewDir, { recursive: true });
+  }
+
+  const charMap = new Map((config.characters || []).map((c) => [c.id, c]));
+  const zoomFactor = Number(config.pdf?.solutionZoomFactor || 4.0);
+
+  // Dimensionen & Zoom-Lupen für alle Szenen vorbereiten
+  const sceneMeta = [];
+  for (let sIdx = 0; sIdx < config.scenes.length; sIdx++) {
+    const scene = config.scenes[sIdx];
+    const scenePath = path.join(bookDir, scene.image);
+    const meta = await sharp(scenePath).metadata();
+    const loupes = [];
+    for (let tIdx = 0; tIdx < (scene.targets || []).length; tIdx++) {
+      const t = scene.targets[tIdx];
+      const ch = t.characterId ? charMap.get(t.characterId) : null;
+      const color = t.markerColor || ch?.markerColor || '#F97316';
+      const fileName = `${scene.id}-${tIdx + 1}-${t.id}.png`;
+      await createLoupeCrop(scenePath, t, color, tIdx, path.join(loupeDir, fileName), zoomFactor);
+      loupes.push({ fileName, label: t.label, color, num: tIdx + 1 });
+    }
+    sceneMeta.push({ scene, index: sIdx, width: meta.width, height: meta.height, loupes });
+  }
+
+  // HTML-Seiten bauen
+  const pages = [];
+
+  // 1. Cover
+  pages.push(buildCoverPageHtml(config, { assetPrefix: '/book/' }));
+
+  // 2. Willkommen & Steckbriefe
+  const charCardsHtml = (config.characters || []).map((ch) => `
+    <div class="intro-char-card">
+      <div class="intro-char-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
+        <img src="/book/${escapeHtml(ch.avatar || '')}" alt="${escapeHtml(ch.name)}">
+      </div>
+      <span class="intro-char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
+      <h3>${escapeHtml(ch.name)}</h3>
+      <p>${escapeHtml(ch.description || '')}</p>
+    </div>
+  `).join('');
+
+  const checklistRowsHtml = sceneMeta.map(({ scene, index }) => `
+    <tr>
+      <td><strong>#${index + 1}</strong></td>
+      <td>${escapeHtml(scene.title)}</td>
+      <td>${escapeHtml(scene.world || '')}</td>
+      <td><span class="stars">${renderStars(scene.difficulty)}</span></td>
+      <td>${(scene.targets || []).length} Ziele</td>
+      <td>☐ Geschafft</td>
+    </tr>
+  `).join('');
+
+  const introHeading = config.intro?.heading || 'Willkommen, Entdecker!';
+  const introRulesHtml = config.intro?.rules || `In jedem Wimmelbild verstecken sich <b>genau einmal</b> unsere drei Freunde sowie lustige Extra-Details. Hake alles direkt auf der Seite ab – und wenn du feststeckst, warten ganz hinten alle Zoom-Auflösungen!`;
+
+  pages.push(`
+    <section class="book-page page-intro">
+      <div class="intro-top">
+        <div>
+          <h2>${escapeHtml(introHeading)}</h2>
+          <p class="intro-dedication">${escapeHtml(config.meta.dedication || '')}</p>
+        </div>
+        <div class="intro-rules">
+          <strong>${escapeHtml(config.intro?.rulesTitle || 'So geht’s:')}</strong>
+          ${introRulesHtml}
+        </div>
+      </div>
+
+      <div class="intro-chars">${charCardsHtml}</div>
+
+      <div class="intro-checklist">
+        <h3>Deine Reise-Checkliste</h3>
+        <table class="checklist-table">
+          <thead>
+            <tr>
+              <th>Nr.</th>
+              <th>Szene</th>
+              <th>Themenwelt</th>
+              <th>Schwierigkeit</th>
+              <th>Suchziele</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${checklistRowsHtml}</tbody>
+        </table>
+      </div>
+    </section>
+  `);
+
+  // 3..N Szenen-Seiten
+  for (const { scene, index } of sceneMeta) {
+    pages.push(buildScenePageHtml(scene, index, { assetPrefix: '/book/' }));
+  }
+
+  // Spoiler-Trennseite + Lösungsseiten
+  const totalTargets = sceneMeta.reduce((acc, s) => acc + (s.scene.targets || []).length, 0);
+  if (config.pdf?.includeSolutions !== false) {
+    pages.push(`
+      <section class="book-page page-divider">
+        <div class="divider-card">
+          <div class="divider-emoji">🔍</div>
+          <h2>Achtung: Auflösungen!</h2>
+          <p>Erst umblättern, wenn du wirklich nicht weiterkommst oder deine Funde vergleichen möchtest.<br>Auf den nächsten Seiten findest du alle Verstecke mit praktischen Zoom-Lupen.</p>
+          <div class="score-box">Mein Ergebnis: _____ / ${totalTargets} Suchziele entdeckt!</div>
+        </div>
+      </section>
+    `);
+
+    pages.push(...buildSolutionPagesHtml(sceneMeta, config, charMap, { assetPrefix: '/book/', loupePrefix: '/__loupes/' }));
+  }
+
+  // Rückseite (Back Cover) — komplett datengetrieben über config.backCover
+  const includeSeparateBackPage = config.cover?.layout !== 'spread-wrap' || config.cover?.includeSeparateBackPage === true;
+  if (includeSeparateBackPage) {
+    const backCfg = config.backCover || {};
+    const backHeading = backCfg.heading || 'Adleraugen gesucht!';
+    const backBlurb = backCfg.blurb || `Begleite <strong>${escapeHtml(config.characters[0]?.name || 'die Hauptfigur')}</strong> durch volle Wimmelwelten voller versteckter Details und steigender Herausforderungen – vom entspannten Einstieg bis zum kniffligen Meister-Level!`;
+    const backTip = backCfg.tip || '<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.';
+    const backWorlds = Array.isArray(backCfg.worlds) && backCfg.worlds.length > 0
+      ? backCfg.worlds
+      : [...new Set((config.scenes || []).map((s) => s.world).filter(Boolean))].slice(0, 4).map((w) => ({
+          icon: '📍',
+          title: w,
+          subtitle: (config.scenes || []).filter((s) => s.world === w).map((s) => s.title).join(' · ')
+        }));
+    const backWorldsHtml = backWorlds.map((w) => `
+      <div class="world-box"><strong>${escapeHtml(w.icon ? `${w.icon} ${w.title}` : w.title)}</strong><span>${escapeHtml(w.subtitle || '')}</span></div>
+    `).join('');
+    const backFooterRight = backCfg.footerRight || 'Schwierigkeit: ★☆☆☆☆ Einstieg bis ★★★★★ Meister-Level · A4 Querformat';
+
+    pages.push(`
+      <section class="book-page page-back">
+        <div class="back-main">
+          <div>
+            <h2>${escapeHtml(backHeading)}</h2>
+            <p>${backBlurb}</p>
+            <p style="font-size:10pt;color:#64748b">${backTip}</p>
+          </div>
+          <div class="back-worlds">${backWorldsHtml}</div>
+        </div>
+        <div class="back-footer">
+          <div><strong>${escapeHtml(config.meta.title)}</strong> · ${escapeHtml(config.meta.author || 'Wimmelbuch Studio')}</div>
+          <div>${escapeHtml(backFooterRight)}</div>
+        </div>
+      </section>
+    `);
+  }
+
+  const template = await fs.readFile(path.join(__dirname, 'template.html'), 'utf8');
+  const html = template
+    .replace('{{TITLE}}', escapeHtml(config.meta.title))
+    .replace('{{PRIMARY_COLOR}}', config.theme?.primaryColor || '#0F766E')
+    .replace('{{ACCENT_COLOR}}', config.theme?.accentColor || '#F97316')
+    .replace('{{PAPER_COLOR}}', config.theme?.paperColor || '#FFFDF7')
+    .replace('{{PAGES_HTML}}', pages.join('\n'));
+
+  // Ephemerer localhost-HTTP-Server (verhindert Windows file:// Umlaut-Probleme!)
+  const printImgCache = new Map();
+  const printServer = http.createServer(async (req, res) => {
+    try {
+      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (reqPath === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(html);
+        return;
+      }
+      if (reqPath === '/__pdf/print.css') {
+        const css = await fs.readFile(path.join(__dirname, 'print.css'));
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+        res.end(css);
+        return;
+      }
+      let filePath = null;
+      if (reqPath.startsWith('/book/')) {
+        filePath = path.resolve(bookDir, reqPath.slice('/book/'.length));
+        if (!filePath.startsWith(bookDir)) filePath = null;
+      } else if (reqPath.startsWith('/__loupes/')) {
+        filePath = path.resolve(loupeDir, reqPath.slice('/__loupes/'.length));
+        if (!filePath.startsWith(loupeDir)) filePath = null;
+      }
+      if (!filePath) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      const isHeavyPrintPng =
+        ext === '.png' &&
+        (reqPath.startsWith('/book/assets/scenes/') || reqPath === '/book/assets/cover.png');
+      if (isHeavyPrintPng) {
+        if (printImgCache.has(filePath)) {
+          const cached = printImgCache.get(filePath);
+          res.writeHead(200, { 'Content-Type': cached.mime });
+          res.end(cached.buf);
+          return;
+        }
+        const stat = await fs.stat(filePath);
+        if (stat.size > 1_200_000) {
+          const jpgBuf = await sharp(filePath)
+            .flatten({ background: { r: 255, g: 255, b: 255 } })
+            .jpeg({ quality: 92, chromaSubsampling: '4:4:4', mozjpeg: true })
+            .toBuffer();
+          printImgCache.set(filePath, { buf: jpgBuf, mime: 'image/jpeg' });
+          res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+          res.end(jpgBuf);
+          return;
+        }
+      }
+      const data = await fs.readFile(filePath);
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+
+  await new Promise((resolve) => printServer.listen(0, '127.0.0.1', resolve));
+  const { port } = printServer.address();
+  const executablePath = await findBrowserExecutable();
+  const pdfPath = path.join(outputDir, `${bookId}-druckfertig.pdf`);
+
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      executablePath,
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+    });
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1123, height: 794, deviceScaleFactor: 1.5 });
+    await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.evaluate(() => document.fonts?.ready);
+
+    await page.pdf({
+      path: pdfPath,
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: 0, right: 0, bottom: 0, left: 0 }
+    });
+
+    if (preview) {
+      const pageHandles = await page.$$('.book-page');
+      for (let i = 0; i < pageHandles.length; i++) {
+        await pageHandles[i].screenshot({
+          path: path.join(previewDir, `page-${String(i + 1).padStart(2, '0')}.png`)
+        });
+      }
+    }
+  } finally {
+    if (browser) await browser.close();
+    printServer.close();
+    await fs.rm(loupeDir, { recursive: true, force: true });
+  }
+
+  const stat = await fs.stat(pdfPath);
+  const result = {
+    pdfPath,
+    pages: pages.length,
+    sizeKb: Math.round(stat.size / 1024),
+    previewDir: preview ? previewDir : null
+  };
+  console.log(`\nERFOLG: PDF erstellt (${result.pages} Seiten, ${result.sizeKb} KB):`);
+  console.log(`  ${pdfPath}`);
+  if (preview) console.log(`  Vorschau-PNGs: ${previewDir}`);
+  return result;
+}
+
+// CLI-Aufruf erkennen
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  let bookId = 'wo-steckt-leo';
+  let preview = false;
+  for (let i = 2; i < process.argv.length; i++) {
+    if (process.argv[i] === '--book' && process.argv[i + 1]) bookId = process.argv[++i];
+    else if (process.argv[i] === '--preview') preview = true;
+  }
+  buildPdf(bookId, { preview }).catch((err) => {
+    console.error('PDF-Build fehlgeschlagen:', err);
+    process.exit(1);
+  });
+}
