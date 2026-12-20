@@ -47,7 +47,7 @@ function playChime() {
   }
 }
 
-function showToast(message, type = 'info', link = null) {
+function showToast(message, type = 'info', link = null, action = null) {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -60,8 +60,204 @@ function showToast(message, type = 'info', link = null) {
     a.textContent = link.text;
     el.appendChild(a);
   }
+  if (action && typeof action.onClick === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action-btn';
+    btn.textContent = action.label || 'Ausführen';
+    btn.addEventListener('click', () => {
+      el.remove();
+      action.onClick();
+    });
+    el.appendChild(btn);
+  }
   container.appendChild(el);
-  setTimeout(() => el.remove(), link ? 8000 : 3200);
+  setTimeout(() => el.remove(), link ? 8000 : action ? 6500 : 3200);
+}
+
+function formatBuiltAt(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(d);
+  } catch {
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+}
+
+function initPwaUpdater(initialMeta) {
+  const currentVersion =
+    document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') ||
+    initialMeta?.version ||
+    '';
+  const builtAt =
+    document.querySelector('meta[name="wimmelbuch-built-at"]')?.getAttribute('content') ||
+    initialMeta?.builtAt ||
+    '';
+
+  const checkBtn = document.getElementById('btn-check-update');
+  const overviewBtn = document.getElementById('btn-overview-update');
+  const versionLabel = document.getElementById('app-version-label');
+  const banner = document.getElementById('update-banner');
+  const bannerText = document.getElementById('update-banner-text');
+  const applyBtn = document.getElementById('btn-apply-update');
+  const dismissBtn = document.getElementById('btn-dismiss-update');
+
+  checkBtn?.classList.remove('hidden');
+  overviewBtn?.classList.remove('hidden');
+  if (versionLabel) {
+    const formattedDate = formatBuiltAt(builtAt);
+    if (formattedDate) {
+      versionLabel.textContent = `Installierter Stand: ${formattedDate}`;
+      versionLabel.classList.remove('hidden');
+    } else if (currentVersion) {
+      versionLabel.textContent = `Installierte Version: ${currentVersion}`;
+      versionLabel.classList.remove('hidden');
+    }
+  }
+
+  let swRegistration = null;
+  let isCheckingUpdate = false;
+  let isApplyingUpdate = false;
+  let lastAutoCheckAt = 0;
+  let dismissedVersion = null;
+  const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+
+  function showUpdateBanner(remote = null) {
+    if (!banner) return;
+    if (remote?.version && remote.version === dismissedVersion) return;
+    if (bannerText) {
+      const sceneHint = Number(remote?.totalScenes) > 0 ? ` (${remote.totalScenes} Welten)` : '';
+      bannerText.textContent = `Neue Version verfügbar${sceneHint} – jetzt aktualisieren!`;
+    }
+    banner.classList.remove('hidden');
+    if (remote?.version) banner.dataset.remoteVersion = remote.version;
+  }
+
+  async function applyAppUpdate({ forceClear = false } = {}) {
+    if (isApplyingUpdate) return;
+    isApplyingUpdate = true;
+    try {
+      const probe = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (!probe.ok) throw new Error(`HTTP ${probe.status}`);
+    } catch {
+      isApplyingUpdate = false;
+      showToast('Keine Verbindung – Offline-Daten bleiben geschützt.', 'error');
+      return;
+    }
+
+    showToast('App wird aktualisiert…', 'info');
+    try {
+      if (swRegistration?.waiting) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+      if (forceClear && 'caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k.startsWith('wimmelbuch-pwa-')).map((k) => caches.delete(k)));
+      }
+      await swRegistration?.update().catch(() => {});
+    } catch {
+      // Reload holt aktuelle App-Shell über Network-First nach
+    }
+    window.location.reload();
+  }
+
+  async function checkForAppUpdate({ manual = false } = {}) {
+    if (isCheckingUpdate || isApplyingUpdate) return;
+    if (!navigator.onLine) {
+      if (manual) {
+        showToast('Du bist offline – zum Aktualisieren kurz mit dem Internet verbinden.', 'error');
+      }
+      return;
+    }
+
+    isCheckingUpdate = true;
+    lastAutoCheckAt = Date.now();
+    checkBtn?.classList.add('is-checking');
+
+    try {
+      const [, remote] = await Promise.all([
+        swRegistration?.update().catch(() => {}),
+        fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      ]);
+
+      const versionChanged = Boolean(remote?.version && currentVersion && remote.version !== currentVersion);
+      const hasWaitingWorker = Boolean(swRegistration?.waiting);
+
+      if (versionChanged || hasWaitingWorker) {
+        if (manual) {
+          await applyAppUpdate({ forceClear: true });
+        } else {
+          showUpdateBanner(remote);
+        }
+      } else if (manual) {
+        showToast('App ist bereits auf dem neuesten Stand.', 'success', null, {
+          label: 'Trotzdem neu laden',
+          onClick: () => applyAppUpdate({ forceClear: true })
+        });
+      }
+    } finally {
+      isCheckingUpdate = false;
+      checkBtn?.classList.remove('is-checking');
+    }
+  }
+
+  checkBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
+  overviewBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
+  applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: true }));
+  dismissBtn?.addEventListener('click', () => {
+    dismissedVersion = banner?.dataset?.remoteVersion || dismissedVersion;
+    banner?.classList.add('hidden');
+  });
+
+  if (
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        swRegistration = reg;
+        if (reg.waiting && hadController) {
+          showUpdateBanner();
+        }
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && hadController) {
+              showUpdateBanner();
+            }
+          });
+        });
+      })
+      .catch(() => {});
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !isApplyingUpdate) {
+        showUpdateBanner();
+      }
+    });
+  }
+
+  setTimeout(() => checkForAppUpdate({ manual: false }), 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAutoCheckAt >= 30000) {
+      checkForAppUpdate({ manual: false });
+    }
+  });
+  window.addEventListener('online', () => {
+    checkForAppUpdate({ manual: false });
+  });
 }
 
 function assetUrl(rel) {
@@ -530,16 +726,17 @@ async function init() {
     } else {
       state.staticMode = true;
       let initialId = 'wo-steckt-leo';
+      let staticMeta = null;
       try {
-        const meta = await fetch('./static-mode.json').then((r) => r.json());
-        if (meta.multiBook && Array.isArray(meta.books) && meta.books.length > 0) {
+        staticMeta = await fetch('./static-mode.json').then((r) => r.json());
+        if (staticMeta.multiBook && Array.isArray(staticMeta.books) && staticMeta.books.length > 0) {
           state.staticMultiBook = true;
-          state.books = meta.books;
+          state.books = staticMeta.books;
           const availableIds = new Set(state.books.map((b) => b.id));
           const params = new URLSearchParams(window.location.search);
           const requested = params.get('book');
           if (requested && availableIds.has(requested)) initialId = requested;
-          else if (meta.defaultBook && availableIds.has(meta.defaultBook)) initialId = meta.defaultBook;
+          else if (staticMeta.defaultBook && availableIds.has(staticMeta.defaultBook)) initialId = staticMeta.defaultBook;
           else initialId = state.books[0].id;
           const select = document.getElementById('book-switcher');
           if (select) {
@@ -547,7 +744,7 @@ async function init() {
             select.classList.toggle('hidden', state.books.length <= 1);
           }
         } else {
-          initialId = meta.bookId || 'wo-steckt-leo';
+          initialId = staticMeta.bookId || 'wo-steckt-leo';
         }
       } catch {
         initialId = 'wo-steckt-leo';
@@ -555,12 +752,8 @@ async function init() {
       state.bookId = initialId;
       await loadBook(initialId);
 
-      if (
-        !window.__OFFLINE_BUNDLE__ &&
-        'serviceWorker' in navigator &&
-        (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      if (!window.__OFFLINE_BUNDLE__) {
+        initPwaUpdater(staticMeta);
       }
     }
   }

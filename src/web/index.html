@@ -30,12 +30,21 @@
 
     <div class="topbar-right">
       <span class="progress-pill" id="global-progress">0 / 0 gefunden</span>
+      <button class="icon-btn hidden" id="btn-check-update" title="Nach App-Updates suchen" aria-label="Nach App-Updates suchen">🔄</button>
       <button class="icon-btn" id="btn-sound" title="Sound an/aus" aria-label="Sound umschalten">🔊</button>
       <button class="btn-accent btn-sm hidden" id="btn-quick-pdf" title="Druckfertiges PDF erstellen">
         📄 Druck-PDF erstellen
       </button>
     </div>
   </header>
+
+  <div class="update-banner hidden" id="update-banner" role="status" aria-live="polite">
+    <span id="update-banner-text">Neue Version der App verfügbar!</span>
+    <div class="update-banner-actions">
+      <button class="btn-primary btn-xs" id="btn-apply-update">Jetzt aktualisieren</button>
+      <button class="btn-ghost btn-xs" id="btn-dismiss-update" aria-label="Hinweis schließen">✕</button>
+    </div>
+  </div>
 
   <main id="app-main">
     <!-- ÜBERSICHT / COVER -->
@@ -53,8 +62,10 @@
             <p class="hero-dedication" id="meta-dedication"></p>
             <div class="hero-actions">
               <button class="btn-primary btn-lg" id="btn-start-first">🔍 Jetzt suchen</button>
+              <button class="btn-secondary btn-sm hidden" id="btn-overview-update">🔄 App aktualisieren</button>
               <button class="btn-ghost btn-sm" id="btn-reset-progress">Fortschritt zurücksetzen</button>
             </div>
+            <p class="app-version-label hidden" id="app-version-label"></p>
           </div>
         </div>
 

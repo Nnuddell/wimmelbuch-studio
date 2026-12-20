@@ -68,21 +68,21 @@ async function buildPages() {
   await fs.rm(OUT_DIR, { recursive: true, force: true });
   await fs.mkdir(OUT_DIR, { recursive: true });
 
-  // 1) Web-App kopieren
+  // 1) Web-App kopieren (index.html wird nach dem Bücher-Scan mit Versions-Metatags geschrieben)
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
+  let rawIndexHtml = '';
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
     if (entry.isDirectory()) await copyDirFiltered(s, d);
     else if (entry.name === 'index.html') {
-      const html = await fs.readFile(s, 'utf8');
-      const tagged = html.replace('</head>', '  <meta name="wimmelbuch-mode" content="static">\n</head>');
-      await fs.writeFile(d, tagged, 'utf8');
+      rawIndexHtml = await fs.readFile(s, 'utf8');
     } else await fs.copyFile(s, d);
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
   const booksMeta = [];
+  let totalScenes = 0;
   const precacheUrls = new Set([
     './',
     './index.html',
@@ -107,6 +107,7 @@ async function buildPages() {
     await copyDirFiltered(path.join(bookSrc, 'assets'), assetsDest);
 
     booksMeta.push({ id: bookId, title: cfg.meta?.title || bookId });
+    totalScenes += Array.isArray(cfg.scenes) ? cfg.scenes.length : 0;
 
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     precacheUrls.add(`${basePrefix}/book.config.json`);
@@ -126,8 +127,18 @@ async function buildPages() {
     }
   }
 
-  // 3) static-mode.json (Multi-Book)
-  const builtAt = new Date().toISOString();
+  // 3) Versionierung, index.html, static-mode.json & version.json
+  const now = new Date();
+  const builtAt = now.toISOString();
+  const pad = (n) => String(n).padStart(2, '0');
+  const appVersion = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}-${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}-s${totalScenes}`;
+
+  const taggedIndexHtml = rawIndexHtml.replace(
+    '</head>',
+    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n</head>`
+  );
+  await fs.writeFile(path.join(OUT_DIR, 'index.html'), taggedIndexHtml, 'utf8');
+
   await fs.writeFile(
     path.join(OUT_DIR, 'static-mode.json'),
     JSON.stringify({
@@ -135,7 +146,21 @@ async function buildPages() {
       multiBook: true,
       defaultBook: DEFAULT_BOOK,
       books: booksMeta,
+      totalScenes,
+      version: appVersion,
       builtAt
+    }, null, 2),
+    'utf8'
+  );
+
+  await fs.writeFile(
+    path.join(OUT_DIR, 'version.json'),
+    JSON.stringify({
+      version: appVersion,
+      builtAt,
+      defaultBook: DEFAULT_BOOK,
+      totalScenes,
+      books: booksMeta
     }, null, 2),
     'utf8'
   );
@@ -169,15 +194,37 @@ async function buildPages() {
     'utf8'
   );
 
-  // 6) Service Worker (App-Shell + Configs/Cover/Avatare/Thumbs precached; Kacheln cache-first on demand)
-  const cacheVersion = `wimmelbuch-pwa-${Date.now()}`;
-  const swSource = `const CACHE_NAME = ${JSON.stringify(cacheVersion)};
+  // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder)
+  const swSource = `const APP_VERSION = ${JSON.stringify(appVersion)};
+const CACHE_NAME = 'wimmelbuch-pwa-' + APP_VERSION;
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
+
+function isNetworkFirstRequest(req, url) {
+  if (req.mode === 'navigate') return true;
+  const p = url.pathname.toLowerCase();
+  return (
+    p.endsWith('.html') ||
+    p.endsWith('.js') ||
+    p.endsWith('.css') ||
+    p.endsWith('/static-mode.json') ||
+    p.endsWith('/book.config.json') ||
+    p.endsWith('/manifest.webmanifest')
+  );
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_URLS.map(async (url) => {
+            const res = await fetch(new Request(url, { cache: 'reload' }));
+            if (res && res.ok) {
+              await cache.put(url, res);
+            }
+          })
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -190,23 +237,37 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  if (url.pathname.endsWith('/version.json')) {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
+
+  if (isNetworkFirstRequest(req, url)) {
+    const cacheKey = req.mode === 'navigate' ? './index.html' : req;
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-cache' }))
         .then((res) => {
-          if (res.ok) {
+          if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, copy));
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() =>
+          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+        )
     );
     return;
   }

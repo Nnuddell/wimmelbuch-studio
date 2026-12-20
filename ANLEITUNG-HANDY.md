@@ -43,3 +43,12 @@ Genau wie bei **VoltWissen** und **Brick Studio AI** wird die App automatisch ü
 - **Android (Chrome):** URL öffnen → Menü (**⋮**) → **„App installieren“** / **„Zum Startbildschirm hinzufügen“**.
 - **iPhone (Safari):** URL öffnen → **Teilen-Symbol** → **„Zum Home-Bildschirm“** → **„Hinzufügen“**.
 - Einmal geöffnete Welten werden automatisch im Browser-Cache gesichert und funktionieren danach auch im Flugmodus flüssig.
+
+---
+
+## Installierte App aktualisieren
+
+- **Automatisch:** Sobald eine neue Welt auf GitHub Pages veröffentlicht ist, prüft die App beim Öffnen, Zurückkehren aus dem Hintergrund oder bei wiederkehrendem Internet automatisch nach Updates und zeigt oben das Banner **„Neue Version verfügbar – Jetzt aktualisieren“**.
+- **Manuell per 1 Klick:** Auf der Startseite auf **„🔄 App aktualisieren“** oder oben rechts auf das **🔄-Symbol** tippen.
+- **Spielstand & Offline-Schutz:** Alle gefundenen Suchziele bleiben beim Aktualisieren vollständig erhalten (`localStorage`). Wenn du offline bist oder die Verbindung abbricht, wird der Offline-Cache niemals gelöscht.
+- **Einmaliger Übergang für bereits installierte Geräte:** Falls auf deinem Handy noch eine ältere Version ohne Update-Button installiert ist, öffne die App einmalig mit Internetverbindung, schließe sie komplett und öffne sie erneut – ab dann greift der eingebaute Updater dauerhaft.
