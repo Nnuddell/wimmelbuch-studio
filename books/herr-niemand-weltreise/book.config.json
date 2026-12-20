@@ -1082,6 +1082,198 @@
           "hint": "Vor der linken Außenwand des weißen Souvenir-Shops lugt die winzige schwarze Linse heimlich aus dem dichten grünen Farn hervor."
         }
       ]
+    },
+    {
+      "id": "07-mondbasis-urlaub",
+      "title": "Mondbasis „All-Inclusive Krater 4“",
+      "world": "Sci-Fi & Urlaub",
+      "style": "Ab 18",
+      "variantTag": "Astronauten-Glashelm",
+      "difficulty": 4.5,
+      "difficultyLabel": "Experte",
+      "story": "Im hochmodernen All-Inclusive-Mondresort eskaliert um 05:45 Uhr die zehn Stationen lange Handtuchkrieg-Rallye bis zur einzigen goldenen VIP-Liege – genau in dem Moment, als ein Mini-Meteorit einschlägt. Zwischen explodierendem Vakuum-Klo, Schwerelos-Buffet, FKK-Kuppel, OP-Kralle und Gästen aus allen anderen Welten steht Herr Niemand seelenruhig im Glashelm hinter der Pool-Balustrade.",
+      "image": "assets/scenes/07-mondbasis-urlaub/scene.png",
+      "baseImage": "assets/scenes/07-mondbasis-urlaub/base.png",
+      "thumb": "assets/scenes/07-mondbasis-urlaub/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-0-0.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-0-1.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-0-2.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-0-3.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-1-0.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-1-1.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-1-2.webp",
+          "assets/scenes/07-mondbasis-urlaub/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-niemand.png",
+          "variantNote": "mit rundem Astronauten-Glashelm über der Sonnenbrille",
+          "markerColor": "#9F1239",
+          "x": 0.5551,
+          "y": 0.4412,
+          "radius": 0.025,
+          "hint": "Er steht bestens getarnt genau in der Mitte zwischen zwei Bademantel-Doppelgängern hinter der gebogenen türkisen Glas-Balustrade am Pool."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-taube.png",
+          "variantNote": "mit winziger transparenter Raumfahrer-Glaskuppel",
+          "markerColor": "#475569",
+          "x": 0.9066,
+          "y": 0.4735,
+          "radius": 0.017,
+          "hint": "Sie hockt getarnt im offenen Alien-Souvenir-Shop auf der Holztheke direkt zwischen dem lila Tentakel-Glas und der türkisen Erdkugel."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-thermos.png",
+          "variantNote": "mit kleiner silberner Weltraum-Antenne am Griff",
+          "markerColor": "#D97706",
+          "x": 0.1956,
+          "y": 0.6078,
+          "radius": 0.018,
+          "hint": "Sie steht knallgelb in der großen Glaskuppel auf der erhöhten Buffet-Ablage direkt rechts neben den drei gelben Astronauten-Tuben."
+        },
+        {
+          "id": "handtuch-finale",
+          "label": "05:45-Handtuch-Finale an VIP-Liege",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.728,
+          "y": 0.278,
+          "radius": 0.036,
+          "hint": "Oben rechts auf der erhöhten VIP-Terrasse klatscht das rot-weiß gestreifte Handtuch auf die goldene Liege – mitten in Meteorit und Cocktail-Alien."
+        },
+        {
+          "id": "schwerelos-buffet",
+          "label": "Champagner-Rakete im Schwerelos-Buffet",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.165,
+          "y": 0.445,
+          "radius": 0.042,
+          "hint": "Mitten in der linken Glaskuppel fliegt ein Handtuch-Krieger mit einer sprühenden Champagnerflasche durch schwebende Würstchen und Kotz-Kugeln."
+        },
+        {
+          "id": "glasriss-hintern",
+          "label": "Glasriss-Hintern-Stöpsel an der Kuppel",
+          "tier": "gag",
+          "markerColor": "#BE123C",
+          "x": 0.114,
+          "y": 0.389,
+          "radius": 0.034,
+          "hint": "Links oben auf der runden Glaskuppel dichtet ein kräftiger Urlauber im Hawaiihemd das Vakuum-Leck beherzt mit seinem bloßen Hintern ab."
+        },
+        {
+          "id": "vakuum-klo",
+          "label": "Explodierendes Vakuum-Klo",
+          "tier": "gag",
+          "markerColor": "#92400E",
+          "x": 0.77,
+          "y": 0.415,
+          "radius": 0.042,
+          "hint": "Rechts unterhalb der VIP-Terrasse flutet das falsch gepolte Vakuum-Klo den Raum mit braunen Klumpen und Klopapier-Fahnen."
+        },
+        {
+          "id": "flamingo-astronaut",
+          "label": "Flamingo-Astronaut im Pool",
+          "tier": "gag",
+          "markerColor": "#EC4899",
+          "x": 0.472,
+          "y": 0.456,
+          "radius": 0.038,
+          "hint": "Am mittleren Infinity-Pool tritt ein Handtuch-Krieger einen Astronauten im pinken Flamingo-Schwimmring direkt vor dem 80er-Bademeister ins Wasser."
+        },
+        {
+          "id": "alien-imbiss",
+          "label": "Alien-Imbiss mit blauer Fontäne",
+          "tier": "gag",
+          "markerColor": "#0284C7",
+          "x": 0.708,
+          "y": 0.546,
+          "radius": 0.04,
+          "hint": "Im offenen Holz-Pavillon rechts serviert der grüne Koch Tentakel – ein mutiger Gast sprüht eine knallblaue Fontäne über den Tresen."
+        },
+        {
+          "id": "golfball-visier",
+          "label": "Verirrter Golfball sprengt Glasvisier",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.217,
+          "y": 0.22,
+          "radius": 0.03,
+          "hint": "Oben links auf dem weißen Aussichts-Balkon durchschlägt ein weißer Golfball exakt das runde Glasvisier eines Astronauten."
+        },
+        {
+          "id": "op-kralle-fuss",
+          "label": "OP-Kralle hält abgetrennten Fuß",
+          "tier": "gag",
+          "markerColor": "#E11D48",
+          "x": 0.818,
+          "y": 0.79,
+          "radius": 0.034,
+          "hint": "Unten rechts in der weißen Kranken-Kapsel präsentiert der silberne OP-Roboter stolz einen ganzen abgetrennten Fuß über dem Patienten."
+        },
+        {
+          "id": "schwebende-socke",
+          "label": "Einzelne Ringelsocke in Schwerelosigkeit",
+          "tier": "micro",
+          "markerColor": "#CA8A04",
+          "x": 0.173,
+          "y": 0.38,
+          "radius": 0.015,
+          "hint": "Oben in der runden Dachluke der großen Glaskuppel schwebt sie ganz allein neben den fliegenden Würstchen und dem Croissant."
+        },
+        {
+          "id": "schraubenmutter-pool",
+          "label": "Silberne Schraubenmutter über dem Pool",
+          "tier": "micro",
+          "markerColor": "#64748B",
+          "x": 0.4205,
+          "y": 0.4685,
+          "radius": 0.015,
+          "hint": "Links im mittleren türkisen Infinity-Pool schwebt sie winzig und glänzend allein über der ruhigen Wasseroberfläche."
+        },
+        {
+          "id": "kofferanhaenger-seil",
+          "label": "Roter Kofferanhänger am Seil",
+          "tier": "micro",
+          "markerColor": "#DC2626",
+          "x": 0.3105,
+          "y": 0.3285,
+          "radius": 0.015,
+          "hint": "Am rechten Bogen des Gepäckbands baumelt er knallrot ganz allein am weißen Absperrseil neben dem Mann mit Pudel."
+        },
+        {
+          "id": "sonnenbrille-mondstein",
+          "label": "Vergessene Sonnenbrille auf Mondstein",
+          "tier": "micro",
+          "markerColor": "#1E293B",
+          "x": 0.036,
+          "y": 0.209,
+          "radius": 0.015,
+          "hint": "Ganz links oben auf einem hellen Mondstein im Kraterfeld liegt einsam eine schwarze Retro-Sonnenbrille."
+        }
+      ]
     }
   ]
 }
