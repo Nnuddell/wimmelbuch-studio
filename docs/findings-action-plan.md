@@ -1,262 +1,232 @@
 # Maßnahmenplan: Technische Erst-Analyse (`wimmelbuch-studio`)
 
-> **Dokument-Status:** Entwurf zur PO-Abstimmung (Basis: `origin/main` @ `4068480`)  
-> **Zweck:** Gemeinsame Entscheidungs- und Arbeitsgrundlage für den Product Owner (PO) und den anschließend umsetzenden Agenten.
+> **Dokument-Status:** Finalisiert & vom PO freigegeben (PR #2 — alle 10 Arbeitspakete abgestimmt; Basis: `origin/main` @ `5403580`)  
+> **Zweck:** Verbindliche Arbeitsgrundlage für den Product Owner (PO) und direkter, eindeutiger Ausführungsplan für den umsetzenden Agenten.
 
 ---
 
 ## Kurzüberblick (für den PO)
 
-Die App und die Buch-Produktion stehen auf einer sehr soliden Grundlage — alle aktuellen Bücher lassen sich stabil bauen und im Browser spielen. Die technische Erst-Analyse hat **10 konkrete Arbeitspakete in 3 Phasen** ergeben, um den Offline-Betrieb auf dem Handy zu reparieren, Ladezeiten deutlich zu verkürzen und den Veröffentlichungs-Ablauf abzusichern. Bei eindeutigen Fehlerbehebungen genügt Ihre kurze **Freigabe**, bei inhaltlichen oder ablaufbezogenen Punkten wählen Sie einfach per Häkchen oder Kommentar zwischen klaren **Optionen**.
+Alle **10 Arbeitspakete in 3 Phasen** sind vollständig abgestimmt und zur Umsetzung freigegeben. Der Plan behebt den Offline-Start im Flugmodus, verkleinert Ladezeiten und Startpaket auf dem Handy deutlich, bereinigt Texte und Entwurfs-Vorschauen, sichert den Upload- und Prüf-Ablauf ab und ergänzt automatische Schutztests. Einziger noch offener organisatorischer Schritt: Das Entfernen alter Bild-Originale aus GitHub (`AP-02`) wartet bewusst auf Ihre separate Bestätigung, dass Ihr externes Backup (`AP-09a`) eingerichtet ist.
 
 ---
 
 ## Entscheidungs- & Prioritäts-Übersicht
 
-| AP | Thema | Priorität | PO-Entscheidung | Abhängigkeiten |
+| AP | Thema | Priorität | Status / PO-Beschluss | Abhängigkeiten & Gates |
 | :--- | :--- | :--- | :--- | :--- |
-| **AP-01** | Offline-Start im Flugmodus reparieren | Kritisch | Freigabe | Keine |
-| **AP-02** | Handy-Ladezeiten & Startpaket verkleinern | Hoch | Option wählen | Vor Entfernen alter Bild-Originale: **AP-09a** |
-| **AP-03** | „3D-Tiefe“, Welten-Angaben & App-Name angleichen | Hoch | Option wählen (3a / 3b / 3c) | Keine |
-| **AP-04** | Release- & Upload-Sicherheitsnetz ergänzen | Hoch | Option wählen | Keine |
-| **AP-05** | Entwurfs-Vorschauen sauber vom Live-Paket trennen | Mittel | Option wählen | Keine |
-| **AP-06** | Buch-Liste vereinheitlichen & lokalen Editor absichern | Mittel | Option wählen | Keine |
-| **AP-07** | Automatische Kern-Tests & Build-Artefakt-Prüfung | Mittel | Freigabe | Baut auf **AP-01**, **AP-02**, **AP-06**, **AP-08** auf |
-| **AP-08** | Sicherheits-Hygiene, Mac/Linux-Fähigkeit & Druck-PDF-Robustheit | Mittel | Freigabe + Option wählen (PDF-Fallback) | Keine |
-| **AP-09** | Backup der Druck-Originale & öffentliche Sichtbarkeit der Drehbücher | Organisatorisch / Mittel | Option wählen (9a / 9b) | **AP-09a** ist Voraussetzung für PNG-Bereinigung in **AP-02** |
-| **AP-10** | Aufräumen, Zugänglichkeit & Code-Stil | Niedrig | Freigabe + Option wählen (Stil-Tooling) | Nach **AP-06** und **AP-08** empfohlen |
+| **AP-01** | Offline-Start im Flugmodus reparieren | Kritisch | **Freigegeben** | Keine |
+| **AP-02** | Handy-Ladezeiten & Startpaket verkleinern | Hoch | **Freigegeben (Option A)** | Kacheln, Web-Cover & Filter sofort; `git rm --cached` der Alt-PNGs **wartet auf Backup-Bestätigung (AP-09a)** |
+| **AP-03** | „3D-Tiefe“, Welten-Angaben & App-Name angleichen | Hoch | **Freigegeben (3a: Option A · 3b: Angepasst · 3c: Option B)** | Keine |
+| **AP-04** | Release- & Upload-Sicherheitsnetz ergänzen | Hoch | **Freigegeben (Option A)** | Keine |
+| **AP-05** | Entwurfs-Vorschauen sauber vom Live-Paket trennen | Mittel | **Freigegeben (Option A)** | Grundstruktur auf `origin/main` (`5403580`) gestartet; Einzelbuch-Export & Aufräum-Regel ergänzen |
+| **AP-06** | Buch-Liste vereinheitlichen & lokalen Editor absichern | Mittel | **Freigegeben (Option A — nur Bugfixes)** | Keine (explizit keine neuen Editor-Features ausbauen) |
+| **AP-07** | Automatische Kern-Tests & Build-Artefakt-Prüfung | Mittel | **Freigegeben** | Nach **AP-01**, **AP-02**, **AP-06**, **AP-08** |
+| **AP-08** | Sicherheits-Hygiene, Mac/Linux-Fähigkeit & Druck-PDF-Robustheit | Mittel | **Freigegeben (Basispaket + Option A)** | Keine |
+| **AP-09** | Backup der Druck-Originale & öffentliche Sichtbarkeit der Drehbücher | Organisatorisch / Mittel | **Freigegeben (9a: Option A [Gate offen] · 9b: Option B)** | **9a** ist Voraussetzung für `git rm --cached` in **AP-02**; **9b** ohne Historien-Umschreibung |
+| **AP-10** | Aufräumen, Zugänglichkeit & Code-Stil | Niedrig | **Freigegeben (Basispaket + Option A)** | Empfohlen nach **AP-06** und **AP-08** |
 
 ---
 
 ## Ausführungsregeln (für den umsetzenden Agenten)
 
-1. **Freigabe- und Optionspflicht:** Bearbeite ausschließlich Arbeitspakete, für die eine eindeutige PO-Freigabe bzw. gewählte Option (Checkbox im Dokument oder PR-Kommentar) vorliegt. Setze bei Mehr-Optionen-APs strikt nur die gewählte Option um.
-2. **Reihenfolge & Abhängigkeiten einhalten:**
-   - **AP-09a vor AP-02-Bereinigung:** Entferne oder gitignore bestehende ungekachelte `scene.png`-Originale in **AP-02** erst, wenn **AP-09a** (externes Backup bestätigt) abgeschlossen ist.
-   - **AP-07 nach den Kern-Änderungen:** Schreibe und schärfe die automatische Test-Suite in **AP-07**, nachdem die betroffenen Teile aus **AP-01**, **AP-02**, **AP-06** und **AP-08** umgesetzt sind, damit alle neuen Invarianten und Budgets direkt abgesichert werden.
-   - **AP-10 zum Schluss:** Führe Refactorings (`escapeHtml`, `renderStars`, `exists`, optionales Linting) nach **AP-06** und **AP-08** aus, um Merge-Konflikte und Doppelarbeit zu vermeiden.
-3. **Schutz von Produkttexten & Feature-Umfang:** Ändere Buchtexte, Cover-Badges, Welten-Angaben, Suchziele und Funktionsumfänge ausschließlich dort, wo der PO dies im jeweiligen Arbeitspaket (insbesondere **AP-03**, **AP-06**, **AP-08**) ausdrücklich beschlossen hat.
+1. **Verbindlicher Beschlussumfang:** Alle 10 Arbeitspakete sind vom PO entschieden und freigegeben. Setze pro Arbeitspaket ausschließlich den hier dokumentierten Beschluss um — keine ungefragten Erweiterungen (insbesondere in **AP-06** keine neuen Editor-Features, in **AP-09b** keine Git-Historien-Umschreibung / kein Force-Push).
+2. **Reihenfolge & verbindliches Ausführungs-Gate (`AP-09a` → `AP-02`):**
+   - **Empfohlene Abarbeitung:** Phase 1 (`AP-01` → `AP-02` [Teil 1] → `AP-03` → `AP-04`) → Phase 2 (`AP-05` → `AP-06` → `AP-08` → `AP-07`) → Phase 3 (`AP-09b` + Doku `AP-09a` → `AP-10`).
+   - **Zwingendes Gate (`AP-09a`):** In **AP-02** dürfen Kachelerzeugung (`tiles/` + `thumb.webp`), WebP-Cover-Generierung und `*-sheet.png`-Ausschluss sofort umgesetzt werden. Das Entfernen bestehender getrackter Alt-`scene.png`-Dateien aus Git (`git rm --cached` + `.gitignore`) darf **erst nach ausdrücklicher separater Backup-Bestätigung durch `@Nnuddell`** erfolgen!
+   - **AP-07 nach den Kern-Änderungen:** Schreibe und schärfe die `node:test`-Suite nach **AP-01**, **AP-02**, **AP-06** und **AP-08**, damit alle neuen Invarianten und Budgets unmittelbar abgesichert sind.
+   - **AP-10 zum Schluss:** Führe gemeinsame Utilities, Refactorings und Biome/Schema nach **AP-06** und **AP-08** aus, um Doppelarbeit und Konflikte zu vermeiden.
+3. **Schutz von Produkttexten & Feature-Umfang:** Ändere Buchtexte, Cover-Badges, Welten-Angaben und Labels ausschließlich wie in **AP-03** beschlossen (insbesondere bleibt *Herr Niemand 2.0* beim Zielstand „8 Welten“ und beim bestehenden App-Namen im Manifest).
 4. **Verbindliche Quality Gates nach jedem Arbeitspaket:**
    - **Syntax-Check:** `node --check` auf allen geänderten `.js`- und `.mjs`-Dateien.
    - **Buch- & Asset-Validierung:** `npm test` (`node src/scripts/validate-all.mjs --web`).
    - **Produktions-Build:** `npm run build` (inkl. Prüfung der erzeugten Artefakte unter `dist/pages/`).
-   - **Unit-/Integrations-Tests (ab AP-07):** `node --test` (bzw. das in `package.json` verdrahtete Test-Skript).
-   - **Sauberer Arbeitsbaum:** Keine temporären Dateien, Test-Rückstände oder ungefragten Nebenänderungen committen (`git status --short` vor Abschluss prüfen).
+   - **Unit-/Integrations-Tests (ab AP-07):** `node --test` (bzw. `npm run test:unit`).
+   - **Linting & Formatting (ab AP-10):** `npm run lint` / `npm run format:check`.
+   - **Sauberer Arbeitsbaum:** Keine temporären Dateien oder ungefragten Nebenänderungen committen (`git status --short` prüfen).
 
 ---
 
 ## Phase 1 — Sofort-Fixes & Nutzererlebnis (Kritisch / Hoch)
 
-### AP-01 · Offline-Start im Flugmodus reparieren *(Kritisch)*
+### AP-01 · Offline-Start im Flugmodus reparieren *(Kritisch — Freigegeben)*
 
 #### Für den PO
 - **Das Problem:** Wenn jemand die App auf dem Handy installiert hat und sie später im Flugmodus oder ohne Empfang neu öffnet, startet sie gar nicht. Der Grund: Die App lädt beim Start immer automatisch auch die Bearbeitungs-Werkzeuge für den heimischen Computer mit. Diese Werkzeuge liegen aber gar nicht im Offline-Speicher des Handys — der Start bricht deshalb sofort ab.
 - **Praxisbeispiel:** Eine Leserin installiert *Herr Niemand 2.0* vor einem Urlaubsflug auf dem Smartphone. Im Flugzeug tippt sie im Flugmodus auf das App-Symbol — statt der Buch-Übersicht bleibt der Bildschirm hängen, obwohl die Bilder längst heruntergeladen waren.
-- **Empfohlene Lösung:** Die Bearbeitungs-Werkzeuge werden künftig nur noch dann nachgeladen, wenn die App tatsächlich lokal am eigenen Computer im Bearbeitungs-Modus geöffnet wird. Auf dem Handy bleibt die App beim Start schlank und vollständig offline-fähig.
+- **Beschlossene Lösung:** Die Bearbeitungs-Werkzeuge werden künftig nur noch dann nachgeladen, wenn die App tatsächlich lokal am eigenen Computer im Bearbeitungs-Modus geöffnet wird. Auf dem Handy bleibt die App beim Start schlank und vollständig offline-fähig.
 
-**Entscheidung / Freigabe:**
-- [ ] **Freigegeben** *(Empfohlen — eindeutiger Bugfix ohne Auswirkung auf Inhalte)*
+- [x] **Beschlossen (Freigegeben):** Bearbeitungs-Werkzeuge nur noch lokal am Computer nachladen; Offline-Start auf dem Handy reparieren.
 
 #### Umsetzung (für den Agenten)
 - **Abhängigkeiten:** Keine.
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
+- **Verifizierte Stellen:**
   - `src/web/app.js:2`: statischer Top-Level-Import `import { StudioEditor } from './editor.js';`.
   - `src/web/app.js:700-715`: `StudioEditor` wird ausschließlich im Block `if (state.studioMode ...)` innerhalb von `init()` verwendet.
-  - `src/scripts/build-pages.mjs:70-77`: kopiert derzeit alle Dateien aus `src/web/` (inkl. `editor.js`) nach `dist/pages/`.
-  - `src/scripts/build-pages.mjs:82-92`: `precacheUrls` listet `./app.js` und `./viewer.js`, jedoch nicht `./editor.js`.
+  - `src/scripts/build-pages.mjs` (Bereich `buildPages()`, ab ca. Z. 70): kopiert Dateien aus `src/web/` nach `dist/pages/`; `precacheUrls` listet `./app.js` und `./viewer.js`, jedoch nicht `./editor.js`.
 - **Schritte:**
   1. In `src/web/app.js:2` den statischen Import `import { StudioEditor } from './editor.js';` entfernen.
-  2. In `src/web/app.js` innerhalb von `init()` im `if (state.studioMode)`-Zweig (ab Z. 700) den Editor erst bei Bedarf per dynamischem Import laden:
+  2. In `src/web/app.js` innerhalb von `init()` im `if (state.studioMode)`-Zweig (ab Z. 700) den Editor erst bei Bedarf dynamisch laden:
      ```js
      const { StudioEditor } = await import('./editor.js');
      ```
-     (Sicherstellen, dass `src/scripts/build-offline.mjs:23-26` mit `stripModuleSyntax` weiterhin sauber funktioniert — im Offline-Bundle ist `state.studioMode` stets `false`, sodass der dynamische `import()`-Ausdruck nie ausgeführt wird; prüfen, dass kein Syntax-Problem im Classic-Script-Kontext entsteht oder den dynamischen Import nur außerhalb des Offline-Bundle-Kontexts/über Hilfsfunktion ausführen, falls nötig — Hinweis: in modernem JS ist dynamisches `import()` auch in Classic Scripts gültig, trotzdem per `node --check` und `npm run build:offline` verifizieren!)
+     Prüfen, dass `src/scripts/build-offline.mjs:23-26` (`stripModuleSyntax`) weiterhin gültiges Classic-JS für die Offline-Einzeldatei erzeugt (`npm run build:offline` testen).
   3. In `src/scripts/build-pages.mjs`:
-     - Optional `editor.js` beim Kopieren nach `dist/pages/` weglassen (da es im statischen Pages-Modus nie geladen wird) und keinesfalls in `PRECACHE_URLS` voraussetzen.
-     - Beim Build eine automatische Plausibilitätsprüfung ergänzen (oder im Build-Log ausgeben), dass jeder statische relative `import ... from './...'` in den kopierten `src/web/*.js`-Dateien in `PRECACHE_URLS` enthalten ist.
+     - `editor.js` beim Kopieren nach `dist/pages/` weglassen (oder explizit nicht für die statische PWA voraussetzen) und keinesfalls in `PRECACHE_URLS` verlangen.
+     - Beim Build prüfen, dass jeder statische relative `import ... from './...'` aus den nach `dist/pages/` kopierten JS-Dateien in `PRECACHE_URLS` enthalten ist (bei Verletzung Build mit klarem Fehler abbrechen).
 - **Akzeptanzkriterien & Verifikation:**
   - [ ] `src/web/app.js` enthält keinen Top-Level-Import von `./editor.js`.
   - [ ] Lokaler Studio-Modus (`npm run dev`) öffnet den Tab „Bearbeiten“ weiterhin fehlerfrei.
-  - [ ] In `dist/pages/sw.js` enthält `PRECACHE_URLS` alle statischen relativen ESM-Imports aus `dist/pages/app.js` und `dist/pages/viewer.js` (ohne `editor.js`).
-  - [ ] Prüfkommandos laufen fehlerfrei durch:
+  - [ ] Alle statischen relativen ESM-Imports in `dist/pages/app.js` und `dist/pages/viewer.js` sind in `PRECACHE_URLS` in `dist/pages/sw.js` enthalten (`editor.js` wird nicht vorausgesetzt).
+  - [ ] Prüfkommandos:
     ```bash
     node --check src/web/app.js src/web/viewer.js src/scripts/build-pages.mjs
     npm test
     npm run build
     npm run build:offline -- --book herr-niemand-weltreise
-    ```
-    und Kurzprüfung der statischen Imports gegen `dist/pages/sw.js`:
-    ```bash
     node -e "const fs=require('node:fs'); const sw=fs.readFileSync('dist/pages/sw.js','utf8'); const app=fs.readFileSync('dist/pages/app.js','utf8'); const imports=[...app.matchAll(/from\\s+['\"](\\.\\/[^'\"]+)['\"]/g)].map(m=>m[1]); console.log({imports}); if(imports.some(i=>!sw.includes(i))) process.exit(1);"
     ```
 
 ---
 
-### AP-02 · Handy-Ladezeiten & Startpaket verkleinern *(Hoch · `[PO-Entscheidung]`)*
+### AP-02 · Handy-Ladezeiten & Startpaket verkleinern *(Hoch — Freigegeben: Option A)*
 
 #### Für den PO
-- **Das Problem:** Beim allerersten Öffnen der App auf dem Handy werden derzeit über **21 MB** an Daten im Hintergrund vorgeladen — allein die 3 Buchcover machen davon rund **10 MB** aus (das größte Cover fast 6 MB). Zusätzlich sind in *Wo ist Herr Niemand?* die älteren Szenen noch als einzelne riesige Bilddateien abgelegt: Die „Mittelalter-Messe“ ist **12,5 MB** groß, die „Piraten-Steueroase“ sogar **27,4 MB**. Außerdem rutscht bei *Wo steckt Leo?* eine interne Figuren-Übersichtskarte (über **1 MB**) mit ins Web-Paket, obwohl Spieler sie nirgends sehen.
+- **Das Problem:** Beim allerersten Öffnen der App auf dem Handy werden derzeit über **21 MB** an Daten im Hintergrund vorgeladen — allein die 3 Buchcover machen davon rund **10 MB** aus (das größte Cover fast 6 MB). Zusätzlich sind in *Wo ist Herr Niemand?* die älteren Szenen noch als einzelne riesige Bilddateien abgelegt (bis zu **27,4 MB** pro Bild). Außerdem rutscht bei *Wo steckt Leo?* eine interne Figuren-Übersichtskarte (über **1 MB**) mit ins Web-Paket, obwohl Spieler sie nirgends sehen.
 - **Praxisbeispiel:** Jemand öffnet den App-Link unterwegs im Mobilfunknetz. Erst dauert der Start spürbar lange, und beim Aufrufen der Piraten-Szene lädt das Handy fast 28 MB am Stück — bei schwachem Empfang wirkt die App eingefroren oder verbraucht unnötig viel Datenvolumen.
-- **Mögliche Wege:**
-  - **Option A *(Empfohlen)*:** Alle bisher ungekachelten Alt-Szenen (Szenen 1–6 in *Wo ist Herr Niemand?* sowie Szene 1 in *Wo steckt Leo?*) werden wie die neuen Welten in kompakte, schnell ladende Bildkacheln plus kleines Vorschaubild umgewandelt. Die Buchcover werden für das Handy stark komprimiert (unter 0,5 MB pro Cover), während die großen Druck-Originale lokal unverändert bleiben. Interne Figuren-Übersichtskarten werden grundsätzlich aus Web-Paketen ausgeschlossen.
-  - **Option B (Minimal):** Nur die beiden größten Ausreißer (*Mittelalter-Messe* mit 12,5 MB und *Piraten-Steueroase* mit 27,4 MB) werden gekachelt; zusätzlich werden die Web-Cover optimiert und interne Figuren-Übersichtskarten ausgeschlossen.
-  - **Option C (Status quo):** Nur die unnötige interne Figuren-Übersichtskarte wird aus dem Web-Paket entfernt; alle Szenen- und Cover-Größen bleiben vorerst wie sie sind.
+- **Beschlossene Lösung:** Alle ungekachelten Alt-Szenen (Szenen 1–6 in *Wo ist Herr Niemand?* und Szene 1 in *Wo steckt Leo?*) werden in schnelle Bildkacheln plus Vorschaubild umgewandelt. Die Buchcover werden für das Handy stark komprimiert (unter 0,5 MB pro Cover), während die großen Druck-Originale lokal unverändert bleiben. Interne Figuren-Übersichtskarten werden grundsätzlich aus Web-Paketen ausgeschlossen.
 
-**Entscheidung (bitte genau eine Option wählen):**
-- [ ] **Option A *(Empfohlen)*:** Alle Alt-Szenen kacheln + Web-Cover komprimieren + Figuren-Übersichtskarten ausschließen
-- [ ] **Option B (Minimal):** Nur die 2 größten Szenen (12,5 MB & 27,4 MB) kacheln + Web-Cover komprimieren + Figuren-Übersichtskarten ausschließen
-- [ ] **Option C (Status quo):** Nur Figuren-Übersichtskarten aus Web-Builds ausschließen
+- [x] **Beschlossen (Option A):** Alle Alt-Szenen kacheln + Web-Cover komprimieren (`< 0,5 MB`) + interne Figuren-Übersichtskarten aus Web-Paketen ausschließen.
+- [ ] **Offenes Ausführungs-Gate (`AP-09a`):** Bestehende Alt-Bilddateien erst dann aus GitHub entfernen, wenn `@Nnuddell` das externe Backup separat bestätigt hat. *(Kacheln, Web-Cover und Filter werden bereits sofort umgesetzt.)*
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** **Zwingend erst nach Bestätigung von AP-09a** dürfen bestehende, bisher getrackte `scene.png`-Dateien per `git rm --cached` entfernt und in `.gitignore` aufgenommen werden! Die Kachelerzeugung (`tiles/` + `thumb.webp`), WebP-Cover-Auslieferung und `*-sheet.png`-Filterung können technisch vorbereitet werden, aber das Löschen/Gitignoren der Alt-PNGs wartet auf AP-09a.
-- **Verifizierte Stellen & Größen (`origin/main` @ `4068480`):**
-  - Cover-PNGs (alle in `PRECACHE_URLS` via `src/scripts/build-pages.mjs:109`):
+- **Abhängigkeiten & Gate:**
+  - **Sofort umsetzbar:** Kachelerzeugung (`4×2`-WebP + `thumb.webp`), `book.config.json`-Einträge, WebP-Cover-Generierung in `build-pages.mjs`, `*-sheet.png`-Ausschluss in `build-pages.mjs` und `build-web.mjs`.
+  - **Blockiert bis PO-Backup-Bestätigung (`AP-09a`):** `git rm --cached` und `.gitignore`-Eintrag für die bisher getrackten Alt-`scene.png`-Dateien (sowie optional `leo-sheet.png`) dürfen **nicht** vor ausdrücklicher separater Bestätigung durch `@Nnuddell` ausgeführt werden! Hinweis: `copyDirFiltered` in `src/scripts/build-pages.mjs:40` überspringt `scene.png` automatisch, sobald ein `tiles/`-Ordner existiert — die Web-PWA profitiert also sofort voll, auch solange die Alt-PNGs bis zur Backup-Bestätigung noch im Repo bleiben.
+- **Verifizierte Stellen & Größen:**
+  - Cover-PNGs:
     - `books/herr-niemand-weltreise/assets/cover.png`: 5,76 MB (6.041.464 B, 2688×1512)
     - `books/wo-steckt-leo/assets/cover.png`: 2,21 MB (2.317.670 B, 1344×756)
     - `books/herr-niemand/assets/cover.png`: 2,05 MB (2.153.728 B, 1344×756)
-  - Ungekachelte Alt-Szenen (alle glatt durch `4×2` teilbar, kompatibel mit `src/scripts/slice-viewer-tiles.mjs`):
-    - `books/herr-niemand/assets/scenes/06-piraten-steueroase/scene.png`: 27,36 MB (28.693.340 B, 4032×2268)
-    - `books/herr-niemand/assets/scenes/05-mittelalter-messe/scene.png`: 12,54 MB (13.145.485 B, 2688×1512)
-    - `books/herr-niemand/assets/scenes/04-openair-festival/scene.png`: 2,90 MB (3.042.276 B, 1344×756)
-    - `books/herr-niemand/assets/scenes/01-flohmarkt/scene.png`: 2,88 MB (3.024.701 B, 1344×756)
-    - `books/herr-niemand/assets/scenes/02-bahnhof-delay/scene.png`: 2,84 MB (2.973.251 B, 1344×756)
-    - `books/herr-niemand/assets/scenes/03-all-inclusive-strand/scene.png`: 2,84 MB (2.976.953 B, 1344×756)
-    - `books/wo-steckt-leo/assets/scenes/01-stadtpark/scene.png`: 2,68 MB (2.805.346 B, 1344×756)
-  - Ungefiltertes Referenz-Sheet:
-    - `books/wo-steckt-leo/assets/characters/leo-sheet.png`: 1,06 MB (1.108.522 B).
-    - `src/scripts/build-pages.mjs:37` prüft derzeit nur `entry.name === 'niemand-sheet.png'` statt `entry.name.endsWith('-sheet.png')`.
-    - `.gitignore:7` listet nur `books/*/assets/characters/niemand-sheet.png`.
-- **Schritte pro Option:**
-  - **Gemeinsam für Option A, B und C (`*-sheet.png`-Ausschluss):**
-    1. In `src/scripts/build-pages.mjs:37` den Filter von `entry.name === 'niemand-sheet.png'` auf `entry.name.endsWith('-sheet.png')` verallgemeinern (und denselben Filter in `src/scripts/build-web.mjs` anwenden).
-    2. In `.gitignore:7` den Eintrag auf `books/*/assets/characters/*-sheet.png` erweitern (nach AP-09a-Klärung `leo-sheet.png` ggf. aus Git-Index entfernen, falls gewünscht).
-  - **Zusätzlich für Option A & B (WebP-Cover im Pages-Build):**
-    1. In `src/scripts/build-pages.mjs` beim Kopieren jedes Buchs aus `cfg.cover.image` eine Web-optimierte `assets/cover.webp` erzeugen (z. B. `sharp(coverSrc).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82, effort: 5 })`, Ziel < 500 KB), in der kopierten `dist/pages/books/<id>/book.config.json` `cover.image` auf `assets/cover.webp` umschreiben, die schwere `cover.png` in `dist/pages/` entfernen und `assets/cover.webp` statt `cover.png` in `precacheUrls` aufnehmen. Die Druck-Originale `books/*/assets/cover.png` bleiben im Repo und für `build-pdf.mjs` unverändert erhalten.
-  - **Zusätzlich für Option A (alle Alt-Szenen kacheln):**
-    1. `node src/scripts/slice-viewer-tiles.mjs --book herr-niemand --scene <id>` für `01-flohmarkt` bis `06-piraten-steueroase` sowie `--book wo-steckt-leo --scene 01-stadtpark` ausführen.
-    2. Die ausgegebenen `thumb`- und `tiles`-Blöcke in `books/herr-niemand/book.config.json` und `books/wo-steckt-leo/book.config.json` eintragen.
-    3. **Erst nach AP-09a-Freigabe:** die gekachelten `scene.png`-Pfade in `.gitignore` aufnehmen und per `git rm --cached` aus dem Repository-Index lösen (lokale Kopien bleiben als Druck-Originale erhalten).
-  - **Zusätzlich für Option B (nur 2 größte Szenen kacheln):**
-    1. Wie Option A, aber ausschließlich für `herr-niemand`: `05-mittelalter-messe` und `06-piraten-steueroase`.
+  - Ungekachelte Alt-Szenen (alle glatt durch `4×2` teilbar für `src/scripts/slice-viewer-tiles.mjs`):
+    - `books/herr-niemand`: `01-flohmarkt` (2,88 MB, 1344×756), `02-bahnhof-delay` (2,84 MB, 1344×756), `03-all-inclusive-strand` (2,84 MB, 1344×756), `04-openair-festival` (2,90 MB, 1344×756), `05-mittelalter-messe` (12,54 MB, 2688×1512), `06-piraten-steueroase` (27,36 MB, 4032×2268).
+    - `books/wo-steckt-leo`: `01-stadtpark` (2,68 MB, 1344×756).
+  - Ungefiltertes Referenz-Sheet: `books/wo-steckt-leo/assets/characters/leo-sheet.png` (1,06 MB); Filter in `src/scripts/build-pages.mjs:37` prüft derzeit nur `niemand-sheet.png`; `src/scripts/build-web.mjs` filtert aktuell gar nicht.
+- **Schritte:**
+  1. **Filter für `*-sheet.png`:**
+     - In `src/scripts/build-pages.mjs:37` die Bedingung `entry.name === 'niemand-sheet.png'` auf `entry.name.endsWith('-sheet.png')` verallgemeinern.
+     - Denselben Ausschluss (`base.png`, `*-sheet.png`, `*.tmp.png`, sowie `scene.png` bei vorhandenem `tiles/`-Ordner) in `src/scripts/build-web.mjs` übernehmen.
+  2. **WebP-Cover im Pages-Build (`< 500 KB`):**
+     - In `src/scripts/build-pages.mjs` beim Bauen jedes Buchs aus `cfg.cover.image` per `sharp` eine Web-optimierte `assets/cover.webp` erzeugen (z. B. `resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82, effort: 5, smartSubsample: true })`; sicherstellen, dass Ergebnis `< 500 KB` ist, ggf. Qualität leicht anpassen).
+     - In der kopierten `dist/pages/books/<id>/book.config.json` `cover.image` auf `assets/cover.webp` umschreiben, die kopierte `cover.png` in `dist/pages/` entfernen und `assets/cover.webp` in `precacheUrls` aufnehmen. Die Druck-Originale `books/*/assets/cover.png` bleiben unverändert für `build-pdf.mjs`.
+  3. **Alt-Szenen kacheln (Option A):**
+     - `node src/scripts/slice-viewer-tiles.mjs --book herr-niemand --scene <id>` für `01-flohmarkt`, `02-bahnhof-delay`, `03-all-inclusive-strand`, `04-openair-festival`, `05-mittelalter-messe`, `06-piraten-steueroase` ausführen.
+     - `node src/scripts/slice-viewer-tiles.mjs --book wo-steckt-leo --scene 01-stadtpark` ausführen.
+     - Die erzeugten `thumb`- und `tiles`-Blöcke vollständig in `books/herr-niemand/book.config.json` und `books/wo-steckt-leo/book.config.json` eintragen.
+  4. **Nur nach expliziter separater Backup-Bestätigung durch `@Nnuddell` (`AP-09a`):**
+     - Gekachelte Alt-`scene.png`-Pfade und `books/*/assets/characters/*-sheet.png` in `.gitignore` aufnehmen und per `git rm --cached` aus dem Git-Index lösen (lokale Dateien auf der Platte bleiben als Druck-Originale erhalten).
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Keine `*-sheet.png`-Datei existiert in `dist/pages/`.
-  - [ ] Bei Option A/B: Jede Web-Cover-Datei in `dist/pages/books/*/assets/` ist `< 500 KB`.
-  - [ ] Bei Option A: Keine einzelne Bilddatei in `dist/pages/books/` ist größer als `1,5 MB`; geschätztes Precache-Startpaket sinkt von ~21,4 MB deutlich (Ziel `< 12 MB`, ohne Avatare anzufassen).
-  - [ ] Bei Option B: `05-mittelalter-messe` und `06-piraten-steueroase` liefern in `dist/pages/` nur `thumb.webp` + `tiles/*.webp` aus (keine 12,5-MB-/27,4-MB-`scene.png`).
+  - [ ] Keine `*-sheet.png`-Datei existiert in `dist/pages/` oder `dist/<bookId>/`.
+  - [ ] Jede Cover-Datei in `dist/pages/books/*/assets/` ist WebP und `< 500 KB`; lokale `books/*/assets/cover.png` bleiben unangetastet.
+  - [ ] Alle 7 Alt-Szenen (`herr-niemand` 1–6, `wo-steckt-leo` 1) besitzen `thumb.webp` + `tiles/t-{0..1}-{0..3}.webp` und sind in `book.config.json` verdrahtet.
+  - [ ] Keine einzelne Bilddatei in `dist/pages/books/` ist größer als `1,5 MB`; das gesamte Precache-Startpaket sinkt deutlich (von ~21,4 MB auf `< 12 MB`).
+  - [ ] Solange `AP-09a` nicht separat bestätigt ist, wurde kein `git rm --cached` auf bestehende `scene.png`-Dateien ausgeführt.
   - [ ] Prüfkommandos:
     ```bash
     node --check src/scripts/build-pages.mjs src/scripts/build-web.mjs
     npm test
     npm run build
     find dist/pages -name '*-sheet.png'
-    find dist/pages/books -type f -size +2M -ls
+    find dist/pages/books -type f -size +1500k -ls
     ```
 
 ---
 
-### AP-03 · „3D-Tiefe“, Welten-Angaben & App-Name angleichen *(Hoch · `[PO-Entscheidung]`)*
+### AP-03 · „3D-Tiefe“, Welten-Angaben & App-Name angleichen *(Hoch — Freigegeben: 3a Option A · 3b Angepasst · 3c Option B)*
 
 #### Für den PO
-Hier gibt es drei kleine Unstimmigkeiten zwischen dem, was die App verspricht, und dem, was Nutzer tatsächlich sehen:
-1. **Unwirksames „3D-Tiefe“-Versprechen (3a):** In *Wo ist Herr Niemand?* steht ab Szene 4 mehrfach „echte 3D-Tiefe“ bzw. „+ 3D“. Im Hintergrund werden dafür 8 zusätzliche Grafikdateien mitgeschleppt — die App zeigt sie aber gar nicht an. Es gibt aktuell keinen sichtbaren 3D-Effekt.
-2. **Abweichende Welten- und Suchziel-Zahlen (3b):** Auf den Buchcovern und Infotexten stehen bereits die geplanten Endzahlen, obwohl noch nicht alle Kapitel fertig sind:
-   - *Herr Niemand 2.0:* nennt **8 Welten / 106 Suchziele**, spielbar sind aktuell **6 Welten (75 Suchziele)**.
-   - *Wo ist Herr Niemand?:* nennt **8 Welten**, spielbar sind aktuell **7 Welten (56 Suchziele)**.
-   - *Wo steckt Leo?:* nennt **8 Welten**, spielbar ist aktuell **1 Welt (6 Suchziele)**.
-3. **App-Name beim Installieren aufs Handy (3c):** Wenn Nutzer die App auf dem Startbildschirm installieren, heißt sie fest „Herr Niemand 2.0 – Wimmelbuch“ (Kurzname: „Herr Niemand“), obwohl die App eigentlich mehrere Bücher enthält — darunter auch das Kinderbuch *Wo steckt Leo?*.
+Hier wurden drei Unstimmigkeiten zwischen Texten/Versprechen und dem realen Stand geklärt:
+1. **Unwirksame „3D-Tiefe“- & alte „DIN-A0“-Hinweise (3a):** In *Wo ist Herr Niemand?* werden ab Szene 4 „echte 3D-Tiefe“, „+ 3D“ und alte „A0“-/„DIN-A0“-Angaben angezeigt sowie 8 ungenutzte Grafikdateien mitgeschleppt, obwohl es keinen 3D-Effekt gibt.
+2. **Welten-Angaben in den 3 Büchern (3b):** Alle 3 Bücher bleiben im öffentlichen Buch-Umschalter sichtbar. Bei *Herr Niemand 2.0* bleibt vorerst der Zielstand „8 Welten“, da die Welten 7 und 8 zeitnah folgen. Bei *Wo ist Herr Niemand?* und *Wo steckt Leo?* werden die Texte auf den realen Stand korrigiert (**7 Welten** bzw. **1 Welt**).
+3. **App-Name beim Installieren aufs Handy (3c):** Der bestehende Name **„Herr Niemand 2.0 – Wimmelbuch“** (Kurzname: **„Herr Niemand“**) bleibt als Hauptmarke unverändert.
 
-- **Praxisbeispiel:** Eine Familie installiert die App für das Kinderbuch *Wo steckt Leo?*, sieht auf dem Homescreen aber „Herr Niemand“, öffnet ein Buch mit dem Hinweis „8 Welten“ und findet dann nur eine einzige Szene. Bei *Wo ist Herr Niemand?* sucht ein Spieler vergeblich nach dem angekündigten „3D-Effekt“.
+- **Praxisbeispiel:** Spieler in *Wo ist Herr Niemand?* suchen nicht mehr vergeblich nach einem nicht vorhandenen „3D-Effekt“ oder veralteten „DIN-A0“-Labels, und bei *Wo steckt Leo?* verspricht das Cover ehrlich den aktuellen Einstieg mit 1 Welt statt 8.
 
-**Entscheidung 3a — Umgang mit „3D-Tiefe“ (bitte wählen):**
-- [ ] **Option A *(Empfohlen)*:** „3D“-Texte in *Wo ist Herr Niemand?* entfernen und die 8 ungenutzten Grafikdateien löschen
-- [ ] **Option B:** Echten 3D-/Tiefen-Effekt (leichtes Mitbewegen von Vordergrund-Ebenen beim Schieben/Zoomen) im Bildbetrachter neu umsetzen
-
-**Entscheidung 3b — Welten-Texte & unfertige Bücher (bitte wählen):**
-- [ ] **Option A *(Empfohlen)*:** Texte an den realen Stand anpassen (z. B. „Aktuell 6 von 8 Welten – weitere folgen“); alle 3 Bücher bleiben im Umschalter sichtbar
-- [ ] **Option B:** Zielzahl als Ausblick behalten, aber überall klar als „Im Aufbau“ kennzeichnen
-- [ ] **Option C:** Noch unfertige Bücher (z. B. *Wo steckt Leo?*) vorerst aus dem öffentlichen Buch-Umschalter ausblenden, bis mehr Welten fertig sind
-
-**Entscheidung 3c — App-Name beim Installieren auf dem Handy (bitte wählen):**
-- [ ] **Option A:** Neutraler, buchübergreifender Name: **„Wimmelbuch Studio“** (Kurzname: „Wimmelbuch“)
-- [ ] **Option B:** Hauptmarke **„Herr Niemand 2.0 – Wimmelbuch“** (Kurzname: „Herr Niemand“) beibehalten
+- [x] **Beschlossen 3a (Option A):** Alle „3D“- und alten „A0“-/„DIN-A0“-Hinweise in *Wo ist Herr Niemand?* bereinigen und die 8 ungenutzten Grafikdateien löschen.
+- [x] **Beschlossen 3b (Angepasst):** Alle 3 Bücher bleiben sichtbar; *Herr Niemand 2.0* bleibt beim Zielstand „8 Welten“; *Wo ist Herr Niemand?* auf **7 Welten** und *Wo steckt Leo?* auf **1 Welt** korrigieren.
+- [x] **Beschlossen 3c (Option B):** App-Name **„Herr Niemand 2.0 – Wimmelbuch“** (Kurzname: **„Herr Niemand“**) beibehalten.
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** Keine (bei 3b Option C mit AP-06-Buchkatalog abstimmen, falls AP-06 parallel umgesetzt wird).
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
+- **Abhängigkeiten:** Keine.
+- **Verifizierte Stellen:**
   - **3a (`books/herr-niemand/book.config.json`):**
-    - Z. 22 (`intro.rules`): „… Ab Szene 4 gibt’s digital sogar echte 3D-Tiefe!“
-    - Z. 30 (`backCover.worlds[1].subtitle`): „Handtuchkrieg & Festival (3D)“
-    - Z. 312, 401, 499, 615 (`difficultyLabel`): `"+ 3D"` in Szenen `04-openair-festival` bis `07-drachen-schwarzmarkt`.
-    - Z. 316–327, 405–416, 503–514, 638–649: `depthLayers`-Arrays.
-    - 8 ungenutzte SVG-Dateien: `books/herr-niemand/assets/scenes/{04-openair-festival,05-mittelalter-messe,06-piraten-steueroase,07-drachen-schwarzmarkt}/{fg-mid.svg,fg-near.svg}`.
-    - Verifiziert: 0 Verwendungen von `depthLayers` in `src/`.
-  - **3b (Welten-/Suchziel-Texte):**
-    - `books/herr-niemand-weltreise/book.config.json`: real 6 Szenen / 75 Suchziele; Texte in Z. 5 (`meta.subtitle`), Z. 19 (`cover.badgeText`), Z. 22 (`cover.frontFooterRight`), Z. 35–36 (`backCover.heading`/`blurb`), Z. 37–46 (`backCover.worlds`), Z. 47 (`backCover.footerRight`).
-    - `books/herr-niemand/book.config.json`: real 7 Szenen / 56 Suchziele; Texte in Z. 5 (`meta.subtitle`), Z. 32 (`backCover.worlds[3]`).
-    - `books/wo-steckt-leo/book.config.json`: real 1 Szene / 6 Suchziele; Texte in Z. 5 (`meta.subtitle`), Z. 17 (`cover.badgeText`), Z. 56–61 (`backCover.worlds`).
+    - Z. 22 (`intro.rules`): „… Ab Szene 4 gibt’s digital sogar echte 3D-Tiefe!“ → Satz zur 3D-Tiefe entfernen.
+    - Z. 30 (`backCover.worlds[1].subtitle`): `"Handtuchkrieg & Festival (3D)"` → `"(3D)"` entfernen.
+    - Z. 312 (`04-openair-festival.difficultyLabel`): `"Wimmel-Chaos + 3D"` → `"Wimmel-Chaos"`.
+    - Z. 401 (`05-mittelalter-messe.difficultyLabel`): `"Meister-Vorstufe + 3D"` → `"Meister-Vorstufe"`.
+    - Z. 497 (`06-piraten-steueroase.style`): `"A0-auf-A4 Mega-Detail-Tusche (4K)"` → `A0-auf-A4 ` entfernen (z. B. `"Mega-Detail-Tusche (4K)"`).
+    - Z. 499 (`06-piraten-steueroase.difficultyLabel`): `"A0-Wimmel-Wahnsinn + 3D"` → `"Wimmel-Wahnsinn"`.
+    - Z. 613 (`07-drachen-schwarzmarkt.style`): `"DIN-A0-auf-A4 Mega-Wimmelbild (23 MP)"` → `DIN-A0-auf-A4 ` entfernen (z. B. `"Mega-Wimmelbild (23 MP)"`).
+    - Z. 615 (`07-drachen-schwarzmarkt.difficultyLabel`): `"DIN-A0-Wimmel-Extrem + 3D"` → `"Wimmel-Extrem"`.
+    - Z. 316–327, 405–416, 503–514, 638–649: alle vier `depthLayers`-Arrays vollständig entfernen.
+    - 8 ungenutzte SVG-Dateien löschen:
+      - `books/herr-niemand/assets/scenes/04-openair-festival/{fg-mid.svg,fg-near.svg}`
+      - `books/herr-niemand/assets/scenes/05-mittelalter-messe/{fg-mid.svg,fg-near.svg}`
+      - `books/herr-niemand/assets/scenes/06-piraten-steueroase/{fg-mid.svg,fg-near.svg}`
+      - `books/herr-niemand/assets/scenes/07-drachen-schwarzmarkt/{fg-mid.svg,fg-near.svg}`
+  - **3b (Welten-Texte):**
+    - `books/herr-niemand-weltreise/book.config.json`: **unverändert lassen** (bleibt vorerst bei „8 Welten“ / „106 Suchziele“, Welten 7 & 8 folgen zeitnah).
+    - `books/herr-niemand/book.config.json`:
+      - Z. 5 (`meta.subtitle`): `"8 satirische Wimmelwelten …"` → `"7 satirische Wimmelwelten zwischen Bademantel & Verschwörung"`.
+      - Z. 32 (`backCover.worlds[3]`): `"Drachen-TÜV & Wartemarke B-42"` → auf real vorhandene 7. Welt korrigieren (z. B. `"Drachen-TÜV & Schwarzmarkt"`).
+    - `books/wo-steckt-leo/book.config.json`:
+      - Z. 5 (`meta.subtitle`): von „8 fantastische Welten“ auf den realen Stand **1 Welt** korrigieren (z. B. `"Das Wimmel-Abenteuer im Stadtpark"`).
+      - Z. 17 (`cover.badgeText`): von `"8 Welten · Von leicht bis Meister-Level"` auf realen Stand korrigieren (z. B. `"1 Welt · Einstiegs-Ausgabe"`).
+      - Z. 56–61 (`backCover.worlds`): auf die real enthaltene Welt (`Alltag & Stadt` / `Stadtpark & Mini-Zoo`) anpassen.
   - **3c (`src/scripts/build-pages.mjs`):**
-    - Z. 166–184 (`manifest.webmanifest`): `"name"` und `"short_name"` (sowie optional `iconSrc` in Z. 159, falls gewünscht).
-- **Schritte pro Option:**
-  - **3a Option A:** Alle `depthLayers`-Blöcke und „3D“-Hinweise in `books/herr-niemand/book.config.json` entfernen sowie die 8 `fg-mid.svg`/`fg-near.svg`-Dateien löschen.
-  - **3a Option B:** In `src/web/app.js:490-499` `scene.depthLayers` an `state.viewer.setScene(...)` weiterreichen, in `src/web/viewer.js` laden, im `_render()`-Pass mit Parallax-Faktor `(layer.depth - 1)` um die Viewport-Mitte versetzt zeichnen und in `src/scripts/build-pages.mjs` / `build-offline.mjs` sicherstellen, dass SVG-Layer erhalten/precached bleiben.
-  - **3b Option A:** Betroffene Texte in allen 3 `book.config.json` präzise auf den realen Stand (6/7/1 spielbare Welten + „weitere folgen“) aktualisieren.
-  - **3b Option B:** Zielzahlen belassen, aber in `cover.badgeText` und `meta.subtitle` klar als „Im Aufbau (aktuell X von 8 Welten spielbar)“ kennzeichnen.
-  - **3b Option C:** Unfertige Bücher über Konfigurationsflag (z. B. `public: false` in `books/catalog.json` oder `BOOKS`-Filter in `src/scripts/build-pages.mjs`) aus dem öffentlichen Pages-Build ausnehmen; lokal (`src/server.mjs`) bleiben alle Bücher editierbar.
-  - **3c Option A:** In `src/scripts/build-pages.mjs:169-170` `"name": "Wimmelbuch Studio"` und `"short_name": "Wimmelbuch"` setzen.
-  - **3c Option B:** Manifest unverändert belassen.
+    - `manifest.webmanifest` (`name: "Herr Niemand 2.0 – Wimmelbuch"`, `short_name: "Herr Niemand"`) **unverändert belassen**.
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Bei 3a Option A: `grep -rn "depthLayers\|+ 3D\|3D-Tiefe" books/ src/` liefert 0 Treffer; alle 8 `fg-*.svg` sind entfernt.
-  - [ ] Bei 3a Option B: Parallax-Layer werden im Canvas sichtbar gezeichnet und im Offline-Bundle mit eingebettet.
-  - [ ] Bei 3b: Alle sichtbaren Buchtexte (Overview, Cover-Badge, Back-Cover) entsprechen der gewählten PO-Option und enthalten keine widersprüchlichen Zahlen.
-  - [ ] Bei 3c: `dist/pages/manifest.webmanifest` enthält die gewählten Werte für `name` und `short_name`.
+  - [ ] `grep -rn "depthLayers\|+ 3D\|3D-Tiefe\|(3D)\|DIN-A0\|A0-" books/ src/` liefert 0 Treffer.
+  - [ ] Alle 8 `fg-mid.svg`/`fg-near.svg`-Dateien unter `books/herr-niemand/assets/scenes/` sind gelöscht.
+  - [ ] `books/herr-niemand-weltreise/book.config.json` bleibt unverändert; `books/herr-niemand/book.config.json` nennt 7 Welten; `books/wo-steckt-leo/book.config.json` nennt 1 Welt.
+  - [ ] `dist/pages/manifest.webmanifest` behält `"Herr Niemand 2.0 – Wimmelbuch"` / `"Herr Niemand"`.
   - [ ] Prüfkommandos:
     ```bash
+    grep -rn "depthLayers\|+ 3D\|3D-Tiefe\|(3D)\|DIN-A0\|A0-" books/ src/ || true
     npm test
     npm run build
     ```
 
 ---
 
-### AP-04 · Release- & Upload-Sicherheitsnetz ergänzen *(Hoch · `[PO-Entscheidung]`)*
+### AP-04 · Release- & Upload-Sicherheitsnetz ergänzen *(Hoch — Freigegeben: Option A)*
 
 #### Für den PO
-- **Das Problem:** Aktuell greifen zwei Dinge ungünstig ineinander:
-  1. Auf GitHub laufen die automatischen Prüfungen erst, **nachdem** eine Änderung schon direkt in die Live-Version übernommen wurde — bei vorbereitenden Änderungs-Vorschlägen (Pull Requests) prüft GitHub noch nichts vorab.
-  2. Das Doppelklick-Programm zum Hochladen vom eigenen Computer sammelt automatisch **alle** veränderten Dateien im Ordner ohne Rückfrage ein, versieht sie pauschal mit dem Text „Wimmelbuch aktualisiert“ und schickt sie sofort in die Live-Version.
-- **Praxisbeispiel:** Beim Ausprobieren einer neuen Szene bleibt versehentlich eine unfertige Testdatei oder eine kaputte Einstellung im Ordner liegen. Ein Doppelklick auf das Upload-Programm lädt sie ungefragt mit hoch — erst wenn die Live-Webseite bereits betroffen ist, meldet GitHub einen Fehler.
-- **Mögliche Wege:**
-  - **Option A *(Empfohlen)*:** GitHub prüft künftig jeden Änderungs-Vorschlag (Pull Request) automatisch vorab — **ohne** ihn schon live zu schalten. Gleichzeitig wird das Doppelklick-Upload-Programm abgesichert: Es zeigt vorher klar an, welche Dateien hochgeladen würden, lässt alle Prüfungen lokal laufen, fragt nach einer kurzen Beschreibung und wartet auf eine ausdrückliche Bestätigung (`J/N`), bevor etwas hochgeladen wird.
-  - **Option B (Strenger):** Das direkte Hochladen in die Live-Version über das Doppelklick-Programm wird abgeschafft — alle Änderungen laufen künftig sauber geprüft über Pull Requests auf GitHub.
-  - **Option C (Nur automatische GitHub-Prüfung):** Nur die automatische Vorab-Prüfung für Pull Requests auf GitHub wird ergänzt; das Doppelklick-Programm bleibt im gewohnten Ein-Klick-Ablauf (nur mit bestehendem lokalem Vorab-Check).
+- **Das Problem:** Auf GitHub laufen die automatischen Prüfungen bisher erst, **nachdem** eine Änderung schon direkt in die Live-Version übernommen wurde — bei Pull Requests prüft GitHub noch nichts vorab. Gleichzeitig sammelt das Doppelklick-Upload-Programm am eigenen Computer bisher blind **alle** geänderten Dateien ohne Rückfrage ein und lädt sie pauschal mit „Wimmelbuch aktualisiert“ hoch.
+- **Praxisbeispiel:** Beim Ausprobieren einer neuen Szene bleibt versehentlich eine unfertige Testdatei liegen. Ein Doppelklick lädt sie ungefragt in die Live-Version hoch — erst danach meldet GitHub einen Fehler.
+- **Beschlossene Lösung:** GitHub prüft künftig jeden Pull Request automatisch vorab, **ohne** ihn live zu schalten. Gleichzeitig wird das Doppelklick-Upload-Programm abgesichert: Es zeigt vorher klar an, welche Dateien hochgeladen würden, lässt alle Prüfungen lokal laufen, fragt nach einer kurzen Beschreibung und wartet auf eine ausdrückliche Bestätigung (`J/N`).
 
-**Entscheidung (bitte genau eine Option wählen):**
-- [ ] **Option A *(Empfohlen)*:** Pull-Request-Prüfung auf GitHub ergänzen **und** Doppelklick-Upload-Programm mit Dateiliste, Beschreibung & Bestätigung absichern
-- [ ] **Option B (Strenger):** Pull-Request-Prüfung ergänzen und direktes Hochladen in die Live-Version über das Doppelklick-Programm abschaffen
-- [ ] **Option C (Nur GitHub-Prüfung):** Nur Pull-Request-Prüfung auf GitHub ergänzen; Doppelklick-Programm im gewohnten Ablauf belassen
+- [x] **Beschlossen (Option A):** Pull-Request-Prüfung auf GitHub ergänzen **und** Doppelklick-Upload-Programm mit Dateiliste, Beschreibung & `J/N`-Bestätigung absichern.
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** Keine (wenn AP-07 später umgesetzt wird, wird `node --test` im selben Workflow ergänzt).
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
-  - `.github/workflows/deploy-pages.yml:3-6`: Trigger nur `push` (`branches: ['main']`) und `workflow_dispatch`.
-  - `.github/workflows/deploy-pages.yml:17-56`: `build`-Job lädt sofort Pages-Artefakt hoch, `deploy`-Job läuft unkonditioniert nach `build`. Kein `node --check`-Schritt.
-  - `UPDATE-UND-HOCHLADEN.bat:29-58`: führt `git add .` (Z. 29), hartkodierten Commit `git commit -m "Wimmelbuch aktualisiert"` (Z. 32) und direktes `git push` (Z. 53) ohne Anzeige von `git status`, Bestätigung oder Branch-Check aus.
-- **Schritte pro Option:**
-  - **GitHub Actions (alle Optionen A, B, C):**
-    1. In `.github/workflows/deploy-pages.yml` `pull_request: { branches: ['main'] }` unter `on:` ergänzen.
-    2. Im `build`-Job (bzw. eigenem `verify`-Job) einen Syntax-Check-Schritt für alle `.mjs`- und `.js`-Dateien unter `src/` per `node --check` vor `npm test` und `npm run build` ergänzen.
-    3. `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3` und den `deploy`-Job strikt auf `if: github.event_name != 'pull_request'` beschränken (Permissions sauber auf Job-Ebene trennen: `verify`/`build` nur `contents: read`; `deploy` erhält `pages: write` und `id-token: write`).
-  - **Option A (`UPDATE-UND-HOCHLADEN.bat` absichern):**
-    1. Vor `git add` per `git status --short` die geänderten/neuen Dateien anzeigen.
-    2. Syntax-Check (`node --check`) ergänzend zu `npm test` und `npm run build` laufen lassen.
-    3. Per `set /p` eine kurze Commit-Beschreibung abfragen (mit sinnvollem Default nur bei leerer Eingabe nach Bestätigung) und eine explizite `J/N`-Bestätigung vor `git add`/`git commit`/`git push` einbauen.
-    4. Bei aktiver Branch-Prüfung deutlich anzeigen, auf welchen Branch gepusht wird.
-  - **Option B (kein direkter Push auf `main` über `.bat`):**
-    1. `UPDATE-UND-HOCHLADEN.bat` entweder entfernen (inkl. Hinweis-Aktualisierung in `ANLEITUNG-HANDY.md` / `README.md`) oder so umbauen, dass es ausschließlich auf einen neuen Feature-Branch pusht und niemals direkt auf `main`.
-  - **Option C:**
-    1. `UPDATE-UND-HOCHLADEN.bat` bis auf einen optionalen lokalen Syntax-Check unverändert lassen.
+- **Abhängigkeiten:** Keine (in **AP-07** wird `node --test` und in **AP-10** `npm run lint` im selben Workflow ergänzt).
+- **Verifizierte Stellen:**
+  - `.github/workflows/deploy-pages.yml:3-6, 17-56`: triggert nur auf `push` (`main`) und `workflow_dispatch`; kein `node --check`; Deploy läuft ohne `pull_request`-Guard.
+  - `UPDATE-UND-HOCHLADEN.bat:29-58`: `git add .` (Z. 29), hartkodierter Commit `"Wimmelbuch aktualisiert"` (Z. 32), direktes `git push` (Z. 53) ohne Dateiliste oder Bestätigung.
+- **Schritte:**
+  1. **`.github/workflows/deploy-pages.yml` erweitern:**
+     - Unter `on:` `pull_request: { branches: ['main'] }` ergänzen.
+     - Vor `npm test` einen Syntax-Check-Schritt ergänzen, der alle `.js`- und `.mjs`-Dateien unter `src/` mit `node --check` prüft.
+     - Permissions sauber auf Job-Ebene trennen (`build`/`verify` benötigt nur `contents: read`; `deploy` erhält `pages: write` und `id-token: write`).
+     - `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3` und den `deploy`-Job strikt mit `if: github.event_name != 'pull_request'` versehen, sodass PRs nur prüfen/bauen und niemals deployen.
+  2. **`UPDATE-UND-HOCHLADEN.bat` absichern:**
+     - Vor `npm test` / `npm run build` zusätzlich einen lokalen Syntax-Check (`node --check`) über `src/` ausführen.
+     - Aktuellen Branch (`git branch --show-current`) und alle geänderten/neuen Dateien (`git status --short`) klar anzeigen; bei leerem Status sauber beenden.
+     - Per `set /p` eine kurze Commit-Beschreibung abfragen (bei leerer Eingabe abbrechen oder explizit bestätigten Standardtext nutzen).
+     - Vor `git add` / `git commit` / `git push` eine explizite `J/N`-Bestätigung einbauen (`set /p CONFIRM=Jetzt committen und hochladen? (J/N): `) — alles außer `J`/`j` bricht sauber ab, ohne etwas zu stagen oder zu pushen.
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] `.github/workflows/deploy-pages.yml` ist gültiges YAML, triggert auf `pull_request` (ohne Deploy) und auf `push` zu `main` (mit Deploy) und führt `node --check`, `npm test` und `npm run build` aus.
-  - [ ] `UPDATE-UND-HOCHLADEN.bat` entspricht exakt der gewählten PO-Option (bei Option A: zeigt `git status --short`, fragt Commit-Nachricht und Bestätigung ab).
+  - [ ] `.github/workflows/deploy-pages.yml` ist valides YAML, triggert auf `pull_request` (ohne Pages-Upload/Deploy) und auf `push` zu `main` (mit Deploy) und führt `node --check`, `npm test` und `npm run build` aus.
+  - [ ] `UPDATE-UND-HOCHLADEN.bat` zeigt Branch & `git status --short`, fragt Commit-Beschreibung ab und verlangt eine explizite `J/N`-Bestätigung vor Commit & Push.
   - [ ] Prüfkommandos:
     ```bash
     node -e "const fs=require('node:fs'); const y=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8'); const ok=y.includes('pull_request') && y.includes('node --check') && /if:.*pull_request/.test(y); console.log({ok}); if(!ok) process.exit(1);"
@@ -268,41 +238,31 @@ Hier gibt es drei kleine Unstimmigkeiten zwischen dem, was die App verspricht, u
 
 ## Phase 2 — Struktur, Qualitätssicherung & Zuverlässigkeit (Mittel)
 
-### AP-05 · Entwurfs-Vorschauen sauber vom Live-Paket trennen *(Mittel · `[PO-Entscheidung]`)*
+### AP-05 · Entwurfs-Vorschauen sauber vom Live-Paket trennen *(Mittel — Freigegeben: Option A)*
 
 #### Für den PO
-- **Das Problem:** Wenn neue Welten entstehen (wie gerade bei Welt 6, dem Dino-Freizeitpark), ist eine kleine Handy-Vorschauseite für Stil-Tests sehr praktisch. Bisher wurden solche Entwurfs-Seiten aber direkt im normalen App-Ordner abgelegt. Die Vorschau zu Welt 6 wurde zwar mit dem Release manuell wieder gelöscht, die Bau-Automatik kopiert aber weiterhin blind **alle** Unterordner des App-Ordners in jedes fertige Paket — auch in Einzelbuch-Exporte. Spätestens bei Welt 7 und Welt 8 passiert dasselbe wieder, und vergessene Entwürfe bleiben leicht dauerhaft online.
-- **Praxisbeispiel:** Für Welt 7 (*Mondbasis*) wird eine 3 MB große Stil-Vorschau angelegt. Sie landet automatisch auch in einem Einzelbuch-Export von *Wo steckt Leo?* und bleibt nach dem Release leicht als „tote“ Entwurfs-Seite auf der Live-Adresse zurück.
-- **Mögliche Wege:**
-  - **Option A *(Empfohlen)*:** Entwürfe bekommen einen eigenen, sauber getrennten Entwurfs-Ordner außerhalb der eigentlichen App. Nur wenn man es bewusst einschaltet, werden aktive Entwürfe für die Handy-Vorschau auf der Online-Adresse mit veröffentlicht — Einzelbuch-Exporte bleiben immer sauber. Nach dem Release einer Welt gilt die klare Regel, den zugehörigen Entwurfs-Ordner wieder zu löschen.
-  - **Option B (Keine Online-Previews):** Entwurfs-Vorschauen werden grundsätzlich nicht mehr über die öffentliche App-Adresse ausgeliefert, sondern nur noch lokal am eigenen Computer geprüft.
-  - **Option C (Status quo):** Das bisherige Muster bleibt bestehen; Entwürfe werden weiter nach jedem Release von Hand entfernt.
+- **Das Problem:** Stil-Vorschauen für neue Welten (wie gerade für Welt 7) sind auf dem Handy sehr hilfreich, dürfen aber nicht versehentlich in Einzelbuch-Exporte oder in den Offline-Speicher der App rutschen — und sollen nach dem Release der jeweiligen Welt zuverlässig wieder aufgeräumt werden.
+- **Praxisbeispiel:** Während Welt 7 getestet wird, soll die Handy-Vorschau gezielt über die Online-Adresse erreichbar sein, ohne in einem Einzelbuch-Export von *Wo steckt Leo?* mitzulanden oder nach dem Release von Welt 7 dauerhaft als Altlast liegen zu bleiben.
+- **Beschlossene Lösung:** Entwürfe liegen in einem eigenen, getrennten Entwurfs-Ordner außerhalb der eigentlichen App und werden nur per bewusstem Einschalten für die Online-Vorschau mit ausgeliefert (niemals im Offline-App-Speicher und niemals in Einzelbuch-Exporten). Nach dem Release einer Welt wird der zugehörige Entwurf konsequent wieder entfernt.
 
-**Entscheidung (bitte genau eine Option wählen):**
-- [ ] **Option A *(Empfohlen)*:** Eigener Entwurfs-Ordner mit bewusstem Einschalten nur für die Online-Vorschau + Aufräum-Regel nach Release
-- [ ] **Option B:** Entwurfs-Vorschauen gar nicht mehr über die öffentliche Online-Adresse ausliefern
-- [ ] **Option C:** Bisheriges Muster beibehalten und Entwürfe weiter manuell löschen
+- [x] **Beschlossen (Option A):** Eigener Entwurfs-Ordner mit bewusstem Opt-in nur für die Online-Vorschau (strikt außerhalb des Offline-Speichers, nie im Einzelbuch-Export) + dokumentierte Aufräum-Regel nach Release.
 
 #### Umsetzung (für den Agenten)
 - **Abhängigkeiten:** Keine.
-- **Verifizierter Stand (`origin/main` @ `4068480`):**
-  - `src/web/preview/welt6/` wurde in Commit `4068480` bereits manuell gelöscht.
-  - `src/scripts/build-pages.mjs:69-77`: kopiert weiterhin **alle** Unterverzeichnisse unter `src/web/` ungefiltert nach `dist/pages/`.
-  - `src/scripts/build-pages.mjs:246`: Service-Worker-Ausnahme `if (url.pathname.includes('/preview/')) return;` existiert noch als Relikt.
-  - `src/scripts/build-web.mjs:38`: `await copyDir(webSrc, outDir);` kopiert ebenfalls ungefiltert alles unter `src/web/`.
-- **Schritte pro Option:**
-  - **Option A:**
-    1. Konvention `previews/<slug>/` im Repo-Root definieren (inkl. kurzer `previews/README.md` oder Abschnitt in `AGENTS.md`/`README.md` mit Aufräum-Regel nach Release).
-    2. In `src/scripts/build-pages.mjs`: Unterordner `preview`/`previews` unter `src/web/` nicht blind kopieren; stattdessen explizites Opt-in (z. B. CLI-Flag `--include-previews` oder Umgebungsvariable `INCLUDE_PREVIEWS=1`), das bei Vorhandensein von `previews/` gezielt nach `dist/pages/preview/` kopiert. Die SW-Ausnahme (`if (url.pathname.includes('/preview/')) return;`, Z. 246) nur beibehalten/dokumentieren, damit Previews nie im PWA-Cache landen.
-    3. In `src/scripts/build-web.mjs`: sicherstellen, dass ausschließlich die eigentlichen App-Dateien (`index.html`, `styles.css`, `app.js`, `viewer.js`, `editor.js` — bzw. ohne `preview/`) kopiert werden.
-  - **Option B:**
-    1. In `src/scripts/build-pages.mjs` die `/preview/`-Ausnahme (Z. 246) entfernen und Kopierlogik in `build-pages.mjs` + `build-web.mjs` auf eine explizite Allowlist der App-Dateien begrenzen.
-    2. Previews nur lokal über `src/server.mjs` (falls gewünscht) oder direkt im Browser öffnen.
-  - **Option C:**
-    1. Keine Code-Änderung an Build-Skripten; nur in der Projektdokumentation festhalten, dass Entwürfe nach Release zu entfernen sind.
+- **Verifizierter Stand (`origin/main` @ `5403580`):**
+  - Commit `5403580` hat die Basis in `src/scripts/build-pages.mjs` bereits angelegt: Unterordner `preview`/`previews` unter `src/web/` werden übersprungen; `previews/<slug>/` wird bei `--include-previews`, `INCLUDE_PREVIEWS=1` oder Existenz von `previews/PUBLISH` nach `dist/pages/preview/<slug>/` kopiert; im Service Worker verhindert `if (url.pathname.includes('/preview/')) return;` das Caching. Aktuell liegt `previews/welt7/` + `previews/PUBLISH` auf `origin/main`.
+  - **Noch offen:** `src/scripts/build-web.mjs:38` (`await copyDir(webSrc, outDir);`) kopiert weiterhin ungefiltert **alle** Unterordner von `src/web/`; außerdem fehlt noch eine dokumentierte Aufräum-Regel.
+- **Schritte:**
+  1. In `src/scripts/build-pages.mjs` die Opt-in-Logik aus `5403580` prüfen und sicherstellen, dass:
+     - niemals Dateien aus `previews/` in `PRECACHE_URLS` landen,
+     - `previews/PUBLISH` selbst nicht nach `dist/pages/preview/` kopiert wird (derzeit kopiert die Schleife nur Verzeichnisse — sauber per Kommentar/Test absichern),
+     - der Build im Konsolen-Log klar ausweist, wenn Previews mitgebaut wurden.
+  2. In `src/scripts/build-web.mjs` sicherstellen, dass ausschließlich die eigentlichen App-Dateien (ohne `preview`/`previews`-Unterordner und ohne `previews/` aus dem Repo-Root) kopiert werden.
+  3. Kurze `previews/README.md` anlegen, die den Ablauf verbindlich festhält: neue Vorschau unter `previews/<slug>/` anlegen, gezielt per `previews/PUBLISH` oder `--include-previews` / `INCLUDE_PREVIEWS=1` freischalten, und nach dem Release der Welt sowohl `previews/<slug>/` als auch `previews/PUBLISH` wieder entfernen (aktuelles `previews/welt7/` dabei noch **nicht** löschen, solange Welt 7 in Abstimmung ist).
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Bei Option A: `npm run build` (Standard) liefert keine Preview-Dateien aus; `npm run build -- --include-previews` kopiert Test-Dateien aus `previews/` sauber nach `dist/pages/preview/`, während `npm run build:web` sie niemals enthält.
-  - [ ] Bei Option B: Weder `dist/pages/` noch `dist/<bookId>/` enthalten jemals `preview/`-Unterordner.
+  - [ ] `dist/pages/sw.js` enthält keinerlei `/preview/`-Einträge in `PRECACHE_URLS` und schließt `/preview/` im `fetch`-Handler aus.
+  - [ ] `npm run build:web -- --book herr-niemand-weltreise` enthält niemals `preview/`-Ordner (selbst wenn testweise `src/web/preview/` existieren würde).
+  - [ ] `previews/README.md` dokumentiert Opt-in und Aufräum-Regel nach Release.
   - [ ] Prüfkommandos:
     ```bash
     node --check src/scripts/build-pages.mjs src/scripts/build-web.mjs
@@ -313,49 +273,44 @@ Hier gibt es drei kleine Unstimmigkeiten zwischen dem, was die App verspricht, u
 
 ---
 
-### AP-06 · Buch-Liste vereinheitlichen & lokalen Editor absichern *(Mittel · `[PO-Entscheidung]`)*
+### AP-06 · Buch-Liste vereinheitlichen & lokalen Editor absichern *(Mittel — Freigegeben: Option A, nur Bugfixes)*
 
 #### Für den PO
-- **Das Problem:** Wenn Sie im lokalen Browser-Editor ein neues Buch anlegen (z. B. ein personalisiertes Geschenk-Buch klonen), kennt der Editor das Buch sofort — beim Veröffentlichen auf GitHub Pages wird es aber komplett übersehen, weil die Buchliste an mehreren Stellen von Hand doppelt gepflegt werden muss. Zudem stecken drei lästige Fehler im lokalen Browser-Editor:
-  1. Tauscht man im Editor das Bild einer gekachelten Szene aus, bleibt trotzdem das alte Bild sichtbar.
-  2. Löscht man im Editor eine Figur, bleiben kaputte Verweise bei den Suchzielen zurück — danach bricht die Buch-Prüfung mit einem Fehler ab.
-  3. Beim Speichern prüft der lokale Server die Daten nur sehr grob und überschreibt die Buchdatei direkt; bei einem Abbruch mitten im Speichern könnte die Datei beschädigt werden.
-- **Praxisbeispiel:** Sie klonen im Browser-Editor *Wo steckt Leo?* zu „Wo ist Max?“, passen Figuren an und laden die Änderungen hoch. Auf dem Handy taucht „Wo ist Max?“ aber gar nicht im Buch-Umschalter auf. Oder Sie löschen eine Nebenfigur und plötzlich lassen sich alle Bücher nicht mehr veröffentlichen.
-- **Mögliche Wege:**
-  - **Option A *(Empfohlen, wenn der Browser-Editor weiter genutzt wird)*:** Alle Programme und Builds nutzen eine einzige gemeinsame Buch-Erkennung (mit optionaler Reihenfolge- und Standardbuch-Einstellung) **und** alle drei Fehler im Browser-Editor und lokalen Server werden sauber behoben.
-  - **Option B *(falls Bücher künftig nur noch über Skripte/KI-Workflow erstellt werden)*:** Nur die Buch-Erkennung wird überall vereinheitlicht; der Browser-Editor wird nicht weiter ausgebaut bzw. eingefroren/zurückgebaut.
+- **Das Problem:** Wenn lokal im Browser-Editor ein neues Buch geklont wird, übersieht der Veröffentlichungs-Ablauf es bisher, weil die Buchliste an mehreren Stellen doppelt von Hand gepflegt wird. Außerdem stecken drei Fehler im lokalen Browser-Editor:
+  1. Beim Austauschen eines Szenenbilds bleibt bei gekachelten Szenen das alte Bild sichtbar.
+  2. Beim Löschen einer Figur bleiben kaputte Verweise in den Suchzielen zurück, sodass die anschließende Buch-Prüfung fehlschlägt.
+  3. Beim Speichern prüft der lokale Server die Daten nur oberflächlich und überschreibt die Buchdatei direkt (ohne Schutz vor einem Abbruch mitten im Speichern).
+- **Praxisbeispiel:** Sie tauschen im Editor schnell ein Bild aus oder entfernen eine Nebenfigur — danach stimmt entweder die Vorschau nicht mehr, oder die Buch-Prüfung blockiert den nächsten Upload.
+- **Beschlossene Lösung:** Alle Programme nutzen künftig eine einzige, gemeinsame automatische Buch-Erkennung (mit *Herr Niemand 2.0* als Standard-Buch), und genau die drei genannten Fehler im Browser-Editor und lokalen Server werden sauber behoben — **ohne** neue Editor-Funktionen auszubauen.
 
-**Entscheidung (bitte genau eine Option wählen):**
-- [ ] **Option A *(Empfohlen bei weiterer Editor-Nutzung)*:** Buch-Liste vereinheitlichen **und** alle 3 Editor-/Server-Fehler beheben
-- [ ] **Option B *(bei rein skript-/KI-basierter Produktion)*:** Nur Buch-Liste vereinheitlichen; Browser-Editor einfrieren / zurückbauen
+- [x] **Beschlossen (Option A — fokussiert auf Bugfixes):** Zentrale dynamische Buch-Erkennung einführen **und** die 3 bestehenden Fehler im Browser-Editor/Server beheben, damit der Editor sauber minimal lauffähig bleibt (keine neuen Editor-Features).
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** Keine (erleichtert **AP-07**, da Server-Validierung dort direkt mitgetestet wird).
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
+- **Abhängigkeiten:** Keine (wird durch **AP-07** mitgetestet).
+- **Verifizierte Stellen:**
   - Doppelte Buch-Listen:
-    - `src/scripts/validate-all.mjs:9`: hartkodiertes `const BOOKS = ['herr-niemand-weltreise', 'herr-niemand', 'wo-steckt-leo'];`.
-    - `src/scripts/build-pages.mjs:10-11`: hartkodiertes `const BOOKS = [...]` und `const DEFAULT_BOOK = 'herr-niemand-weltreise';`.
+    - `src/scripts/validate-all.mjs:9`: hartkodiertes `BOOKS`-Array.
+    - `src/scripts/build-pages.mjs:10-11`: hartkodiertes `BOOKS`-Array + `DEFAULT_BOOK = 'herr-niemand-weltreise'`.
     - `src/server.mjs:111-133`: `listBooks()` scannt `books/*/book.config.json` dynamisch.
     - `src/scripts/build-offline.mjs:10-14, 151-164`: `FRIENDLY_NAMES` + dynamisches Scannen bei `--all`.
-  - Editor-/Server-Fehler:
-    - `src/web/editor.js:433-443`: `#ed-s-img` `change`-Handler setzt `scene.image = assetPath;`, lässt aber `scene.tiles` und `scene.thumb` stehen (werden in `editor.js:114-118` und `app.js:490-495` bevorzugt geladen!).
-    - `src/web/editor.js:338-344`: `[data-del-char]`-Handler führt `this.config.characters.splice(idx, 1)` aus, ohne `target.characterId` in `this.config.scenes` zu bereinigen (verstößt gegen `src/scripts/validate-book.mjs:256-258`).
-    - `src/server.mjs:180-187`: `PUT /api/books/:id/config` prüft nur Top-Level-Felder (`meta.title`, `characters`, `scenes`) und schreibt direkt per `fs.writeFile(cfgPath, ...)` statt atomar.
-- **Schritte pro Option:**
-  - **Gemeinsam für Option A & B (zentrale Buch-Erkennung):**
-    1. Neues gemeinsames Modul `src/scripts/books.mjs` anlegen (exportiert z. B. `discoverBooks(booksDir)`, `loadCatalog(booksDir)`): entdeckt alle gültigen `books/*/book.config.json` dynamisch und respektiert optional eine `books/catalog.json` für Reihenfolge, Standardbuch (`defaultBook`) und ggf. Sichtbarkeit (`public`, falls AP-03b Option C gewählt wurde).
-    2. `src/scripts/validate-all.mjs`, `src/scripts/build-pages.mjs`, `src/server.mjs` (`listBooks`) und `src/scripts/build-offline.mjs` auf `src/scripts/books.mjs` umstellen (keine doppelten `BOOKS`-Arrays mehr).
-  - **Zusätzlich für Option A (Editor- & Server-Fixes):**
-    1. In `src/web/editor.js:433-443`: Beim Hochladen eines neuen Szenenbilds `delete scene.tiles;` und `delete scene.thumb;` ausführen, bevor `this.loadSceneCanvas()` aufgerufen wird.
-    2. In `src/web/editor.js:338-344`: Beim Löschen einer Figur `const removed = this.config.characters.splice(idx, 1)[0];` merken und bei allen `scene.targets` mit `t.characterId === removed.id` das Feld `delete t.characterId` entfernen + Statushinweis anzeigen.
-    3. In `src/server.mjs:180-187`:
-       - Strukturvalidierung ausbauen (z. B. gemeinsame Pure-Validator-Funktion aus `validate-book.mjs` oder eigenem Modul: Pflichtfelder, eindeutige Figuren-/Szenen-/Ziel-IDs, `x`/`y ∈ [0, 1]`, `radius ∈ [0.005, 0.25]`, gültige `characterId`-Referenzen, `difficulty ∈ [1, 5]`).
-       - Atomares Schreiben: zunächst in `${cfgPath}.${process.pid}.${Date.now()}.tmp` schreiben und per `fs.rename(tmpPath, cfgPath)` ersetzen.
-  - **Zusätzlich für Option B (Editor einfrieren/zurückbauen):**
-    1. Nach PO-Rücksprache Editor-Tab in `src/web/index.html` / `src/web/app.js` als read-only markieren oder Editor-Routen (`PUT /config`, `POST /upload`, `POST /duplicate`) deaktivieren und in `README.md` dokumentieren.
+  - Die 3 Editor-/Server-Bugs:
+    - `src/web/editor.js:433-443`: `#ed-s-img`-Upload setzt `scene.image = assetPath;`, lässt aber `scene.tiles` und `scene.thumb` stehen.
+    - `src/web/editor.js:338-344`: `[data-del-char]` löscht Figur aus `this.config.characters`, bereinigt aber keine `target.characterId`-Verweise in `this.config.scenes`.
+    - `src/server.mjs:180-187`: `PUT /api/books/:id/config` validiert nur Top-Level-Felder und schreibt direkt per `fs.writeFile(cfgPath, ...)`.
+- **Schritte (strikt ohne neue Editor-Features):**
+  1. **Zentrale Buch-Erkennung (`src/scripts/books.mjs`):**
+     - Neues Modul anlegen (z. B. `discoverBooks(booksDir)` und `getDefaultBookId(books)`): entdeckt alle gültigen `books/*/book.config.json` dynamisch, respektiert optional eine `books/catalog.json` (Reihenfolge, `defaultBook`), mit Fallback `defaultBook = 'herr-niemand-weltreise'` (bzw. erstem gefundenen Buch) und stabiler Sortierung.
+     - `src/scripts/validate-all.mjs`, `src/scripts/build-pages.mjs`, `src/server.mjs` (`listBooks`) und `src/scripts/build-offline.mjs` auf `src/scripts/books.mjs` umstellen; hartkodierte `BOOKS`-Arrays entfernen.
+  2. **Bugfix 1 (`src/web/editor.js:433-443`):** Beim Hochladen eines neuen Szenenbilds `delete scene.tiles;` und `delete scene.thumb;` setzen, bevor `this.loadSceneCanvas()` neu rendert.
+  3. **Bugfix 2 (`src/web/editor.js:338-344`):** Beim Löschen einer Figur `const [removed] = this.config.characters.splice(idx, 1);` aus allen `scene.targets` die verwaiste `characterId` entfernen (`if (t.characterId === removed.id) delete t.characterId;`) und im Status melden, falls Ziele angepasst wurden.
+  4. **Bugfix 3 (`src/server.mjs:180-187`):**
+     - Gemeinsame reine Strukturvalidierung für `book.config.json` (z. B. exportierbare Funktion `validateBookConfigStructure(config)` in `src/scripts/validate-book.mjs` oder kleinem Shared-Modul): prüft Pflichtfelder, eindeutige Figuren-/Szenen-/Ziel-IDs, `difficulty ∈ [1, 5]`, `x`/`y ∈ [0, 1]`, `radius ∈ [0.005, 0.25]`, gültige `characterId`-Referenzen, gültiges `cover.layout`/`target.tier` → bei Fehler HTTP `400` mit klarer Fehlerliste.
+     - Atomares Schreiben: zuerst in `${cfgPath}.${process.pid}.${Date.now()}.tmp` schreiben und per `fs.rename(tmpPath, cfgPath)` ersetzen (im Fehlerfall Temp-Datei bereinigen).
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Nur noch eine zentrale Quelle (`src/scripts/books.mjs`) bestimmt die Buchliste für Validierung, Pages-Build, Offline-Build und lokalen Server.
-  - [ ] Bei Option A: Szenenbild-Upload im Editor zeigt sofort das neue Bild (auch bei ehemals gekachelten Szenen); Löschen einer Figur erzeugt keine ungültige `book.config.json`; `PUT /api/books/:id/config` lehnt ungültige Koordinaten/Radien/verwaiste `characterId` mit HTTP `400` ab und schreibt atomar.
+  - [ ] Kein doppeltes hartkodiertes `BOOKS`-Array mehr in `src/scripts/validate-all.mjs` oder `src/scripts/build-pages.mjs`.
+  - [ ] Szenenbild-Upload im Editor ersetzt auch bei ehemals gekachelten Szenen sofort das angezeigte Bild (`scene.tiles`/`scene.thumb` entfernt).
+  - [ ] Löschen einer Figur im Editor hinterlässt keine ungültigen `characterId`-Referenzen.
+  - [ ] `PUT /api/books/:id/config` lehnt ungültige Koordinaten, Radien, Duplikat-IDs und verwaiste `characterId` mit HTTP `400` ab und schreibt atomar.
   - [ ] Prüfkommandos:
     ```bash
     node --check src/scripts/books.mjs src/scripts/validate-all.mjs src/scripts/build-pages.mjs src/scripts/build-offline.mjs src/server.mjs src/web/editor.js
@@ -365,100 +320,91 @@ Hier gibt es drei kleine Unstimmigkeiten zwischen dem, was die App verspricht, u
 
 ---
 
-### AP-07 · Automatische Kern-Tests & Build-Artefakt-Prüfung *(Mittel)*
+### AP-07 · Automatische Kern-Tests & Build-Artefakt-Prüfung *(Mittel — Freigegeben)*
 
 #### Für den PO
-- **Das Problem:** Bisher wird bei Änderungen vor allem geprüft, ob alle Buchbilder vorhanden und gültig sind. Ob der Offline-Start auf dem Handy wirklich noch klappt, ob versehentlich riesige Rohdateien ins Handy-Paket rutschen oder ob Antippen im Bild noch präzise die Suchziele trifft, wird bisher nur von Hand geprüft.
-- **Praxisbeispiel:** Eine kleine Anpassung am Zoom verschiebt unbemerkt die Treffer-Erkennung auf Mobilgeräten, oder eine neue Datei landet versehentlich im Handy-Paket. Ohne automatische Schutztests fällt das erst nach dem Veröffentlichen auf.
-- **Empfohlene Lösung:** Kleine, schnelle automatische Schutztests (ohne zusätzliche Fremdsoftware) prüfen künftig bei jeder Änderung drei kritische Bereiche: (1) das fertige Handy-Paket (Offline-Vollständigkeit & Dateigrößen-Grenzen), (2) den lokalen Bearbeitungs-Server (Speichern, Hochladen, Klonen & Zugriffsschutz) und (3) die Klick-/Treffer-Berechnung im Bildbetrachter. Die Tests laufen lokal und automatisch bei jedem GitHub-Check mit.
+- **Das Problem:** Bisher wird bei Änderungen vor allem geprüft, ob alle Buchbilder vorhanden und gültig sind. Ob der Offline-Start auf dem Handy wirklich noch klappt, ob versehentlich riesige Rohdateien ins Handy-Paket rutschen oder ob Antippen im Bild noch präzise die Suchziele trifft, wurde bisher nur von Hand geprüft.
+- **Praxisbeispiel:** Eine kleine Anpassung am Zoom verschiebt unbemerkt die Treffer-Erkennung auf Mobilgeräten, oder eine zu große Datei landet versehentlich im Handy-Paket. Ohne automatische Schutztests fällt das erst nach dem Veröffentlichen auf.
+- **Beschlossene Lösung:** Kleine, schnelle automatische Schutztests (ohne zusätzliche Fremdsoftware) prüfen künftig bei jeder Änderung das fertige Handy-Paket, den lokalen Bearbeitungs-Server und die Treffer-Berechnung im Bildbetrachter — lokal und automatisch bei jedem GitHub-Check.
 
-**Entscheidung / Freigabe:**
-- [ ] **Freigegeben** *(Empfohlen — bereits als Quality Gate abgestimmt, ohne Einfluss auf Buchinhalte)*
+- [x] **Beschlossen (Freigegeben):** Automatische Schutztests für Handy-Paket, lokalen Server und Treffer-Mathematik anlegen und in die GitHub-Prüfung einbinden.
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** Nach **AP-01**, **AP-02**, **AP-06** und **AP-08** umsetzen (oder nach jedem dieser APs gezielt erweitern), damit die Tests direkt die endgültigen Invarianten prüfen.
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
-  - `package.json:6-18`: aktuell kein `node --test`-Skript, kein `test/`-Verzeichnis.
-  - `src/server.mjs:148-310`: startet Server aktuell direkt auf Top-Level (für saubere Tests per `createStudioServer({ booksDir, webDir })` + `isDirectRun`-Guard exportierbar machen, analog zu `src/scripts/build-offline.mjs:147` und `src/pdf/build-pdf.mjs:639`).
+- **Abhängigkeiten:** Nach **AP-01**, **AP-02**, **AP-06** und **AP-08** umsetzen.
+- **Verifizierte Stellen:**
+  - `package.json:6-18`: noch kein `test:unit`-Skript; kein `test/`-Verzeichnis.
+  - `src/server.mjs:148-310`: für isolierte Tests per `createStudioServer({ booksDir, webDir, port })` + `isDirectRun`-Guard exportierbar machen (analog `src/scripts/build-offline.mjs:147` und `src/pdf/build-pdf.mjs:639`).
   - `src/web/viewer.js:466-494, 853-905`: `_getClampedPan`, `_clientToNormalized` und Hit-Test-Formel `t.radius * this.naturalH * 1.15`.
 - **Schritte:**
   1. Zero-Dependency-Testsuite mit `node:test` und `node:assert/strict` unter `test/` anlegen:
-     - `test/build-pages.test.mjs`: prüft `dist/pages/` (erzeugt oder nutzt bestehenden Build):
-       - Jeder statische relative ESM-Import in `dist/pages/app.js` / `viewer.js` steht in `PRECACHE_URLS` in `dist/pages/sw.js`.
+     - `test/build-pages.test.mjs`: prüft `dist/pages/`:
+       - Jeder statische relative ESM-Import aus den JS-Dateien unter `dist/pages/` ist in `PRECACHE_URLS` in `dist/pages/sw.js` enthalten (`editor.js` wird nicht benötigt).
        - Keine `*-sheet.png`, `base.png`, `*.tmp.png` in `dist/pages/`.
-       - Dateigrößen- und Precache-Budget gemäß gewählter AP-02-Option eingehalten.
+       - Jedes Cover unter `dist/pages/books/*/assets/` ist WebP `< 500 KB`; keine Bilddatei unter `dist/pages/books/` überschreitet `1,5 MB`.
+       - Keine `/preview/`-URLs in `PRECACHE_URLS`.
        - `manifest.webmanifest`, `static-mode.json` und `version.json` sind valides JSON mit konsistenten Buch-/Szenenzahlen.
-     - `test/server.test.mjs`: startet `createStudioServer` auf Port `0` gegen ein temporäres `fs.mkdtemp`-Verzeichnis und testet:
-       - `resolveInside`, `sanitizeId`, `sanitizeRelPath` (inkl. Path-Traversal-Versuche `../`).
+     - `test/server.test.mjs`: startet `createStudioServer` auf Port `0` gegen ein temporäres `fs.mkdtemp`-Verzeichnis und prüft:
+       - `resolveInside`, `sanitizeId`, `sanitizeRelPath` (inkl. Path-Traversal `../` und Geschwisterordner-Prefix).
        - `GET /api/health`, `GET /api/books`.
-       - `PUT /api/books/:id/config` (gültig → `200`, ungültige Daten/Origin → `400`/`403`).
-       - `POST /api/books/:id/upload` (gültiges PNG → `200`, ungültiger MIME/Traversal → `400`).
+       - `PUT /api/books/:id/config` (gültig → `200`, ungültige Koordinaten/verwaiste `characterId` → `400`, fremder `Origin` → `403`, falscher `Content-Type` → `415`).
+       - `POST /api/books/:id/upload` (gültiges PNG → `200`, ungültiges Format/Traversal → `400`).
        - `POST /api/books/:id/duplicate` (Klonen → `200`, Duplikat-ID → `409`).
-     - `test/viewer-math.test.mjs`: prüft Koordinaten-Umrechnung (`_clientToNormalized`), Pan-Begrenzung (`_getClampedPan`) und Hit-Testing (innerhalb `radius * H * 1.15`, knapp außerhalb, bereits gefundene Ziele ignoriert, dichtestes Ziel bei Überlappung gewinnt). Dazu ggf. reine Geometrie-Funktionen in ein browser- und Node-kompatibles Modul (z. B. `src/web/viewer-math.js`) auslagern — Achtung: dann auch `PRECACHE_URLS` in `build-pages.mjs` und Inlining in `build-offline.mjs` entsprechend ergänzen!
-  2. In `package.json` Skripte sauber verdrahten (z. B. `"test:unit": "node --test"` und `test` bzw. CI-Workflow ruft sowohl `npm test` als auch `npm run test:unit` auf).
-  3. In `.github/workflows/deploy-pages.yml` nach `npm run build` den Schritt `npm run test:unit` (bzw. `node --test`) ergänzen.
+     - `test/viewer-math.test.mjs`: prüft Koordinaten-Umrechnung (`clientToNormalized`), Pan-Begrenzung (`getClampedPan`) und Hit-Testing (`findHitTarget` mit `radius * H * 1.15`, bereits gefundene Ziele ignoriert, dichtestes Ziel bei Überlappung gewinnt). Reine Geometrie-Funktionen dazu in `src/web/viewer-math.js` auslagern — und dabei `PRECACHE_URLS` in `src/scripts/build-pages.mjs` sowie das Inlining in `src/scripts/build-offline.mjs` um `viewer-math.js` ergänzen!
+  2. In `package.json` `"test:unit": "node --test"` ergänzen.
+  3. In `.github/workflows/deploy-pages.yml` direkt nach `npm run build` den Schritt `npm run test:unit` ausführen.
 - **Akzeptanzkriterien & Verifikation:**
   - [ ] Keine neuen `dependencies` oder `devDependencies` für die Test-Suite.
-  - [ ] Alle 3 Testdateien (`build-pages`, `server`, `viewer-math`) laufen grün durch und hinterlassen keine temporären Dateien im Repo.
+  - [ ] Alle 3 Testdateien laufen lokal und nach einem frischen `npm run build` grün durch und hinterlassen keine temporären Dateien.
+  - [ ] Wenn `src/web/viewer-math.js` angelegt wurde, funktioniert auch `npm run build:offline` fehlerfrei und `viewer-math.js` steht in `PRECACHE_URLS`.
   - [ ] Prüfkommandos:
     ```bash
-    node --check src/server.mjs src/web/viewer.js test/*.test.mjs
+    node --check src/server.mjs src/web/viewer.js src/web/viewer-math.js test/*.test.mjs
     npm test
     npm run build
-    node --test
+    npm run test:unit
+    npm run build:offline -- --book herr-niemand-weltreise
     ```
 
 ---
 
-### AP-08 · Sicherheits-Hygiene, Mac/Linux-Fähigkeit & Druck-PDF-Robustheit *(Mittel · Freigabe + 1 `[PO-Entscheidung]`)*
+### AP-08 · Sicherheits-Hygiene, Mac/Linux-Fähigkeit & Druck-PDF-Robustheit *(Mittel — Freigegeben: Basispaket + Option A)*
 
 #### Für den PO
-Hier werden drei technische Sicherheits- und Alltagsthemen gebündelt:
-1. **Sauberer Umgang mit Sonderzeichen & Schutz des lokalen Bearbeitungs-Servers (Basispaket):**
-   - Wenn Buchtitel, Figurennamen oder Hinweise Sonderzeichen wie `<`, `>` oder `&` enthalten, könnten diese aktuell im Browser falsch dargestellt werden oder das Seitenlayout stören.
-   - Solange der lokale Bearbeitungs-Server auf dem PC läuft, prüft er bisher nicht, ob eine Speicher-Anfrage wirklich von der eigenen App kommt oder heimlich von einem anderen geöffneten Browser-Tab ausgelöst wurde.
-2. **Druck-PDF auch auf Mac & Linux nutzbar (Basispaket):** Der Druck-PDF-Generator sucht den Browser bisher ausschließlich an Windows-Standardorten. Auf einem Mac oder Linux-Rechner bricht er ab, obwohl Chrome installiert ist.
-3. **Druck-PDF ohne lokale 23-MP-Druck-Originale (PO-Entscheidung):** Da die riesigen 23-MP-Druck-Originale nicht auf GitHub liegen, bricht der PDF-Export auf einem frisch eingerichteten Rechner aktuell einfach mit einer kryptischen Fehlermeldung ab.
-- **Praxisbeispiel:** Ein Buchtitel lautet „Max & Moritz <Spezial>“ — die Darstellung in der Übersicht zerbricht. Oder Sie möchten auf einem Zweitgerät schnell ein Vorschau-PDF ansehen, ohne erst mehrere hundert Megabyte an Druck-Originalen kopieren zu müssen.
+- **Das Problem:**
+  1. Sonderzeichen wie `<`, `>` oder `&` in Buchtexten könnten die Darstellung im Browser stören.
+  2. Der lokale Bearbeitungs-Server prüft bisher nicht, ob Speicher-Anfragen wirklich von der eigenen App kommen oder von einem anderen geöffneten Browser-Tab.
+  3. Der Druck-PDF-Export findet den Browser bisher nur an Windows-Standardorten (auf Mac/Linux bricht er ab) und bricht ohne lokale 23-MP-Druck-Originale kryptisch ab.
+- **Praxisbeispiel:** Ein Buchtitel enthält Sonderzeichen und bricht die Karten-Darstellung — oder Sie möchten auf einem Zweitgerät ohne die riesigen Druck-Originale kurz ein Vorschau-PDF ansehen.
+- **Beschlossene Lösung:** Sonderzeichen-Schutz, lokaler Tab-Schutz und Mac/Linux-Browser-Erkennung werden ergänzt. Beim PDF-Export bleibt der normale Druck-Export streng bei den hochauflösenden Originalen (mit klarer Fehlermeldung, falls welche fehlen); zusätzlich gibt es einen optionalen Vorschau-Modus aus den Web-Bildkacheln, der sichtbar als Vorschau gekennzeichnet ist.
 
-**Basispaket (Sonderzeichen-Schutz, lokaler Server-Schutz, Mac/Linux-Browser-Erkennung & Mindest-Systemversion):**
-- [ ] **Freigegeben** *(Empfohlen — reine Sicherheits- und Stabilitätsverbesserungen)*
-
-**Entscheidung — PDF-Export, wenn lokale Druck-Originale auf einem Rechner fehlen (bitte wählen):**
-- [ ] **Option A *(Empfohlen)*:** Optionaler Vorschau-Fallback aus den vorhandenen Web-Bildkacheln (klar als „Vorschau – keine Druckqualität“ markiert); Standard-Druck-Export bleibt strikt bei den Originalen
-- [ ] **Option B:** Strikter Abbruch ohne Fallback, aber mit klarer, verständlicher Fehlermeldung, welche Originaldateien fehlen
+- [x] **Beschlossen (Basispaket):** Sonderzeichen-Schutz, Schutz des lokalen Servers gegen fremde Browser-Tabs, Mac/Linux-Browser-Erkennung & Mindest-Systemversion umsetzen.
+- [x] **Beschlossen (PDF-Fallback — Option A):** Optionaler Vorschau-Fallback aus Web-Bildkacheln (klar als Vorschau markiert); Standard-Druck-Export bleibt strikt bei den 23-MP-Originalen.
 
 #### Umsetzung (für den Agenten)
 - **Abhängigkeiten:** Keine (wird durch **AP-07** mitgetestet).
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
-  - `src/web/app.js`: kein `escapeHtml()`; ungeschützte `innerHTML`-Interpolationen in:
-    - Z. 387–396 (`renderOverview` — Figurenkarten)
-    - Z. 411–430 (`renderOverview` — Szenenkarten)
-    - Z. 533–543 (`renderTargetChecklist`)
-    - Z. 661 & Z. 743 (`book-switcher` `<option>`)
-  - `src/server.mjs:180-276`: `PUT`/`POST`-Routen prüfen weder `Origin`/`Referer` noch `Content-Type`.
-  - `src/pdf/build-pdf.mjs:32-48`: `findBrowserExecutable()` listet nur Windows-Pfade neben `process.env.CHROME_PATH`.
-  - `src/pdf/build-pdf.mjs:542-548`: `if (!filePath.startsWith(bookDir))` / `if (!filePath.startsWith(loupeDir))` (anfällig für Prefix-Match bei Geschwisterordnern).
-  - `src/pdf/build-pdf.mjs:379-391`: liest hart `path.join(bookDir, scene.image)` ohne Existenzprüfung / Fallback.
+- **Verifizierte Stellen:**
+  - `src/web/app.js`: kein `escapeHtml()`; ungeschützte `innerHTML`-Stellen in Z. 387–396, 411–430, 533–543, 661, 743.
+  - `src/server.mjs:180-276`: mutierende Routen (`PUT`/`POST`) ohne `Origin`-/`Content-Type`-Prüfung.
+  - `src/pdf/build-pdf.mjs:32-48` (`findBrowserExecutable()` nur Windows-Pfade), Z. 379–391 (hartes Lesen von `scene.image` ohne Prüfung/Fallback), Z. 542–548 (`startsWith` statt `path.relative`).
   - `package.json:1-24`: kein `"engines"`-Feld.
-- **Schritte (Basispaket):**
-  1. In `src/web/app.js`: `escapeHtml()` ergänzen (in AP-10 dann mit `editor.js` geteilt) und auf **alle** dynamischen Werte in `innerHTML` (Z. 387–396, 411–430, 533–543, 661, 743) anwenden (inkl. Attributwerte wie `alt`, `value`, `style`-Farben).
-  2. In `src/server.mjs`: Für alle mutierenden Routen (`PUT`, `POST`) eine Helper-Prüfung `assertLocalOrigin(req)` ergänzen:
-     - Wenn `Origin`-Header vorhanden ist, nur `http://localhost:<PORT>` oder `http://127.0.0.1:<PORT>` zulassen (sonst HTTP `403`).
-     - Für JSON-Routen (`PUT /config`, `POST /upload`, `POST /duplicate`) `Content-Type` beginnend mit `application/json` verlangen (sonst HTTP `415`), um einfache Cross-Origin-Form-POSTs abzuwehren.
-  3. In `src/pdf/build-pdf.mjs`:
-     - Z. 542–548 durch `resolveInside(baseDir, relPath)` mit `path.relative` (analog `src/server.mjs:58-63`) ersetzen.
-     - `findBrowserExecutable()` (Z. 32–48) um gängige Linux-Pfade (`/usr/bin/google-chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium`, `/usr/bin/chromium-browser`, `/snap/bin/chromium`) und macOS-Pfade (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`, `/Applications/Chromium.app/Contents/MacOS/Chromium`) erweitern.
-  4. In `package.json` `"engines": { "node": ">=22" }` ergänzen.
-- **Schritte pro Option (PDF ohne lokale Druck-Originale):**
-  - **Option A:** Neues CLI-Flag `--allow-tile-fallback` (bzw. Option `{ allowTileFallback = false }` in `buildPdf()`): Wenn `scene.image` fehlt, aber `scene.tiles?.items` vollständig vorliegt und `allowTileFallback` aktiv ist, setzt `sharp` die `4×2`-Kacheln temporär im Speicher/Temp-Ordner zu einem Gesamtbild zusammen, erzeugt daraus PDF & Lupen und versieht das PDF (z. B. Cover-Hinweis / Dateiname `*-vorschau.pdf`) sichtbar mit einem Vorschau-Vermerk. Ohne das Flag bricht `buildPdf()` mit klarer Fehlermeldung und Hinweis auf `--allow-tile-fallback` ab.
-  - **Option B:** Vor Beginn der Bildverarbeitung alle `scene.image`-Dateien prüfen; fehlen Originale, sofort mit klarer, deutschsprachiger Fehlermeldung und Auflistung der fehlenden Pfade abbrechen (kein stilles `ENOENT` mitten im Durchlauf).
+- **Schritte:**
+  1. **`src/web/app.js`:** `escapeHtml()` ergänzen und auf **alle** dynamischen Werte aus `book.config.json` in `innerHTML` (Z. 387–396, 411–430, 533–543, 661, 743, inkl. Attribute `alt`, `value`, `style`) anwenden.
+  2. **`src/server.mjs`:** Für alle mutierenden Routen (`PUT`, `POST`) `assertLocalOrigin(req, port)` prüfen:
+     - Wenn ein `Origin`-Header gesendet wird, nur `http://localhost:<port>` oder `http://127.0.0.1:<port>` erlauben (sonst HTTP `403`).
+     - Für JSON-Routen (`PUT /config`, `POST /upload`, `POST /duplicate`) `Content-Type` beginnend mit `application/json` verlangen (sonst HTTP `415`).
+  3. **`src/pdf/build-pdf.mjs`:**
+     - Z. 542–548: `startsWith`-Pfadprüfung durch `resolveInside(baseDir, relPath)` mit `path.relative` ersetzen.
+     - Z. 32–48 (`findBrowserExecutable()`): Linux-Pfade (`/usr/bin/google-chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium`, `/usr/bin/chromium-browser`, `/snap/bin/chromium`) und macOS-Pfade (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`, `/Applications/Chromium.app/Contents/MacOS/Chromium`) zusätzlich zu `process.env.CHROME_PATH` und Windows-Pfaden ergänzen.
+     - **Option A (`--allow-tile-fallback`):** Neues CLI-Flag `--allow-tile-fallback` (und Parameter `{ allowTileFallback = false }` in `buildPdf()`):
+       - Vor dem Rendern Existenz aller `scene.image`-Dateien prüfen.
+       - Fehlen Originale und `allowTileFallback === false`: sofort mit klarer deutschsprachiger Fehlermeldung inkl. Liste der fehlenden Dateien und Hinweis auf `--allow-tile-fallback` abbrechen.
+       - Fehlen Originale und `allowTileFallback === true` (bei vollständig vorhandenen `scene.tiles.items`): `4×2`-WebP-Kacheln per `sharp` in ein temporäres Composite-Bild unter `output/_fallback/` zusammensetzen, daraus PDF & Lupen erzeugen, Ausgabedatei als `<bookId>-vorschau.pdf` speichern, ein deutliches Vorschau-Banner/Wasserzeichen („Vorschau aus Web-Kacheln – keine Druckqualität“) einblenden und `_fallback/` im `finally`-Block wieder entfernen.
+  4. **`package.json`:** `"engines": { "node": ">=22" }` ergänzen.
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Keine ungeschützte Interpolation von `book.config.json`-Werten in `src/web/app.js` (Sonderzeichen `<script>` / `&` / `"` werden als Text gerendert).
-  - [ ] `src/server.mjs` weist mutierende Requests mit fremdem `Origin` (`https://evil.example`) mit `403` ab.
-  - [ ] `src/pdf/build-pdf.mjs` nutzt `path.relative` statt `startsWith` und kennt Windows-, Linux- und macOS-Browserpfade.
+  - [ ] Sonderzeichen (`<`, `>`, `&`, `"`) in `book.config.json` werden in `src/web/app.js` sicher als Text gerendert.
+  - [ ] `src/server.mjs` blockiert mutierende Requests mit fremdem `Origin` (`403`) bzw. falschem `Content-Type` (`415`).
+  - [ ] `src/pdf/build-pdf.mjs` nutzt `path.relative`, kennt Windows-, Linux- und macOS-Browserpfade, bricht ohne Originale sauber mit Liste ab und erzeugt mit `--allow-tile-fallback` ein klar markiertes Vorschau-PDF.
   - [ ] `package.json` enthält `"engines": { "node": ">=22" }`.
-  - [ ] PDF-Verhalten ohne `scene.png` entspricht exakt Option A oder B.
   - [ ] Prüfkommandos:
     ```bash
     node --check src/web/app.js src/server.mjs src/pdf/build-pdf.mjs
@@ -470,42 +416,42 @@ Hier werden drei technische Sicherheits- und Alltagsthemen gebündelt:
 
 ## Phase 3 — Betrieb, Datenschutz & Code-Hygiene (Organisatorisch / Niedrig)
 
-### AP-09 · Backup der Druck-Originale & öffentliche Sichtbarkeit der Drehbücher *(Organisatorisch / Mittel · `[PO-Entscheidung]`)*
+### AP-09 · Backup der Druck-Originale & öffentliche Sichtbarkeit der Drehbücher *(Organisatorisch / Mittel — Freigegeben: 9a Option A [Gate offen] · 9b Option B)*
 
 #### Für den PO
-Hier geht es nicht um Programm-Fehler, sondern um den Schutz Ihrer eigenen Arbeit und Inhalte:
-1. **Sicherung der großen Druck-Originale (9a):** Die hochauflösenden Druck-Dateien der neuen Welten sind bewusst nicht auf GitHub gespeichert, weil sie zu groß sind. Sie liegen damit nach aktuellem Stand nur auf Ihrem lokalen Computer (bzw. ohne festgelegten Sicherungs-Ablauf). Geht die Festplatte kaputt, lassen sich die gedruckten Bücher nicht mehr in voller Druckqualität neu erzeugen. **Wichtig:** Diese Sicherung muss geklärt sein, bevor in AP-02 weitere ältere Originalbilder aus GitHub entfernt werden.
-2. **Öffentliche Lesbarkeit der internen Drehbücher & Bildbeschreibungen (9b):** Damit die Handy-App kostenlos über GitHub Pages laufen kann, ist das Projekt-Repository öffentlich einsehbar. Dadurch kann aktuell jeder im Internet auch das komplette interne Drehbuch zu *Herr Niemand 2.0* (über 230 KB mit allen unveröffentlichten Szenen, Gags und expliziten Ab-18-Bildbeschreibungen) sowie die Bild-Beschreibungen der anderen Bücher im Klartext mitlesen.
-- **Praxisbeispiel:** (9a) Ein Laptop-Defekt zerstört alle 6 hochauflösenden Druck-Originale von *Herr Niemand 2.0*. (9b) Ein neugieriger Besucher klickt auf GitHub ins Projekt und liest schon heute alle Pointen und unveröffentlichten Szenen der Welten 7 und 8 sowie interne Bildanweisungen mit.
+1. **Sicherung der großen Druck-Originale (9a):** Die lokalen 23-MP-Druck-Originale liegen bewusst außerhalb von GitHub. Das externe Backup richtet `@Nnuddell` noch separat außerhalb von GitHub ein. Bis zu Ihrer ausdrücklichen Bestätigung bleiben die bisherigen Alt-Originalbilder aus `AP-02` sicherheitsbedingt im Projekt erhalten.
+2. **Öffentliche Sichtbarkeit der internen Drehbücher & Bildbeschreibungen (9b):** Da das GitHub-Projekt für kostenlose GitHub Pages öffentlich ist, sind die internen Drehbücher (inkl. unveröffentlichter Welten und Ab-18-Bildbeschreibungen) und Bild-Anweisungen aktuell für jedermann lesbar. Sie werden künftig aus dem öffentlichen Stand entfernt und automatisch vom Hochladen ausgeschlossen — Ihre lokalen Dateien bleiben dabei vollständig erhalten (ohne riskantes Umschreiben der alten Versions-Historie).
 
-**Entscheidung 9a — Sicherung der Druck-Originale *(Voraussetzung vor PNG-Bereinigung in AP-02)*:**
-- [ ] **Option A *(Empfohlen)*:** Fester externer Backup-Ort (z. B. verschlüsselter Cloud-Ordner oder externe Festplatte + kurzer Prüf-Schritt nach jeder fertigen Welt) festlegen und in der Anleitung dokumentieren — *PO nennt Zielort im Kommentar*
-- [ ] **Option B:** Backup existiert bereits extern und ist geprüft *(bitte im Kommentar kurz bestätigen, damit AP-02 freigegeben werden kann)*
+- **Praxisbeispiel:** (9a) Ein PC-Defekt zerstört dank externem Backup keine fertige Druckdatei. (9b) Besucher auf GitHub können künftig weder die internen Drehbücher noch die Bild-Beschreibungen direkt im Projekt mitlesen.
 
-**Entscheidung 9b — Öffentliche Sichtbarkeit der internen Drehbücher & Bildbeschreibungen (bitte wählen):**
-- [ ] **Option A:** Öffentlich im Projekt belassen (kein Schutzbedarf)
-- [ ] **Option B *(Empfohlen bei Schutzbedarf)*:** Interne Drehbücher und Bildbeschreibungen aus dem öffentlichen Projekt auslagern (z. B. in einen separaten privaten Ordner/Speicher) und künftig automatisch vom Hochladen ausschließen *(Hinweis: Bereits früher hochgeladene Fassungen bleiben in der Versions-Historie sichtbar, sofern diese nicht zusätzlich bereinigt wird)*
+- [x] **Beschlossen 9a (Option A):** Externen Backup-Ablauf dokumentieren; `@Nnuddell` legt das externe Backup separat an.
+- [ ] **Offenes Ausführungs-Gate (`AP-09a`):** Wartet auf separate Backup-Bestätigung durch `@Nnuddell` — erst danach dürfen die bestehenden Alt-Bilddateien in **AP-02** aus GitHub entfernt werden.
+- [x] **Beschlossen 9b (Option B):** Interne Drehbücher und Bildbeschreibungen aus dem aktuellen öffentlichen Projekt entfernen und vom künftigen Hochladen ausschließen (lokale Dateien bleiben erhalten; keine Historien-Umschreibung).
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** **AP-09a** muss abgeschlossen/bestätigt sein, bevor in **AP-02** bestehende `scene.png`-Dateien aus Git entfernt werden.
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
-  - `.gitignore:4-8`: schließt bereits `books/*/assets/scenes/*/base.png`, `books/herr-niemand-weltreise/assets/scenes/*/scene.png`, `books/herr-niemand/assets/scenes/07-drachen-schwarzmarkt/scene.png`, `books/*/assets/characters/niemand-sheet.png` und `gdrive-sync.json` aus.
+- **Abhängigkeiten:** **9b** kann sofort umgesetzt werden; **9a** dokumentiert den Backup-Workflow sofort, hält aber das `git rm --cached`-Gate in **AP-02** strikt offen bis zur ausdrücklichen Backup-Bestätigung von `@Nnuddell`.
+- **Verifizierte Stellen:**
+  - `.gitignore:4-8`: schließt bereits lokale Druck-Originale und `gdrive-sync.json` aus.
   - Öffentlich getrackte Produktions-Dateien:
     - `books/herr-niemand-weltreise/storyboard.json` (240.930 B / 236 KB)
     - `books/herr-niemand/prompts.json` (5.001 B)
     - `books/wo-steckt-leo/prompts.json` (4.019 B)
-- **Schritte pro Option:**
-  - **9a Option A/B:**
-    1. Dokumentierten Backup-Prozess (Ablageort-Platzhalter/Struktur, Checkliste „vor `git rm --cached` & nach jeder neuen Welt“) in `README.md` oder `docs/backup-workflow.md` festhalten.
-    2. Sicherstellen, dass kein Druck-Original im Workspace gelöscht wird.
-  - **9b Option A:** Keine Änderung an `storyboard.json` / `prompts.json`.
-  - **9b Option B:**
-    1. `books/*/storyboard.json` und `books/*/prompts.json` in `.gitignore` aufnehmen.
-    2. Nach PO-Bestätigung, dass lokale/externe Kopien gesichert sind, die Dateien per `git rm --cached` aus dem öffentlichen Branch entfernen (lokale Dateien bleiben erhalten).
-    3. Expliziten Hinweis an den PO übergeben: Durch `git rm --cached` sind die Dateien ab dem neuen Commit im aktuellen Stand weg, bleiben aber in älteren Git-Commits auf GitHub sichtbar — eine vollständige Entfernung erfordert bei Bedarf eine separate Historien-Bereinigung (`git filter-repo` + Force-Push) auf einem abgestimmten Wartungsfenster.
+- **Schritte:**
+  1. **9a (Backup-Workflow dokumentieren):**
+     - Kurze Checkliste in `docs/backup-workflow.md` (oder Abschnitt in `README.md`) anlegen: welche lokalen Dateien außerhalb von Git liegen (`scene.png`, `base.png`, `*-sheet.png`, `storyboard.json`, `prompts.json`), wann gesichert werden muss (nach jeder fertigen Welt und zwingend vor `git rm --cached` alter PNGs).
+     - Keine lokalen Druck-Originale löschen!
+  2. **9b (`storyboard.json` & `prompts.json` aus aktuellem Branch entfernen):**
+     - In `.gitignore` ergänzen:
+       ```gitignore
+       books/*/storyboard.json
+       books/*/prompts.json
+       ```
+     - Per `git rm --cached books/herr-niemand-weltreise/storyboard.json books/herr-niemand/prompts.json books/wo-steckt-leo/prompts.json` ausschließlich aus dem Git-Index entfernen (lokale Kopien bleiben erhalten).
+     - **Strikt verboten:** Keine Git-Historien-Umschreibung (`git filter-repo`, BFG) und **kein Force-Push**!
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] Für 9a: Backup-Status schriftlich bestätigt und Prozess dokumentiert.
-  - [ ] Für 9b Option B: `git ls-files 'books/*/storyboard.json' 'books/*/prompts.json'` ist leer, `.gitignore` deckt beide Muster ab, `npm test` und `npm run build` laufen unverändert grün (keine App-/Build-Komponente liest `storyboard.json` oder `prompts.json` zur Laufzeit).
+  - [ ] Backup-Workflow ist dokumentiert; Gate für Alt-PNGs aus AP-02 bleibt bis zur separaten Bestätigung von `@Nnuddell` unverletzt.
+  - [ ] `git ls-files 'books/*/storyboard.json' 'books/*/prompts.json'` liefert eine leere Ausgabe; `.gitignore` enthält beide Muster.
+  - [ ] `npm test` und `npm run build` laufen unverändert grün (keine Laufzeit-/Build-Abhängigkeit auf `storyboard.json` oder `prompts.json`).
   - [ ] Prüfkommandos:
     ```bash
     git ls-files 'books/*/storyboard.json' 'books/*/prompts.json'
@@ -515,58 +461,51 @@ Hier geht es nicht um Programm-Fehler, sondern um den Schutz Ihrer eigenen Arbei
 
 ---
 
-### AP-10 · Aufräumen, Zugänglichkeit & Code-Stil *(Niedrig · Freigabe + 1 `[PO-Entscheidung]`)*
+### AP-10 · Aufräumen, Zugänglichkeit & Code-Stil *(Niedrig — Freigegeben: Basispaket + Option A)*
 
 #### Für den PO
-- **Das Problem:** Über die schnelle Entwicklung hinweg haben sich kleine Altlasten angesammelt:
-  1. Einzelne Hilfsfunktionen sind zwei- bis dreifach an verschiedenen Stellen kopiert.
-  2. In der Offline-Einzeldatei für den Versand per Mail/USB-Stick stecken kleine tote Verweise auf Dateien, die dort gar nicht existieren, sowie ungenutzter alter Code.
-  3. **Lesbarkeit auf dem Handy:** Aktuell ist das normale Aufziehen mit zwei Fingern (Zoomen) auf der gesamten Webseite gesperrt — auch in der Buch-Übersicht und bei den Texten. Für Menschen mit kleiner Schrift-Einstellung oder Sehhilfe erschwert das das Lesen, obwohl die Zoom-Sperre eigentlich nur auf der Wimmelbild-Zeichenfläche nötig ist.
-  4. Optional fehlt bisher eine automatische Stil- und Formatierungs-Prüfung, damit alle künftigen Änderungen einheitlich bleiben.
-- **Praxisbeispiel:** Eine Leserin mit Sehschwäche möchte in der Buch-Übersicht die kurze Figuren-Beschreibung größer ziehen — das Handy blockiert die Geste komplett, obwohl sie noch gar nicht im Suchbild ist.
+- **Das Problem:** Einzelne Hilfsfunktionen sind mehrfach kopiert, in der Offline-Einzeldatei liegen kleine tote Verweise, und auf dem Handy ist das normale Zoomen mit zwei Fingern derzeit auch in der Buch-Übersicht und bei Texten gesperrt (schlecht lesbar für Nutzer mit kleiner Schrift oder Sehhilfe). Außerdem fehlt bisher eine automatische Stil- und Buch-Vorlagen-Prüfung.
+- **Praxisbeispiel:** Eine Leserin mit Sehschwäche möchte in der Buch-Übersicht die kurze Figuren-Beschreibung größer ziehen — das Handy erlaubt das Zoomen nun wieder, während das Wimmelbild selbst wie gewohnt flüssig steuerbar bleibt.
+- **Beschlossene Lösung:** Doppelter Code und tote Verweise werden aufgeräumt, der Browser-Zoom in der Buch-Übersicht wieder freigegeben und eine automatische Stil-Prüfung sowie eine verbindliche Prüf-Vorlage für Buch-Dateien ergänzt.
 
-**Aufräum- & Zugänglichkeits-Basispaket (doppelten Code zusammenführen, tote Verweise in der Offline-Einzeldatei entfernen, Browser-Zoom in der Buch-Übersicht wieder erlauben, sauberes Aufräumen beim Wechseln des Bildbetrachters):**
-- [ ] **Freigegeben** *(Empfohlen — saubere Pflege ohne sichtbare Änderung an Buchinhalten)*
-
-**Entscheidung — Automatische Stil-Prüfung & Buch-Vorlagen-Prüfung (bitte wählen):**
-- [ ] **Option A *(Empfohlen)*:** Automatische Stil- und Formatierungs-Prüfung sowie eine verbindliche Prüf-Vorlage für Buch-Dateien ergänzen
-- [ ] **Option B:** Weiterhin bewusst ohne zusätzliche Entwicklungs-Werkzeuge auskommen
+- [x] **Beschlossen (Basispaket):** Doppelten Code zusammenführen, tote Verweise in der Offline-Einzeldatei entfernen, Browser-Zoom in der Buch-Übersicht wieder erlauben, sauberes Aufräumen im Bildbetrachter ergänzen.
+- [x] **Beschlossen (Stil-Tooling & Schema — Option A):** Automatische Stil-/Formatierungs-Prüfung und Prüf-Vorlage für Buch-Konfigurationen ergänzen.
 
 #### Umsetzung (für den Agenten)
-- **Abhängigkeiten:** Empfohlen nach **AP-06** und **AP-08**, um doppelte Edits an `app.js`, `editor.js` und `build-pdf.mjs` zu vermeiden.
-- **Verifizierte Stellen (`origin/main` @ `4068480`):**
-  - Doppelte Utilities:
-    - `escapeHtml`: `src/web/editor.js:12` und `src/pdf/build-pdf.mjs:20` (plus nach AP-08 in `src/web/app.js`).
-    - `renderStars`: `src/web/app.js:294` und `src/pdf/build-pdf.mjs:28`.
-    - `exists`: `src/scripts/build-pages.mjs:13` und `src/scripts/validate-book.mjs:22`.
-  - Toter Code & tote Links in `src/scripts/build-offline.mjs`:
-    - Z. 80–91: `if (job.preserveTransparency)` (wird nirgendwo in Z. 46–73 gesetzt).
-    - `src/web/index.html:9-11`: `<link rel="manifest" ...>`, `<link rel="icon" ...>`, `<link rel="apple-touch-icon" ...>` werden in `src/scripts/build-offline.mjs:103-133` nicht entfernt und zeigen bei `file://`-Nutzung ins Leere.
-  - Fehlende `destroy()`-Methode in `src/web/viewer.js`:
-    - `_bindEvents()` (Z. 924–1161) hängt anonyme Listener an `window`, `window.visualViewport` und `document` sowie `this._resizeObserver`, ohne sie wieder abmelden zu können.
-  - Globale Zoom-Sperre in `src/web/index.html`:
-    - Z. 5: `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">`.
-    - Verifiziert: `.viewer-shell` (`src/web/styles.css:875`), `.viewer-canvas` (Z. 885) und `.viewer-surface` (Z. 900, 1460) setzen bereits `touch-action: none;`, und `src/web/viewer.js:931-933` blockiert iOS-`gesturestart`/`gesturechange` lokal am Viewer-Container.
-- **Schritte (Basispaket):**
-  1. Gemeinsame Browser-Utilities (`src/web/utils.js`: `escapeHtml`, `renderStars`) und Node-Utilities (`src/scripts/utils.mjs`: `exists`, `escapeHtml`, `renderStars`, `resolveInside`) anlegen und in `app.js`, `editor.js`, `build-pdf.mjs`, `build-pages.mjs`, `validate-book.mjs`, `server.mjs` verwenden.
-     - **Wichtig:** Wenn `src/web/utils.js` neu hinzukommt, sowohl `PRECACHE_URLS` in `src/scripts/build-pages.mjs` als auch das Inlining in `src/scripts/build-offline.mjs` (inkl. `stripModuleSyntax`) entsprechend erweitern!
-  2. In `src/scripts/build-offline.mjs`: toten `if (job.preserveTransparency)`-Zweig (Z. 80–91) entfernen und die drei toten `<link rel="manifest|icon|apple-touch-icon">`-Tags beim Erzeugen der Einzeldatei bereinigen (optional Icon als Data-URL einbetten).
-  3. In `src/web/viewer.js`: alle in `_bindEvents()` registrierten Handler referenzierbar speichern (oder `AbortController` nutzen) und eine `destroy()`-Methode implementieren, die Listener, `ResizeObserver`, `requestAnimationFrame`, `_settleTimer` und `_disposeSceneResources()` sauber aufräumt.
-  4. In `src/web/index.html:5`: `maximum-scale=1.0, user-scalable=no` entfernen → `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">`. Verifizieren, dass Pinch-Zoom in `#view-overview` funktioniert, während das Suchbild in `#search-viewer` weiterhin sauber über `SceneViewer` gezoomt wird.
-- **Schritte pro Option (Stil-Tooling & Schema):**
-  - **Option A:** `@biomejs/biome` als `devDependency` + schlanke `biome.json` (passend zum bestehenden Code-Stil) und `"lint"`/`"format:check"`-Skripte in `package.json` + Schritt in `.github/workflows/deploy-pages.yml` ergänzen; außerdem ein JSON-Schema `docs/book.config.schema.json` (oder `schemas/book.config.schema.json`) für `books/*/book.config.json` bereitstellen.
-  - **Option B:** Keine `devDependencies` hinzufügen; nur Basispaket umsetzen.
+- **Abhängigkeiten:** Empfohlen nach **AP-06** und **AP-08** (vermeidet doppelte Änderungen an `app.js`, `editor.js`, `build-pdf.mjs`).
+- **Verifizierte Stellen:**
+  - Doppelte Utilities: `escapeHtml` (`src/web/editor.js:12`, `src/pdf/build-pdf.mjs:20`, plus `src/web/app.js` nach AP-08), `renderStars` (`src/web/app.js:294`, `src/pdf/build-pdf.mjs:28`), `exists` (`src/scripts/build-pages.mjs:13`, `src/scripts/validate-book.mjs:22`), `resolveInside` (`src/server.mjs:58`, `src/pdf/build-pdf.mjs` nach AP-08).
+  - `src/scripts/build-offline.mjs`: toter Zweig `if (job.preserveTransparency)` (Z. 80–91); tote `<link rel="manifest|icon|apple-touch-icon">`-Tags aus `src/web/index.html:9-11` werden in Z. 103–133 nicht entfernt.
+  - `src/web/viewer.js:924-1161`: `_bindEvents()` hängt globale Listener an `window`, `window.visualViewport`, `document` und `ResizeObserver` ohne `destroy()`-Methode.
+  - `src/web/index.html:5`: `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">` (obwohl `.viewer-shell`, `.viewer-canvas`, `.viewer-surface` in `src/web/styles.css:875,885,900,1460` bereits `touch-action: none` setzen und `viewer.js:931-933` `gesturestart`/`gesturechange` lokal abfängt).
+- **Schritte:**
+  1. **Gemeinsame Utilities:**
+     - Browser-Modul `src/web/utils.js` (`escapeHtml`, `renderStars`) und Node-Modul `src/scripts/utils.mjs` (`exists`, `escapeHtml`, `renderStars`, `resolveInside`) anlegen und in `app.js`, `editor.js`, `build-pdf.mjs`, `build-pages.mjs`, `validate-book.mjs` und `server.mjs` verwenden.
+     - **Wichtig:** `src/web/utils.js` in `PRECACHE_URLS` (`src/scripts/build-pages.mjs`) aufnehmen und beim Inlining in `src/scripts/build-offline.mjs` (vor `viewer.js` und `app.js`, inkl. `stripModuleSyntax`) mit einbetten!
+  2. **`src/scripts/build-offline.mjs` bereinigen:**
+     - Toten `if (job.preserveTransparency)`-Zweig (Z. 80–91) entfernen.
+     - `<link rel="manifest" ...>`, `<link rel="icon" ...>` und `<link rel="apple-touch-icon" ...>` beim Erzeugen der Einzeldatei entfernen (oder Icon als Data-URL einbetten), damit keine toten relativen Pfade im `file://`-Modus verbleiben.
+  3. **`src/web/viewer.js` (`destroy()`):**
+     - Alle Listener in `_bindEvents()` über einen `AbortController` (`this._abortController = new AbortController()`, `{ signal }`) registrieren und eine `destroy()`-Methode implementieren, die `abort()`, `this._resizeObserver?.disconnect()`, `cancelAnimationFrame(this._rafId)`, `clearTimeout(this._settleTimer)` und `this._disposeSceneResources()` sauber ausführt.
+  4. **Zugänglichkeit (`src/web/index.html:5`):**
+     - `maximum-scale=1.0, user-scalable=no` entfernen → `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">`.
+  5. **Biome & JSON-Schema (Option A):**
+     - `@biomejs/biome` als `devDependency` installieren und eine schlanke `biome.json` (passend zum bestehenden Code-Stil: 2 Spaces, Single Quotes, Semicolons, keine unnötigen Massen-Diffs) anlegen.
+     - In `package.json` `"lint": "biome lint src test"` und `"format:check": "biome format src test"` ergänzen; beide Checks in `.github/workflows/deploy-pages.yml` aufnehmen.
+     - JSON-Schema `schemas/book.config.schema.json` (JSON Schema Draft 2020-12) für alle Felder von `books/*/book.config.json` (Meta, Theme, Cover inkl. `spread-wrap`, Intro, BackCover, Characters, PDF, Scenes inkl. `thumb`/`tiles` & Targets mit `x`/`y ∈ [0,1]`, `radius ∈ [0.005,0.25]`, `tier`) anlegen und in einem Testfall unter `test/` (oder Validierungsskript) gegen alle 3 `book.config.json`-Dateien verifizieren.
 - **Akzeptanzkriterien & Verifikation:**
-  - [ ] `escapeHtml`, `renderStars` und `exists` sind nicht mehr mehrfach implementiert.
-  - [ ] `src/scripts/build-offline.mjs` enthält keinen toten `preserveTransparency`-Zweig; erzeugte Offline-HTML-Dateien enthalten keine toten `./manifest.webmanifest`- oder `./icons/icon-192.png`-Links.
+  - [ ] `escapeHtml`, `renderStars`, `exists` und `resolveInside` sind nicht mehr mehrfach implementiert.
+  - [ ] `src/scripts/build-offline.mjs` enthält keinen `preserveTransparency`-Zweig; erzeugte Offline-HTML-Dateien enthalten keine toten `./manifest.webmanifest`- oder `./icons/icon-192.png`-Links.
   - [ ] `SceneViewer.prototype.destroy` existiert und meldet alle Listener/Observer sauber ab.
   - [ ] `src/web/index.html:5` enthält weder `user-scalable=no` noch `maximum-scale=1.0`.
-  - [ ] Bei Option A: `npm run lint` läuft grün; JSON-Schema validiert alle 3 bestehenden `book.config.json`-Dateien.
+  - [ ] `npm run lint` und `npm run format:check` laufen grün; `schemas/book.config.schema.json` existiert und deckt alle 3 bestehenden `book.config.json`-Dateien ab.
   - [ ] Prüfkommandos:
     ```bash
     node --check src/web/*.js src/scripts/*.mjs src/pdf/build-pdf.mjs src/server.mjs
     npm test
     npm run build
     npm run build:offline -- --book herr-niemand-weltreise
-    node --test
+    npm run test:unit
+    npm run lint
+    npm run format:check
     ```
