@@ -80,28 +80,37 @@
     "printDpiA4": 580,
     "pipeline": "2-Stufen: Menschenleere 2x2-Architektur -> 5x5-Besiedlung in 9 echten sequenziellen Diagonal-Wellen (Kachel-Extraktion aus live besiedeltem Canvas) + Smart-DP-Min-Cut-Stitching (--smart-seam --empty, ±10 px Naht + Tonwert-Angleich) + 8-Naht-Vollaudit",
     "viewerTiles": "4x2 WebP (8x 1600x1800 px)",
-    "gagsPerScene": 75,
+    "gagsPerScene": 100,
     "rules": [
-      "Jede Figur im Generator ~115–155 px hoch (0 % Hintergrund-Matsch)",
-      "0 Text / 0 Buchstaben / 0 Zahlen auf Schildern oder Bannern (nur klare Symbole/Icons)",
+      "Ultra-Wimmel-Dichte (ab Welt 4): Jede Kachel enthält 4–5 vollwertige Gags/Mikro-Situationen + 14–22 vollgezeichnete erwachsene Figuren + 4–8 chaotische Tiere + dichte Requisiten/Kleinkram – null tote Leerflächen.",
+      "Figuren-Skalierung: Im Generator ab Welt 4 ~100–145 px hoch (Welten 1–3: ~115–155 px), damit noch mehr pralles Leben bei 100 % scharfer Ligne-Claire-Lesbarkeit auf jede Kachel passt (0 % Hintergrund-Matsch).",
+      "Eskalierter FSK-18-Mix (ab Welt 4): Mindestens 24–30 blutige Cartoon-Splatter-Szenen (tone: blood), mindestens 16–22 freche/anzügliche Erwachsenen-Comic-Gags (tone: cheeky), plus derber Ekel-Slapstick (gross) & Makaber-Humor (dark) – insgesamt ca. 70–80 % FSK-18-Anteil.",
+      "0 Text / 0 Buchstaben / 0 Zahlen auf Schildern, Uhren, Zeitungen, Tickets oder Bannern (nur klare Symbole/Icons/Zeiger).",
       "Echte sequenzielle 9-Wellen-Extraktion: Für Welten 3–8 wird jede Kachel erst nach dem Stitchen ihrer linken und oberen Nachbarn aus dem live besiedelten Canvas extrahiert, damit Figuren in den Überlappungszonen sauber weitergezeichnet werden.",
       "Pflicht-Vollaudit vor den Helden-Inserts: `tile-upscale.mjs stitch --smart-seam --empty` plus komplette Sichtprüfung von `audit-vertical-seams.jpg`, `audit-horizontal-seams.jpg` und `audit-16-junctions.jpg` (0 Geist-Figuren, 0 abgeschnittene Gliedmaßen, 0 Farbkanten).",
-      "Vollflächen-Audit jeder einzelnen Kachel vor dem Stitchen",
-      "Welt-Verkleidung mit fester Kern-Signatur (burgunderroter Bademantel, Retro-Sonnenbrille, neon-grün leuchtender Alukoffer)",
-      "Maximale Wimmel- & Tier-Dichte: Jede Kachel enthält neben den 3 Haupt-Gags reichlich lebendiges Nebengewusel (8–14 Figuren + 2–5 chaotische Tiere wie Gänse, Ziegen, Schweine, Hunde, Katzen, Waschbären, Möwen, Hühner, Ratten) – keine toten Leerflächen.",
-      "Welten-Übergänge (Cross-World-Cameos): In jeder Welt tauchen 4–7 witzige Zeitreise-Gäste oder Objekte aus den anderen 7 Welten von Buch 3 auf (z. B. römischer Legionär im Wikinger-Möbelhaus, Baby-Dino an der Surströmming-Dose, 80er-Schwimmer in der Musterdusche, Cyberpunk-Drohne im Gardinen-Labyrinth, Zauberschüler bei der Reklamation, Astronaut in der Fundgrube, Steampunk-Schaffner an der Kasse)."
-    ]
+      "Vollflächen-Audit jeder einzelnen Kachel vor dem Stitchen.",
+      "Welt-Verkleidung mit fester Kern-Signatur (burgunderroter Bademantel, Retro-Sonnenbrille, neon-grün leuchtender Alukoffer).",
+      "Pflicht-Cameos (ab Welt 4): In jeder Welt sind alle 7 anderen Welten von Buch 3 als witzige Zeitreise-Gäste oder Objekte vertreten."
+    ],
+    "gagsPerSceneWorlds1to3": 75,
+    "gagsPerSceneNote": "Welten 1–3: 75 Situationen; ab Welt 4 (Welten 4–8): 100–125 Situationen (4–5 pro Kachel) mit Ultra-Wimmel-Dichte"
   },
   "toneAndRating": {
-    "rating": "FSK 18 (blutiger Cartoon-Splatter, Ekel-Slapstick, leicht versauter Erwachsenen-Humor, dichtes Tier-Chaos & Welten-Cameos)",
-    "styleReference": "Europäische Ligne-Claire-Satire trifft Monty Python, Itchy & Scratchy, Nichtlustig & Mad Magazine",
-    "targetFsk18Share": "ca. 45–60 % der 600 Situationen (mind. 28–36 blutige, eklige, rabenschwarze oder leicht versaute Gags pro Welt, eingebettet in dichtes Tier-Gewusel & Cross-World-Cameos)",
+    "rating": "FSK 18+ (ab Welt 4: Ultra-Wimmel-Dichte, heftigerer Cartoon-Splatter, frecher/anzüglicher Erwachsenen-Humor, derber Ekel-Slapstick, Tier-Chaos & alle 7 Welten-Cameos)",
+    "styleReference": "Europäische Ligne-Claire-Satire trifft Monty Python, Itchy & Scratchy, Happy Tree Friends, Nichtlustig, Mad Magazine, U-Comix, Ralf König & Brösel/Werner",
+    "targetFsk18Share": "ca. 70–80 % ab Welt 4 (mind. 24–30 blutige Cartoon-Splatter-Gags + mind. 16–22 anzügliche Erwachsenen-Gags + Ekel-/Makaber-Humor pro Welt; Welten 1–3: ca. 45–60 %)",
     "generatorSafetyGuidelines": [
-      "Blutigerer Monty-Python-/Itchy-&-Scratchy-Cartoon-Splatter (Blutfontänen, Lachen, abgetrennte Gliedmaßen, Ekel-Slapstick, Skelette) plus frecher, leicht versauter Erwachsenen-Comic-Humor (nackte Cartoon-Hintern, knutschende Paare hinter Paravents/Handtüchern, Feigenblatt-Pannen, verspielter Paddel-/Spanking-Slapstick) – humorvoller Erwachsenen-Comic, keine explizite Pornografie oder sexuelle Gewalt.",
-      "Jede Kachel sprüht vor dichtem Neben-Gewusel mit vielen chaotischen Tieren sowie gezielten Zeitreise-Cameos aus den anderen 7 Welten des Buchs.",
-      "Sollte eine einzelne Kachel beim späteren Generieren am Modell-Filter scheitern, wird nur diese eine Szene 10 % cartoonhafter umformuliert – alle übrigen Gags bleiben voll erhalten.",
-      "Weiterhin strikt 0 Text / 0 Buchstaben / 0 Zahlen auf Schildern oder Bannern in den Bildern (nur klare visuelle Icons)."
-    ]
+      "Ab Welt 4 deutlich dichter, blutiger und anzüglicher (ausschließlich erwachsene Comic-Figuren im satirischen Cartoon-Stil): keine explizite Pornografie, keine Minderjährigen, keine sexuelle Gewalt.",
+      "Jede Kachel enthält 14–22 erwachsene Figuren, 4–8 chaotische Tiere und alle zugeordneten Gags, Extra-/Mikro-Ziele, Finten und Cameos.",
+      "Bei einzelnem Filter-Block nur den betroffenen Einzel-Gag 10–15 % comic-hafter/indirekter anpassen – Rest bleibt voll erhalten.",
+      "Strikt 0 Text / 0 Buchstaben / 0 Zahlen auf Schildern, Uhren, Zeitungen, Tickets oder Bannern."
+    ],
+    "escalationFromWorld4": {
+      "density": "4–5 vollwertige Gags pro Kachel (100–125 pro Welt), 14–22 erwachsene Figuren + 4–8 chaotische Tiere (Ratten, Tauben, Gänse, Hunde, Katzen, Schweine, Ziegen, Hamster, Möwen) + pralle Steampunk-/Epochen-Requisiten auf jedem Quadratzentimeter.",
+      "bloodSplatter": "Deutlich häufigerer und saftigerer Monty-Python-/Happy-Tree-Friends-/Itchy-&-Scratchy-Cartoon-Splatter: Blutfontänen, große Lachen, abgetrennte Gliedmaßen, Zahnrad-/Sägen-/Propeller-Pannen, herausspringende Augäpfel, Knochensägen, fliegende Zähne, zerquetschte Stiefel, offene Fleischwunden-Slapstick & qualmende Skelette.",
+      "risqueCheeky": "Ausschließlich erwachsene Comic-Figuren im humorvollen, frechen Erwachsenen-Satire-Stil: In-flagranti-Szenen hinter halboffenen Vorhängen, Dampf oder beschlagenem Glas; blanke Cartoon-Hintern & Mooning; platzende Korsetts, verrutschte Träger & Unterwäsche-Pannen; verspielter viktorianischer/Fantasy-Fetisch-, Korsett-, Handschellen-, Reitgerte- & Spanking-Slapstick; Peep-Show-/Fernglas-Voyeur-Gags; frivole bildliche Pin-up-Karten ohne Text. Strikt KEINE explizite Pornografie, KEINE Minderjährigen, KEINE sexuelle Gewalt.",
+      "fallbackRule": "Scheitert eine einzelne Kachel beim Generieren am Modell-Filter, wird nur der betroffene Einzel-Gag um 10–15 % comic-hafter bzw. indirekter umformuliert (z. B. Dampfschwade, Vorhang, klassischer Slapstick) – alle übrigen Gags, Dichte und Härtegrad bleiben voll erhalten."
+    }
   },
   "integrationSystem": {
     "totalTargetsPlanned": 105,
@@ -1694,7 +1703,7 @@
       "title": "Steampunk-Hauptbahnhof „Dampfdruck +90 Min.“",
       "world": "Zeitreise & Technik",
       "difficulty": 4.5,
-      "difficultyLabel": "Fortgeschritten",
+      "difficultyLabel": "Volldampf",
       "targetCount": 13,
       "integrationTier": 3,
       "occlusionStrategy": "Herr Niemand wird halb von Dampfschwaden und einem schmiedeeisernen Geländer/Gepäckwagen verdeckt (55–65 % sichtbar, warmer Kupfer-Lichtsaum); Taube 47 hockt zwischen dunklen Messingrohren nahe einer Uhr; Thermoskanne ist in einem offenen Gepäcknetz zwischen Ölflaschen & Manometern eingeklemmt.",
@@ -1743,7 +1752,7 @@
       ],
       "palette": "Warmes Messing, dunkles Mahagoni, Kupfer, Dampfweiß, Petrolgrün",
       "variantTag": "Zylinder & Messingbrille",
-      "story": "Riesige Zahnräder klemmen, Luftschiffe blockieren Gleis 3½ und mechanische Koffer laufen selbstständig weg. Herr Niemand trägt zur Feier des Tages einen schiefen Zylinder mit Messing-Fliegerbrille.",
+      "story": "Riesige Zahnräder klemmen blutig, ein Luftschiff blockiert Gleis 3½, mechanische Koffer beißen Finger ab und im Dampf zwischen Samtvorhängen und Korsetts geht es höchst unviktorianisch zu – samt Zeitreise-Gästen aus allen sieben anderen Welten. Herr Niemand behält mit schiefem Zylinder und Messingbrille völlig entspannt die Ruhe.",
       "characterVariants": {
         "niemand": {
           "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-niemand.png",
@@ -1775,16 +1784,20 @@
           "zone": "Luftschiff-Steg & Propeller",
           "gags": [
             {
-              "text": "Eine neugierige Taube wird vom laufenden Luftschiff-Propeller geschreddert – Wolke aus Federn und roten Comic-Blutklecksen.",
+              "text": "Eine neugierige Taube und der Hut eines Mechanikers geraten in den laufenden Luftschiff-Propeller – Explosion aus Federn, Zahnrädern und satter roter Comic-Blutwolke.",
               "tone": "blood"
             },
             {
-              "text": "Ein schweres Luftschiff hat sich quer über den Boarding-Steg verkeilt und drückt zwei Koffer platt.",
+              "text": "Ein schweres Luftschiff hat sich quer über den Boarding-Steg und das Gleis verkeilt und drückt zwei pralle Koffer samt heraushängenden Spitzen-Strapsen platt.",
               "tone": "satire"
             },
             {
-              "text": "Ein Mechaniker hängt nur noch am Hosenbund überm Abgrund, während ihm sein Schraubenschlüssel auf die Nase fällt.",
-              "tone": "satire"
+              "text": "Ein Mechaniker hängt nur noch an den geplatzten Hosenträgern überm Abgrund und präsentiert der entsetzten Menge seinen völlig blanken Cartoon-Hintern.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Zwei Matrosen stechen versehentlich eine große Ölkanne statt der Schraube an – einer rutscht aus und haut sich den eigenen Schraubenschlüssel blutig ins Gesicht.",
+              "tone": "blood"
             }
           ]
         },
@@ -1792,16 +1805,20 @@
           "zone": "Glas-Dachgebälk & Taubennester",
           "gags": [
             {
-              "text": "Ein Fensterputzer steht schweißgebadet auf einem brüchigen Glasfeld – Risse breiten sich knackend aus.",
-              "tone": "satire"
+              "text": "Ein Fensterputzer rutscht auf einem gerissenen Glasfeld aus und schneidet sich an einer Glasscherbe – knallrote Blutspur auf dem Oberlicht.",
+              "tone": "blood"
             },
             {
-              "text": "Ein altes Skelett mit Putzlappen und Eimer hängt seit 1898 unbemerkt hoch oben im Dachbalken.",
+              "text": "Ein altes Skelett mit Putzlappen und Eimer hängt seit Jahrzehnten unbemerkt hoch oben im Dachbalken zwischen Krähennestern.",
               "tone": "dark"
             },
             {
-              "text": "Eine dicke Tauben-Kolonie bombardiert die Bahnsteig-Gäste unterhalb mit einer weißen Regenwand.",
+              "text": "Eine fette Tauben-Kolonie bombardiert die feine Gesellschaft unten mit einer weißen Kot-Regenwand.",
               "tone": "gross"
+            },
+            {
+              "text": "Ein erwachsener Dachdecker starrt schweißgebadet mit einem riesigen Messing-Fernglas nach unten in den offenen Ausschnitt einer winkenden Luftschiff-Stewardess.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -1809,16 +1826,20 @@
           "zone": "Riesen-Uhrwerk",
           "gags": [
             {
-              "text": "Ein winziger Schrauber hangelt am langen Pendel über dem Abgrund – ein kleines Monokel baumelt verloren am Seil.",
+              "text": "Ein winziger Schrauber hangelt am schwingenden Pendel über dem Abgrund – ein kleines verlorenes Monokel blitzt im Dampf und eine kleine Taschenuhr baumelt an einem Seil.",
               "tone": "satire"
             },
             {
-              "text": "Zwischen zwei goldenen Zahnrädern schaut ein plattgewalzter Frack-Zipfel samt zerdrückter Hand und Blutfleck heraus.",
+              "text": "Zwischen zwei riesigen goldenen Zahnrädern schaut ein plattgewalzter Frack-Zipfel samt abgetrennter Hand und dicker Blutfontäne hervor.",
               "tone": "blood"
             },
             {
-              "text": "Der Uhrmacher prüft stolz die Zeit – seine eigene Taschenuhr hängt ihm versehentlich am Ohrläppchen.",
-              "tone": "satire"
+              "text": "Zwei verknallte Uhrmacher-Assistenten knutschen heftig im Schatten hinter dem Stundenzeiger – Hemdkragen offen, Corsage verrutscht, Werkzeug verstreut.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Der Chef-Uhrmacher klemmt sich versehentlich das Ohrläppchen an einer Feder fest und spritzt kleine Bluttröpfchen auf das weiße Zifferblatt.",
+              "tone": "blood"
             }
           ]
         },
@@ -1826,15 +1847,19 @@
           "zone": "Dampf-Wartungshalle",
           "gags": [
             {
-              "text": "Ein platzendes Kupfer-Dampfrohr schießt kochenden Strahl direkt ins Gesicht eines Arbeiters – knallrote Haut und pralle Blasen.",
+              "text": "Ein platzendes Kupfer-Dampfrohr schießt kochenden Strahl ins Gesicht eines Arbeiters – knallrote Haut, abgeflogene Augenbrauen und blutige Schrammen.",
               "tone": "blood"
             },
             {
-              "text": "Zwei Ingenieure reparieren ein großes Ventil mit einer einzigen Gabel und einem Stück Kaugummi.",
+              "text": "Heißer Dampf bläst einer erwachsenen Ingenieurin den langen Rock komplett hoch über die Taille – rote gepunktete Rüschen-Unterhose, der Kollege läuft tiefrot an.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Zwei Ingenieure dichten ein zischendes Riesen-Ventil panisch mit einer Gabel und einem verschlissenen Korsettband ab.",
               "tone": "satire"
             },
             {
-              "text": "Ein Arbeiter spuckt vor Schreck eine ölige schwarze Ruß-Lache genau in den offenen Werkzeugkasten.",
+              "text": "Ein Arbeiter spuckt vor Schreck eine ölige schwarze Ruß- und Schleim-Lache genau in den offenen Werkzeugkasten.",
               "tone": "gross"
             }
           ]
@@ -1843,16 +1868,20 @@
           "zone": "Abwasser- & Überdruckturm",
           "gags": [
             {
-              "text": "Ein verstopftes Messing-Abflussrohr platzt und flutet das Dachdeck mit dampfender brauner Brühe.",
+              "text": "Ein verstopftes Messing-Abflussrohr platzt und flutet das Dachdeck mit dampfender brauner Brühe und schwimmenden Klopapier-Fetzen.",
               "tone": "gross"
             },
             {
-              "text": "Aus dem Rohr schießt ein alter Zylinder direkt hinter einem erschrockenen Dampfratten-Schwarm her.",
+              "text": "Aus dem Rohr schießt ein verrosteter Zylinder direkt hinter einem erschrockenen Schwarm fetter Dampfratten her.",
               "tone": "gross"
             },
             {
-              "text": "Eine klapprige Leiter bricht weg – zwei Kumpel schlagen aufeinander auf.",
-              "tone": "satire"
+              "text": "Ein Arbeiter steckt kopfüber im offenen Rohrstutzen fest – seine gerissene Hose lässt den blanken Hintern frei, während der Kumpel grinsend mit einer Bürste droht.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine klapprige Leiter bricht weg – zwei Kumpel krachen übereinander auf ein Metallgitter und verlieren drei lose Zähne in kleiner Blutpfütze.",
+              "tone": "blood"
             }
           ]
         },
@@ -1860,15 +1889,19 @@
           "zone": "Gleis 3½ Luftschiff-Brücke",
           "gags": [
             {
-              "text": "Ein edler Lord stolpert mit seinem Koffer über das Geländer und hängt an seinem eigenen zu langen Schal.",
+              "text": "Ein edler Lord stolpert über seinen Koffer und hängt an seinem eigenen Schal überm Geländer – direkt neben einer tiefentspannten Dame im engen Lederkorsett.",
               "tone": "satire"
             },
             {
-              "text": "Eine schwere Messing-Kiste fällt auf einen Passagierfuß – deutliche rote Lache und durchgestochene Stiefelspitze.",
+              "text": "Eine schwere Messing-Kiste fällt genau auf einen Passagierfuß – satte rote Blutlache, abgetrennter Zeh guckt aus der geplatzten Stiefelspitze.",
               "tone": "blood"
             },
             {
-              "text": "Ein kleiner Schaffner ruft hektisch durch ein riesiges Megaphon, das ihm selbst die Brille wegbläst.",
+              "text": "Eine adlige Dame fummelt mit einer kleinen Messing-Reitgerte unauffällig an dem Hintern ihres peinlich berührten Butlers herum.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein hektischer Schaffner brüllt so laut durch ein riesiges Megaphon, dass einem Wartenden die Brille und das Toupet wegfliegen.",
               "tone": "satire"
             }
           ]
@@ -1877,16 +1910,20 @@
           "zone": "Bahnsteig 2 & Pestdoktor-Stand",
           "gags": [
             {
-              "text": "Ein Pestdoktor mit langer Schnabelmaske und blutiger Knochensäge amputiert lässig einem wartenden Fahrgast ein Holzbein – rote Tropfen spritzen.",
+              "text": "Ein Pestdoktor mit langer Schnabelmaske und blutiger Knochensäge sägt lässig an einem Patienten herum – satte rote Blutfontäne spritzt auf den Bahnsteig.",
               "tone": "blood"
             },
             {
-              "text": "Ein Glasbehälter mit einem schwimmenden Eingeweide-Klumpen kippt um und rollt Richtung Erste-Klasse-Bank.",
+              "text": "Ein großes Einmachglas mit schwimmenden grünen Innereien kippt um und ergießt schleimige Glibber-Spur Richtung Erste-Klasse-Bank.",
               "tone": "gross"
             },
             {
-              "text": "Neben dem Doktor sitzt ein Patient mit dick verbundenem Kopf und wartet brav auf seinen Zug.",
+              "text": "Ein Patient mit dick verbundenem Kopf und Bluterguss hält eine dampfende Nierenschale und wartet trotzdem geduldig auf Gleis 2.",
               "tone": "dark"
+            },
+            {
+              "text": "Eine freche Krankenschwester in viel zu engem Korsett klebt einem kreidebleichen Aristokraten mit spitzer Nadel grinsend ein riesiges Pflaster auf die blanke Pobacke.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -1894,16 +1931,20 @@
           "zone": "Dampflok-Führerstand",
           "gags": [
             {
-              "text": "Ein völlig verspäteter Dampflok-Führer kocht entspannt Tee auf den glühenden Kohlen statt abzufahren.",
+              "text": "Ein verspäteter Dampflok-Führer kocht entspannt Tee auf den glühenden Kohlen, während eine Schlange wütender Fahrgäste kocht.",
               "tone": "satire"
             },
             {
-              "text": "Der Heizer hustet eine gewaltige Wolke aus tiefschwarzem Schleim und Ruß direkt auf das weiße Kleid einer Dame.",
+              "text": "Der Heizer hustet eine gewaltige Wolke aus schwarzem Ruß und grünem Schleim direkt aufs weiße Rüschenkleid einer feinen Dame.",
               "tone": "gross"
             },
             {
-              "text": "Eine zu fest angezogene Druckstange reißt ab und haut den Schaffner samt blutiger Lippe aus dem Fenster.",
+              "text": "Eine abgerissene Druckstange schlägt dem Schaffner quer durchs Gesicht – blutige Lippe, zwei fliegende Zähne und rote Spritzer an der Scheibe.",
               "tone": "blood"
+            },
+            {
+              "text": "Durch das beschlagene Seitenfenster des Führerstands drücken sich deutlich eine erwachsene Heizer-Hand und ein offener Spitzen-BH als feuchte Silhouette ab.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -1911,16 +1952,20 @@
           "zone": "Ticket-Automat außer Betrieb",
           "gags": [
             {
-              "text": "Ein Fahrgast tritt vor Wut gegen den Automaten – die Messingklappe schnappt zu und klemmt seine Nase blutig ein.",
+              "text": "Ein wütender Fahrgast tritt gegen den Automaten – die scharfe Messingklappe schnappt zu und trennt seine Nasenspitze blutig ab.",
               "tone": "blood"
             },
             {
-              "text": "Aus dem Ticket-Schlitz quellen fünfhundert Meter falsches Lochpapier über die halbe Plattform.",
+              "text": "Aus dem Ticket-Schlitz quellen fünfhundert Meter zerknülltes Lochpapier und begraben eine fluchende Dame bis zu den Schultern.",
               "tone": "satire"
             },
             {
-              "text": "Zwei Damen prüfen einen winzigen Ticket-Schnipsel mit riesigen Messing-Lupen.",
-              "tone": "satire"
+              "text": "Ein feiner Herr rutscht über das Papier aus und knallt mit dem Gesicht voraus in einen offenen Messing-Spucknapf – Nasenbluten!",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Damen beugen sich tief nach vorne mit üppigem Dekolleté über einen winzigen Ticket-Schnipsel – ein Monokel-Herr daneben schielt unverhohlen und läuft hochrot an.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -1928,16 +1973,20 @@
           "zone": "Dach-Kran & Frachtnetz",
           "gags": [
             {
-              "text": "Ein offener Haken reißt einem schnieken Herrn das Toupet samt dünnem Stück Kopfhaut-Pflaster hoch in die Luft.",
+              "text": "Ein offener Kranhaken reißt einem schnieken Herrn das Toupet samt blutigem Pflaster-Streifen hoch in die Luft.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein tropfendes Schweine-Schlachtfass baumelt gefährlich genau über einem panischen Bankier, während zwei dicke Ratten am Seil nagen.",
               "tone": "dark"
             },
             {
-              "text": "Ein schweres Schweine-Fass baumelt genau über einem verängstigten Bankier.",
-              "tone": "satire"
+              "text": "Ein Kranführer versucht konzentriert mit dem riesigen Haken eine verlorene BH-Schleife und eine Kaffeetasse aus einer Kiste zu angeln.",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein Kranführer versucht mit dem Kranhaken, eine verlorene Kaffeetasse aufzuheben.",
-              "tone": "satire"
+              "text": "Ein geplatzter Frachtsack voller Fischköpfe und Gedärm-Wurst ergießt sich knapp neben einem wütenden Wachhund.",
+              "tone": "gross"
             }
           ]
         },
@@ -1945,16 +1994,20 @@
           "zone": "Gleis- & Drehkreuz-Zentrum",
           "gags": [
             {
-              "text": "Eine alte Schaffner-Pfeife liegt unscheinbar neben einer rostigen Holzkiste mitten am Bahnsteig.",
+              "text": "Eine kleine glänzende Schaffner-Pfeife liegt unscheinbar neben einer rostigen Holzkiste mitten auf den Bahnsteig-Fliesen.",
               "tone": "satire"
             },
             {
-              "text": "Ein übereifriger Fahrgast wird zwischen zwei zufahrenden Waggons leicht zerquetscht – Comic-Auge poppt raus, Blut spritzt.",
+              "text": "Ein hektischer Fahrgast wird zwischen zwei zufahrenden Waggons gequetscht – Comic-Augapfel poppt heraus, roter Blutschwall am Puffer.",
               "tone": "blood"
             },
             {
-              "text": "Eine elegante Dame balanciert ihre hohe Federfrisur unter einer niedrigen Rohrbrücke durch.",
-              "tone": "satire"
+              "text": "Eine Dame mit riesigem Federhut drückt sich durch das enge Drehkreuz – ihr enges Korsett platzt krachend auf, Knöpfe fliegen wie Geschosse.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein Dackel pinkelt im hohen Bogen genau gegen die frisch polierten Stiefel eines wütenden Stationsvorstehers.",
+              "tone": "gross"
             }
           ]
         },
@@ -1962,16 +2015,20 @@
           "zone": "ZENTRUM: Riesen-Zahnrad-Schacht",
           "gags": [
             {
-              "text": "Ein gigantisches klemmendes Zahnrad steht still, weil ein Mechaniker-Skelett samt Werkzeug und Blutspritzer darin klemmt.",
+              "text": "Ein gigantisches klemmendes Zahnrad steht still, weil ein zermalmtes Mechaniker-Skelett samt abgerissenem Arm, Schraubenschlüssel und riesiger Blutlache darin steckt.",
               "tone": "blood"
             },
             {
-              "text": "Ein dicker Ingenieur quetscht verzweifelt einen winzigen Kupferkeil zwischen die Zähne, während drei Bosse zuschauen.",
+              "text": "Ein schwitzender Ingenieur quetscht panisch einen winzigen Kupferkeil zwischen die Zähne, während vier Bosse mit verschränkten Armen zuschauen.",
               "tone": "satire"
             },
             {
-              "text": "Schwarzes klebriges Fett spritzt in hohem Bogen auf einen Passanten mit Zylinder.",
+              "text": "Schwarzes klebriges Fett spritzt im hohen Bogen direkt ins offene Maul eines schreienden Passanten mit Zylinder.",
               "tone": "gross"
+            },
+            {
+              "text": "Ein abgerissener Lederriemen schnalzt einem überraschten Arbeiter volle Kanne auf den blanken Hintern, während zwei Kollegen brüllen vor Lachen.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -1979,15 +2036,19 @@
           "zone": "Uhrwerk-Gepäckband",
           "gags": [
             {
-              "text": "Ein durchgegangener Uhrwerk-Koffer auf Metallbeinen rennt wild davon und verfolgt seinen Besitzer.",
+              "text": "Ein durchgegangener Uhrwerk-Koffer auf klappernden Metallbeinen rennt wild davon und verfolgt seinen kreidebleichen Besitzer.",
               "tone": "satire"
             },
             {
-              "text": "Ein anderer mechanischer Koffer schnappt mit scharfen Zähnen zu und beißt dem Träger zwei Fingerkuppen ab – Blut spritzt.",
+              "text": "Ein anderer mechanischer Koffer schnappt mit blutigen Metallzähnen zu und beißt dem Träger zwei Finger ab – rote Fontäne!",
               "tone": "blood"
             },
             {
-              "text": "Ein völlig vergessenes Fleischpaket platzt auf dem Band und verstreut fliegende Maden & Knochen.",
+              "text": "Ein geplatzter Koffer schleudert peinlich offen Lederfesseln, Spitze, Korsett und eine kleine Plüschpeitsche direkt vor den Pfarrer.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein vergessenes Fleischpaket reißt auf dem Band auf und verstreut fliegende Maden, Knochen und grüne Gestankwolken.",
               "tone": "gross"
             }
           ]
@@ -1996,16 +2057,20 @@
           "zone": "Viktorianischer Kaffeewagen",
           "gags": [
             {
-              "text": "Ein vornehmer Passagier verheddert sich komplett im fahrenden Kaffeewagen – heißer Tee übergießt seinen Schoß.",
+              "text": "Ein vornehmer Passagier verheddert sich im fahrenden Kaffeewagen – kochender Tee ergießt sich exakt über seinen Schritt, roter Dampf und Schmerz-Schrei.",
               "tone": "satire"
             },
             {
-              "text": "Aus dem offenen Auslauf des Kesselwagens tropft trübe Kaffeebrühe direkt aus einem rostigen Ventil neben einer toten Maus.",
+              "text": "Aus dem rostigen Kesselventil tropft trübe Brühe direkt neben einer plattgedrückten toten Maus mit kleiner Blutspur.",
               "tone": "gross"
             },
             {
-              "text": "Ein Kellner trägt drei dampfende Tassen und einen winzigen Mini-Druckventil-Hut.",
+              "text": "Ein genervter Kellner trägt drei dampfende Tassen und einen Hut mit winzigem Mini-Druckventil obenauf.",
               "tone": "satire"
+            },
+            {
+              "text": "Ein verbrühter Gast stürmt mit aufgerissener Hose zum Kühlkübel – eine Kellnerin hält sich kichernd die Hand vor den Mund und zeigt auf seine bunte Herzchen-Unterhose.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2013,16 +2078,20 @@
           "zone": "Roboter-Schaffner-Insel",
           "gags": [
             {
-              "text": "Ein Roboter-Schaffner knipst vor lauter Übereifer ein Loch direkt durch Ticket, Hand und Mantelärmel – rote Tropfen.",
+              "text": "Ein überforderter Roboter-Schaffner knipst vor lauter Eifer ein riesiges Loch direkt durch Ticket, Hand und Mantelärmel – satte rote Tropfen.",
               "tone": "blood"
             },
             {
-              "text": "Ein zweiter Blech-Schaffner dreht durch, Rauch kommt aus den Ohren und er stempelt sich selbst die Brust.",
+              "text": "Ein zweiter Blech-Schaffner dreht durch, Rauch zischt aus den Ohren und er stempelt sich wild selbst die Brust voll roter Kreuze.",
               "tone": "satire"
             },
             {
-              "text": "Ein verängstigter Reisender zeigt zitternd eine gigantische kupferne Fahrkarte.",
-              "tone": "satire"
+              "text": "Ein dritter Roboter zückt statt einer Zange ein kleines Lederpaddel und versohlt grinsend einem Schwarzfahrer den blanken Hintern.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein Fahrgast stolpert über eine lose Öl-Pfütze und rammt seinen Kopf blutig genau gegen das Messing-Schienbeinschild des Roboters.",
+              "tone": "blood"
             }
           ]
         },
@@ -2030,15 +2099,19 @@
           "zone": "Wartesaal 1. Klasse",
           "gags": [
             {
-              "text": "Ein feiner Herr sitzt schon so lange im Polstersessel, dass eine Spinne ihn halb eingewebt hat.",
+              "text": "Ein feiner Herr sitzt schon so lange im Polstersessel, dass eine fette Spinne ihn halb eingewebt hat – knöcherne Finger umklammern noch die Fahrkarte.",
               "tone": "dark"
             },
             {
-              "text": "Ein verwöhnter Schoßhund erbricht sich elegant genau in den teuren Zylinder seines Herrchens.",
+              "text": "Hinter einem halboffenen dunkelroten Samtvorhang klammern sich zwei erwachsene Fahrgäste leidenschaftlich aneinander – nur vier wirre Beine, verrutschte Strümpfe und fliegende Schuhe sind sichtbar.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein verwöhnter Schoßhund kotzt im hohen Bogen direkt in den offenen teuren Zylinder seines schlafenden Herrchens.",
               "tone": "gross"
             },
             {
-              "text": "Eine Dame liest mit hochgehobener Nase eine Zeitung verkehrt herum.",
+              "text": "Eine hochnäsige Dame liest stolz ein bildliches Klatschblatt verkehrt herum, während auf der Rückseite ein freches viktorianisches Pin-up-Motiv prangt.",
               "tone": "satire"
             }
           ]
@@ -2047,16 +2120,20 @@
           "zone": "Kohle-Depot & Schaufelrampe",
           "gags": [
             {
-              "text": "Ein Arbeiter rutscht auf dem Kohlehaufen aus und schlägt genau mit dem Hinterkopf auf eine Schaufelkante – Blut und Ruß.",
+              "text": "Ein Arbeiter rutscht auf dem Kohlehaufen aus und schlägt mit dem Hinterkopf voll auf eine spitze Schaufelkante – satte Blutlache im schwarzen Staub.",
               "tone": "blood"
             },
             {
-              "text": "Ein kleiner Schornsteinfeger hustet sich die Seele aus dem Leib in eine schwarze Schleimpfütze.",
+              "text": "Ein rußiger erwachsener Schornsteinfeger hustet sich die Seele aus dem Leib in eine dicke schwarze Schleimpfütze.",
               "tone": "gross"
             },
             {
-              "text": "Eine riesige Kohlenschaufel dient zwei Arbeitern als improvisierte Sitzwippe.",
+              "text": "Eine riesige Kohlenschaufel dient zwei kichernden Arbeitern als Sitzwippe, während eine Ziege einen Hut auffrisst.",
               "tone": "satire"
+            },
+            {
+              "text": "Ein Kohlenkutscher verliert die Hose an einem rostigen Haken – blanker rußiger Hintern ragt aus dem Kohleschacht, eine Magd pfeift frech durch die Zähne.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2064,15 +2141,19 @@
           "zone": "Fundbüro & Rattenkeller",
           "gags": [
             {
-              "text": "Im staubigen Fundbüro-Keller nagen vier fette Ratten gemütlich an einer völlig vergessenen Leiche mit Ticket in der Hand.",
+              "text": "Im staubigen Fundbüro-Keller nagen vier fette Ratten vergnügt an einer vergessenen Leiche samt Rippen und alter Fahrkarte.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein pedantischer Beamter sortiert seelenruhig ein abgetrenntes Holzbein, einen echten blutigen Finger und eine verschlissene Lederpeitsche ins selbe Regal.",
               "tone": "dark"
             },
             {
-              "text": "Ein Beamter archiviert einen abgetrennten Holzfuß und eine echte eingepackte Vogelhand im selben Fach.",
-              "tone": "dark"
+              "text": "Aus einer offenen Fundkiste baumeln ein knallroter Spitzen-BH und Handschellen – ein völlig verlegener Kunde deutet zaghaft darauf.",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein Kunde sucht verzweifelt seinen verlorenen linken Stiefel zwischen tausend Regenschirmen.",
+              "text": "Ein verzweifelter Reisender wühlt in tausend verhedderten Regenschirmen und findet nur seinen völlig durchgekauten linken Stiefel.",
               "tone": "satire"
             }
           ]
@@ -2081,16 +2162,20 @@
           "zone": "Rohrpost-Zentrale",
           "gags": [
             {
-              "text": "Eine falsch geladene Rohrpost-Kapsel schießt dem Postler volle Kanne ins Gesicht – dickes Nasenbluten und umherfliegende Briefe.",
+              "text": "Eine falsch geladene Messing-Kapsel schießt dem Postler volle Kanne ins Gesicht – dicke Blutfontäne aus der Nase und wirbelnde Briefe.",
               "tone": "blood"
             },
             {
-              "text": "Ein riesiger Hamster ist ausversehen durchs Messingrohr geflitzt und klebt verstört an der Ausgangsklappe.",
+              "text": "Ein riesiger aufgeschreckter Hamster ist durch das Messingrohr geflitzt und klebt verstört mit plattem Gesicht an der Ausgangsklappe.",
               "tone": "satire"
             },
             {
-              "text": "Aus einer geplatzten Kapsel spritzt eklig riechendes Fischöl direkt über die Beamtin.",
+              "text": "Aus einer geplatzten Kapsel spritzt stinkendes ranziges Fischöl direkt über eine entsetzte Beamtin.",
               "tone": "gross"
+            },
+            {
+              "text": "Eine geplatzte Rohrpost-Hülse verstreut einen ganzen Berg frivoler viktorianischer Pin-up-Karten (nur Zeichnungen, null Text) – der Chef schnappt heimlich zwei weg.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2098,16 +2183,20 @@
           "zone": "Zeit-Telegraf & Schaltpult",
           "gags": [
             {
-              "text": "Ein Telegrafist steckt mit zwei Fingern in einer blanken Kupferleitung und zittert leuchtend wie ein Skelett.",
+              "text": "Ein Telegrafist packt in eine blanke Kupferleitung und zittert grell leuchtend wie ein verkohltes Röntgen-Skelett.",
               "tone": "dark"
             },
             {
-              "text": "Drei Kilometer gelochtes Papierband wickeln einen armen Lehrling bis zum Hals ein.",
+              "text": "Drei Kilometer gelochtes Papierband wickeln einen hilflosen Lehrling bis zum Kinn ein, während eine Katze hineinbeißt.",
               "tone": "satire"
             },
             {
-              "text": "Ein kleiner Kurzschluss versengt dem Chef den prächtigen Backenbart auf einer Seite.",
-              "tone": "satire"
+              "text": "Ein kleiner Kurzschluss schießt einem Vorgesetzten die Funken mitten durch den Backenbart – angesengter Bart und blutige Schramme.",
+              "tone": "blood"
+            },
+            {
+              "text": "Im Schaltpult klemmt ein erwachsener Kabel-Techniker mit halbem Oberkörper fest, der Kollege zieht versehentlich den Hosengürtel komplett runter.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2115,16 +2204,20 @@
           "zone": "Bahnhofs-Vorplatz",
           "gags": [
             {
-              "text": "Ein völlig erschöpfter Zeitreisender fällt aus einem dampfenden Portal direkt in einen offenen Pferdeapfel-Haufen.",
+              "text": "Ein völlig erschöpfter Zeitreisender fällt aus einem dampfenden Messing-Portal kopfüber in einen dampfenden Pferdeapfel-Haufen.",
               "tone": "gross"
             },
             {
-              "text": "Zwei Herren mit Monokel stolpern übereinander und verlieren ihre Zahnprothesen auf dem Pflaster.",
-              "tone": "gross"
+              "text": "Zwei Herren mit Monokel krachen frontal zusammen – Zahnprothesen fliegen und rotes Nasenbluten tropft aufs Kopfsteinpflaster.",
+              "tone": "blood"
             },
             {
-              "text": "Ein kleiner Zeitungsjunge rennt schreiend durch die Menge und verliert den halben Stapel.",
+              "text": "Ein überdrehter erwachsener Zeitungsverkäufer rennt schreiend durch die Menge und verstreut bildliche Blätter voller frecher Skandal-Skizzen.",
               "tone": "satire"
+            },
+            {
+              "text": "Ein kleiner Streunerhund reißt einer schockierten Dame das Rüschen-Schößchen ab – blanke Kehrseite mitten am Vorplatz, sie rudert panisch mit dem Schirm.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2132,16 +2225,20 @@
           "zone": "Dampf-Droschken-Stau",
           "gags": [
             {
-              "text": "Eine Dampfdroschke rammt einen Pferdewagen – der Kutscher klebt platt mit rotem Blutrand am Kessel.",
+              "text": "Eine außer Kontrolle geratene Dampfdroschke rammt einen Pferdewagen – der Kutscher klebt platt gedrückt mit satter roter Blutlache am Kessel.",
               "tone": "blood"
             },
             {
-              "text": "Ein dampfendes Auspuffrohr sprüht rußige Wassertropfen voll in einen geöffneten Kinderwagen.",
+              "text": "Ein dampfendes Auspuffrohr sprüht rußige schwarze Plörre voll in die offene Hutschachtel und direkt ins Gesicht eines schnieken Aristokraten im Rollstuhl.",
               "tone": "gross"
             },
             {
-              "text": "Ein genervter Verkehrspolizist bläst seine Pfeife so heftig, dass seine Pickelhaube hochhüpft.",
+              "text": "Ein hochroter Verkehrspolizist bläst so heftig in seine Pfeife, dass seine Pickelhaube einen Meter hochfliegt.",
               "tone": "satire"
+            },
+            {
+              "text": "Auf der Rückbank einer offenen Droschke wackeln wild zwei Paare Schuhe aus einer verrutschten Decke – ein feiner Herr schaut entsetzt mit erhobenem Monokel.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2149,15 +2246,19 @@
           "zone": "Abwasser-Kanal-Deckel",
           "gags": [
             {
-              "text": "Ein geplatztes viktorianisches Abwasserrohr schleudert den Deckel samt brauner Kot-Fontäne zwei Meter in die Luft.",
+              "text": "Ein geplatztes viktorianisches Abwasserrohr schleudert den Eisendeckel samt brauner Kot-Fontäne zwei Meter in die Luft.",
               "tone": "gross"
             },
             {
-              "text": "Zwei elegante Damen springen entsetzt hoch, um ihre weißen Rüschenkleider vor der Pfütze zu retten.",
-              "tone": "gross"
+              "text": "Der hochfliegende Kanaldeckel haut einen ahnungslosen Gentleman genau unters Kinn – fliegendes Monokel und satte Blutspur.",
+              "tone": "blood"
             },
             {
-              "text": "Ein einsamer Alligator-Schwanz lugt kurz neugierig aus dem dunklen Kanalloch.",
+              "text": "Zwei feine Damen springen panisch hoch, um ihre weißen Kleider vor der braunen Brühe zu retten – beide enthüllen keck ihre roten Spitzen-Strapse.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Neben dem Kanalloch lugt ein abgetrennter grüner Alligator-Schwanz aus der Brühe und ein Ratten-Rudel prügelt sich um einen alten Knochen.",
               "tone": "dark"
             }
           ]
@@ -2166,15 +2267,19 @@
           "zone": "Zeitungs- & Kuriositäten-Stand",
           "gags": [
             {
-              "text": "Ein Verkäufer preist gläserne Einmachgläser mit echten in Spiritus eingelegten Kröten und Hühnerfüßen an.",
+              "text": "Ein dubioser Verkäufer preist Einmachgläser voller echter eingelegter Kröten, Hühnerfüße und schwimmender Augäpfel an.",
               "tone": "gross"
             },
             {
-              "text": "Ein Kunde klappt die Zeitung auf – ein versteckter Dieb greift gleichzeitig nach seinem Beutel.",
-              "tone": "satire"
+              "text": "Ein geplatztes Vorführ-Glas schneidet dem Händler in den Daumen – rote Blutfontäne spritzt genau über den Tresen voller Kuriositäten.",
+              "tone": "blood"
             },
             {
-              "text": "Ein Stapel Klatschblätter rutscht in die Pfütze und wird vom Hund zerkaut.",
+              "text": "Ein Taschendieb greift unter den Stand, während der Kunde gierig eine kleine viktorianische Peep-Show-Guckkasten-Maschine mit wackelnden Herzchen anstarrt.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein wilder Straßenhund zerfetzt den Stapel bildlicher Klatschblätter und rennt mit einer gestohlenen Salami davon.",
               "tone": "satire"
             }
           ]
@@ -2183,20 +2288,61 @@
           "zone": "Schließfach-Tunnel",
           "gags": [
             {
-              "text": "Aus dem leicht geöffneten Schließfach Nr. 7 tropft dickes dunkles Blut – ein gruseliger Zettel baumelt daneben.",
+              "text": "Aus dem leicht geöffneten Schließfach Nr. 7 tropft dickes dunkles Blut in eine große Lache – eine gekrümmte blasse Hand greift durch den Spalt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein viel zu breiter Fahrgast steckt mit dem Oberkörper im kleinen Gepäckfach fest – hinten zieht ein frecher Gepäckträger grinsend am Gürtel bis zum Vollmond.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein schlafender Wachmann hat sich den großen eisernen Schlüsselbund um die eigene Nase gehängt und schnarcht mit Sabberfaden.",
+              "tone": "satire"
+            },
+            {
+              "text": "Neben der Tunnelwand lauert ein gruseliges Skelett im Schaffnermantel, umringt von vier dreisten Ratten und einem kaputten Öllämpchen.",
               "tone": "dark"
-            },
-            {
-              "text": "Ein Fahrgast ist viel zu fett und steckt mit dem Kopf im kleinen Gepäckfach fest.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein schlafender Wachmann hat sich den großen Schlüsselring um die Nase gebunden.",
-              "tone": "satire"
             }
           ]
         }
-      }
+      },
+      "crossWorldCameos": [
+        {
+          "tile": "R1C3",
+          "fromWorld": "01-rom-streitwagen-stau",
+          "description": "Römischer Zenturio im roten Helmbusch hämmert wütend eine Goldmünze in den kaputten Ticket-Automaten."
+        },
+        {
+          "tile": "R2C2",
+          "fromWorld": "02-wikinger-moebelhaus",
+          "description": "Bärtiger Wikinger im Hörnerhelm wuchtet einen riesigen flachen Möbelkarton auf das Uhrwerk-Gepäckband."
+        },
+        {
+          "tile": "R3C0",
+          "fromWorld": "03-80er-freibad",
+          "description": "80er-Freibad-Schwimmer mit neon-pinkem Stirnband und orangenen Schwimmflügeln lümmelt mit Pommes-Schale auf dem 1.-Klasse-Samtsofa."
+        },
+        {
+          "tile": "R0C1",
+          "fromWorld": "05-zauberschule-pruefung",
+          "description": "Panischer Zauberschüler auf rückwärts rauchendem Besen rast mitten durch das Glas-Dachgebälk."
+        },
+        {
+          "tile": "R4C2",
+          "fromWorld": "06-dino-freizeitpark",
+          "description": "Grüner Baby-T-Rex mit winziger Messing-Schaffnermütze schnappt aus dem geplatzten Abwasser-Kanaldeckel."
+        },
+        {
+          "tile": "R1C0",
+          "fromWorld": "07-mondbasis-urlaub",
+          "description": "Retro-Mond-Astronaut im runden Glashelm mit Mondgestein-Koffer wartet völlig entspannt in der Luftschiff-Schlange."
+        },
+        {
+          "tile": "R3C4",
+          "fromWorld": "08-cyberpunk-amt",
+          "description": "Leuchtend cyanfarbene Cyberpunk-Drohne schwebt surrend über dem viktorianischen Zeit-Telegrafen."
+        }
+      ]
     },
     {
       "order": 5,
@@ -2710,6 +2856,13 @@
             }
           ]
         }
+      },
+      "world4PlusUpgrade": {
+        "gagsTarget": 100,
+        "density": "14–22 erwachsene Zauberschüler/Prüfer/Kreaturen + 4–8 chaotische Eulen, Kröten, Raben, Katzen & Ratten pro Kachel.",
+        "bloodAndSplatter": "26–30 blutige Cartoon-Splatter-Gags: fleischfressende Bücher, misslungene Sezier-Kröten, halbe Teleport-Körper in Wänden, Besen-Crashs mit Fontänen, rollende Augäpfel.",
+        "cheekyAdultHumor": "18–22 freche Erwachsenen-Gags: eskalierter Liebestrank-Brunnen, geplatzte Zauberer-Roben, In-flagranti-Lehrer hinter schwebenden Treppen-Vorhängen, nackte Cartoon-Hintern beim Verwandlungs-Unfall, neckende Zauberstab-Spanking-Pannen.",
+        "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Dino-Park, Mondbasis, Cyberpunk-Amt)."
       }
     },
     {
@@ -3224,6 +3377,13 @@
             }
           ]
         }
+      },
+      "world4PlusUpgrade": {
+        "gagsTarget": 100,
+        "density": "14–22 erwachsene Parkgäste/Wärter + 4–8 chaotische Dinos, Flugsaurier, Ziegen, Affen & Vögel pro Kachel.",
+        "bloodAndSplatter": "28–32 blutige Cartoon-Splatter-Gags: abgebissene Gliedmaßen im Streichelzoo, zerquetschte Touristen im Jeeps-Stau, T-Rex-Plumpsklo-Unfall, blutige Souvenir-Stände.",
+        "cheekyAdultHumor": "18–22 freche Erwachsenen-Gags: zerfetzte Safari-Shorts im Gebüsch, In-flagranti-Pärchen im verlassenen Jeep/Zelt, blanke Cartoon-Hintern auf der Flucht vorm Raptor, verrutschte Bikinis in der Lava-Lagune.",
+        "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Zauberschule, Mondbasis, Cyberpunk-Amt)."
       }
     },
     {
@@ -3742,6 +3902,13 @@
             }
           ]
         }
+      },
+      "world4PlusUpgrade": {
+        "gagsTarget": 100,
+        "density": "14–22 erwachsene Weltraum-Urlauber/Bots + 4–8 chaotische Raum-Tiere (Mond-Möwen, Labor-Hamster, Hunde im Helm, Aliens) pro Kachel.",
+        "bloodAndSplatter": "24–28 blutige Cartoon-Splatter-Gags: Luftschleusen-Pannen mit gefrorenen Bluttropfen, geplatzte Anzug-Handschuhe, Meteoriten-Quetschungen, Schwerelosigkeits-OP-Slapstick.",
+        "cheekyAdultHumor": "18–22 freche Erwachsenen-Gags: Zero-G-Fkk-Liegestuhl-Chaos, beschlagene Mondkuppel-Kabinen, schwebende Unterwäsche & Bikinis, In-flagranti-Astronauten im Rover mit beschlagenem Glas.",
+        "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Zauberschule, Dino-Park, Cyberpunk-Amt)."
       }
     },
     {
@@ -4264,6 +4431,13 @@
             }
           ]
         }
+      },
+      "world4PlusUpgrade": {
+        "gagsTarget": 100,
+        "density": "14–22 erwachsene Bürger/Cyborgs/Beamte + 4–8 chaotische Robo-Hunde, Neon-Ratten, Tauben & Drohnen pro Kachel.",
+        "bloodAndSplatter": "26–30 blutige Cartoon-Splatter-Gags: fehlgeschlagene Implantat-Einbauten, Aktenvernichter-Unfälle, Kurzschluss-Blutlachen, abgetrennte Cyber-Arme im Wartebereich.",
+        "cheekyAdultHumor": "20–24 freche Erwachsenen-Gags: Holo-Peep-Show-Störfälle am Schalter, defekte Kleidungs-Hologramme (plötzlich blank!), In-flagranti-Beamte hinter Milchglas-Trennwänden, verspielter Cyber-Fetisch-Stempel-Slapstick.",
+        "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Zauberschule, Dino-Park, Mondbasis)."
       }
     }
   ]
