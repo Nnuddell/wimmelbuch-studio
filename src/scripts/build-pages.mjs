@@ -61,6 +61,56 @@ async function generateWebCover(srcCoverPath, destCoverPath, maxBytes = 500_000)
   throw new Error(`Web-Cover überschreitet ${maxBytes} Bytes: ${srcCoverPath}`);
 }
 
+async function convertWebAvatar(srcPath, destPath) {
+  await sharp(srcPath)
+    .resize({ width: 256, height: 256, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, alphaQuality: 90, effort: 5, smartSubsample: true })
+    .toFile(destPath);
+}
+
+async function optimizeBookAvatars(bookSrc, bookDest, cfg) {
+  const converted = new Map();
+
+  async function convertRef(relPath) {
+    if (!relPath || typeof relPath !== 'string') return relPath;
+    if (!relPath.toLowerCase().endsWith('.png')) return relPath;
+    if (converted.has(relPath)) return converted.get(relPath);
+
+    const srcPath = path.join(bookSrc, relPath);
+    if (!(await exists(srcPath))) return relPath;
+
+    const webpRel = relPath.replace(/\.png$/i, '.webp');
+    const destWebpPath = path.join(bookDest, webpRel);
+    await fs.mkdir(path.dirname(destWebpPath), { recursive: true });
+    await convertWebAvatar(srcPath, destWebpPath);
+    await fs.rm(path.join(bookDest, relPath), { force: true });
+    converted.set(relPath, webpRel);
+    return webpRel;
+  }
+
+  for (const ch of cfg.characters || []) {
+    if (ch.avatar) ch.avatar = await convertRef(ch.avatar);
+  }
+  for (const sc of cfg.scenes || []) {
+    if (sc.worldAvatars && typeof sc.worldAvatars === 'object') {
+      if (Array.isArray(sc.worldAvatars)) {
+        for (let i = 0; i < sc.worldAvatars.length; i++) {
+          const item = sc.worldAvatars[i];
+          if (typeof item === 'string') sc.worldAvatars[i] = await convertRef(item);
+          else if (item?.avatar) item.avatar = await convertRef(item.avatar);
+        }
+      } else {
+        for (const [k, v] of Object.entries(sc.worldAvatars)) {
+          if (typeof v === 'string') sc.worldAvatars[k] = await convertRef(v);
+        }
+      }
+    }
+    for (const t of sc.targets || []) {
+      if (t.avatar) t.avatar = await convertRef(t.avatar);
+    }
+  }
+}
+
 async function dirStats(dir) {
   let count = 0;
   let bytes = 0;
@@ -165,6 +215,8 @@ async function buildPages() {
       cfg.cover.image = webCoverRel;
     }
 
+    await optimizeBookAvatars(bookSrc, bookDest, cfg);
+
     await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
 
     booksMeta.push({ id: bookId, title: cfg.meta?.title || bookId });
@@ -179,6 +231,16 @@ async function buildPages() {
     for (const sc of cfg.scenes || []) {
       if (sc.thumb && (await exists(path.join(bookDest, sc.thumb)))) {
         precacheUrls.add(`${basePrefix}/${sc.thumb}`);
+      }
+      if (sc.worldAvatars && typeof sc.worldAvatars === 'object') {
+        const vals = Array.isArray(sc.worldAvatars)
+          ? sc.worldAvatars.map((item) => (typeof item === 'string' ? item : item?.avatar))
+          : Object.values(sc.worldAvatars);
+        for (const rel of vals) {
+          if (rel && (await exists(path.join(bookDest, rel)))) {
+            precacheUrls.add(`${basePrefix}/${rel}`);
+          }
+        }
       }
       for (const t of sc.targets || []) {
         if (t.avatar && (await exists(path.join(bookDest, t.avatar)))) {
