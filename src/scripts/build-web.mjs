@@ -29,6 +29,29 @@ async function copyDir(src, dest) {
   }
 }
 
+async function copyBookAssetsFiltered(src, dest) {
+  await fs.mkdir(dest, { recursive: true });
+  const entries = await fs.readdir(src, { withFileTypes: true });
+  const hasTilesDir = entries.some((e) => e.isDirectory() && e.name === 'tiles');
+
+  for (const entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'output') continue;
+      await copyBookAssetsFiltered(srcPath, destPath);
+    } else {
+      if (entry.name === 'base.png' || entry.name.endsWith('-sheet.png') || entry.name.endsWith('.tmp.png')) {
+        continue;
+      }
+      if (entry.name === 'scene.png' && hasTilesDir) {
+        continue;
+      }
+      await fs.copyFile(srcPath, destPath);
+    }
+  }
+}
+
 async function buildWeb(bookId) {
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
   const bookSrc = path.join(PROJECT_ROOT, 'books', bookId);
@@ -40,11 +63,11 @@ async function buildWeb(bookId) {
   // Web-App kopieren
   await copyDir(webSrc, outDir);
 
-  // Buch-Config und Assets kopieren (ohne output/ und ohne base.png falls gewünscht — behalten wir Assets sauber)
+  // Buch-Config und Assets gefiltert kopieren (ohne output/, base.png, *-sheet.png, *.tmp.png, gekachelte scene.png)
   const bookDest = path.join(outDir, 'book');
   await fs.mkdir(bookDest, { recursive: true });
   await fs.copyFile(path.join(bookSrc, 'book.config.json'), path.join(bookDest, 'book.config.json'));
-  await copyDir(path.join(bookSrc, 'assets'), path.join(bookDest, 'assets'));
+  await copyBookAssetsFiltered(path.join(bookSrc, 'assets'), path.join(bookDest, 'assets'));
 
   // Statische Modus-Marker-Datei
   await fs.writeFile(

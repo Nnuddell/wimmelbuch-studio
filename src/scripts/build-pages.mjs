@@ -34,7 +34,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
       if (entry.name === 'output') continue;
       copied.push(...(await copyDirFiltered(srcPath, destPath, relPath)));
     } else {
-      if (entry.name === 'base.png' || entry.name === 'niemand-sheet.png' || entry.name.endsWith('.tmp.png')) {
+      if (entry.name === 'base.png' || entry.name.endsWith('-sheet.png') || entry.name.endsWith('.tmp.png')) {
         continue;
       }
       if (entry.name === 'scene.png' && hasTilesDir) {
@@ -45,6 +45,20 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
     }
   }
   return copied;
+}
+
+async function generateWebCover(srcCoverPath, destCoverPath, maxBytes = 500_000) {
+  for (const quality of [82, 76, 70, 64, 58]) {
+    const buf = await sharp(srcCoverPath)
+      .resize({ width: 1600, withoutEnlargement: true })
+      .webp({ quality, effort: 5, smartSubsample: true })
+      .toBuffer();
+    if (buf.length < maxBytes) {
+      await fs.writeFile(destCoverPath, buf);
+      return buf.length;
+    }
+  }
+  throw new Error(`Web-Cover überschreitet ${maxBytes} Bytes: ${srcCoverPath}`);
 }
 
 async function dirStats(dir) {
@@ -136,10 +150,22 @@ async function buildPages() {
     const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
     const bookDest = path.join(OUT_DIR, 'books', bookId);
     await fs.mkdir(bookDest, { recursive: true });
-    await fs.copyFile(cfgPath, path.join(bookDest, 'book.config.json'));
 
     const assetsDest = path.join(bookDest, 'assets');
     await copyDirFiltered(path.join(bookSrc, 'assets'), assetsDest);
+
+    if (cfg.cover?.image) {
+      const srcCoverPath = path.join(bookSrc, cfg.cover.image);
+      const webCoverRel = 'assets/cover.webp';
+      const webCoverDest = path.join(bookDest, webCoverRel);
+      await generateWebCover(srcCoverPath, webCoverDest);
+      if (cfg.cover.image !== webCoverRel) {
+        await fs.rm(path.join(bookDest, cfg.cover.image), { force: true });
+      }
+      cfg.cover.image = webCoverRel;
+    }
+
+    await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
 
     booksMeta.push({ id: bookId, title: cfg.meta?.title || bookId });
     totalScenes += Array.isArray(cfg.scenes) ? cfg.scenes.length : 0;
