@@ -708,6 +708,188 @@
           "hint": "Direkt rechts neben dem Kaffeewagen trägt der Kellner mit den drei Tassen ein winziges rundes Messing-Manometer oben auf seiner Melone."
         }
       ]
+    },
+    {
+      "id": "05-zauberschule-pruefung",
+      "title": "Zauber-Akademie im Prüfungsstress",
+      "world": "Fantasy-Akademie",
+      "style": "Ab 18",
+      "variantTag": "Spitzhut & Klebe-Bart",
+      "difficulty": 4.5,
+      "difficultyLabel": "Vertrackt",
+      "story": "Bei hellem Vollmond fallen gleich drei Abschlussklassen durch: Besen explodieren, Bücher fressen Hände, der Liebestrank-Brunnen eskaliert und zwischen Hexen-Sauna, Nachsitz-Kerker und verbotenen Schlafsälen mischen sich sogar Zeitreise-Gäste aus allen anderen Welten ins Chaos. Herr Niemand rührt mit falschem weißem Klebe-Bart und Zauberstab entspannt seinen Kaffee um.",
+      "image": "assets/scenes/05-zauberschule-pruefung/scene.png",
+      "baseImage": "assets/scenes/05-zauberschule-pruefung/base.png",
+      "thumb": "assets/scenes/05-zauberschule-pruefung/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-0-0.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-0-1.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-0-2.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-0-3.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-1-0.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-1-1.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-1-2.webp",
+          "assets/scenes/05-zauberschule-pruefung/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-niemand.png",
+          "variantNote": "mit schiefem Spitzhut, falschem langem weißem Klebe-Bart & Zauberstab im Kaffee",
+          "markerColor": "#9F1239",
+          "x": 0.2671,
+          "y": 0.4727,
+          "radius": 0.024,
+          "hint": "Er steht völlig unbeeindruckt im hellen Kreuzgang-Bogen hinter dem sitzenden Schreiber – links oberhalb des großen Entkleidungs-Zaubers."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-taube.png",
+          "variantNote": "mit winzigem Sternen-Spitzhut & Mini-Eulen-Brille über der Sonnenbrille",
+          "markerColor": "#475569",
+          "x": 0.6744,
+          "y": 0.0905,
+          "radius": 0.017,
+          "hint": "Sie hockt getarnt mitten zwischen den Eulen auf dem Holzbalken der Eulen-Voliere – direkt links neben den vier würgenden Eulen."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-thermos.png",
+          "variantNote": "mit lila Funken-Banderole & schwachem Zaubertrank-Leuchten",
+          "markerColor": "#D97706",
+          "x": 0.745,
+          "y": 0.9565,
+          "radius": 0.017,
+          "hint": "Sie steht knallgelb unten in der Krankenstation auf dem weißen Medizin-Tisch – zwischen dem blauen Trank, den Kerzen und dem kleinen Topf."
+        },
+        {
+          "id": "fleischfressendes-buch",
+          "label": "Fleischfressendes Buch beißt Hand",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.625,
+          "y": 0.402,
+          "radius": 0.03,
+          "hint": "In der hellen Prüfungs-Bibliothek schnappt es vorn auf dem Holztisch blutig nach der Hand eines schreienden Studenten."
+        },
+        {
+          "id": "schreiende-alraune",
+          "label": "Schreiende Alraune mit Blut-Ohren",
+          "tier": "gag",
+          "markerColor": "#92400E",
+          "x": 0.0835,
+          "y": 0.675,
+          "radius": 0.04,
+          "hint": "Links im Kräuterbeet brüllt die riesige Wurzel so laut, dass zwei Studenten gleichzeitig rote Strahlen aus den Ohren spritzen."
+        },
+        {
+          "id": "in-flagranti-professoren",
+          "label": "In-flagranti-Professoren hinter Vorhang",
+          "tier": "gag",
+          "markerColor": "#BE123C",
+          "x": 0.8805,
+          "y": 0.8165,
+          "radius": 0.042,
+          "hint": "Unten rechts im Schlafsaal schaut ein erschrockener Kater ins mittlere Himmelbett mit zwei verhedderten Dozenten und roten Strümpfen."
+        },
+        {
+          "id": "zombie-kroete",
+          "label": "Zombie-Kröte beißt in Nase",
+          "tier": "gag",
+          "markerColor": "#15803D",
+          "x": 0.351,
+          "y": 0.369,
+          "radius": 0.026,
+          "hint": "Im oberen Sezier-Labor hüpft eine zusammengenähte grüne Kröte vom Tisch direkt an die Nase eines entsetzten Studenten."
+        },
+        {
+          "id": "rueckwaerts-besen",
+          "label": "Rückwärts fliegender Besen",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.3635,
+          "y": 0.892,
+          "radius": 0.038,
+          "hint": "In der unteren Besen-Werkstatt katapultiert ein wild bockender Besen seinen Reiter rücklings in einen Stapel Holzkisten."
+        },
+        {
+          "id": "frosch-pruefer",
+          "label": "In Frosch verwandelter Prüfer",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.521,
+          "y": 0.1745,
+          "radius": 0.022,
+          "hint": "Oben in der goldenen Schulleiter-Loge sitzt er mit runder Brille und Notizblock seelenruhig neben dem Roboter-Schaffner."
+        },
+        {
+          "id": "schleim-kessel",
+          "label": "Überlaufender Schleim-Kessel",
+          "tier": "gag",
+          "markerColor": "#16A34A",
+          "x": 0.121,
+          "y": 0.578,
+          "radius": 0.032,
+          "hint": "Mitten in der Trank-Küche links flutet ein riesiger schwarzer Kessel den Boden mit giftgrünem Glibber und glotzenden Augäpfeln."
+        },
+        {
+          "id": "verlorener-augapfel",
+          "label": "Verlorener Augapfel auf Bücherregal",
+          "tier": "micro",
+          "markerColor": "#0284C7",
+          "x": 0.701,
+          "y": 0.2895,
+          "radius": 0.015,
+          "hint": "Auf der rechten Empore der Bibliothek starrt er ganz allein zwischen den Büchern direkt unterhalb des schwarzen Raben hervor."
+        },
+        {
+          "id": "finger-einmachglas",
+          "label": "Abgetrennter Finger im Einmachglas",
+          "tier": "micro",
+          "markerColor": "#CA8A04",
+          "x": 0.326,
+          "y": 0.336,
+          "radius": 0.015,
+          "hint": "Im hellen Sezier-Labor steht das gelbgrüne Einmachglas direkt auf der Anrichte unter dem großen Bogenfenster."
+        },
+        {
+          "id": "zauberstab-spitze",
+          "label": "Abgebrochene Zauberstab-Spitze",
+          "tier": "micro",
+          "markerColor": "#7C2D12",
+          "x": 0.822,
+          "y": 0.371,
+          "radius": 0.015,
+          "hint": "In der Zauberstab-Schmiede rechts qualmt das abgebrochene Holzstück mitten auf der hellen Werkbank zwischen den Spänen."
+        },
+        {
+          "id": "rotes-strumpfband",
+          "label": "Rotes Strumpfband am Besenstiel",
+          "tier": "micro",
+          "markerColor": "#E11D48",
+          "x": 0.2445,
+          "y": 0.9295,
+          "radius": 0.015,
+          "hint": "Unten links in der Besen-Werkstatt baumelt es knallrot an einem krummen Besenstiel direkt hinter dem wütenden Wikinger."
+        }
+      ]
     }
   ]
 }

@@ -80,20 +80,21 @@
     "printDpiA4": 580,
     "pipeline": "2-Stufen: Menschenleere 2x2-Architektur -> 5x5-Besiedlung in 9 echten sequenziellen Diagonal-Wellen (Kachel-Extraktion aus live besiedeltem Canvas) + Smart-DP-Min-Cut-Stitching (--smart-seam --empty, ±10 px Naht + Tonwert-Angleich) + 8-Naht-Vollaudit",
     "viewerTiles": "4x2 WebP (8x 1600x1800 px)",
-    "gagsPerScene": 100,
+    "gagsPerScene": 125,
     "rules": [
-      "Ultra-Wimmel-Dichte (ab Welt 4): Jede Kachel enthält 4–5 vollwertige Gags/Mikro-Situationen + 14–22 vollgezeichnete erwachsene Figuren + 4–8 chaotische Tiere + dichte Requisiten/Kleinkram – null tote Leerflächen.",
-      "Figuren-Skalierung: Im Generator ab Welt 4 ~100–145 px hoch (Welten 1–3: ~115–155 px), damit noch mehr pralles Leben bei 100 % scharfer Ligne-Claire-Lesbarkeit auf jede Kachel passt (0 % Hintergrund-Matsch).",
-      "Eskalierter FSK-18-Mix (ab Welt 4): Mindestens 24–30 blutige Cartoon-Splatter-Szenen (tone: blood), mindestens 16–22 freche/anzügliche Erwachsenen-Comic-Gags (tone: cheeky), plus derber Ekel-Slapstick (gross) & Makaber-Humor (dark) – insgesamt ca. 70–80 % FSK-18-Anteil.",
-      "0 Text / 0 Buchstaben / 0 Zahlen auf Schildern, Uhren, Zeitungen, Tickets oder Bannern (nur klare Symbole/Icons/Zeiger).",
-      "Echte sequenzielle 9-Wellen-Extraktion: Für Welten 3–8 wird jede Kachel erst nach dem Stitchen ihrer linken und oberen Nachbarn aus dem live besiedelten Canvas extrahiert, damit Figuren in den Überlappungszonen sauber weitergezeichnet werden.",
-      "Pflicht-Vollaudit vor den Helden-Inserts: `tile-upscale.mjs stitch --smart-seam --empty` plus komplette Sichtprüfung von `audit-vertical-seams.jpg`, `audit-horizontal-seams.jpg` und `audit-16-junctions.jpg` (0 Geist-Figuren, 0 abgeschnittene Gliedmaßen, 0 Farbkanten).",
+      "Maximal-Wimmel- & Objekt-Dichte (ab Welt 5): Jede Kachel enthält 5 vollwertige Gags/Mikro-Situationen + 20–26 vollgezeichnete erwachsene Figuren + 6–10 chaotische Tiere/Kreaturen + 40–60 einzeln gezeichnete Requisiten/Objekte (Fläschchen, Bücher, Werkzeuge, Kerzen, Schädel, Kleinkram) – null tote Leerflächen.",
+      "Figuren-Skalierung: Im Generator ab Welt 5 ~90–130 px hoch (Welt 4: ~100–145 px; Welten 1–3: ~115–155 px), damit noch mehr Gags & Objekte bei 100 % scharfer Ligne-Claire-Lesbarkeit hineinpassen.",
+      "0 % dunkler Matsch im Zoom: Auch bei Nacht-/Vollmond-Welten müssen alle Innenräume, Höfe und Gags über helle Lichtinseln (Kerzen-Gold, Fackeln, Kessel-Glühen, klare Steinflächen) gestochen scharf und kontraststark ausgeleuchtet sein.",
+      "Eskalierter FSK-18-Mix (ab Welt 5): ~35 % blutiger Cartoon-Splatter (blood), ~30 % frech/anzüglich (cheeky, ausschließlich Erwachsene), ~20 % Ekel/Makaber (gross/dark), ~15 % Satire & Parodien.",
+      "0 Text / 0 Buchstaben / 0 Zahlen auf Schildern, Uhren, Büchern, Pergamenten oder Bannern (nur klare Symbole/Icons/Zeiger).",
+      "Echte sequenzielle 9-Wellen-Extraktion: Jede Kachel wird erst nach dem Stitchen ihrer linken und oberen Nachbarn aus dem live besiedelten Canvas extrahiert.",
+      "Pflicht-Vollaudit vor den Helden-Inserts: `tile-upscale.mjs stitch --smart-seam --empty` plus komplette Sichtprüfung von `audit-vertical-seams.jpg`, `audit-horizontal-seams.jpg` und `audit-16-junctions.jpg`.",
       "Vollflächen-Audit jeder einzelnen Kachel vor dem Stitchen.",
       "Welt-Verkleidung mit fester Kern-Signatur (burgunderroter Bademantel, Retro-Sonnenbrille, neon-grün leuchtender Alukoffer).",
       "Pflicht-Cameos (ab Welt 4): In jeder Welt sind alle 7 anderen Welten von Buch 3 als witzige Zeitreise-Gäste oder Objekte vertreten."
     ],
     "gagsPerSceneWorlds1to3": 75,
-    "gagsPerSceneNote": "Welten 1–3: 75 Situationen; ab Welt 4 (Welten 4–8): 100–125 Situationen (4–5 pro Kachel) mit Ultra-Wimmel-Dichte",
+    "gagsPerSceneNote": "Welten 1–3: 75; Welt 4: 100; ab Welt 5 (Welten 5–8): 125 Storyboard-Gags (5 pro Kachel) + 20–26 erwachsene Figuren + 6–10 Tiere/Kreaturen + 40–60 einzeln gezeichnete Requisiten/Objekte pro Kachel; null dunkler Matsch im Zoom.",
     "distribution": "Ausschließlich GitHub (origin/main -> GitHub Pages PWA unter https://nnuddell.github.io/wimmelbuch-studio/); kein Google-Drive-Sync mehr."
   },
   "toneAndRating": {
@@ -2348,25 +2349,33 @@
     {
       "order": 5,
       "id": "05-zauberschule-pruefung",
-      "title": "Zauberschule im Prüfungsstress",
+      "title": "Zauber-Akademie im Prüfungsstress",
       "world": "Fantasy",
       "difficulty": 4.5,
       "difficultyLabel": "Vertrackt",
       "targetCount": 14,
       "integrationTier": 3,
-      "occlusionStrategy": "Herr Niemand steht halb verdeckt hinter einem schwebenden Treppenabsatz oder Kessel-Dampf (50–65 % sichtbar, kühles Kerzen-Gegenlicht); Taube 47 sitzt inkognito inmitten von Eulen & Raben auf einer Bücherbalustrade; Thermoskanne steht tief in einem Tränke-Regal zwischen gelben Kolben.",
-      "decoyQuota": "9 Magier in weinroten Roben & Spitzhüten, 10 Eulen/Tauben ohne Brille, 6 gelbe Trankflaschen ohne !-Dreieck, 2 silberne Zauberkisten",
+      "occlusionStrategy": "Extra fies getarnt: Herr Niemand steht halb verdeckt hinter Treppenabsatz/Balustrade/Kesseldampf zwischen weinroten Magier-Roben (50–60 % sichtbar, weißer Klebe-Bart mit Gummiband & Retro-Sonnenbrille im Zoom eindeutig); Taube 47 sitzt inkognito mit Mini-Eulen-Brille & Sternen-Spitzhut zwischen normalen Eulen/Raben; Thermoskanne steht tief in einem Tränke-Regal zwischen gelben Kolben mit zartem Zaubertrank-Schimmer.",
+      "decoyQuota": "10 erwachsene Magier in weinroten Roben & Spitzhüten (mehrere mit echtem weißem Bart!), 10 Eulen/Raben/Tauben ohne Sonnenbrille, 7 gelbe Trankkolben ohne !-Dreieck, 3 silberne Zauberkisten",
       "plannedExtraTargets": [
         {
+          "label": "Fleischfressendes Buch beißt Hand",
+          "tier": "gag"
+        },
+        {
+          "label": "Schreiende Alraune mit Blut-Ohren",
+          "tier": "gag"
+        },
+        {
+          "label": "In-flagranti-Professoren hinter Vorhang",
+          "tier": "gag"
+        },
+        {
+          "label": "Zombie-Kröte beißt in Nase",
+          "tier": "gag"
+        },
+        {
           "label": "Rückwärts fliegender Besen",
-          "tier": "gag"
-        },
-        {
-          "label": "Schnappendes Prüfungsbuch",
-          "tier": "gag"
-        },
-        {
-          "label": "Überlaufender Schleim-Kessel",
           "tier": "gag"
         },
         {
@@ -2374,95 +2383,103 @@
           "tier": "gag"
         },
         {
-          "label": "Schreiende Alraune im Topf",
+          "label": "Überlaufender Schleim-Kessel",
           "tier": "gag"
         },
         {
-          "label": "Eule mit Lesebrille",
-          "tier": "gag"
+          "label": "Verlorener Augapfel auf Bücherregal",
+          "tier": "micro"
         },
         {
-          "label": "Schlafender Geist im Treppenhaus",
-          "tier": "gag"
+          "label": "Abgetrennter Finger im Einmachglas",
+          "tier": "micro"
         },
         {
           "label": "Abgebrochene Zauberstab-Spitze",
           "tier": "micro"
         },
         {
-          "label": "Winzige Sanduhr im Blumentopf",
-          "tier": "micro"
-        },
-        {
-          "label": "Kleiner Drachenzahn auf Buch",
-          "tier": "micro"
-        },
-        {
-          "label": "Verirrte Schreibfeder im Hut",
+          "label": "Rotes Strumpfband am Besenstiel",
           "tier": "micro"
         }
       ],
-      "palette": "Schieferblau, Kerzen-Gold, Smaragdgrün, Altweinrot, warmes Pergament",
-      "variantTag": "Zaubererhut-Look",
-      "story": "Im großen Innenhof sind drei Abschlussklassen gleichzeitig durchgefallen: Besen fliegen rückwärts, Kessel schäumen über und Bücher schnappen nach Fingern. Herr Niemand rührt seinen Kaffee völlig ungerührt mit einem krummen Zauberstab um.",
+      "palette": "Vollmond-Nachtblau & Silbermond-Rimlight außen, leuchtend helles Kerzen-Gold, Smaragd-Kesselgrün, Magie-Violett, warmes Pergament & Altweinrot in allen Innenräumen & Höfen (100 % hell & scharf im Zoom, 0 dunkler Matsch)",
+      "variantTag": "Spitzhut & Klebe-Bart",
+      "story": "Bei hellem Vollmond fallen drei Abschlussklassen erwachsener Magie-Studenten gleichzeitig durch: Besen crashen, Liebestrank-Brunnen eskalieren, Bücher fressen Hände und im Dampfbad wie im Nachsitz-Kerker geht es höchst unakademisch zu. Herr Niemand rührt mit falschem weißem Klebe-Bart und Zauberstab seinen Kaffee um.",
       "characterVariants": {
         "niemand": {
           "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-niemand.png",
-          "variantNote": "mit schiefem spitzem Zaubererhut & Zauberstab im Kaffeebecher",
-          "insertPrompt": "Herr Niemand wearing a slightly slouchy crooked dark-charcoal pointed wizard hat, burgundy bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase, takeaway coffee cup with a tiny wooden magic wand sticking out like a stirrer."
+          "variantNote": "mit schiefem Spitzhut, falschem langem weißem Klebe-Bart & Zauberstab im Kaffee",
+          "insertPrompt": "Herr Niemand wearing a slightly crooked dark-charcoal pointed wizard hat, a comical obviously fake long white glued-on wizard beard with a thin visible elastic strap looping behind his ear, opaque black retro sunglasses, black turtleneck, burgundy terrycloth bathrobe, white socks in striped slides, glowing neon-green chained silver briefcase, and takeaway paper coffee cup with a tiny wooden magic wand sticking out like a stirrer."
         },
         "taube": {
           "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-taube.png",
-          "variantNote": "mit winzigem sternenbesetztem Spitzhut",
-          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a miniature crooked starry pointed wizard hat."
+          "variantNote": "mit winzigem Sternen-Spitzhut & Mini-Eulen-Brille über der Sonnenbrille",
+          "insertPrompt": "Taube 47 wearing her tiny opaque black retro sunglasses, tiny comical round brass mini-owl spectacle rims perched playfully right above the sunglasses as disguise, and a miniature crooked starry pointed wizard hat."
         },
         "thermos": {
           "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-thermos.png",
-          "variantNote": "mit lila Funken-Banderole um den Hals",
-          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, small purple starry ribbon tied around its neck."
+          "variantNote": "mit lila Funken-Banderole & schwachem Zaubertrank-Leuchten",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with brushed steel cap, dark handle, sharp red-white-black `!` hazard triangle sticker, small purple starry ribbon tied around its neck, and a subtle magical emerald-violet potion shimmer radiating faintly around it."
         }
       },
-      "zonesSummary": "Schwebende Treppen-Terrassen, überlaufende Trank-Küche, Eulen-Nachhilfe, Besen-Flugprüfung, schreiende Alraunen-Beete, verwandelte Schüler im Innenhof & strenge Schulleiter-Loge.",
+      "zonesSummary": "Vollmond-Schloss-Campus im Schnitt (hell & gestochen scharf ausgeleuchtet): Astronomieturm, Besen-Crash-Arena, Schulleiter-Loge, Eulen-Voliere, Brücken-Gargoyles, schwebende Treppen, Kröten-Labor, Teleport-Kammer, Bibliothek, Zauberstab-Schmiede, Trank-Küche, Innenhof, Kunst- & Kristallkugel-Galerie, Liebestrank-Brunnen, Gewächshaus, Alraunen-Beete, Geister-WC, Verwandlungs-Platz, Kantine, Hexen-Dampfbad, Folter-Kerker, Besen-Werkstatt, verfluchte Hecke, Krankenstation & verbotene Schlafsäle.",
       "districts": {
-        "row0": "Astronomieturm & Sternwarte, Besen-Flugprüfung West, Schulleiter-Loge, Eulen-Nachhilfe, Dach-Gargoyles",
-        "row1": "Schwebende Treppen-Terrassen, Sezier- & Kröten-Labor, Teleport-Kammer-Eingang, Prüfungs-Bibliothek, Zauberstab-Schmiede",
-        "row2": "Überlaufende Trank-Küche, zentraler Prüfungs-Innenhof, Verbotener Bücher-Käfig, Liebestrank-Brunnen, Alchimisten-Garten",
-        "row3": "Schreiende Alraunen-Beete, Geister-WC & Kanal, Verwandelte Schüler, Kantinen-Kessel, Schließfach-Gewölbe",
-        "row4": "Kerker-Prüfungstor, Besen-Abstellplatz, Verfluchte Hecke, Krankenstation, Schulhof-Ausgang"
+        "row0": "Astronomieturm & Sternwarte, Magische Duell- & Besen-Crash-Arena, Schulleiter-Loge, Eulen-Voliere & Dach-Simse, Hohe Schloss-Brücke & Gargoyles",
+        "row1": "Schwebende Treppen-Terrassen, Sezier- & Kröten-Labor, Teleport-Kammer, Prüfungs-Bibliothek, Zauberstab-Schmiede",
+        "row2": "Überlaufende Trank-Küche, Zentraler Prüfungs-Innenhof, Verbotene Kunst- & Kristallkugel-Galerie, Eskalierter Liebestrank-Brunnen, Alchimisten-Gewächshaus",
+        "row3": "Schreiende Alraunen-Beete, Geister-WC & Kanalisation, Verwandlungs-Platz, Kantinen-Kessel & schwebende Kerzen, Hexen-Dampfbad & Zaubertrank-Sauna",
+        "row4": "Nachsitz- & Folter-Kerker, Besen-Werkstatt & Abstellplatz, Verfluchte Hecke, Krankenstation & Heiltrank-Zelt, Verbotene Studenten- & Dozenten-Schlafsäle"
       },
-      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a Gothic magical academy courtyard during exams (floating stone staircases, bubbling cauldron kitchen bays, terraced astronomy tower, raised headmaster balcony, glass greenhouse beds, carved stone arches, library balcony, dungeon iron grate, owl roost pergola, cobblestone inner square). 100% DESERTED: ZERO people, ZERO owls, ZERO ghosts, ZERO brooms, ZERO potions, ZERO books, ZERO text/letters/numbers.",
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a grand Gothic adult magical academy castle campus under a bright full moon (full-bleed edge-to-edge, ZERO white margins!). Moonlight deep blue ONLY in the upper night sky and outer roof edges — EVERY cutaway interior room, courtyard, tower balcony, greenhouse, sauna, dungeon, library, kitchen, and dorm hall is BRIGHTLY, WARMLY, and CRISPLY illuminated by golden sconces, floating chandelier frames, emerald cauldron fireplaces, and pale warm parchment-cream flagstones (ZERO dark murky shadows!). 100% DESERTED: ZERO people, ZERO animals, ZERO ghosts, ZERO brooms, ZERO potions, ZERO books, ZERO text/letters/numbers.",
       "tiles5x5": {
         "R0C0": {
           "zone": "Astronomieturm & Sternwarte",
           "gags": [
             {
-              "text": "Ein übermüdeter Schüler stürzt durch ein falsches Fernrohr und hängt kopfüber über dem Zinnenrand.",
+              "text": "Ein übermüdeter erwachsener Student rutscht durch das falsche Riesen-Fernrohr und hängt kopfüber über den hell beleuchteten Zinnen.",
               "tone": "satire"
             },
             {
-              "text": "Eine herabstürzende Kristallkugel zertrümmert das Steingeländer und knallt voll auf einen Schülerhelm – Blutrinnsal!",
+              "text": "Eine herabstürzende Kristallkugel zertrümmert die Steinbrüstung und knallt voll auf einen Magierhelm – satte rote Blutfontäne und fliegende Splitter.",
               "tone": "blood"
             },
             {
-              "text": "Ein winziges Skelett hält auf dem Dach noch immer eisern eine halb verfaulte Hausaufgabe fest.",
+              "text": "Am äußeren Turmsims klemmt ein eingestaubtes Skelett in Robe, das noch eisern eine zerfledderte Pergament-Rolle umklammert.",
               "tone": "dark"
+            },
+            {
+              "text": "Ein bärtiger Astronom stellt das Zweit-Teleskop heimlich auf das beleuchtete Hexen-Dampfbad-Fenster scharf und sabbert hochrot.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein aufgebrachter Mini-Drache brutzelt dem Assistenten den Spitzhut an – angesengter Bart und blutige Brandblasen auf der Stirn.",
+              "tone": "blood"
             }
           ]
         },
         "R0C1": {
-          "zone": "Besen-Flugprüfung West",
+          "zone": "Magische Duell- & Besen-Crash-Arena",
           "gags": [
             {
-              "text": "Ein rückwärts fliegender Besen schleudert einen panischen Prüfling direkt gegen eine Steinmauer.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein verunglückter Lehrer wird beim Abheben von seinem eigenen Besenstiel schmerzhaft am Umhang und Hintern aufgespießt – Blutstropfen.",
+              "text": "Quidditch-Parodie: Zwei erwachsene Besen-Spieler krachen frontal im Flug zusammen – abgerissene Robe, roter Blutschwall und drei fliegende Zähne.",
               "tone": "blood"
             },
             {
-              "text": "Zwei Besen krachen in der Luft zusammen – abgerissener Umhang und zwei fliegende Zähne.",
+              "text": "Ein übermotivierter Dozent wird beim Abheben von seinem eigenen splitternden Besenstiel schmerzhaft am Hintern aufgespießt – Blutstropfen!",
               "tone": "blood"
+            },
+            {
+              "text": "Einem weiblichen Besen-Flieger reißt ein Zauberblitz den Umhang weg – knallrote Spitzen-Corsage im Flug, ihr Gegner prallt abgelenkt gegen die Zinne.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein durchgegangener goldener Flügelball donnert mit voller Wucht in die Nase eines Schiedsrichters – dickes Nasenbluten!",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Zauber-Duellanten verwechseln ihre Sprüche und lassen sich gegenseitig die Hosen bis zu den Knöcheln platzen – zwei blanke Cartoon-Hintern.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2470,50 +2487,74 @@
           "zone": "Schulleiter-Loge",
           "gags": [
             {
-              "text": "Strenger Schulleiter vergibt gelangweilt Note Sechs per Riesenstempel, während hinter ihm eine Büste umkippt.",
+              "text": "Im roten Samtsessel neben dem Schulleiter sitzt ein in einen Frosch verwandelter Prüfer mit kleiner Brille und winzigem Notizblock.",
               "tone": "satire"
             },
             {
-              "text": "Im Sessel neben dem Chef sitzt tatsächlich ein in einen Frosch verwandelter Prüfer mit kleiner Brille und winzigem Notizblock.",
-              "tone": "satire"
+              "text": "Harry-Potter-Parodie: Ein verärgerter sprechender Spitzhut mit Augen und schiefem Maul beißt wütend in den Finger eines Prüfungs-Kandidaten – rote Tropfen!",
+              "tone": "blood"
             },
             {
-              "text": "Ein überforderter Lehrling kotzt vor Prüfungsangst genau über die goldene Brüstung direkt in den Ehrenpokal.",
+              "text": "Ein überforderter erwachsener Lehrling kotzt vor Prüfungsangst genau über die goldene Logen-Brüstung direkt in den glänzenden Ehrenpokal.",
               "tone": "gross"
+            },
+            {
+              "text": "Hinter dem edlen Vorhang der Loge drückt eine schnieke Prüferin einen errötenden Dozenten stürmisch an die Wand – verrutschte Krawatte, offenes Dekolleté.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Der alte Schulleiter rutscht über ein gekipptes Tintenfass aus und haut sich das Kinn blutig auf den Stempelblock.",
+              "tone": "blood"
             }
           ]
         },
         "R0C3": {
-          "zone": "Eulen-Nachhilfe & Voliere",
+          "zone": "Eulen-Voliere & Dach-Simse",
           "gags": [
             {
-              "text": "Eine kluge Eule mit Lesebrille korrigiert wütend den Pergament-Aufsatz eines heulenden Schülers.",
+              "text": "Eine schlaue Eule mit goldener Lesebrille korrigiert wütend den Pergament-Aufsatz eines schluchzenden Studenten.",
               "tone": "satire"
             },
             {
-              "text": "Drei große Eulen würgen gleichzeitig eklige graue Gewölle voller Mäuse-Knochen auf einen Bücherstapel.",
+              "text": "Vier dicke Eulen würgen gleichzeitig eklige graue Gewölle voller kleiner Mäuse-Schädel und Knochen auf einen Bücherstapel.",
               "tone": "gross"
             },
             {
-              "text": "Ein dicker Kater schleicht aufs Sims und zerkaut eine Post-Eule samt bunter Federn und Blutklecks.",
+              "text": "Ein fetter schwarzer Kater zerkaut auf dem Sims eine Post-Eule inmitten einer Wolke aus Federn und roten Comic-Blutspritzern.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine verirrte Studentin in aufgeplatzter Bluse klettert über das Sims und angelt verzweifelt nach ihrem BH, den eine diebische Elster klaut.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Drei verärgerte Raben stehlen einer Eule einen glänzenden goldenen Eulen-Ring und hacken ihr blutig in den Fuß.",
               "tone": "dark"
             }
           ]
         },
         "R0C4": {
-          "zone": "Dach-Gargoyles & Regenrinne",
+          "zone": "Hohe Schloss-Brücke & Gargoyles",
           "gags": [
             {
-              "text": "Ein belebter Stein-Gargoyle kotzt eine dicke fontänenartige Brühe aus Regenwasser und Taubenkot über den Hof.",
-              "tone": "gross"
-            },
-            {
-              "text": "Ein Schüler versucht sich hinter der Dachfigur zu verstecken und rutscht ab – zerrissene Robe.",
+              "text": "Herr-der-Ringe-Parodie: Ein wild bärtiger grauer Magier haut verzweifelt mit seinem Holzstab gegen einen über den Brückenbogen stürzenden Stein-Troll.",
               "tone": "satire"
             },
             {
-              "text": "Zwei Raben streiten lautstark um einen einzelnen glitschigen Augapfel, der vom Turm gerollt ist.",
+              "text": "Herr-der-Ringe-Parodie: Auf dem Brückenpfeiler kauert ein kahlköpfiger gieriger Kobold und schützt wahnsinnig grinsend einen winzigen goldenen Ring.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein lebendiger Stein-Gargoyle kotzt eine dicke fontänenartige Brühe aus Regenwasser und Taubenkot über den hellen Hof unten.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei streitende Raben reißen sich auf dem Brückengeländer einen einzelnen glitschigen Augapfel aus der Hand – rote Blutspur auf dem Stein.",
               "tone": "blood"
+            },
+            {
+              "text": "Auf dem warm beleuchteten Turmbalkon dahinter knutscht eine junge Hexe mit tiefem Ausschnitt ihren bärtigen Prüfer gegen einen Gargoyle gelehnt.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2521,16 +2562,24 @@
           "zone": "Schwebende Treppen-Terrassen",
           "gags": [
             {
-              "text": "Eine schwebende Treppe dreht sich plötzlich weg – ein Lehrer tritt ins Leere und rudert hilflos.",
-              "tone": "satire"
-            },
-            {
-              "text": "Im Treppenhaus schnarcht ein schlafender Geist mit Schlafmütze und versperrt drei Schülern den Weg.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein kopfloser Geist kickt gut gelaunt seinen eigenen blutig tropfenden Kopf wie einen Fußball über die Stufen.",
+              "text": "Ein fröhlicher kopfloser Geist kickt seinen eigenen blutig tropfenden Kopf wie einen Fußball über die schwebenden Stufen.",
               "tone": "blood"
+            },
+            {
+              "text": "Ein riesiger schlafender Geist mit gestreifter Schlafmütze schnarcht mitten auf dem Absatz und blockiert drei fluchende Dozenten.",
+              "tone": "satire"
+            },
+            {
+              "text": "Eine schwebende Treppe dreht sich plötzlich weg – ein Professor klemmt seinen Daumen blutig ins schmiedeeiserne Geländer.",
+              "tone": "blood"
+            },
+            {
+              "text": "Hinter dem halboffenen dunkelroten Samtvorhang unter der oberen Treppe blitzen vier verhedderte Beine, rote Strapse und zwei fliegende Spitzhüte hervor.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein magischer Windstoß von unten wirbelt einer Hexe das lange Kleid über den Kopf – gepunktete Rüschen-Unterhose, der Geist darunter klappt die Kinnlade runter.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2538,33 +2587,49 @@
           "zone": "Sezier- & Kröten-Labor",
           "gags": [
             {
-              "text": "Ein Kröten-Sezier-Unfall: das geplatzte Tier spritzt schleimige grüne Innereien und Glibber genau auf die Brille des Lehrers.",
-              "tone": "gross"
-            },
-            {
-              "text": "Ein Schüler säbelt mit dem stumpfen Messer aus Versehen in seinen eigenen Daumen – Comic-Blutspritzer im Glas.",
+              "text": "Extra-Ziel: Eine halb zerschnittene grüne Zombie-Kröte hüpft wütend vom Seziertisch und beißt einem schreienden Prüfling blutig in die Nase!",
               "tone": "blood"
             },
             {
-              "text": "Eine halb zerschnittene Zombie-Kröte hüpft wütend vom Seziertisch und beißt dem Schüler in die Nase.",
-              "tone": "dark"
+              "text": "Mikro-Ziel: Zwischen Dutzenden hell beleuchteter Einmachgläser steht ein Glas mit einem realistischen abgetrennten menschlichen Finger.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein geplatzter Sezier-Unfall spritzt schleimige grüne Innereien, Glibber und kleine Augäpfel direkt auf die Brille des entsetzten Dozenten.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein zittriger Student säbelt mit dem stumpfen Messer aus Versehen in seinen eigenen Daumen – hohe rote Comic-Blutfontäne über den Tisch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine forsche Labor-Assistentin im engen Lederkorsett versohlt einem tollpatschigen Assistenten mit einem Riesen-Froschfuß spielerisch den blanken Hintern.",
+              "tone": "cheeky"
             }
           ]
         },
         "R1C2": {
-          "zone": "Teleport-Kammer-Eingang",
+          "zone": "Teleport-Kammer",
           "gags": [
             {
-              "text": "Fehlgeschlagener Teleport-Zauber: ein Schüler steckt halb in der Steinwand fest, seine comic-artigen Rippen und Blutspuren schauen raus.",
+              "text": "Fehlgeschlagener Teleport-Zauber: Ein erwachsener Magier steckt halb in der hellen Steinwand fest – comic-artige Rippen, Blutlache und strampelnde Beine!",
               "tone": "blood"
             },
             {
-              "text": "Zwei Schüler sind mit den Köpfen vertauscht – einer schreit entsetzt über den fremden Schnurrbart.",
-              "tone": "dark"
+              "text": "Zwei erwachsene Prüflinge tauschen beim Portalisieren nur die Köpfe – einer schreit entsetzt über den fremden Schnurrbart, der andere betastet den neuen Busen.",
+              "tone": "cheeky"
             },
             {
-              "text": "Aus dem Portal fällt nur ein einziger dampfender Stiefel mit Socke und Notiz.",
-              "tone": "dark"
+              "text": "Aus dem leuchtenden Portal fällt nur ein einziger abgerissener blutiger Stiefel samt Socke und rauchendem Hut.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein dritter Prüfling teleportiert exakt seine gesamte Kleidung weg und steht völlig nackt (nur mit einem qualmenden Pergament vor dem Schritt) mitten vor der Jury.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Drei Ratten glotzen fasziniert auf ein grünes Portal-Schleim-Häufchen, aus dem zwei zappelnde Zehen winken.",
+              "tone": "gross"
             }
           ]
         },
@@ -2572,16 +2637,24 @@
           "zone": "Prüfungs-Bibliothek",
           "gags": [
             {
-              "text": "Ein fleischfressendes Prüfungsbuch schnappt zu und kaut kräftig auf einer Schülerhand herum – Blutstropfen auf dem Pergament.",
+              "text": "Extra-Ziel: Ein fleischfressendes Prüfungsbuch mit scharfen Zähnen schnappt zu und beißt in die Hand eines schreienden Studenten – rote Blutspritzer auf dem Pergament!",
               "tone": "blood"
             },
             {
-              "text": "Ein kleiner Drachenzahn liegt unscheinbar offen auf einem dicken aufgeschlagenen Buch.",
-              "tone": "satire"
+              "text": "Mikro-Ziel: Zwischen dicken Folianten auf dem hellen oberen Bücherregal starrt ein einzelner verlorener weißer Augapfel mit Blutäderchen hervor.",
+              "tone": "blood"
             },
             {
-              "text": "Ein gelehrter Geist niest eine gewaltige Wolke aus Schimmel-Staub und grünem Ektoplasma über zwei Reihen.",
+              "text": "Zwischen zwei hohen Bücherregalen knutschen zwei erwachsene Bibliotheks-Magier stürmisch – verrutschte Robe, rote Strümpfe, umgekippte Kerze.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein gelehrter Geist niest eine gewaltige Wolke aus Schimmel-Staub und klebrigem grünem Ektoplasma über zwei lesende Reihen.",
               "tone": "gross"
+            },
+            {
+              "text": "Unter Dutzenden schwebenden brennenden Kerzen fällt eine mit heißem Wachs genau in den offenen Ausschnitt einer dösenden Hexe.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2589,16 +2662,24 @@
           "zone": "Zauberstab-Schmiede",
           "gags": [
             {
-              "text": "Eine abgebrochene Zauberstab-Spitze raucht unscheinbar zwischen alten Holzspänen auf der Werkbank.",
+              "text": "Mikro-Ziel: Auf der hellen hölzernen Werkbank raucht zwischen Spänen, Zangen und Federn eine kleine abgebrochene Zauberstab-Spitze.",
               "tone": "satire"
             },
             {
-              "text": "Ein misslungener Funkenzauber röstet die Robe eines Azubis bis aufs glühende Comic-Skelett.",
+              "text": "Herr-der-Ringe-Parodie: Ein gemütlicher kleiner roter Mini-Drache brütet auf einem Nest aus goldenen Ringen und glühenden Kohlen – und grillt nebenbei einen Schuh.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein explodierender Funkenzauber röstet einen Lehrling kurz bis aufs grell leuchtende Röntgen-Skelett.",
               "tone": "dark"
             },
             {
-              "text": "Zwei Lehrlinge fechten mit leuchtenden Stäben – einer bekommt eine rote Brandblase mitten auf die Stirn.",
-              "tone": "satire"
+              "text": "Ein Schmied feilt zu wild an einem Stab – eine heiße Holzsplitter-Ladung jagt ihm blutig durch die Wange, zwei Zähne fliegen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein feuriger Schmiedelehrling poliert begeistert einen verdächtig riesigen knubbeligen „Zauberstab“ während zwei Hexen sich kichernd die Hand vor den Mund halten.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -2606,16 +2687,24 @@
           "zone": "Überlaufende Trank-Küche",
           "gags": [
             {
-              "text": "Ein gigantischer überlaufender Schleim-Kessel überschwemmt den Gang mit grünem Glibber, Blasen und glitschigen Augäpfeln.",
+              "text": "Extra-Ziel: Ein gigantischer überlaufender smaragdgrüner Schleim-Kessel überschwemmt die Küche mit Blasen, Glibber und glitschigen Augäpfeln.",
               "tone": "gross"
             },
             {
-              "text": "Eine explodierende Phiole überschüttet zwei Erstklässler mit grüner Kotz-Brühe und zappelnden Würmern.",
+              "text": "Eine explodierende rote Phiole schneidet dem Braumeister mit Glasscherben die Hand auf – satte Blutfontäne in den Suppentopf.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verpeilter Koch kippt versehentlich drei tote fette Ratten und einen abgenagten Hühnerfuß statt Kräutern in die kochende Brühe.",
               "tone": "gross"
             },
             {
-              "text": "Ein Koch kippt ausversehen drei tote Ratten statt Kräutern in die kochende Suppe.",
-              "tone": "gross"
+              "text": "Ein rosa Aphrodisiaka-Kessel sprüht Dampf – eine Köchin und ein Küchenmagier fallen sich sofort heftig knutschend über den Hackblock in die Arme.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Im Schatten des Gewürzregals schält ein Skelett-Gehilfe noch immer stumpfsinnig Zwiebeln, während ein Hackebeil in seinem Schädel steckt.",
+              "tone": "dark"
             }
           ]
         },
@@ -2623,67 +2712,99 @@
           "zone": "ZENTRUM: Prüfungs-Innenhof",
           "gags": [
             {
-              "text": "Ein verpeilter Prüfling verwandelt seinen eigenen linken Fuß versehentlich in einen zappelnden Fischkopf.",
+              "text": "Ein außer Kontrolle geratener Entkleidungs-Zauber löst mitten im hellen Hof drei Roben gleichzeitig auf – blanke Cartoon-Hintern, fliegende Unterwäsche & rote Herzchen-Boxershorts!",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Drei geschockte Professoren stehen ratlos um einen rauchenden Krater, in dem nur noch zwei verkohlte Stiefel samt kleinem Blutfleck qualmen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verpeilter Prüfling verwandelt seinen eigenen linken Fuß versehentlich in einen riesigen zappelnden Fischkopf.",
               "tone": "satire"
             },
             {
-              "text": "Drei Lehrer stehen ratlos um einen rauchenden schwarzen Krater, in dem nur noch zwei verkohlte Schuhe qualmen.",
-              "tone": "dark"
+              "text": "Ein fehlgeleiteter Messer-Zauber nagelt den Spitzhut eines wütenden Prüfers samt blutigem Ohrläppchen an eine Holzkiste.",
+              "tone": "blood"
             },
             {
-              "text": "Eine verirrte Schreibfeder steckt schief in einem spitzen Schülerhut mitten im Gewimmel.",
-              "tone": "satire"
+              "text": "Eine neugierige Studentin im verrutschten Korsett balanciert über gestapelte Bücher, während zwei Kommilitonen ihr gebannt mit offenem Mund unter den Rock schielen.",
+              "tone": "cheeky"
             }
           ]
         },
         "R2C2": {
-          "zone": "Verbotener Bücher-Käfig",
+          "zone": "Verbotene Kunst- & Kristallkugel-Galerie",
           "gags": [
             {
-              "text": "Ein wütendes Zauberbuch sprengt die Kette und beißt dem Wächter blutig ins Ohrläppchen.",
+              "text": "Lebendige frivole Schloss-Gemälde in goldenen Rahmen: zwei gemalte Adlige grabschen sich wild über den Rahmen hinweg an und erröten.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Auf einem Samtsockel steht eine dampfende „Peep-Kristallkugel“ mit leuchtenden roten Herzchen – ein sabbernder alter Magier glotzt gierig hinein, während ein Dieb seinen Beutel zieht.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein wütendes Zauberbuch sprengt den eisernen Bücher-Käfig und beißt dem Wächter blutig das Ohrläppchen ab.",
               "tone": "blood"
             },
             {
-              "text": "Aus dem Gitter schaut eine schleimige Tentakel und zieht heimlich eine Brille rein.",
+              "text": "Aus dem unteren Gitter des Bücher-Käfigs schießt eine schleimige grüne Tentakel heraus und klaut einem erschrockenen Gast Brille & Schuh.",
               "tone": "dark"
             },
             {
-              "text": "Zwei mutige Schüler angeln mit einem Besen nach dem goldenen Schlüssel.",
-              "tone": "satire"
+              "text": "Eine lebende Marmorbüste niest vor Staub eine Ladung roten Wein-Schleim genau auf den umgefallenen Katalogstapel.",
+              "tone": "gross"
             }
           ]
         },
         "R2C3": {
-          "zone": "Liebestrank-Brunnen",
+          "zone": "Eskalierter Liebestrank-Brunnen",
           "gags": [
             {
-              "text": "Ein völlig verpatzter Liebestrank verwandelt einen Prüfling in ein groteskes Eiterbeulen-Monster mit tropfender Nase.",
+              "text": "Rund um den hell rosa leuchtenden Brunnen knutschen vier erwachsene Studenten und Dozentinnen hemmungslos – verrutschte Roben, schwebende BHs & fliegende Schuhe!",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein schwer verliebter riesiger Berg-Troll drückt eine kleine Statue so fest, dass der Steinkopf abbricht und ihm blutig auf den großen Zeh knallt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei blind verliebte Prüflinge küssen vor lauter Nebel gleichzeitig einen dicken warzigen Riesenfrosch auf beide Backen.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein völlig verpatzter Liebestrank macht einen trinkenden Magier zum eitrigen Beulen-Monster mit grün tropfender Nase.",
               "tone": "gross"
             },
             {
-              "text": "Ein verliebter Troll umarmt so kräftig eine kleine Statue, dass der Steinkopf abbricht und ihm auf den Zeh fällt.",
-              "tone": "satire"
-            },
-            {
-              "text": "Zwei Schüler küssen versehentlich denselben großen warzigen Frosch gleichzeitig.",
-              "tone": "satire"
+              "text": "Eine lachende Hexe zieht einen errötenden Studenten kopfüber in den rosa Schaum – sein blanker Hintern ragt mit Herzchen-Seifenblasen heraus.",
+              "tone": "cheeky"
             }
           ]
         },
         "R2C4": {
-          "zone": "Alchimisten-Garten",
+          "zone": "Alchimisten-Gewächshaus",
           "gags": [
             {
-              "text": "Eine fleischfressende Riesenpflanze schnappt nach einem Schüler – seine Robe hängt zerfetzt samt Bluttropfen raus.",
+              "text": "Eine riesige fleischfressende Schnapp-Pflanze kaut genüsslich auf einem zappelnden Studenten herum – zerfetzte Robe und dicke rote Bluttropfen!",
               "tone": "blood"
             },
             {
-              "text": "Ein riesiger Giftpilz spuckt giftig-lila Sporen direkt ins offene Gesicht eines Gärtners.",
+              "text": "Ein praller lila Giftpilz spuckt giftige Sporen und schleimige Tröpfchen direkt ins offene Maul eines Gärtners.",
               "tone": "gross"
             },
             {
-              "text": "Eine winzige Sanduhr liegt halb vergraben in einem bunten Blumentopf.",
-              "tone": "satire"
+              "text": "Hinter dichten Farnen knutschen zwei erwachsene Kräuter-Hexen leidenschaftlich auf einem Mooshaufen – ein Schmetterling sitzt auf einem verlorenen Spitzhut.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine Rankenpflanze fesselt einen verdutzten Gärtner mit den Händen überm Kopf und zupft ihm frech die Hose bis zu den Knien runter.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Zwischen zerbrochenen Terrakotta-Töpfen guckt ein abgetrennter grüner Kobold-Fuß aus einer giftigen roten Blutlache.",
+              "tone": "blood"
             }
           ]
         },
@@ -2691,16 +2812,24 @@
           "zone": "Schreiende Alraunen-Beete",
           "gags": [
             {
-              "text": "Eine herausgezogene schreiende Alraune brüllt so ohrenbetäubend, dass zwei Schülern rote Comic-Bluttropfen aus den Ohren spritzen.",
+              "text": "Extra-Ziel: Eine riesige herausgezogene schreiende Alraune brüllt so ohrenbetäubend, dass zwei erwachsenen Studenten rote Blutstrahlen aus den Ohren spritzen!",
               "tone": "blood"
             },
             {
-              "text": "Ein fauler Schüler schläft mit Ohrenschützern neben dem Beet während ein Topf über seinen Kopf rutscht.",
+              "text": "Ein völlig zugedröhnter Gärtner pennt mit Riesen-Ohrenschützern neben einem Beet voller schwirrender Insekten, während ihm ein Blumentopf über den Kopf rutscht.",
               "tone": "satire"
             },
             {
-              "text": "Ein alter Gärtner wirft sich verzweifelt mit einem riesigen Ohrschützer auf eine randalierende Wurzel.",
-              "tone": "satire"
+              "text": "Eine freche Alraune reißt einer Bückenden Gärtnerin mit ihren Wurzel-Ärmchen das Röckchen hoch – blanker Cartoon-Hintern vorm Kräuterbeet!",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine fleischige Wurzel schnappt nach der Schaufel und trennt einem unvorsichtigen Gehilfen zwei Fingerkuppen ab – Blutspritzer auf der Erde!",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein übervoller Düngerkarren kippt um und begräbt einen fluchenden Magier bis zum Hals in stinkendem braunem Drachenmist.",
+              "tone": "gross"
             }
           ]
         },
@@ -2708,101 +2837,149 @@
           "zone": "Geister-WC & Kanalisation",
           "gags": [
             {
-              "text": "Ein durchsichtiges Klo-Gespenst lässt das ganze Becken überlaufen – braune Flutwelle und schreiende Schüler.",
+              "text": "Ein durchsichtiges Klo-Gespenst lässt die ganze Reihe Steintoiletten explodieren – hohe braune Flutwelle und schreiende Erwachsene!",
               "tone": "gross"
             },
             {
-              "text": "Ein Zauberlehrling zieht die Spülung falsch rum und wird kopfüber mit grünem Schleim besprüht.",
+              "text": "Zwei lüsterne durchsichtige Spanner-Geister schweben direkt über den offenen Kabinenwänden und glotzen mit herausgepoppten Augen hinunter.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine Studentin zieht die falsche Spül-Rune – eine Fontäne aus giftgrünem Schleim und glitschigen Maden schießt ihr voll ins Gesicht.",
               "tone": "gross"
             },
             {
-              "text": "Aus dem Abfluss winkt ein kleines bleiches Knochenhändchen mit silbernem Ring.",
+              "text": "Auf einer nassen Fliese rutscht ein Magier aus und schlägt mit dem Hinterkopf an die scharfe Beckenkante – satte rote Blutlache und zwei fliegende Zähne!",
+              "tone": "blood"
+            },
+            {
+              "text": "Aus dem dunklen Bodenabfluss winkt unheimlich eine bleiche Skeletthand samt großem glitzerndem Siegelring.",
               "tone": "dark"
             }
           ]
         },
         "R3C2": {
-          "zone": "Verwandelte Schüler",
+          "zone": "Verwandlungs-Platz",
           "gags": [
             {
-              "text": "Ein Schüler hat versehentlich den Kopf eines Esels gezaubert und frisst verstört seine eigenen Prüfungszettel.",
+              "text": "Ein überforderter Student hat sich versehentlich einen riesigen Eselskopf gezaubert und frisst verstört seine eigenen Prüfungszettel.",
               "tone": "satire"
             },
             {
-              "text": "Ein misslungener Schrumpfzauber lässt einen Jungen nur noch 10 cm groß neben einem riesigen Schuh stehen.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein anderer Schüler kotzt einen bunten Regen aus glitschigen Kröten direkt auf den Hof.",
+              "text": "Ein zweiter Student kotzt im hohen Bogen einen ekelhaft bunten Regen aus glitschigen Kröten und Schleim direkt aufs Pflaster.",
               "tone": "gross"
+            },
+            {
+              "text": "Ein misslungener Verwandlungs-Blitz lässt die Hose eines Dozenten komplett verpuffen – er steht splitterfasernackt hintenrum da und sucht hektisch seinen Hut.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein verpatzter Schrumpfzauber lässt einen winzigen Studenten neben einem riesigen Stiefel vor einer riesigen wütenden Katze davonrennen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine Studentin bekommt versehentlich ein riesiges Kuh-Euter auf den Rücken gezaubert und zwei Kommilitonen fallen lachend übereinander.",
+              "tone": "cheeky"
             }
           ]
         },
         "R3C3": {
-          "zone": "Kantinen-Kessel & Essensausgabe",
+          "zone": "Kantinen-Kessel & schwebende Kerzen",
           "gags": [
             {
-              "text": "Aus der großen Suppenschüssel lugt eine behaarte Spinne und ein gekochter Augapfel – ein Erstklässler fällt in Ohnmacht.",
+              "text": "Unter schwebenden goldenen Kerzen glotzt ein erschrockener Student in seine Suppenschüssel – darin schwimmen eine haarige Spinne und ein gekochter Augapfel!",
               "tone": "gross"
             },
             {
-              "text": "Ein wütender Poltergeist klatscht einem Professor einen ganzen Teller glibberige Leber ins Gesicht.",
-              "tone": "gross"
+              "text": "Ein wütender Poltergeist klatscht einem Professor einen ganzen Teller rohe blutige Leber samt Soßenspritzern voll ins Gesicht.",
+              "tone": "blood"
             },
             {
-              "text": "Ein kleiner Hauself putzt den Boden stoisch mit einem großen Besen direkt unter einem schwebenden Tisch.",
-              "tone": "satire"
+              "text": "Eine übereifrige Kantinen-Hexe serviert Wurst-Eintopf, aus dem ein echter abgebissener Finger mit Ring herausragt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Kellnerinnen in sehr knappen Dirndl-Roben streiten um denselben Krug Bier – eine verschüttet schäumende Brühe direkt in den Ausschnitt der anderen.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein winziger Hauself putzt stoisch unter einem schwebenden Tisch, während ein besoffener Zauberer von oben herab grünen Schleim erbricht.",
+              "tone": "gross"
             }
           ]
         },
         "R3C4": {
-          "zone": "Schließfach-Gewölbe",
+          "zone": "Hexen-Dampfbad & Zaubertrank-Sauna",
           "gags": [
             {
-              "text": "Ein verfluchter Spind öffnet sich und speit einen Berg staubiger Schädel samt alten Schulranzen aus.",
-              "tone": "dark"
+              "text": "Im hell beleuchteten Holz-Dampfbad sitzen fünf erwachsene Hexen und Magier mit nackten Schultern & rutschenden weißen Handtüchern – einer verliert seins komplett (blanker Cartoon-Hintern!).",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein Schüler klemmt sich die Hand in einem beißenden Metallschloss ein – roter Tropfen fällt zu Boden.",
+              "text": "Auf dem heißen Ofen kocht ein falscher Aufguss über – eine Hexe wedelt mit ihrem Handtuch so heftig, dass sie den Kollegen gegen die heiße Steinkante haut (blutige Beule!).",
               "tone": "blood"
             },
             {
-              "text": "Ein dicker Kater pennt seelenruhig in einem offenen Bücherfach.",
-              "tone": "satire"
+              "text": "Hinter einer leicht beschlagenen Glas-Saunatür zeichnen sich deutlich zwei eng umschlungene erwachsene Silhouetten und eine abgedrückte Handfläche ab.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Aus dem blubbernden grünen Fußbad springt ein ekliger fetter Blutegel-Schwarm genau auf die nackte Wampe eines schnarchenden Professors.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwei erwachsene Saunagäste schlagen sich im Übermut lachend mit einem qualmenden Birken-Bündel auf die roten Pobacken.",
+              "tone": "cheeky"
             }
           ]
         },
         "R4C0": {
-          "zone": "Kerker-Prüfungstor",
+          "zone": "Nachsitz- & Folter-Kerker",
           "gags": [
             {
-              "text": "Am Eisentor des Kerkers hängt ein verängstigter Schüler an den Handgelenken, darunter zwei grinsende Skelette.",
+              "text": "Aus dem schmalen Spalt der halb geöffneten Eisernen Jungfrau quillt eine große glänzende rote Blutlache hervor – eine bleiche Hand winkt hilflos!",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine selbstbewusste erwachsene Leder-Hexe mit kleinem Spitzhut schwingt grinsend eine Lederpeitsche vor einem errötenden, in Handschellen am Holzpranger gefesselten Dozenten.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "An der hell fackelbeleuchteten Kerkerwand hängen zwei grinsende Skelette in alten Roben mit Spinnweben und zerbrochenen Zauberstäben.",
               "tone": "dark"
             },
             {
-              "text": "Eine kleine Fledermaus hängt verkehrt herum am Schloss und lässt einen weißen Klecks auf den Hausmeister fallen.",
-              "tone": "gross"
+              "text": "Auf der Streckbank zieht ein schlafender Kerkermeister versehentlich zu fest – der arme Delinquent verliert Stiefel und Hose samt blankem Hintern.",
+              "tone": "cheeky"
             },
             {
-              "text": "Zwei Wächter diskutieren ernsthaft, ob ein verirrter Kürbis eine Prüfungserlaubnis hat.",
-              "tone": "satire"
+              "text": "Eine fette Ratte kaut ungestört an einem abgetrennten blutigen Zeh vor dem Gittertor.",
+              "tone": "blood"
             }
           ]
         },
         "R4C1": {
-          "zone": "Besen-Abstellplatz",
+          "zone": "Besen-Werkstatt & Abstellplatz",
           "gags": [
             {
-              "text": "Ein völlig verknoteter Haufen aus zwölf billigen Schulbesen kippt genau auf den Hausmeister.",
+              "text": "Extra-Ziel: Ein wild bockender, rückwärts fliegender Besen schleudert einen kreidebleichen Prüfling rücklings in einen Stapel Holzkisten!",
               "tone": "satire"
             },
             {
-              "text": "Ein Schüler will heimlich seinen Besen frisieren – der kleine Raketentank explodiert und reißt ihm die Augenbrauen weg.",
-              "tone": "dark"
+              "text": "Mikro-Ziel: Unten an einem hölzernen Besenstiel im Verkaufsständer hängt keck ein einzelnes knallrotes Spitzen-Strumpfband.",
+              "tone": "cheeky"
             },
             {
-              "text": "Eine Maus knabbert genüsslich an den Borsten des teuren Rennbesens.",
-              "tone": "satire"
+              "text": "Ein Student frisiert heimlich seinen Rennbesen mit einem Feuerwerks-Tank – der knallt los, röstet seine Robe weg und hinterlässt eine dicke Blutspur samt Ruß.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein „zu stark vibrierender“ Luxus-Rennbesen rüttelt eine hochrot anlaufende, selig grinsende erwachsene Hexe kräftig durch.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein riesiger Berg aus zwölf verknoteten Schulbesen stürzt direkt auf den Hausmeister – gebrochene Nase, Blutstropfen und wirbelnde Holzsplitter!",
+              "tone": "blood"
             }
           ]
         },
@@ -2810,16 +2987,24 @@
           "zone": "Verfluchte Hecke",
           "gags": [
             {
-              "text": "Die Hecke streckt stachelige Ranken aus und zieht einen Schüler samt zerrissenem Ärmel und Kratzer-Blut ins Dickicht.",
+              "text": "Harry-Potter-Parodie: Ein verbeultes fliegendes hellblaues Retro-Auto steckt schief halb in der dichten grünen Hecke – aus dem Kofferraum fallen Federhut und Eule.",
+              "tone": "satire"
+            },
+            {
+              "text": "Stachelige Dornenranken schießen aus der Hecke und reißen einen fliehenden Studenten samt zerfetztem Ärmel und hellen Blutspritzern hinein.",
               "tone": "blood"
             },
             {
-              "text": "Ein verlorener Schuh mit weißen Socken liegt einsam direkt vor dem dunklen Gebüsch.",
-              "tone": "satire"
+              "text": "Eine andere Ranke zupft einer schreienden Hexe den gesamten Rock weg – sie rudert in gepunkteten Unterhosen panisch Richtung Weg.",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein kleiner Kobold lacht schadenfroh hoch oben aus dem Laub heraus.",
-              "tone": "satire"
+              "text": "Ein einsamer abgetrennter Fuß in weißer Socke und rotem Schuh schaut gruselig aus dem unteren Laubwerk in einer kleinen Blutpfütze hervor.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein schadenfroher grüner Kobold lacht oben aus dem Busch heraus und wirft Eiter-Pilze auf vorbeigehende Studenten.",
+              "tone": "gross"
             }
           ]
         },
@@ -2827,44 +3012,97 @@
           "zone": "Krankenstation & Heiltrank-Zelt",
           "gags": [
             {
-              "text": "Eine Heilerin gießt einem Schüler ausversehen Haarwuchs- statt Heiltrank in den blutigen Arm – nun hat er Riesenfell.",
-              "tone": "satire"
-            },
-            {
-              "text": "Im Bett daneben fehlt einem Patienten der ganze rechte Arm – er liegt daneben in Eis verpackt.",
+              "text": "Auf dem Bett neben dem Verbandswagen fehlt einem Patienten der komplette rechte Arm – er liegt fein säuberlich in einer silbernen Schale auf Eis daneben.",
               "tone": "blood"
             },
             {
-              "text": "Ein riesiger Eiterpickel am Kinn eines Patienten platzt beim Niesen wie ein kleiner Vulkan.",
+              "text": "Eine hektische Heilerin gießt ausversehen Haarwuchs- statt Heiltrank in eine Wunde – dem Patienten schießt sofort riesiges zottiges Gorilla-Fell aus dem Arm.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein gigantischer gelber Eiterpickel am Kinn eines Patienten platzt beim Niesen wie ein kleiner Vulkan direkt auf die Schürze des Arztes.",
               "tone": "gross"
+            },
+            {
+              "text": "Eine freche Heiler-Schwester im tief ausgeschnittenen weißen Korsett grinst mit einer riesigen Spritze hinter dem blanken Cartoon-Hintern eines zitternden Professors.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein dritter Patient spuckt nach einem falschen Hustentrank drei glühende kleine Funken und einen blutigen Zahn in einen Metalleimer.",
+              "tone": "blood"
             }
           ]
         },
         "R4C4": {
-          "zone": "Schulhof-Ausgang",
+          "zone": "Verbotene Studenten- & Dozenten-Schlafsäle",
           "gags": [
             {
-              "text": "Zwei völlig zerfetzte, rußverschmierte Prüflinge schleppen sich erschöpft Richtung Tor.",
-              "tone": "satire"
+              "text": "Extra-Ziel: Hinter dem halboffenen dunkelroten Vorhang eines Himmelbetts treiben es zwei Professoren wild – vier verhedderte Beine, rote Strapse, fliegende Spitzhüte und ein erschrockener Kater!",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein stolzer Absolvent winkt mit seinem Diplom – sofort fliegt eine Krähe vorbei und klaut es.",
-              "tone": "satire"
+              "text": "Ein verzaubertes Kissen schlägt vor Wut so hart zurück, dass ein übermütiger Student mit dickem Nasenbluten und zwei losen Zähnen vom Bett fliegt.",
+              "tone": "blood"
             },
             {
-              "text": "Ein vergessener Koffer auf dem Weg schnappt plötzlich zu und verschluckt eine ganze Katze.",
+              "text": "Zwischen zwei Betten schwebt verbotene Spitzen-Unterwäsche im Kreis, während ein ertappter Student panisch mit einem Kissen seine Blöße bedeckt.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Unter dem vorderen Bett nagen drei fette Ratten an einem völlig vergessenen Skelett samt zerknittertem Schlafanzug.",
               "tone": "dark"
+            },
+            {
+              "text": "Ein randalierender Koffer schnappt wie ein Monster zu und verschluckt mit scharfen Zähnen die halbe schwarze Katze samt blutigem Schwanz.",
+              "tone": "blood"
             }
           ]
         }
       },
       "world4PlusUpgrade": {
-        "gagsTarget": 100,
+        "gagsTarget": 125,
         "density": "14–22 erwachsene Zauberschüler/Prüfer/Kreaturen + 4–8 chaotische Eulen, Kröten, Raben, Katzen & Ratten pro Kachel.",
         "bloodAndSplatter": "26–30 blutige Cartoon-Splatter-Gags: fleischfressende Bücher, misslungene Sezier-Kröten, halbe Teleport-Körper in Wänden, Besen-Crashs mit Fontänen, rollende Augäpfel.",
         "cheekyAdultHumor": "18–22 freche Erwachsenen-Gags: eskalierter Liebestrank-Brunnen, geplatzte Zauberer-Roben, In-flagranti-Lehrer hinter schwebenden Treppen-Vorhängen, nackte Cartoon-Hintern beim Verwandlungs-Unfall, neckende Zauberstab-Spanking-Pannen.",
         "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Dino-Park, Mondbasis, Cyberpunk-Amt)."
-      }
+      },
+      "crossWorldCameos": [
+        {
+          "tile": "R0C0",
+          "fromWorld": "07-mondbasis-urlaub",
+          "description": "Retro-Mond-Astronaut im runden Glashelm starrt verwirrt durch das riesige Messing-Fernrohr Richtung Vollmond."
+        },
+        {
+          "tile": "R0C2",
+          "fromWorld": "04-steampunk-bahnhof",
+          "description": "Messing-Roboter-Schaffner mit Stempel stanzt gelangweilt neben dem Schulleiter Prüfungszettel durch."
+        },
+        {
+          "tile": "R1C3",
+          "fromWorld": "08-cyberpunk-amt",
+          "description": "Leuchtend cyanfarbene Cyberpunk-Drohne schwebt über den Bücherregalen und scannt verbotene Zauberfolianten."
+        },
+        {
+          "tile": "R2C3",
+          "fromWorld": "03-80er-freibad",
+          "description": "80er-Freibad-Schwimmer mit neon-pinkem Stirnband und orangenen Schwimmflügeln planscht selig mitten im Liebestrank-Brunnen."
+        },
+        {
+          "tile": "R2C4",
+          "fromWorld": "01-rom-streitwagen-stau",
+          "description": "Römischer Legionär mit rotem Helmbusch und Schild wehrt im Gewächshaus eine fleischfressende Riesenpflanze ab."
+        },
+        {
+          "tile": "R3C3",
+          "fromWorld": "06-dino-freizeitpark",
+          "description": "Grüner Baby-T-Rex mit schiefem Spitzhut schnappt in der Kantine nach schwebenden Fleischbällchen."
+        },
+        {
+          "tile": "R4C1",
+          "fromWorld": "02-wikinger-moebelhaus",
+          "description": "Bärtiger Wikinger im Hörnerhelm flucht am Besen-Abstellplatz über einen Flachpaket-Besen samt Inbusschlüssel."
+        }
+      ]
     },
     {
       "order": 6,
