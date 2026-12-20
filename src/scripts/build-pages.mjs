@@ -74,10 +74,26 @@ async function buildPages() {
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
-    if (entry.isDirectory()) await copyDirFiltered(s, d);
-    else if (entry.name === 'index.html') {
+    if (entry.isDirectory()) {
+      if (entry.name === 'preview' || entry.name === 'previews') continue;
+      await copyDirFiltered(s, d);
+    } else if (entry.name === 'index.html') {
       rawIndexHtml = await fs.readFile(s, 'utf8');
     } else await fs.copyFile(s, d);
+  }
+
+  // 1b) Optionale Entwurfs-Vorschauen (previews/<slug>/ nur bei explizitem Opt-in, nie im SW-Precache)
+  const previewsDir = path.join(PROJECT_ROOT, 'previews');
+  const includePreviews =
+    process.argv.includes('--include-previews') ||
+    process.env.INCLUDE_PREVIEWS === '1' ||
+    (await exists(path.join(previewsDir, 'PUBLISH')));
+  if (includePreviews && (await exists(previewsDir))) {
+    for (const entry of await fs.readdir(previewsDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
+      }
+    }
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
