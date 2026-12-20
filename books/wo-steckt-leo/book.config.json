@@ -2,7 +2,7 @@
   "id": "wo-steckt-leo",
   "meta": {
     "title": "Wo steckt Leo?",
-    "subtitle": "Die große Wimmel-Reise durch 8 fantastische Welten",
+    "subtitle": "Das Wimmel-Abenteuer im Stadtpark",
     "author": "Wimmelbuch Studio",
     "dedication": "Für alle Adleraugen und Wimmelbild-Entdecker!",
     "language": "de"
@@ -14,7 +14,7 @@
   },
   "cover": {
     "image": "assets/cover.png",
-    "badgeText": "8 Welten · Von leicht bis Meister-Level"
+    "badgeText": "1 Welt · Einstiegs-Ausgabe"
   },
   "characters": [
     {
@@ -63,10 +63,7 @@
     "blurb": "Begleite <strong>Leo</strong> und seine treuen Begleiter auf einer bunten Entdeckungsreise voller witziger Geschichten, versteckter Details und steigender Herausforderungen – vom entspannten Stadtpark bis zum kniffligen Meister-Level!",
     "tip": "<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.",
     "worlds": [
-      { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Stadtpark & Bahnhof" },
-      { "icon": "🌍", "title": "Weltreise", "subtitle": "Riesenstrand & Jahrmarkt" },
-      { "icon": "⏳", "title": "Zeitreise", "subtitle": "Ritterburg & Piratenhafen" },
-      { "icon": "🐉", "title": "Fantasy & Sci-Fi", "subtitle": "Drachenmarkt & Raumstation" }
+      { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Stadtpark & Mini-Zoo" }
     ],
     "footerRight": "Schwierigkeit: ★☆☆☆☆ Einstieg bis ★★★★★ Meister-Level · A4 Querformat"
   },
@@ -82,6 +79,25 @@
       "story": "Leos große Reise startet entspannt im sonnigen Stadtpark – zwischen Lama-Gehege, Brezelwagen und Ententeich herrscht schon munteres Gewusel!",
       "image": "assets/scenes/01-stadtpark/scene.png",
       "baseImage": "assets/scenes/01-stadtpark/base.png",
+      "thumb": "assets/scenes/01-stadtpark/thumb.webp",
+      "tiles": {
+        "width": 1344,
+        "height": 756,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 336,
+        "tileHeight": 378,
+        "items": [
+          "assets/scenes/01-stadtpark/tiles/t-0-0.webp",
+          "assets/scenes/01-stadtpark/tiles/t-0-1.webp",
+          "assets/scenes/01-stadtpark/tiles/t-0-2.webp",
+          "assets/scenes/01-stadtpark/tiles/t-0-3.webp",
+          "assets/scenes/01-stadtpark/tiles/t-1-0.webp",
+          "assets/scenes/01-stadtpark/tiles/t-1-1.webp",
+          "assets/scenes/01-stadtpark/tiles/t-1-2.webp",
+          "assets/scenes/01-stadtpark/tiles/t-1-3.webp"
+        ]
+      },
       "targets": [
         {
           "id": "leo",

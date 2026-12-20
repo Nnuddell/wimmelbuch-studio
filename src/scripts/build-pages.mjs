@@ -34,7 +34,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
       if (entry.name === 'output') continue;
       copied.push(...(await copyDirFiltered(srcPath, destPath, relPath)));
     } else {
-      if (entry.name === 'base.png' || entry.name === 'niemand-sheet.png' || entry.name.endsWith('.tmp.png')) {
+      if (entry.name === 'base.png' || entry.name.endsWith('-sheet.png') || entry.name.endsWith('.tmp.png')) {
         continue;
       }
       if (entry.name === 'scene.png' && hasTilesDir) {
@@ -45,6 +45,70 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
     }
   }
   return copied;
+}
+
+async function generateWebCover(srcCoverPath, destCoverPath, maxBytes = 500_000) {
+  for (const quality of [82, 76, 70, 64, 58]) {
+    const buf = await sharp(srcCoverPath)
+      .resize({ width: 1600, withoutEnlargement: true })
+      .webp({ quality, effort: 5, smartSubsample: true })
+      .toBuffer();
+    if (buf.length < maxBytes) {
+      await fs.writeFile(destCoverPath, buf);
+      return buf.length;
+    }
+  }
+  throw new Error(`Web-Cover überschreitet ${maxBytes} Bytes: ${srcCoverPath}`);
+}
+
+async function convertWebAvatar(srcPath, destPath) {
+  await sharp(srcPath)
+    .resize({ width: 256, height: 256, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, alphaQuality: 90, effort: 5, smartSubsample: true })
+    .toFile(destPath);
+}
+
+async function optimizeBookAvatars(bookSrc, bookDest, cfg) {
+  const converted = new Map();
+
+  async function convertRef(relPath) {
+    if (!relPath || typeof relPath !== 'string') return relPath;
+    if (!relPath.toLowerCase().endsWith('.png')) return relPath;
+    if (converted.has(relPath)) return converted.get(relPath);
+
+    const srcPath = path.join(bookSrc, relPath);
+    if (!(await exists(srcPath))) return relPath;
+
+    const webpRel = relPath.replace(/\.png$/i, '.webp');
+    const destWebpPath = path.join(bookDest, webpRel);
+    await fs.mkdir(path.dirname(destWebpPath), { recursive: true });
+    await convertWebAvatar(srcPath, destWebpPath);
+    await fs.rm(path.join(bookDest, relPath), { force: true });
+    converted.set(relPath, webpRel);
+    return webpRel;
+  }
+
+  for (const ch of cfg.characters || []) {
+    if (ch.avatar) ch.avatar = await convertRef(ch.avatar);
+  }
+  for (const sc of cfg.scenes || []) {
+    if (sc.worldAvatars && typeof sc.worldAvatars === 'object') {
+      if (Array.isArray(sc.worldAvatars)) {
+        for (let i = 0; i < sc.worldAvatars.length; i++) {
+          const item = sc.worldAvatars[i];
+          if (typeof item === 'string') sc.worldAvatars[i] = await convertRef(item);
+          else if (item?.avatar) item.avatar = await convertRef(item.avatar);
+        }
+      } else {
+        for (const [k, v] of Object.entries(sc.worldAvatars)) {
+          if (typeof v === 'string') sc.worldAvatars[k] = await convertRef(v);
+        }
+      }
+    }
+    for (const t of sc.targets || []) {
+      if (t.avatar) t.avatar = await convertRef(t.avatar);
+    }
+  }
 }
 
 async function dirStats(dir) {
@@ -64,6 +128,18 @@ async function dirStats(dir) {
   return { count, bytes };
 }
 
+function extractStaticRelativeImports(code) {
+  const imports = new Set();
+  const fromRe = /^\s*(?:import|export)\s+[\s\S]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/gm;
+  const sideEffectRe = /^\s*import\s+['"](\.\.?\/[^'"]+)['"]/gm;
+  for (const re of [fromRe, sideEffectRe]) {
+    for (const match of code.matchAll(re)) {
+      imports.add(match[1]);
+    }
+  }
+  return [...imports];
+}
+
 async function buildPages() {
   await fs.rm(OUT_DIR, { recursive: true, force: true });
   await fs.mkdir(OUT_DIR, { recursive: true });
@@ -71,6 +147,7 @@ async function buildPages() {
   // 1) Web-App kopieren (index.html wird nach dem Bücher-Scan mit Versions-Metatags geschrieben)
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
   let rawIndexHtml = '';
+  const copiedWebJs = [];
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
@@ -79,7 +156,13 @@ async function buildPages() {
       await copyDirFiltered(s, d);
     } else if (entry.name === 'index.html') {
       rawIndexHtml = await fs.readFile(s, 'utf8');
-    } else await fs.copyFile(s, d);
+    } else if (entry.name === 'editor.js') {
+      // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
+      continue;
+    } else {
+      await fs.copyFile(s, d);
+      if (entry.name.endsWith('.js')) copiedWebJs.push(entry.name);
+    }
   }
 
   // 1b) Optionale Entwurfs-Vorschauen (previews/<slug>/ nur bei explizitem Opt-in, nie im SW-Precache)
@@ -117,10 +200,24 @@ async function buildPages() {
     const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
     const bookDest = path.join(OUT_DIR, 'books', bookId);
     await fs.mkdir(bookDest, { recursive: true });
-    await fs.copyFile(cfgPath, path.join(bookDest, 'book.config.json'));
 
     const assetsDest = path.join(bookDest, 'assets');
     await copyDirFiltered(path.join(bookSrc, 'assets'), assetsDest);
+
+    if (cfg.cover?.image) {
+      const srcCoverPath = path.join(bookSrc, cfg.cover.image);
+      const webCoverRel = 'assets/cover.webp';
+      const webCoverDest = path.join(bookDest, webCoverRel);
+      await generateWebCover(srcCoverPath, webCoverDest);
+      if (cfg.cover.image !== webCoverRel) {
+        await fs.rm(path.join(bookDest, cfg.cover.image), { force: true });
+      }
+      cfg.cover.image = webCoverRel;
+    }
+
+    await optimizeBookAvatars(bookSrc, bookDest, cfg);
+
+    await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
 
     booksMeta.push({ id: bookId, title: cfg.meta?.title || bookId });
     totalScenes += Array.isArray(cfg.scenes) ? cfg.scenes.length : 0;
@@ -134,6 +231,16 @@ async function buildPages() {
     for (const sc of cfg.scenes || []) {
       if (sc.thumb && (await exists(path.join(bookDest, sc.thumb)))) {
         precacheUrls.add(`${basePrefix}/${sc.thumb}`);
+      }
+      if (sc.worldAvatars && typeof sc.worldAvatars === 'object') {
+        const vals = Array.isArray(sc.worldAvatars)
+          ? sc.worldAvatars.map((item) => (typeof item === 'string' ? item : item?.avatar))
+          : Object.values(sc.worldAvatars);
+        for (const rel of vals) {
+          if (rel && (await exists(path.join(bookDest, rel)))) {
+            precacheUrls.add(`${basePrefix}/${rel}`);
+          }
+        }
       }
       for (const t of sc.targets || []) {
         if (t.avatar && (await exists(path.join(bookDest, t.avatar)))) {
@@ -209,6 +316,25 @@ async function buildPages() {
     }, null, 2),
     'utf8'
   );
+
+  // 5b) Sicherstellen, dass jeder statische relative ESM-Import der PWA-Laufzeit existiert und in PRECACHE_URLS steht
+  for (const jsFile of copiedWebJs) {
+    const jsPath = path.join(OUT_DIR, jsFile);
+    const code = await fs.readFile(jsPath, 'utf8');
+    for (const relImport of extractStaticRelativeImports(code)) {
+      const normalized = path.posix.normalize(path.posix.join(path.posix.dirname(jsFile), relImport));
+      const precacheEntry = normalized.startsWith('./') ? normalized : `./${normalized}`;
+      const targetPath = path.join(OUT_DIR, normalized);
+      if (!(await exists(targetPath))) {
+        throw new Error(`PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in dist/pages/.`);
+      }
+      if (!precacheUrls.has(precacheEntry)) {
+        throw new Error(
+          `PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in PRECACHE_URLS (${precacheEntry}).`
+        );
+      }
+    }
+  }
 
   // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder)
   const swSource = `const APP_VERSION = ${JSON.stringify(appVersion)};
