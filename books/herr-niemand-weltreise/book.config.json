@@ -19,7 +19,7 @@
     "badgeText": "AB 18 · 8 WELTEN",
     "frontTitle": "Herr Niemand 2.0",
     "frontSubtitle": "Durch Raum, Zeit & Bürokratie",
-    "frontFooterRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen",
+    "frontFooterRight": "8 Wimmelwelten · 106 Suchziele · inkl. Auflösungen",
     "spineTitle": "Herr Niemand 2.0 · Durch Raum, Zeit & Bürokratie",
     "spineTag": "2.0",
     "backEyebrow": "Erwachsenen-Ausgabe · Ab 18",
@@ -33,7 +33,7 @@
   },
   "backCover": {
     "heading": "Ein Mann. Ein Bademantel. Acht Epochen Chaos.",
-    "blurb": "<strong>Herr Niemand</strong> zieht niemals die Badelatschen aus – auch nicht mitten im blutigen, derben und leicht versauten Cartoon-Chaos. Vom antiken Rom bis zum Cyberpunk-Amt warten <strong>acht vollgepackte Welten</strong> und <strong>105 fiese Verstecke</strong> auf Adleraugen.",
+    "blurb": "<strong>Herr Niemand</strong> zieht niemals die Badelatschen aus – auch nicht mitten im blutigen, derben und leicht versauten Cartoon-Chaos. Vom antiken Rom bis zum Cyberpunk-Amt warten <strong>acht vollgepackte Welten</strong> und <strong>106 fiese Verstecke</strong> auf Adleraugen.",
     "worlds": [
       { "icon": "🏛️", "title": "Antikes Rom", "subtitle": "Streitwagen-Stau · Lorbeer-Toga" },
       { "icon": "🪓", "title": "Wikinger-Möbelhaus", "subtitle": "SKÅL-BÄU · Hörnerhelm" },
@@ -44,7 +44,7 @@
       { "icon": "🌕", "title": "Mondbasis Krater 4", "subtitle": "All-Inclusive · Glashelm" },
       { "icon": "🤖", "title": "Cyberpunk-Amt 2099", "subtitle": "Wartemarke ∞ · Neon-Cyan" }
     ],
-    "footerRight": "8 Wimmelwelten · 105 Suchziele · inkl. Auflösungen"
+    "footerRight": "8 Wimmelwelten · 106 Suchziele · inkl. Auflösungen"
   },
   "pdf": {
     "solutionZoomFactor": 8.8,
@@ -888,6 +888,198 @@
           "y": 0.9295,
           "radius": 0.015,
           "hint": "Unten links in der Besen-Werkstatt baumelt es knallrot an einem krummen Besenstiel direkt hinter dem wütenden Wikinger."
+        }
+      ]
+    },
+    {
+      "id": "06-dino-freizeitpark",
+      "title": "Der Dinosaurier-Freizeitpark (TÜV abgelaufen)",
+      "world": "Urzeit-Satire",
+      "style": "Ab 18",
+      "variantTag": "Safari-Tropenhelm",
+      "difficulty": 4.5,
+      "difficultyLabel": "Brutal",
+      "story": "Im hochmodernen 2020er Dino-Mega-Park läuft absolut alles schief: Sieben E-Safari-SUVs eskalieren auf der Beton-Rundstrecke von blitzblank bis plattgetreten, sechs blaue TÜV-Prüfer scheitern der Reihe nach, und oben reißt ein Flugsaurier die Panorama-Glas-Gondel vom Seil. Mittendrin steht Herr Niemand seelenruhig mit Tropenhelm und Kaffee hinter der Gehege-Glasscheibe.",
+      "image": "assets/scenes/06-dino-freizeitpark/scene.png",
+      "baseImage": "assets/scenes/06-dino-freizeitpark/base.png",
+      "thumb": "assets/scenes/06-dino-freizeitpark/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/06-dino-freizeitpark/tiles/t-0-0.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-0-1.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-0-2.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-0-3.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-1-0.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-1-1.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-1-2.webp",
+          "assets/scenes/06-dino-freizeitpark/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-niemand.png",
+          "variantNote": "mit beigem Safari-Tropenhelm & Fernglas um den Hals",
+          "markerColor": "#9F1239",
+          "x": 0.6265,
+          "y": 0.4213,
+          "radius": 0.026,
+          "hint": "Er steht völlig unbeeindruckt mitten im Gehege direkt hinter der dicken Glas-Sichtwand – schräg oberhalb des gelben E-Safari-SUVs."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-taube.png",
+          "variantNote": "mit winzigem khaki Tropenhelmchen",
+          "markerColor": "#475569",
+          "x": 0.3707,
+          "y": 0.6484,
+          "radius": 0.017,
+          "hint": "Sie hockt getarnt mitten zwischen den bunten Gummidinos im rechten Regal des offenen weißen Souvenir-Shops."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/06-dino-freizeitpark/avatar-thermos.png",
+          "variantNote": "mit grünem Dino-Fußabdruck & Khaki-Schnur",
+          "markerColor": "#D97706",
+          "x": 0.7549,
+          "y": 0.8431,
+          "radius": 0.017,
+          "hint": "Sie steht knallgelb rechts in der SUV-Werkstatt auf der Holz-Werkbank direkt neben den drei gelben Benzinkanistern."
+        },
+        {
+          "id": "trex-tuev",
+          "label": "T-Rex kaut auf TÜV-Prüfer",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.547,
+          "y": 0.289,
+          "radius": 0.032,
+          "hint": "An der zerbrochenen Glaswand des T-Rex-Geheges kaut er genüsslich auf Prüfer #5 im blauen Kittel – während eine Drohne ein Knöllchen projiziert."
+        },
+        {
+          "id": "raptoren-schlange",
+          "label": "Raptoren in Achterbahn-Schlange",
+          "tier": "gag",
+          "markerColor": "#15803D",
+          "x": 0.2672,
+          "y": 0.3194,
+          "radius": 0.034,
+          "hint": "Unterhalb des Stahl-Loopings stehen sie ganz gesittet in der Absperrschlange – der vorderste schleckt ein Erdbeereis."
+        },
+        {
+          "id": "triceratops-waschanlage",
+          "label": "Triceratops in Schaum-Waschanlage",
+          "tier": "gag",
+          "markerColor": "#0284C7",
+          "x": 0.5891,
+          "y": 0.5875,
+          "radius": 0.036,
+          "hint": "Mitten im Edelstahl-Waschportal genießt er die blauen und gelben Schaumbürsten, während sein Schwanz den Wärter erwischt."
+        },
+        {
+          "id": "elektrozaun-skelett",
+          "label": "Klebeband-Elektrozaun & Skelett-Prüfer",
+          "tier": "gag",
+          "markerColor": "#CA8A04",
+          "x": 0.892,
+          "y": 0.184,
+          "radius": 0.038,
+          "hint": "Oben rechts an der Umspannstation ist das Loch mit drei gelben Klebeband-Streifen geflickt – Prüfer #3 leuchtet direkt dahinter."
+        },
+        {
+          "id": "in-flagranti-suv",
+          "label": "In-flagranti-E-SUV im Dickicht",
+          "tier": "gag",
+          "markerColor": "#BE123C",
+          "x": 0.692,
+          "y": 0.466,
+          "radius": 0.032,
+          "hint": "Halb hinter den Büschen neben den weißen Glamping-Pods wackelt der gestreifte Safari-SUV verdächtig, während ein Raptor hineinglotzt."
+        },
+        {
+          "id": "kotberg-golfwagen",
+          "label": "Kotberg begräbt Golfwagen",
+          "tier": "gag",
+          "markerColor": "#92400E",
+          "x": 0.666,
+          "y": 0.551,
+          "radius": 0.04,
+          "hint": "In der quadratischen Kompost-Grube begräbt der dampfende Haufen den gelben SUV samt Methanflamme – ganz oben steht ein Astronaut."
+        },
+        {
+          "id": "trex-park-klo",
+          "label": "T-Rex reißt Park-Klo-Dach ab",
+          "tier": "gag",
+          "markerColor": "#0F766E",
+          "x": 0.761,
+          "y": 0.608,
+          "radius": 0.04,
+          "hint": "Direkt neben der braunen Klo-Brühe hebt der T-Rex das Stahldach ab und legt einen völlig geschockten Besucher auf der Schüssel frei."
+        },
+        {
+          "id": "flugsaurier-gondel",
+          "label": "Flugsaurier attackiert Glas-Gondel",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.7085,
+          "y": 0.296,
+          "radius": 0.038,
+          "hint": "Am hohen schwarzen Stahlseil rechts vom T-Rex-Gehege stürzt sich der Flugsaurier auf die Kabine – ein Fahrgast baumelt in Boxershorts."
+        },
+        {
+          "id": "bernstein-muecke",
+          "label": "Bernstein-Mücke im Klon-Labor",
+          "tier": "micro",
+          "markerColor": "#D97706",
+          "x": 0.6852,
+          "y": 0.1875,
+          "radius": 0.015,
+          "hint": "Im offenen weißen Klon-Labor leuchtet der goldene Bernsteinklumpen direkt auf dem vorderen Tisch vor dem arbeitenden Skelett."
+        },
+        {
+          "id": "abgetrennter-daumen",
+          "label": "Abgetrennter Daumen am Klemmbrett",
+          "tier": "micro",
+          "markerColor": "#E11D48",
+          "x": 0.5612,
+          "y": 0.3418,
+          "radius": 0.015,
+          "hint": "Im Sand vor der zerbrochenen T-Rex-Glasscheibe liegt er direkt neben dem heruntergefallenen roten TÜV-Klemmbrett."
+        },
+        {
+          "id": "rote-unterhose-zaun",
+          "label": "Qualmende rote Unterhose am Elektrozaun",
+          "tier": "micro",
+          "markerColor": "#DC2626",
+          "x": 0.868,
+          "y": 0.17,
+          "radius": 0.015,
+          "hint": "Oben rechts an der Elektrozaun-Station hängt sie knallrot und leicht qualmend direkt am obersten Stacheldraht."
+        },
+        {
+          "id": "spanner-kamera-farn",
+          "label": "Mini-Spanner-Kamera im Farnbusch",
+          "tier": "micro",
+          "markerColor": "#334155",
+          "x": 0.294,
+          "y": 0.752,
+          "radius": 0.015,
+          "hint": "Vor der linken Außenwand des weißen Souvenir-Shops lugt die winzige schwarze Linse heimlich aus dem dichten grünen Farn hervor."
         }
       ]
     }
