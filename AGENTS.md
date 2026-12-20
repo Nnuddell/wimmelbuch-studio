@@ -1,6 +1,6 @@
 # AGENTS.md — Projekt-Leitplanken `wimmelbuch-studio`
 
-> **Entwurf:** Die 3 Quality Gates in Abschnitt 3 sind abgestimmt. Produktnahe Entscheidungen in Abschnitt 4 sind als `[OFFEN — PO-Abstimmung]` markiert — bitte dort direkt im PR kommentieren.
+> **Status:** Verbindliche Projekt-Leitplanken und Quality Gates (abgestimmt zwischen Owner & PO). Regeln mit dem Hinweis *(Zielbild / Umsetzung folgt)* sind verbindlich beschlossen, werden aber erst in Folge-PRs im Code umgesetzt — bis dahin nicht als bereits implementiert voraussetzen.
 
 ## 1. Projekt & Rollengrenzen
 
@@ -34,8 +34,8 @@
 - Keine neuen Windows-only-Pfade ohne Linux/macOS-Fallback einführen (vgl. `CHROME_PATH` in `src/pdf/build-pdf.mjs`).
 
 ### Buch-Erkennung & Editor-Integrität
-- Keine neuen hartkodierten `BOOKS`-Arrays anlegen — neue Skripte entdecken Bücher dynamisch über `books/*/book.config.json` (wie `listBooks()` in `src/server.mjs`).
-- Bei Änderungen in `src/web/editor.js` beim Szenenbild-Tausch `scene.tiles`/`scene.thumb` konsistent halten und beim Löschen von Figuren verwaiste `target.characterId`-Referenzen vermeiden.
+- Keine neuen hartkodierten `BOOKS`-Arrays anlegen — neue Skripte entdecken Bücher dynamisch über `books/*/book.config.json` (wie `listBooks()` in `src/server.mjs`, Standard-Buch `herr-niemand-weltreise`).
+- Bei Fehlerbehebungen in `src/web/editor.js` beim Szenenbild-Tausch `scene.tiles`/`scene.thumb` konsistent halten und beim Löschen von Figuren verwaiste `target.characterId`-Referenzen vermeiden.
 
 ## 3. Quality Gates (abgestimmt)
 
@@ -50,10 +50,10 @@ Vor jedem Commit/PR alle **aktiven** Gates ausführen und echte Ausgaben prüfen
 
 ### Gate 2 — PWA-Build & Artefakt-Prüfung `[AKTIV + AUSBAU GEPLANT]`
 - **Sofort aktiv:** `npm run build` (`src/scripts/build-pages.mjs`) baut fehlerfrei nach `dist/pages/`.
-- **Geplanter Ausbau (nach PO-Abstimmung):** Automatische Prüfung auf `dist/pages/`:
+- **Geplanter Ausbau** *(Zielbild / Umsetzung folgt)*: Automatische Prüfung auf `dist/pages/`:
   - alle statischen ESM-Imports unter `src/web/` stehen in `sw.js` (`PRECACHE_URLS`),
-  - keine `*-sheet.png` oder Entwurfs-Previews landen im Produktiv-Artefakt,
-  - Einhaltung der mit dem PO abgestimmten Asset-Größenbudgets.
+  - keine `*-sheet.png` (inkl. `leo-sheet.png`, `niemand-sheet.png`), keine `storyboard.json` und keine ungefragten Entwurfs-Previews im Produktiv-Artefakt bzw. PWA-Cache,
+  - Einhaltung der Asset-Größenbudgets aus Abschnitt 4.
 
 ### Gate 3 — Automatisierte Kernlogik-Tests `[ZIEL-GATE — noch aufzubauen]`
 - Leichtgewichtige, dependency-freie `node --test`-Suite für:
@@ -61,27 +61,27 @@ Vor jedem Commit/PR alle **aktiven** Gates ausführen und echte Ausgaben prüfen
   - `src/server.mjs`-API & Pfadsicherheit (`resolveInside()`),
   - `SceneViewer`-Koordinaten- und Trefferlogik (`x, y, radius * H`).
 
-## 4. Offene Punkte zur Abstimmung mit dem PO (Entwurf)
+## 4. Verbindliche Produkt-, Asset- & Betriebsregeln (PO-abgestimmt)
 
-> Bitte im PR-Diff direkt an den jeweiligen Punkten kommentieren. Abgestimmte Entscheidungen wandern anschließend als verbindliche Regeln in Abschnitt 2 oder 3.
+### Asset-Größenbudgets (alle Bücher) *(Zielbild / Umsetzung folgt)*
+- Web-/Handy-Szenen werden einheitlich als `4×2`-WebP-Kacheln (bzw. WebP) plus `thumb.webp` statt großer Einzel-PNGs ausgeliefert — auch die bestehenden Alt-PNGs in `books/herr-niemand/` (derzeit 3–28 MB) werden auf WebP/Kacheln umgestellt.
+- Web-Cover werden als WebP `< 500 KB` ausgeliefert; hochauflösende Druck-Originale bleiben lokal für den PDF-Export erhalten.
+- Keine `*-sheet.png` (inkl. `leo-sheet.png` und `niemand-sheet.png`) im Produktiv-Artefakt `dist/pages/`.
 
-### `[OFFEN — PO-Abstimmung]` Asset-Größenbudgets für Web-Bilder
-- **Vorschlag:** Szenen im Web/Handy einheitlich als `4×2`-WebP-Kacheln statt >2-MB-PNGs ausliefern; Web-Cover als WebP `< 500 KB` (Druck-Cover bleibt lokal hochauflösend).
-- **Zu klären:** Sollen auch die älteren großen Szenen-PNGs in `books/herr-niemand/` (derzeit 3–28 MB) auf WebP-Kacheln umgestellt werden, um Ladezeiten und Datenverbrauch am Handy zu senken?
+### Entwurfs-Previews *(Zielbild / Umsetzung folgt)*
+- Entwurfs-Vorschauen liegen in einem eigenen Ordner `previews/` außerhalb von `src/web/` mit bewusstem Opt-in, sodass sie nie versehentlich im Live-Build landen (`src/web/preview/welt6/` ist seit `4068480` bereits entfernt).
+- Das Opt-in ermöglicht gezielte Handy-Vorschauen (z. B. für Welt 7 & 8) über GitHub Pages — **strikt außerhalb des PWA-Offline-Caches (Service Worker)** und mit anschließendem Aufräumen nach Release der jeweiligen Welt.
 
-### `[OFFEN — PO-Abstimmung]` Umgang mit Entwurfs-Previews
-- **Vorschlag:** Entwurfs-Vorschauen (wie aktuell `src/web/preview/welt6/`) künftig in einen eigenen `previews/`-Ordner mit bewusstem Opt-in legen statt unter `src/web/preview/`, damit sie nicht automatisch im Live-Build landen — und nach Release der jeweiligen Welt aufräumen.
+### Release- & Git-Workflow *(Zielbild / Umsetzung folgt)*
+- `.github/workflows/deploy-pages.yml` erhält eine automatische Vorab-Prüfung per `pull_request`-Trigger; das Live-Deploy bleibt ausschließlich auf `main` beschränkt.
+- `UPDATE-UND-HOCHLADEN.bat` wird gegen blindes `git add .` abgesichert.
 
-### `[OFFEN — PO-Abstimmung]` Release- & Git-Workflow
-- **Vorschlag:** Automatische Vorab-Prüfung per `pull_request`-Trigger in `.github/workflows/deploy-pages.yml` ergänzen (Prüfung vor dem Live-Gang, Deploy weiterhin nur auf `main`).
-- **Vorschlag:** `UPDATE-UND-HOCHLADEN.bat` gegen blindes `git add .` absichern, damit keine Arbeitsentwürfe oder temporären Dateien versehentlich hochgeladen werden.
+### Lokaler Studio-Editor & dynamische Buch-Liste
+- Der Produktionsablauf bleibt skript-/dateibasiert; `src/web/editor.js` wird **nicht aktiv weiterentwickelt**, bleibt aber minimal lauffähig.
+- `src/scripts/build-pages.mjs` und `src/scripts/validate-all.mjs` erkennen Bücher dynamisch aus `books/*/book.config.json` mit **`herr-niemand-weltreise`** als Standard-Buch — keine hartkodierten `BOOKS`-Listen *(Zielbild / Umsetzung folgt)*.
 
-### `[OFFEN — PO-Abstimmung]` Zukunft des lokalen Studio-Editors & dynamische Buch-Liste
-- **Frage:** Wird der lokale Browser-Editor (`src/web/editor.js`) künftig aktiv genutzt und gepflegt, oder bleibt der Arbeitsablauf skript-/dateibasiert?
-- **Vorschlag:** Buch-Listen in `build-pages.mjs` und `validate-all.mjs` dynamisch aus `books/` ermitteln statt über fest eingetragene `BOOKS`-Arrays.
-
-### `[OFFEN — PO-Abstimmung]` Offene Produkt- & Betriebsfragen
-- **`depthLayers` / „+ 3D“-Labels** (in `books/herr-niemand/book.config.json`, aktuell vom Viewer ungenutzt): Später als echtes Feature umsetzen oder ungenutzte Daten/Labels bereinigen?
-- **Fortschrittsangaben („8 Welten“)** auf Cover/Badges (`herr-niemand-weltreise` hat aktuell 5 Welten, `wo-steckt-leo` 1 Welt): Als geplanter Zielstand so belassen oder an die tatsächlich spielbaren Welten koppeln?
-- **Backup der lokalen 23-MP-Druck-Rohdaten:** `scene.png`, `base.png` und `niemand-sheet.png` liegen per `.gitignore` nicht in Git — wie und wo sind die Druck-Originale langfristig gesichert?
-- **Sichtbarkeit von `storyboard.json`:** `books/herr-niemand-weltreise/storyboard.json` liegt im öffentlichen Repository (nicht in der Live-App, aber auf GitHub einsehbar) — soll das öffentlich bleiben oder privat/ausgeschlossen werden?
+### Produkt- & Betriebsregeln
+- **`depthLayers`, „+ 3D“- & „DIN-A0“-Labels (`books/herr-niemand/book.config.json`):** Der 3D-Effekt ist endgültig gestrichen; ungenutzte `depthLayers` sowie alte „+ 3D“- und „DIN-A0“-Labels werden vollständig bereinigt *(Zielbild / Umsetzung folgt)*.
+- **Welten-Angaben auf Cover/Badges:** Bei `herr-niemand-weltreise` (aktuell 6 Welten live inkl. Welt 6 *Der Dinosaurier-Freizeitpark (TÜV abgelaufen)*) bleibt der Zielstand „8 Welten“ vorerst bestehen (Welten 7 & 8 folgen zeitnah); bei den abgeschlossenen älteren Büchern (`wo-steckt-leo` = 1 Welt, `herr-niemand` = 7 Welten) gilt der reale Ist-Stand *(Zielbild / Umsetzung folgt)*.
+- **Backup der lokalen 23-MP-Druck-Rohdaten:** Erfolgt regelmäßig extern durch den PO (externe Festplatte / NAS / eigenes privates Archiv) und bleibt bewusst außerhalb von GitHub.
+- **`storyboard.json` rein lokal:** Aus dem öffentlichen Repository entfernen und per `.gitignore` rein lokal halten (keine Spoiler kommender Welten/Gags; sicherstellen, dass es nie in `dist/pages/` landet) *(Zielbild / Umsetzung folgt)*.
