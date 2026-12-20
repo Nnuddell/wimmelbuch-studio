@@ -1,5 +1,4 @@
 import { SceneViewer } from './viewer.js';
-import { StudioEditor } from './editor.js';
 
 const state = {
   studioMode: false,
@@ -695,7 +694,8 @@ async function init() {
       }
     }
 
-    if (state.studioMode && typeof StudioEditor !== 'undefined') {
+    if (state.studioMode) {
+      const { StudioEditor } = await import('./editor.js');
       document.getElementById('nav-editor').classList.remove('hidden');
       document.getElementById('btn-quick-pdf').classList.remove('hidden');
       state.editor = new StudioEditor({

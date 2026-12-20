@@ -64,6 +64,18 @@ async function dirStats(dir) {
   return { count, bytes };
 }
 
+function extractStaticRelativeImports(code) {
+  const imports = new Set();
+  const fromRe = /^\s*(?:import|export)\s+[\s\S]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/gm;
+  const sideEffectRe = /^\s*import\s+['"](\.\.?\/[^'"]+)['"]/gm;
+  for (const re of [fromRe, sideEffectRe]) {
+    for (const match of code.matchAll(re)) {
+      imports.add(match[1]);
+    }
+  }
+  return [...imports];
+}
+
 async function buildPages() {
   await fs.rm(OUT_DIR, { recursive: true, force: true });
   await fs.mkdir(OUT_DIR, { recursive: true });
@@ -71,6 +83,7 @@ async function buildPages() {
   // 1) Web-App kopieren (index.html wird nach dem Bücher-Scan mit Versions-Metatags geschrieben)
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
   let rawIndexHtml = '';
+  const copiedWebJs = [];
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
@@ -79,7 +92,13 @@ async function buildPages() {
       await copyDirFiltered(s, d);
     } else if (entry.name === 'index.html') {
       rawIndexHtml = await fs.readFile(s, 'utf8');
-    } else await fs.copyFile(s, d);
+    } else if (entry.name === 'editor.js') {
+      // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
+      continue;
+    } else {
+      await fs.copyFile(s, d);
+      if (entry.name.endsWith('.js')) copiedWebJs.push(entry.name);
+    }
   }
 
   // 1b) Optionale Entwurfs-Vorschauen (previews/<slug>/ nur bei explizitem Opt-in, nie im SW-Precache)
@@ -209,6 +228,25 @@ async function buildPages() {
     }, null, 2),
     'utf8'
   );
+
+  // 5b) Sicherstellen, dass jeder statische relative ESM-Import der PWA-Laufzeit existiert und in PRECACHE_URLS steht
+  for (const jsFile of copiedWebJs) {
+    const jsPath = path.join(OUT_DIR, jsFile);
+    const code = await fs.readFile(jsPath, 'utf8');
+    for (const relImport of extractStaticRelativeImports(code)) {
+      const normalized = path.posix.normalize(path.posix.join(path.posix.dirname(jsFile), relImport));
+      const precacheEntry = normalized.startsWith('./') ? normalized : `./${normalized}`;
+      const targetPath = path.join(OUT_DIR, normalized);
+      if (!(await exists(targetPath))) {
+        throw new Error(`PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in dist/pages/.`);
+      }
+      if (!precacheUrls.has(precacheEntry)) {
+        throw new Error(
+          `PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in PRECACHE_URLS (${precacheEntry}).`
+        );
+      }
+    }
+  }
 
   // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder)
   const swSource = `const APP_VERSION = ${JSON.stringify(appVersion)};
