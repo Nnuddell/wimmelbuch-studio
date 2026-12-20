@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=8, user-scalable=yes">
+  <title>Welt 6 Entwürfe — Dino-Freizeitpark (TÜV abgelaufen)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --border: #24324d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-warm: #f59e0b;
+      --btn: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .back-link {
+      flex-shrink: 0;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--btn);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .mode-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--btn);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active[data-mode="modern"] {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .mode-btn.active[data-mode="classic"] {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--accent-warm);
+      color: #fef3c7;
+    }
+    .mode-btn.active[data-mode="both"] {
+      background: rgba(148, 163, 184, 0.2);
+      border-color: #cbd5e1;
+      color: #ffffff;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 12px 14px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+    .card-desc {
+      margin: 4px 14px 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .img-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 0 10px 12px;
+    }
+    body[data-view="both"] .img-grid.dual {
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) {
+      body[data-view="both"] .img-grid.dual {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .shot {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .shot-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-left: 2px;
+    }
+    .shot-badge.modern {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .shot-badge.classic {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .shot a {
+      display: block;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #020617;
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .shot-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding: 0 2px;
+    }
+    .orig-link {
+      font-size: 0.75rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    body[data-view="modern"] .shot[data-ver="classic"] { display: none; }
+    body[data-view="classic"] .shot[data-ver="modern"] { display: none; }
+    .meta-list {
+      margin: 0 14px 14px;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 0.82rem;
+    }
+    .meta-list li { margin-bottom: 4px; }
+  </style>
+</head>
+<body data-view="modern">
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Welt 6 Entwürfe — Dino-Freizeitpark</h1>
+        <p class="sub">Nur Vorschau · 130 Gags · 15 Suchziele · noch nicht in der App</p>
+      </div>
+      <a class="back-link" href="../../">← Zur App</a>
+    </div>
+    <div class="mode-bar" role="group" aria-label="Entwurf wechseln">
+      <button type="button" class="mode-btn active" data-mode="modern">Modern (v2)</button>
+      <button type="button" class="mode-btn" data-mode="classic">Rustikal (v1)</button>
+      <button type="button" class="mode-btn" data-mode="both">Beide</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hint">
+      Tippe auf ein Bild (oder auf <strong>Original öffnen</strong>), um es auf dem Handy frei in voller Schärfe zu zoomen.
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">1. Gesamt-Parkplan (menschenleere Grundstufe)</h2>
+      </div>
+      <p class="card-desc">Gleiches S-Kurven-Layout mit Safari-Rundstrecke unten und Seilbahn oben — rechts/standard als moderner 2020er Mega-Park in Stahl, Glas &amp; Beton.</p>
+      <div class="img-grid dual">
+        <div class="shot" data-ver="modern">
+          <span class="shot-badge modern">Modern (v2)</span>
+          <a href="./empty-v2.webp" target="_blank" rel="noopener"><img src="./empty-v2.webp" alt="Moderner leerer Parkplan v2" loading="eager"></a>
+          <div class="shot-footer"><a class="orig-link" href="./empty-v2.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+        <div class="shot" data-ver="classic">
+          <span class="shot-badge classic">Rustikal (v1)</span>
+          <a href="./empty-v1.webp" target="_blank" rel="noopener"><img src="./empty-v1.webp" alt="Rustikaler leerer Parkplan v1" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./empty-v1.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">2. Helden-Avatare (Safari-Tropenhelm)</h2>
+      </div>
+      <p class="card-desc">Herr Niemand, Taube 47 und Geheime Thermoskanne im einheitlichen Welt-6-Look (unverändert für v1 &amp; v2).</p>
+      <div class="img-grid">
+        <div class="shot">
+          <a href="./hero-avatars.webp" target="_blank" rel="noopener"><img src="./hero-avatars.webp" alt="Helden-Avatare Safari-Tropenhelm" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./hero-avatars.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">3. Stilprobe R1C2 — T-Rex, TÜV-Prüfer #5 &amp; E-Safari-SUV</h2>
+      </div>
+      <p class="card-desc">T-Rex bricht durch die Glaswand und kaut auf dem blauen TÜV-Kittel #5, Cyberpunk-Drohne mit Knöllchen, qualmender E-SUV &amp; Panorama-Glas-Gondel am Seil.</p>
+      <div class="img-grid dual">
+        <div class="shot" data-ver="modern">
+          <span class="shot-badge modern">Modern (v2)</span>
+          <a href="./modern-r1c2.webp" target="_blank" rel="noopener"><img src="./modern-r1c2.webp" alt="Moderne Stilprobe R1C2" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./modern-r1c2.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+        <div class="shot" data-ver="classic">
+          <span class="shot-badge classic">Rustikal (v1)</span>
+          <a href="./classic-r1c2.webp" target="_blank" rel="noopener"><img src="./classic-r1c2.webp" alt="Rustikale Stilprobe R1C2" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./classic-r1c2.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">4. Stilprobe R0C2 — Biodome, Gondel-Attacke (#11) &amp; Wachturm</h2>
+      </div>
+      <p class="card-desc">Pterosaurier attackiert die Panorama-Glas-Gondel exakt am Tragseil, Ausbruch durch zerborstene Biodome-Scheiben, DNA-Raub &amp; Glas-Kontrollturm-Spanner.</p>
+      <div class="img-grid dual">
+        <div class="shot" data-ver="modern">
+          <span class="shot-badge modern">Modern (v2)</span>
+          <a href="./modern-r0c2.webp" target="_blank" rel="noopener"><img src="./modern-r0c2.webp" alt="Moderne Stilprobe R0C2" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./modern-r0c2.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+        <div class="shot" data-ver="classic">
+          <span class="shot-badge classic">Rustikal (v1)</span>
+          <a href="./classic-r0c2.webp" target="_blank" rel="noopener"><img src="./classic-r0c2.webp" alt="Rustikale Stilprobe R0C2" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./classic-r0c2.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">5. Stilprobe Infinity-Lagune — Vulkanrutsche &amp; 80er-Cameo</h2>
+      </div>
+      <p class="card-desc">Plesiosaurus-Biss, Lavabrocken sprengt weiße Resort-Liege, E-SUV mit Selfie-Sticks, Glas-Gondel, blanke Hintern im Busch &amp; Flamingo-Schwimmer mit Pommes.</p>
+      <div class="img-grid dual">
+        <div class="shot" data-ver="modern">
+          <span class="shot-badge modern">Modern (v2)</span>
+          <a href="./modern-lagoon.webp" target="_blank" rel="noopener"><img src="./modern-lagoon.webp" alt="Moderne Stilprobe Infinity-Lagune" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./modern-lagoon.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+        <div class="shot" data-ver="classic">
+          <span class="shot-badge classic">Rustikal (v1)</span>
+          <a href="./classic-lagoon.webp" target="_blank" rel="noopener"><img src="./classic-lagoon.webp" alt="Rustikale Stilprobe Lava-Lagune" loading="lazy"></a>
+          <div class="shot-footer"><a class="orig-link" href="./classic-lagoon.webp" target="_blank" rel="noopener">Original öffnen ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Eckdaten der geplanten Vollproduktion</h2>
+      </div>
+      <ul class="meta-list">
+        <li><strong>130 Gags</strong> auf 25 Kacheln (6400×3600), 100 % Erwachsene, 0 Text, 0 dunkler Matsch</li>
+        <li><strong>15 Suchziele:</strong> 3 Helden + 8 Gag-Ziele (inkl. #11 Gondel-Attacke) + 4 Mikro-Ziele</li>
+        <li><strong>Doppel-Safari-Tour:</strong> 7er-Konvoi E-Safari-SUVs unten + Panorama-Glas-Gondeln oben</li>
+        <li><strong>Running Gag &amp; Ketten:</strong> 6er-TÜV-Prüfer-Team, 4 Aktions-Ketten &amp; alle 7 Cross-World-Cameos</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.mode-btn');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        document.body.dataset.view = mode;
+        buttons.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+  </script>
+</body>
+</html>

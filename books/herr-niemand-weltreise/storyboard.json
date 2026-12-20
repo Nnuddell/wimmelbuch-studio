@@ -3111,99 +3111,229 @@
       "world": "Urzeit-Satire",
       "difficulty": 4.5,
       "difficultyLabel": "Brutal",
-      "targetCount": 14,
+      "targetCount": 15,
       "integrationTier": 3,
-      "occlusionStrategy": "Herr Niemand steht halb hinter Farnwedeln und einem wackeligen Holzzaun (50–60 % sichtbar, gesprenkelter Blätterschatten über dem Bademantel); Taube 47 hockt zwischen Souvenir-Gummidinos auf einem Verkaufsregal; Thermoskanne liegt schräg neben einem gelben Jeep-Kanister im Picknickkorb.",
-      "decoyQuota": "9 Ranger/Besucher in weinroten Westen/Regenjacken, 9 kleine Pterosaurier/Vögel ohne Brille, 6 gelbe Warn-Kanister/Eimer ohne !-Dreieck, 3 silberne Kühlboxen",
+      "occlusionStrategy": "Herr Niemand steht halb hinter Farnwedeln und einer wackeligen Holzbande im Rodeo-/Safari-Gewühl (50–60 % sichtbar, gesprenkelter Blätterschatten über dem Bademantel, Fernglas & Tropenhelm klar lesbar); Taube 47 hockt inkognito mit Mini-Tropenhelm zwischen bunten Souvenir-Gummidinos im Shop-Regal (R3C1); die gelbe Thermoskanne mit Dino-Fußabdruck steht schräg zwischen gelben Jeep-Benzinkanistern in der Werkstatt (R4C3).",
+      "decoyQuota": "9–10 erwachsene Ranger/Besucher in weinroten Westen/Regenjacken, 9–10 kleine Flugsaurier/Vögel ohne Sonnenbrille, 6–7 gelbe Warn-Kanister/Eimer ohne !-Dreieck, 3 silberne Kühlboxen/Werkzeugkisten",
       "plannedExtraTargets": [
         {
-          "label": "T-Rex klaut Eis am Stiel",
-          "tier": "gag"
+          "label": "T-Rex kaut auf TÜV-Prüfer",
+          "tier": "gag",
+          "zone": "R1C2"
         },
         {
-          "label": "Raptoren in Achterbahn-Reihe",
-          "tier": "gag"
+          "label": "Raptoren in Achterbahn-Schlange",
+          "tier": "gag",
+          "zone": "R1C1"
         },
         {
-          "label": "Triceratops in Waschanlage",
-          "tier": "gag"
+          "label": "Triceratops in Schaum-Waschanlage",
+          "tier": "gag",
+          "zone": "R2C2"
         },
         {
-          "label": "Wackeliger Zaun mit Klebeband",
-          "tier": "gag"
+          "label": "Klebeband-Elektrozaun & Skelett-Prüfer",
+          "tier": "gag",
+          "zone": "R0C4"
         },
         {
-          "label": "Dino-Kostüm-Azubi beim Pausemachen",
-          "tier": "gag"
+          "label": "In-flagranti-Safari-Jeep im Dickicht",
+          "tier": "gag",
+          "zone": "R2C3"
         },
         {
-          "label": "Jeep-Stau auf Hängebrücke",
-          "tier": "gag"
+          "label": "Kotberg begräbt Golfwagen",
+          "tier": "gag",
+          "zone": "R2C4"
         },
         {
-          "label": "Flugsaurier mit Pommestüte",
-          "tier": "gag"
+          "label": "T-Rex reißt Park-Klo-Dach ab",
+          "tier": "gag",
+          "zone": "R3C3"
         },
         {
-          "label": "Bernstein-Mücke im Souvenirregal",
-          "tier": "micro"
+          "label": "Flugsaurier attackiert Safari-Gondel",
+          "tier": "gag",
+          "zone": "R0C2"
         },
         {
-          "label": "Kleiner Dino-Zahn im Korb",
-          "tier": "micro"
+          "label": "Bernstein-Mücke im Klon-Labor",
+          "tier": "micro",
+          "zone": "R1C3"
         },
         {
-          "label": "Verlorene Park-Pfeife am Zaun",
-          "tier": "micro"
+          "label": "Abgetrennter Daumen am Klemmbrett",
+          "tier": "micro",
+          "zone": "R1C2"
         },
         {
-          "label": "Minikamera im Farnbusch",
-          "tier": "micro"
+          "label": "Qualmende rote Unterhose am Elektrozaun",
+          "tier": "micro",
+          "zone": "R0C4"
+        },
+        {
+          "label": "Mini-Spanner-Kamera im Farnbusch",
+          "tier": "micro",
+          "zone": "R3C1"
         }
       ],
-      "palette": "Üppiges Dschungelgrün, Vulkan-Rot, Sandstein, Warn-Gelb, Azurblau",
+      "palette": "Knalliger Tropen-Sonnenschein (moderner 2020er Mega-Themenpark): sattes Dschungelgrün, leuchtendes Vulkan-Orange, kristallklare türkise Infinity-Lagune, kühles Weißbeton/Stahl/Glas, türkis-oranger Stahl-Coaster, Warn-Gelb & Schwarz (0 % dunkler Matsch)",
       "variantTag": "Safari-Tropenhelm",
-      "story": "Die Sicherheitszäune wackeln, ein T-Rex klaut Souvenir-Eis am Stiel und die Veloziraptoren stehen brav an der Achterbahn an. Herr Niemand hat seinen Safari-Helm aufgesetzt und wirkt trotzdem gelangweilt.",
+      "story": "Die Doppel-Safari-Tour gerät komplett außer Kontrolle: Unten schlängelt sich ein 7er-Konvoi gestreifter Safari-Jeeps in eskalierenden Chaos-Stufen durch alle fünf Reihen, oben baumeln offene Gondeln mitten durch einen Flugsaurier-Ausbruch, und ein sechsköpfiges TÜV-Prüfer-Team scheitert quer durch den Park einer brutaler als der nächste. Herr Niemand hat seinen Safari-Tropenhelm schief aufgesetzt und ignoriert das Massaker stoisch.",
       "characterVariants": {
         "niemand": {
           "avatar": "assets/scenes/06-dino-freizeitpark/avatar-niemand.png",
           "variantNote": "mit beigem Safari-Tropenhelm & Fernglas um den Hals",
-          "insertPrompt": "Herr Niemand wearing a classic khaki pith safari helmet and a small black binocular strap hanging around his neck over his burgundy bathrobe, black turtleneck, retro sunglasses, white socks in striped slides, glowing silver briefcase & coffee cup."
+          "insertPrompt": "Herr Niemand wearing a slightly tilted classic khaki pith safari helmet and small black safari binoculars hanging on a neck strap over his burgundy terrycloth bathrobe, black turtleneck, opaque black retro sunglasses, white socks in striped slides, glowing neon-green chained silver briefcase & takeaway paper coffee cup."
         },
         "taube": {
           "avatar": "assets/scenes/06-dino-freizeitpark/avatar-taube.png",
-          "variantNote": "mit winzigem Tropenhelmchen",
-          "insertPrompt": "Taube 47 wearing tiny opaque black retro sunglasses and a miniature beige pith safari helmet."
+          "variantNote": "mit winzigem khaki Tropenhelmchen",
+          "insertPrompt": "Taube 47 wearing her tiny opaque black retro sunglasses and a comical miniature khaki pith safari helmet perched on her head."
         },
         "thermos": {
           "avatar": "assets/scenes/06-dino-freizeitpark/avatar-thermos.png",
-          "variantNote": "mit kleinem Dino-Fußabdruck-Aufkleber auf der Kappe",
-          "insertPrompt": "Canary-yellow retro metal thermos flask with steel cap, dark handle, sharp `!` triangle sticker, tiny green dinosaur footprint decal on the upper side."
+          "variantNote": "mit grünem Dino-Fußabdruck & Khaki-Schnur",
+          "insertPrompt": "Canary-yellow retro metal thermos flask with brushed steel cap, dark handle, sharp red-white-black `!` hazard triangle sticker, small dark-green 3-toed dinosaur footprint decal on the upper side, and thin khaki jungle utility cord tied around its neck."
         }
       },
-      "zonesSummary": "Fossilien-Achterbahn, T-Rex-Streichelzoo (mit Absperrband), Jeep-Stau auf der Brücke, Triceratops-Waschanlage, Souvenir-Shop mit Gummidinos, Vulkan-Rutsche & Picknick-Wiese.",
-      "districts": {
-        "row0": "Vulkan-Rutsche & Lava-Rand, Fossilien-Achterbahn Nord, Flugsaurier-Käfig, Park-Wachturm, Elektrozaun-Station",
-        "row1": "Achterbahn-Looping, Raptoren-Warteschlange, T-Rex-Streichelzoo, Souvenir-Shop, Dino-Futter-Küche",
-        "row2": "Jeep-Stau auf Hängebrücke, ZENTRUM: Großer Dino-Platz, Triceratops-Waschanlage, Picknick-Wiese, Kot-Berg-Zone",
-        "row3": "Mini-Dino-Gehege, Farnbusch-Versteck, Eis- & Pommes-Stand, Park-Toiletten, Erste-Hilfe-Hütte",
-        "row4": "Park-Eingangstor, Fossilien-Sandkasten, Maskottchen-Pause, Jeep-Werkstatt, Besucher-Parkplatz"
+      "safariTour": {
+        "groundTrack": "Durchgängige hellgraue Beton-Safari-Tourstraße mit weißen gestrichelten Fahrbahnmarkierungen, Stahl-Bordsteinen, Schrägseilbrücken (Glasgeländer) & automatischen gelb-schwarzen Schranken: R4C0 -> R3C0 -> R2C0 -> R1C0 -> R1C1 -> R1C2 -> R2C1 -> R2C2 -> R2C3 -> R2C4 -> R3C3 -> R3C4 -> R4C3 -> R4C4.",
+        "overheadGondola": "Moderne Panorama-Glas-Gondelbahn (gelb-schwarz gestreifte Kabinen exakt an schwarzen Stahlseilen) auf schlanken weißen Rohrmasten von der Glas-Stahl-Talstation (R0C0) über Stahl-Hypercoaster (R0C1), geodätisches Glas-Biodome (R0C2), Glas-Kontrollturm (R0C3), T-Rex-Glasgehege (R1C2) & Klon-Labor (R1C3) bis zur Elektrozaun-Station (R0C4).",
+        "jeepConvoy": [
+          {
+            "jeep": 1,
+            "tile": "R4C0",
+            "state": "Blitzblanker Start mit gut gelauntem Guide & Hawaiihemd-Gästen"
+          },
+          {
+            "jeep": 2,
+            "tile": "R3C0",
+            "state": "Vom Compy-Rudel geentert, blutige Wade beim Beifahrer"
+          },
+          {
+            "jeep": 3,
+            "tile": "R2C0",
+            "state": "Quer auf wackeliger Hängebrücke verkeilt über Krokodilen"
+          },
+          {
+            "jeep": 4,
+            "tile": "R1C1/R1C2",
+            "state": "Erst volle Kotz-Dusche unterm Looping, dann Motorhaube vom T-Rex abgebissen"
+          },
+          {
+            "jeep": 5,
+            "tile": "R2C2",
+            "state": "Mit Triceratops zusammen unter den Schaumbürsten der Waschanlage"
+          },
+          {
+            "jeep": 6,
+            "tile": "R2C3",
+            "state": "Wackelnder In-flagranti-Jeep im VIP-Glamping-Dickicht (Suchziel #8)"
+          },
+          {
+            "jeep": 7,
+            "tile": "R2C4/R4C3/R4C4",
+            "state": "Halb im dampfenden Kotberg vergraben; Wrack kippt in Werkstatt; Letzter Wagen plattgetreten am Parkplatz"
+          }
+        ]
       },
-      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a chaotic dinosaur theme park (steaming volcano waterslide, wooden roller-coaster loop track, shaky chain-link fences with warning stripes, rickety rope suspension bridge, souvenir gift shop roof cutaway, open petting zoo paddock, car-wash style stone bay, fern picnic meadow, park restrooms, entrance arch). 100% DESERTED: ZERO people, ZERO dinosaurs, ZERO jeeps, ZERO birds, ZERO ice cream, ZERO text/letters/numbers.",
+      "runningGag": {
+        "name": "6-köpfiges TÜV-Prüfer-Team",
+        "uniform": "Auffälliger blauer Prüfkittel, gelb-schwarze Kappe, rotes Klemmbrett (0 Text)",
+        "progression": [
+          {
+            "inspector": 1,
+            "tile": "R4C0",
+            "fate": "Betritt hochmotiviert und sauber mit rotem Klemmbrett das Tor"
+          },
+          {
+            "inspector": 2,
+            "tile": "R3C0",
+            "fate": "Verliert im Compy-Gehege blutig die Hose und flüchtet in Herzchen-Boxershorts"
+          },
+          {
+            "inspector": 3,
+            "tile": "R0C4",
+            "fate": "Prüft den mit Klebeband geflickten Elektrozaun -> brutzelt bis aufs gelbe Skelett (Suchziel #7)"
+          },
+          {
+            "inspector": 4,
+            "tile": "R2C1",
+            "fate": "Wird vom Stegosaurus-Schwanz blutig durch die Rodeo-Holzbande katapultiert"
+          },
+          {
+            "inspector": 5,
+            "tile": "R1C2",
+            "fate": "Hängt zappelnd halb im Maul des T-Rex, abgetrennter Daumen am Klemmbrett (Suchziele #4 & #13)"
+          },
+          {
+            "inspector": 6,
+            "tile": "R3C4",
+            "fate": "Sitzt komplett einbandagiert als einziger Überlebender in der Ersten Hilfe – hält eisern das rote Klemmbrett fest"
+          }
+        ]
+      },
+      "actionChains": [
+        {
+          "id": "vulkan-beschuss",
+          "path": "R0C0 -> R1C0 -> R2C0",
+          "summary": "Vulkan spuckt Lavabrocken -> zertrümmert FKK-Liegestuhl in der Lagune -> brennt Halteseil der Hängebrücke durch."
+        },
+        {
+          "id": "flugsaurier-beutezug",
+          "path": "R0C2 -> R1C3 -> R3C2",
+          "summary": "Ausgebrochene Flugsaurier attackieren die Gondel, stehlen einen Embryo-Glastank aus dem Klon-Labor und klauen das halbe Brathähnchen am Grillstand."
+        },
+        {
+          "id": "starkstrom-kette",
+          "path": "R0C4 -> R1C4 -> R2C4",
+          "summary": "Gerissenes Starkstromkabel vom Elektrozaun schlängelt sich durch die Schlachtküche (brutzelt Rinderhälften) bis zum Kotberg (blaue Methan-Stichflamme)."
+        },
+        {
+          "id": "klo-ueberflutung",
+          "path": "R3C3 -> R4C3",
+          "summary": "Braune Brühe aus dem vom T-Rex geköpften Klohäuschen fließt quer über den Weg bis in die Jeep-Werkstatt, wo ein Schrauber ausrutscht."
+        }
+      ],
+      "world6MaxStandard": {
+        "gagsTarget": 130,
+        "lighting": "Knalliger Tropen-Sonnenschein (0 % dunkler Matsch im 1:1-Zoom)",
+        "density": "20–26 ausschließlich erwachsene Figuren + 6–10 Dinos/Tiere + 40–60 einzeln gezeichnete Requisiten pro Kachel",
+        "fsk18Mix": "~44 % blutiger Cartoon-Splatter, ~25 % frech/anzüglich (nur Erwachsene), ~18 % Ekel/Makaber, ~13 % Park-/Bürokratie-Satire",
+        "cameosRequired": "Alle 7 anderen Welten von Buch 3: Rom (R2C0), Wikinger (R4C1), 80er-Freibad (R1C0), Steampunk (R2C2), Zauberschule (R2C1), Mondbasis (R2C4), Cyberpunk-Amt (R1C2)."
+      },
+      "zonesSummary": "Moderner 2020er Doppel-Safari-Mega-Freizeitpark im knalligen Tropen-Sonnenschein (Jurassic-World-meets-abgelaufener-TÜV): Glas-Stahl-Eingangsbogen & Drehkreuze, hellgraue Beton-Safari-Strecke mit weißen Schrägseilbrücken, türkis-oranger Stahl-Hypercoaster, geodätisches Glas-Biodome, moderner Glas-Kontrollturm, Panorama-Glas-Gondeln auf weißen Rohrmasten, Infinity-Thermal-Lagune mit glänzender oranger Fiberglas-Vulkanrutsche, Glas-Sichtwände am T-Rex-Paddock, 3 weiße geodätische VIP-Glamping-Pods, Edelstahl-Dino-Wash-Portal, modernes Fliesen-WC, offene Pavillons (Klon-Labor, Schlachtküche, Souvenir-Shop, Erste Hilfe, SUV-Werkstatt), Ausgrabung mit Metall-Gerüst & E-Parkplatz mit Ladesäulen.",
+      "districts": {
+        "row0": "Vulkan-Rutsche & Gondel-Talstation, Fossilien-Achterbahn Nord, Flugsaurier-Käfig & Safari-Gondel, Park-Wachturm, Elektrozaun-Station",
+        "row1": "Lava-Lagune & FKK-Thermalbecken, Achterbahn-Looping & Raptoren-Schlange, T-Rex-Streichelzoo & TÜV-Abnahme, Geheimes Klon- & DNA-Labor, Dino-Schlachtküche",
+        "row2": "Jeep-Stau auf Hängebrücke, Dino-Reitbahn & Rodeo-Arena, ZENTRUM: Triceratops-Waschanlage, VIP-Glamping-Zelte & Jeep-Dickicht, Triceratops-Kotberg",
+        "row3": "Mini-Dino-Gehege (Compy-Rudel), Farnbusch-Pfad & Souvenir-Shop, Eis-, Grill- & Pommes-Stand, Park-Klo-Katastrophe, Erste-Hilfe-Baracke",
+        "row4": "Park-Eingangstor & Kassen-Chaos, Fossilien-Ausgrabung (Erwachsene), Maskottchen-Pausenecke, Safari-Jeep-Werkstatt, Besucher-Parkplatz"
+      },
+      "emptyArchPrompt": "16:9 ultra-wide bird's-eye isometric European Ligne-Claire watercolor EMPTY ARCHITECTURAL STAGE of a sleek MODERN 2020s dinosaur mega-theme-park (Jurassic-World-meets-expired-TÜV) in BRIGHT VIBRANT TROPICAL SUNSHINE (full-bleed edge-to-edge, ZERO white margins, emerald jungle green, bright-orange volcano rock, crystal turquoise infinity thermal pool with glossy orange fiberglass volcano slide, sleek white-concrete/brushed-steel/glass pavilions, ZERO dark murky shadows). Must clearly show: a continuous winding light-grey paved concrete Safari Tour road with painted white dashed lane lines, steel curbs, yellow-black automated barriers, and sleek white cable-stayed glass-rail walkways snaking in a grand S-curve across ALL 5 rows from a curved steel-and-glass entrance arch with chrome turnstiles (R4C0) past a glass-fenced paddock, lagoon, teal-and-orange tubular steel hyper-coaster loop (R0C1–R1C1), reinforced thick-glass T-Rex viewing walls & padded steel rodeo ring (R1C2/R2C1), stainless-steel & acrylic Dino-Wash gantry with blue/yellow foam brushes (R2C2), 3 white geodesic glass glamping pods on pale-wood decks (R2C3), compost yard (R2C4), modern tiled steel restroom pavilion (R3C3), open-roof modern white DNA lab/slaughterhouse/souvenir shop/first-aid/SUV garage pavilions, excavation pit with metal scaffolding (R4C1), and dark asphalt parking lot with white EV charging pedestals (R4C4); PLUS an elevated modern Safari Gondola cable line on sleek white tubular steel pylons stretching from a curved glass-and-steel boarding terminal (R0C0) over the coaster, shattered geodesic white-steel & glass biodome aviary (R0C2), glass security control tower with radar dish (R0C3), petting paddock, DNA lab, and east electric-fence station (R0C4). 100% DESERTED: ZERO people, ZERO dinosaurs, ZERO animals, ZERO vehicles, ZERO gondolas, ZERO text/letters/numbers.",
       "tiles5x5": {
         "R0C0": {
-          "zone": "Vulkan-Rutsche & Lava-Rand",
+          "zone": "Vulkan-Rutsche & Gondel-Talstation",
           "gags": [
             {
-              "text": "Ein mutiger Rutschen-Gast rutscht versehentlich einen Meter über die Kante – Hintern in heißer Lava, roter Qualm und Brandblasen.",
-              "tone": "dark"
+              "text": "Vulkan-Kette (Start): Der Krater spuckt knallorange glühende Lavabrocken Richtung Lagune und Hängebrücke – ein riesiger Brocken sprengt ein Stück Holzsteg weg.",
+              "tone": "blood"
             },
             {
-              "text": "Zwei Touristen machen panisch ein Foto, während hinter ihnen ein vulkanischer Steinklumpen einen Liegestuhl zerquetscht.",
-              "tone": "satire"
+              "text": "Ein übermütiger Rutschen-Gast schießt einen Meter über das Rutschenende hinaus – blanker qualmender Hintern, rote Brandblasen und abgefackelte Badehose.",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein riesiger Lava-Klecks grillt ein vergessenes Grillwürstchen schwarz.",
+              "text": "Zwei erwachsene Touristen posieren panisch für ein Foto, während ein kleiner Lavabrocken dem Nachbarn den Hut samt Kopfhaut ansengt – blutige Schmarre.",
+              "tone": "blood"
+            },
+            {
+              "text": "An der offenen Safari-Gondel-Talstation stolpert ein Tourist rückwärts ins Einstiegsgatter und klemmt sich die Finger blutig in der Tür ein.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein geplatzter Lava-Tropfen grillt ein vergessenes Grillwürstchen pechschwarz neben einem abgerissenen Flip-Flop.",
               "tone": "satire"
             }
           ]
@@ -3212,33 +3342,53 @@
           "zone": "Fossilien-Achterbahn Nord",
           "gags": [
             {
-              "text": "Im steilen Looping hängt der Sicherheitsbügel offen – zwei Passagiere klammern sich schreiend an den Knöcheln des Vordermanns.",
+              "text": "Im steilen Holz-Looping springt der Sicherheitsbügel auf – ein Passagier rutscht halb heraus und klammert sich panisch an die Knöchel des Vordermanns.",
               "tone": "satire"
             },
             {
-              "text": "Eine kleine Schraube springt knarzend aus der Schiene, während der Mechaniker unten wegguckt.",
-              "tone": "dark"
+              "text": "Einem Mitfahrer schlägt beim Vorbeidonnern ein loser Holzpfahl zwei Zähne und einen roten Comic-Blutstrahl aus dem Mund.",
+              "tone": "blood"
             },
             {
-              "text": "Ein Tourist verliert vor Angst oben im Wagen sein Toupet – es landet auf der Nase eines Stegosaurus.",
+              "text": "Eine erwachsene Frau verliert oben im Fahrtwind ihr Bikini-Oberteil – zwei Nebenfahrer gucken verrenkt hin und knallen sich die Köpfe blutig aneinander.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein loser Schraubenschlüssel fällt aus dem Wartungskorb genau in den Schädel eines gaffenden Technikers – Blutfleck und Sternchen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Das weggeflogene Toupet eines schreienden Besuchers landet punktgenau auf der Nase eines grinsenden Stegosaurus.",
               "tone": "satire"
             }
           ]
         },
         "R0C2": {
-          "zone": "Flugsaurier-Käfig",
+          "zone": "Flugsaurier-Käfig & Safari-Gondel",
           "gags": [
             {
-              "text": "Ein Flugsaurier kreist über dem Weg und klaut einem Kind mit scharfem Schnabel eine ganze Pommestüte.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein größerer Pterosaurier lässt grinsend einen angeknabberten blutigen Puppen- oder Touristenarm auf eine Picknickdecke fallen.",
+              "text": "Suchziel #11 (Flugsaurier attackiert Safari-Gondel): Hoch überm aufgerissenen Drahtkäfig hängt eine offene gelb-schwarze Gondel schief am zerfransten Seil – ein Riesen-Pterosaurier reißt ein Bodenbrett weg und zerrt einen schreienden Gast am Stiefel (blutige Kratzer, fallende Kamera, Kumpel hält panisch die Knöchel).",
               "tone": "blood"
             },
             {
-              "text": "Auf den Zaunpfählen tropfen riesige weiße Dino-Kot-Ladungen direkt über eine Familie.",
+              "text": "Flugsaurier-Kette (Start): Aus dem zerrissenen Netz brechen drei Pterosaurier Richtung Klon-Labor und Grillstand aus.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein größerer Flugsaurier lässt grinsend einen blutigen abgebissenen Touristenarm auf einen Picknicktisch fallen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Einer fliehenden Frau zerreißt ein Krallenhieb den Safari-Rock – blanker Cartoon-Hintern im Sprint nach unten.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Riesige weiße Dino-Kot-Ladungen platschen vom Käfigdach direkt auf die Glatzen zweier fluchender Fotografen.",
               "tone": "gross"
+            },
+            {
+              "text": "Ein ausgebrochener Pterosaurier packt einen Ranger an den Hosenträgern und trägt ihn kreischend Richtung Himmel.",
+              "tone": "dark"
             }
           ]
         },
@@ -3246,15 +3396,23 @@
           "zone": "Park-Wachturm",
           "gags": [
             {
-              "text": "Der Sicherheits-Chef schläft mit Füßen auf dem Alarm-Knopf während unten ein Zaun reißt.",
+              "text": "Ein schmieriger Wachmann spannt mit einem Riesen-Fernglas vom Turm genau hinüber auf das FKK-Thermalbecken und sabbert hochrot.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Der Sicherheits-Chef pennt tief mit den Füßen auf dem roten Alarm-Knopf, während sein umgekippter Kaffee funkensprühend ins Funkgerät läuft.",
               "tone": "satire"
             },
             {
-              "text": "Sein Kaffee kippt genau ins Funkgerät – dicke schwarze Funken und ein erschrockenes Gesicht.",
-              "tone": "satire"
+              "text": "Ein hungriger Mini-Raptor hat sich die Turmleiter hochgeschlichen und beißt dem Wachmann blutig in die Wade.",
+              "tone": "blood"
             },
             {
-              "text": "An der Wand klebt ein kleiner verdorrter Dino-Knochen neben dem kaputten Fernglas.",
+              "text": "Eine vom Flugsaurier abgeworfene Holzplanke nagelt einem Praktikanten die Kappe samt Ohrläppchen an die Wand – rote Tropfen.",
+              "tone": "blood"
+            },
+            {
+              "text": "An der Wand baumelt ein halb abgenagter Armknochen neben einem zerbrochenen Warnhorn und leeren Bierdosen.",
               "tone": "dark"
             }
           ]
@@ -3263,101 +3421,157 @@
           "zone": "Elektrozaun-Station",
           "gags": [
             {
-              "text": "Ein kaputter Elektrozaun brutzelt einen armen Mechaniker bis aufs leuchtende gelbe Comic-Skelett.",
+              "text": "Suchziel #7 & TÜV-Prüfer #3 (Klebeband-Elektrozaun & Skelett-Prüfer): Der gerissene Zaun ist mit genau drei Streifen gelbem Klebeband geflickt – TÜV-Prüfer #3 im blauen Kittel brutzelt daran bis aufs leuchtend gelbe Comic-Skelett.",
+              "tone": "blood"
+            },
+            {
+              "text": "Mikro-Ziel #14: Eine qualmende rote Spitzen-Unterhose hängt verkohlt quer über dem obersten Starkstromdraht.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Starkstrom-Kette (Start): Ein dickes abgerissenes, blau funkensprühendes Starkstromkabel schlängelt sich vom Zaun weiter Richtung Schlachtküche.",
               "tone": "dark"
             },
             {
-              "text": "Ein großes Stück Zaun ist notdürftig mit nur drei Streifen gelbem Klebeband geflickt.",
-              "tone": "satire"
+              "text": "Ein übermütiger Raptoren-Junge pinkelt gegen einen Verteilerkasten und fliegt qualmend rückwärts durch den Staub.",
+              "tone": "gross"
             },
             {
-              "text": "Ein kleiner Raptoren-Junge pinkelt mutig gegen das Kabel und fliegt funkend rückwärts weg.",
-              "tone": "gross"
+              "text": "Ein Techniker steckt versehentlich beide Hände in den offenen Sicherungskasten – verkohlte Augenbrauen und blutige Brandwunden.",
+              "tone": "blood"
             }
           ]
         },
         "R1C0": {
-          "zone": "Achterbahn-Looping (Kotz-Zone)",
+          "zone": "Lava-Lagune & FKK-Thermalbecken",
           "gags": [
             {
-              "text": "Drei Passagiere kotzen im steilen Achterbahn-Looping synchron im großen grünen Bogen direkt auf die Warteschlange darunter.",
-              "tone": "gross"
+              "text": "Vulkan-Kette (Mitte): Ein glühender oranger Lavabrocken knallt mitten in einen Holz-Liegestuhl – Splitter, Blutspritzer und ein völlig verdutzter Gast mit fehlendem Zahn.",
+              "tone": "blood"
             },
             {
-              "text": "Ein Gast hält noch im Sturzflug seine große Cola hoch – braune Dusche über vier Köpfen.",
+              "text": "Ein frecher Baby-Plesiosaurus taucht aus dem türkisen Becken auf und beißt einem nackten Schwimmer kräftig in die blanke Arschbacke – Blutstrahl!",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei erwachsene FKK-Gäste machen hinter dampfenden Farnwedeln eng umschlungen rum, während ein Tourist mit Teleobjektiv aus dem Gebüsch knipst.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Einer Badenden rutscht das knallrote Bikini-Oberteil beim Arschbomben-Sprung komplett herunter – blanke Panik und kichernde Nachbarn.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Cameo Welt 3 (80er-Freibad): Ein knallbunter Schwimmer mit orangen Schwimmflügeln, pinkem Flamingo-Reifen und voller Pommestüte planscht seelenruhig in der heißen Lava-Lagune.",
               "tone": "satire"
-            },
-            {
-              "text": "Eine kleine Mücke klebt plattgefahren auf der Stirn eines grölenden Teenagers.",
-              "tone": "gross"
             }
           ]
         },
         "R1C1": {
-          "zone": "Raptoren-Warteschlange",
+          "zone": "Achterbahn-Looping & Raptoren-Schlange",
           "gags": [
             {
-              "text": "Vier Veloziraptoren stehen völlig brav und gesittet in der Achterbahn-Schlange – einer hält sogar ein kleines Eis.",
+              "text": "Suchziel #5 (Raptoren in Achterbahn-Schlange): Vier Veloziraptoren stehen völlig brav und gesittet in der Absperrschlange – einer schleckt sogar ein Erdbeereis.",
               "tone": "satire"
             },
             {
-              "text": "Zwei unartige Raptoren zerlegen hinten im Gebüsch ein Park-Maskottchen – rote Füllung und Comic-Blut fliegen herum.",
+              "text": "Zwei durchgedrehte Raptoren zerlegen direkt hinterm Busch ein Park-Maskottchen – rote Füllung, abgerissene Pfote und Comic-Blut fliegen durch die Luft.",
               "tone": "blood"
             },
             {
-              "text": "Ein panischer Park-Ordner versteckt sich zitternd hinter einer viel zu dünnen Palme.",
-              "tone": "satire"
+              "text": "Drei Passagiere kotzen im steilen Looping synchron im hohen grünen Bogen direkt auf die wartende Schlange darunter.",
+              "tone": "gross"
+            },
+            {
+              "text": "Safari-Jeep #4 (Teil 1): Fährt unten durch und kassiert die komplette grüne Kotz- und Cola-Dusche genau aufs offene Verdeck.",
+              "tone": "gross"
+            },
+            {
+              "text": "Ein betrunkener Besucher taumelt vor den ausrollenden Wagen und wird am Schienbein blutig gestreift – fliegende Sandale.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein panischer Ranger in weinroter Weste (Finte) zittert hinter einer viel zu dünnen Palme, während zwei Touristen im Gedränge wild knutschen.",
+              "tone": "cheeky"
             }
           ]
         },
         "R1C2": {
-          "zone": "T-Rex-Streichelzoo (mit Absperrband)",
+          "zone": "T-Rex-Streichelzoo & TÜV-Abnahme",
           "gags": [
             {
-              "text": "Ein frecher T-Rex beugt sich über den lächerlich niedrigen Zaun und klaut einem weinenden Kind das Eis am Stiel.",
-              "tone": "satire"
-            },
-            {
-              "text": "Direkt daneben kaut der T-Rex lässig an einem schreienden TÜV-Prüfer – nur Beine und Klemmbrett zappeln blutig aus dem Maul.",
+              "text": "Suchziel #4 & TÜV-Prüfer #5 (T-Rex kaut auf TÜV-Prüfer): Ein riesiger grüner T-Rex lehnt über den lächerlich niedrigen Zaun und kaut genüsslich auf dem schreienden TÜV-Prüfer im blauen Kittel – Beine und rotes Klemmbrett zappeln blutig aus dem Maul.",
               "tone": "blood"
             },
             {
-              "text": "Der riesige Dino niest eine gigantische grüne Rotz-Fontäne quer über eine geschockte Reisegruppe.",
+              "text": "Mikro-Ziel #13: Ein winziger abgetrennter Cartoon-Daumen liegt in einem kleinen Blutfleck direkt neben dem heruntergefallenen roten Klemmbrett im Sand.",
+              "tone": "blood"
+            },
+            {
+              "text": "Safari-Jeep #4 (Teil 2): Der T-Rex-Schnapper hat dem offenen gestreiften Jeep direkt unterhalb die komplette Motorhaube abgebissen – Gäste rennen panisch weg.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine riesige grüne Rotz-Fontäne niest vom T-Rex quer über eine komplett schockierte Erwachsenen-Reisegruppe.",
               "tone": "gross"
+            },
+            {
+              "text": "Oben schwebt eine offene Safari-Gondel vorbei – ein zweiter kleiner Dino schnappt knapp an den baumelnden Turnschuhen eines Gastes vorbei.",
+              "tone": "dark"
+            },
+            {
+              "text": "Cameo Welt 8 (Cyberpunk-Amt): Eine neon-cyan leuchtende Wartemarken-Drohne schwebt furchtlos vor der T-Rex-Schnauze und klebt ihm ein leuchtendes Knöllchen auf die Nase.",
+              "tone": "satire"
             }
           ]
         },
         "R1C3": {
-          "zone": "Souvenir-Shop & Bernstein-Regal",
+          "zone": "Geheimes Klon- & DNA-Labor",
           "gags": [
             {
-              "text": "Ein Souvenir-Verkäufer versucht verzweifelt, einem Dino eine kleine Plüschfigur wieder aus dem Rachen zu ziehen.",
+              "text": "Mikro-Ziel #12: Eine winzige funkelnde Bernstein-Mücke ruht gut versteckt im offenen Labor-/Glaskastenregal zwischen Reagenzgläsern.",
               "tone": "satire"
             },
             {
-              "text": "Eine Bernstein-Mücke funkelt unscheinbar ganz hinten im bunten Souvenirregal.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein kleiner Gummidino liegt mitten in einer roten Ketchup-/Blutlache, weil ein Kunde hingefallen ist.",
+              "text": "Flugsaurier-Kette (Mitte): Ein eingedrungener Pterosaurier zerschlägt das Glasdach und fliegt mit einem tropfenden gläsernen Dino-Embryo-Tank in den Krallen davon.",
               "tone": "blood"
+            },
+            {
+              "text": "Ein zerbrochener Klon-Tank ergießt grünen Schleim, ein zweiköpfiger Mutant-Dino beißt einem panischen Forscher blutig den Kittel samt Unterarm ab.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei lüsterne Labor-Assistenten knutschen halbnackt hinter einem beschlagenen Glastank – nackte Schultern, verrutschte Kittel, verschüttete Proben.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein Labor-Skelett sitzt vergessen am Mikroskop, während eine mutierte Riesenlibelle einem Techniker eklig auf die Stirn kotzt.",
+              "tone": "gross"
             }
           ]
         },
         "R1C4": {
-          "zone": "Dino-Futter-Küche",
+          "zone": "Dino-Schlachtküche",
           "gags": [
             {
-              "text": "Ein Metzger hackt gigantische blutige Rinderhälften – ein Fleischbrocken landet genau auf dem Kopf eines Touristen.",
+              "text": "Starkstrom-Kette (Mitte): Das funkende Kabel vom Elektrozaun schlängelt sich quer über den gefliesten Küchenboden und brutzelt eine Rinderhälfte samt Kochmütze rauchig schwarz.",
+              "tone": "dark"
+            },
+            {
+              "text": "Ein massiger Metzger hackt gigantische blutige Fleischstücke – ein frisch abgetrennter menschlicher Stiefel samt Socke guckt verdächtig zwischen den Steaks hervor.",
               "tone": "blood"
             },
             {
-              "text": "Ein überlaufender Kübel voller stinkender Fischköpfe und Maden kippt Richtung Weg.",
+              "text": "Beim Hacken verliert ein übermüdeter Lehrling die Fingerspitze – ein knallroter Comic-Strahl trifft die weiße Schürze des Chefs.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein überlaufender Kübel voller vergammelter Fischköpfe und dicker Maden kippt direkt vor die Füße zweier kotzender Köche.",
               "tone": "gross"
             },
             {
-              "text": "Eine Ziege schaut arglos durchs Fenster direkt auf eine riesige Schiefertafel mit Futter-Icon.",
-              "tone": "dark"
+              "text": "Eine Küchenhilfe verliert im Rutschen Schürze und Rock – blanker Cartoon-Hintern rutscht quer durch eine Blut- und Fettlache.",
+              "tone": "cheeky"
             }
           ]
         },
@@ -3365,202 +3579,306 @@
           "zone": "Jeep-Stau auf Hängebrücke",
           "gags": [
             {
-              "text": "Drei Safari-Jeeps haben sich mitten auf der wackeligen Hängebrücke völlig quer verkeilt – ein Rad hängt über dem Abgrund.",
+              "text": "Safari-Jeep #3: Drei gestreifte Safari-Jeeps haben sich mitten auf der wackeligen Hängebrücke quer verkeilt – ein Vorderrad baumelt über dem Abgrund.",
               "tone": "satire"
             },
             {
-              "text": "Ein Brückenseil reißt und peitscht einem Fahrer genau die Nase blutig.",
+              "text": "Vulkan-Kette (Ende): Ein kleiner Lavabrocken brennt das rechte Halteseil durch – das peitschende Seil schlägt einem Fahrer blutig die Nase auf.",
               "tone": "blood"
             },
             {
-              "text": "Unten im Fluss grinst ein riesiges Dino-Krokodil mit offener Schnauze.",
-              "tone": "dark"
+              "text": "Unten im Fluss schnappt ein gigantisches Dino-Krokodil nach einem abgestürzten Touristen – nur sein Rucksack und eine rote Blutwolke schwimmen hoch.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine auf der Brücke flüchtende Touristin klemmt sich den Rock im Geländer ein – blanker Po über dem Krokodil-Fluss.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Cameo Welt 1 (Antikes Rom): Ein verwirrter römischer Legionär donnert in seinem Streitwagen durch den Stau und wird links von zwei Raptoren überholt.",
+              "tone": "satire"
             }
           ]
         },
         "R2C1": {
-          "zone": "ZENTRUM: Großer Dino-Platz",
+          "zone": "Dino-Reitbahn & Rodeo-Arena",
           "gags": [
             {
-              "text": "Ein riesiger grüner Brontosaurus schläft quer über dem Hauptweg – fünf Touristen versuchen verzweifelt drüberzuklettern.",
-              "tone": "satire"
+              "text": "TÜV-Prüfer #4: Ein völlig durchdrehender Stegosaurus schleudert Prüfer #4 samt rotem Klemmbrett mit einem gewaltigen Schwanzhieb blutig durch die Holzbande.",
+              "tone": "blood"
             },
             {
-              "text": "Eine verlorene Park-Pfeife liegt unscheinbar halb unterm wackeligen Holz-Absperrzaun.",
-              "tone": "satire"
+              "text": "Ein besoffener Cowboy-Tourist reitet rückwärts auf einem Raptor und verliert seine ledernen Chaps – blanke Rückseite und riesiges Geschrei.",
+              "tone": "cheeky"
             },
             {
-              "text": "Ein kleiner Junge tritt mit Sandalen in einen riesigen grünen Schleim-Speichel-See.",
-              "tone": "gross"
+              "text": "Zwei Rodeoreiter prallen beim Abwurf frontal zusammen – fliegende Zähne, ein verbeulter Hut und dicke Blutstropfen im Sand.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein überforderter Park-Ordner (weinrote Weste, Finte) wird unter einem durchgegangenen Ankylosaurus plattgequetscht – nur Beine und Blutrand schauen vor.",
+              "tone": "blood"
+            },
+            {
+              "text": "Cameo Welt 5 (Zauberschule): Ein panischer Zauberlehrling mit schiefem Spitzhut schwingt seinen Zauberstab und verwandelt versehentlich einen Mini-Dino in ein riesiges brüllendes Ungetüm.",
+              "tone": "satire"
             }
           ]
         },
         "R2C2": {
-          "zone": "Triceratops-Waschanlage",
+          "zone": "ZENTRUM: Triceratops-Waschanlage",
           "gags": [
             {
-              "text": "Ein glücklicher Triceratops steht selig unter riesigen Schaumbürsten in der Waschanlage.",
-              "tone": "satire"
-            },
-            {
-              "text": "Der Wärter hinter ihm wird von einer gewaltigen Dino-Schwanzbewegung gegen den Stein geschleudert – Blutspritzer.",
+              "text": "Suchziel #6 (Triceratops in Schaum-Waschanlage): Ein glücklicher Riesen-Triceratops genießt die gigantischen rotierenden Schaumbürsten, während der Wärter hinter ihm vom Schwanz blutig gegen die Steinwand geschleudert wird.",
               "tone": "blood"
             },
             {
-              "text": "Aus dem Abfluss quillt grauer Schlamm voller Dino-Zecken.",
+              "text": "Safari-Jeep #5: Steckt versehentlich genau hinter dem Triceratops unter den Bürsten fest – Dach aufgeschlitzt, Fahrer komplett eingeschäumt.",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei erwachsene Besucherinnen machen unter den warmen Schaumdüsen versehentlich eine nasse T-Shirt-Panne – verrutschte Träger und abgelenkte Wärter rennen gegen Pfosten.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Aus dem verstopften Bodenabfluss quillt ekliger grauer Schlamm voller fetter Dino-Zecken und Schleim.",
               "tone": "gross"
+            },
+            {
+              "text": "Ein Mechaniker wird vom rotierenden Bürstenarm erfasst und spuckt zwei lose Zähne in den Schaumberg.",
+              "tone": "blood"
+            },
+            {
+              "text": "Cameo Welt 4 (Steampunk-Bahnhof): Ein messingfarbener Steampunk-Roboter-Schaffner mit Zylinder steht pflichtbewusst daneben und ölt mit einer Kanne einen quietschigen Stegosaurus.",
+              "tone": "satire"
             }
           ]
         },
         "R2C3": {
-          "zone": "Picknick-Wiese",
+          "zone": "VIP-Glamping-Zelte & Jeep-Dickicht",
           "gags": [
             {
-              "text": "Auf einer Picknickdecke steckt ein kleiner Dino-Zahn unscheinbar direkt im offenen Weidenkorb.",
+              "text": "Suchziel #8 (In-flagranti-Safari-Jeep #6): Abseits im Dickicht parkt der sechste gestreifte Safari-Jeep und wackelt wild – beschlagene Scheiben, fliegende rote Spitzen-Dessous aus dem Fenster, während ein neugieriger Raptor fasziniert hineinglotzt.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Aus dem größten VIP-Glamping-Zelt stürzen zwei halbnackte Erwachsene kreischend vor einem neugierigen Dino – blanker Hintern und zerfetzte Safari-Shorts im Sprint.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein Pechvogel bleibt auf der Flucht mit dem Schritt an einem spitzen Bambuspfahl hängen – schmerzhafter Cartoon-Blutstreif.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Raptor kaut genüsslich an einer abgerissenen Leder-Peitsche und einem blutigen Wanderschuh vor dem Zelt.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein weinrot gewandeter Safari-Guide (Finte) guckt schockiert durch ein Fernglas Richtung Jeep, während ein Affe seine Brieftasche klaut.",
               "tone": "satire"
             },
             {
-              "text": "Zwei Familien kämpfen schreiend um das letzte belegte Brötchen während hinter ihnen ein Raptor schleicht.",
-              "tone": "satire"
-            },
-            {
-              "text": "Ein Touristen-Onkel kotzt nach zu viel warmem Kartoffelsalat genau hinter einen großen Busch.",
+              "text": "Hinter einer Kühlbox kotzt ein völlig übertrunkener Champagner-Gast in einen goldenen Sektkübel.",
               "tone": "gross"
             }
           ]
         },
         "R2C4": {
-          "zone": "Triceratops-Kot-Berg-Zone",
+          "zone": "Triceratops-Kotberg",
           "gags": [
             {
-              "text": "Ein gigantischer dampfender brauner Triceratops-Kothaufen begräbt komplett einen offenen Golfwagen – nur Fahrer-Hand und Fliegen ragen raus.",
+              "text": "Suchziel #9 & Safari-Jeep #7 (Teil 1): Ein gigantischer dampfender brauner Triceratops-Kotberg begräbt komplett einen offenen Golfwagen samt halbem Safari-Jeep #7 – nur eine zappelnde Fahrer-Hand, Fliegen und ein Lenkrad ragen heraus.",
               "tone": "gross"
             },
             {
-              "text": "Zwei Touristen halten sich verzweifelt die Nasen zu und knipsen trotzdem begeistert ein Selfie.",
+              "text": "Starkstrom-Kette (Ende): Das funkende Kabel vom Elektrozaun berührt den Kotberg und zündet eine knallblaue Methan-Stichflamme – zwei Selfie-Touristen kriegen angesengte Haare.",
+              "tone": "dark"
+            },
+            {
+              "text": "Zwei verrückte Mistkäfer schieben gemeinsam eine Dung-Kugel größer als ein Jeep-Reifen weg – überrollen dabei einen kreischenden Besucher mit Blutnase.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Gast rutscht auf der glitschigen braunen Böschung aus und taucht mit dem kompletten Kopf voraus in den Haufen.",
+              "tone": "gross"
+            },
+            {
+              "text": "Cameo Welt 7 (Mondbasis): Ein Astronaut im weißen Raumanzug und Glashelm rammt völlig stolz seine kleine Flagge mitten oben auf die Spitze des gigantischen Dino-Kothaufens.",
               "tone": "satire"
-            },
-            {
-              "text": "Ein Mistkäfer schiebt vergnügt eine Kugel größer als ein Autoreifen davon.",
-              "tone": "gross"
             }
           ]
         },
         "R3C0": {
-          "zone": "Mini-Dino-Gehege",
+          "zone": "Mini-Dino-Gehege (Compy-Rudel)",
           "gags": [
             {
-              "text": "Fünf winzige süße Mini-Dinos beißen zwei schreienden Touristen fiese blutige Löcher in die Waden.",
+              "text": "Safari-Jeep #2: Das kleine Compy-Rudel entert den gestreiften Jeep – zwei Mini-Dinos hängen blutig an der Wade des kreischenden Beifahrers.",
               "tone": "blood"
             },
             {
-              "text": "Ein kleiner Dino klaut eine dicke Kamera und rennt damit rückwärts davon.",
+              "text": "TÜV-Prüfer #2: Verliert im Compy-Gehege blutig zerrissen die Hose und sprintet mit rotem Klemmbrett in weißen Herzchen-Boxershorts über den Zaun.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Vier weitere winzige Mini-Dinos beißen zwei schreienden erwachsenen Touristen fiese blutige Löcher in die Waden und Safari-Shorts.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein kleiner Dino klaut eine teure Spiegelreflexkamera und rennt damit grinsend rückwärts ins Gebüsch.",
               "tone": "satire"
             },
             {
-              "text": "Eine besorgte Mutter hält ihr Kind hoch während ein kleiner Compy nach dem Schuh schnappt.",
-              "tone": "satire"
+              "text": "Eine panische Frau verliert beim Ausweichen einen Schuh und fällt genau in eine eklige Dino-Schleimpfütze.",
+              "tone": "gross"
             }
           ]
         },
         "R3C1": {
-          "zone": "Farnbusch-Versteck",
+          "zone": "Farnbusch-Pfad & Souvenir-Shop",
           "gags": [
             {
-              "text": "Eine winzige schwarze Minikamera lugt heimlich aus dem dichten Farnbusch hervor.",
+              "text": "Mikro-Ziel #15: Eine winzige schwarze Mini-Spanner-Kamera lugt heimlich aus dem dichten grünen Farnbusch direkt auf den Pfad.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Im offenen Souvenir-Shop stehen pralle Regale voller bunter Gummidinos und Tropenhelme (genau hier tarnt sich später Taube 47!).",
               "tone": "satire"
             },
             {
-              "text": "Hinter demselben Busch liegt eine halb angeknabberte Lederweste samt abgerissenem Ärmel und Blut.",
+              "text": "Hinter demselben Farnbusch liegt eine halb zerfetzte blutige Safari-Weste samt abgerissenem Ärmel.",
               "tone": "blood"
             },
             {
-              "text": "Ein Ranger zittert wie Espenlaub und guckt durch eine riesige Blatt-Tarnung.",
-              "tone": "satire"
+              "text": "Ein wütender Verkäufer versucht verzweifelt, einem ausgebüxten Baby-Dino einen teuren Plüsch-T-Rex wieder aus dem blutigen Maul zu ziehen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Zwei Touristen prügeln sich um den letzten schicken Tropenhelm – einer haut dem anderen eine Plastikkeule blutig auf die Nase.",
+              "tone": "blood"
             }
           ]
         },
         "R3C2": {
-          "zone": "Eis- & Pommes-Stand",
+          "zone": "Eis-, Grill- & Pommes-Stand",
           "gags": [
             {
-              "text": "Ein Eis-Verkäufer schneidet versehentlich die rote Tüte samt Zeigefinger an – Bluttropfen landen im Erdbeereis.",
+              "text": "Flugsaurier-Kette (Ende): Ein ausgebrochener Flugsaurier stürzt herab und klaut dem entsetzten Grillmeister ein ganzes halbes Brathähnchen direkt vom Rost.",
+              "tone": "satire"
+            },
+            {
+              "text": "Ein abgelenkter Eis-Verkäufer säbelt sich versehentlich mit dem Spachtel die Fingerkuppe ab – rote Tropfen landen mitten im Erdbeereis.",
               "tone": "blood"
             },
             {
-              "text": "Drei Touristen kippen um, weil ein Flugsaurier sein Mittagessen genau auf das Dach fallen ließ.",
+              "text": "Eine betrunkene Frau kotzt vor lauter Achterbahn-Nachwehen direkt neben den Senf-Spender.",
               "tone": "gross"
             },
             {
-              "text": "Ein kleiner Hund frisst heimlich die heruntergefallenen Pommes unterm Tresen.",
-              "tone": "satire"
+              "text": "Ein Gast verliert beim Wegrennen vor einer Wespe seine knappe Shorts – blanker Hintern mit Ketchup-Handabdruck.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein frecher Straßenhund klaut unterm Tresen eine lange Wurstkette, während eine Wespe den Imbiss-Helfer blutig in die Lippe sticht.",
+              "tone": "blood"
             }
           ]
         },
         "R3C3": {
-          "zone": "Park-Toiletten (Katastrophe)",
+          "zone": "Park-Klo-Katastrophe",
           "gags": [
             {
-              "text": "Eine völlig überflutete Dino-Park-Toilette spuckt braune Wasserfontänen direkt unter dem Tor hervor.",
+              "text": "Suchziel #10 (T-Rex reißt Park-Klo-Dach ab): Klassische Film-Parodie – ein riesiger T-Rex reißt das komplette Holzdach der Toilette ab, darunter hockt ein kreidebleicher Gast mit runtergelassener Hose auf der Schüssel.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Klo-Brühe-Kette (Start): Die geplatzte Toilette spuckt braune Wasserfontänen direkt unter der Tür hervor und fließt als eklige Spur weiter Richtung Werkstatt.",
               "tone": "gross"
             },
             {
-              "text": "Ein Tourist im T-Rex-Outfit steckt kläglich mit dem großen Kopf in der schmalen Klotür fest.",
+              "text": "Ein zweiter Besucher flüchtet panisch aus der Nachbarkabine – die Klotür schlägt ihm genau die Nase blutig.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein verirrter Tourist im grünen Dino-Kostüm steckt kläglich mit dem großen Plüschkopf in der schmalen Klohäuschen-Tür fest.",
               "tone": "satire"
             },
             {
-              "text": "Ein kleiner Dino trinkt stoisch direkt aus dem kaputten Pfützen-Rohr.",
+              "text": "Ein kleiner Dino trinkt stoisch direkt aus der überlaufenden braunen Pfütze vor den Kabinen.",
               "tone": "gross"
             }
           ]
         },
         "R3C4": {
-          "zone": "Erste-Hilfe-Hütte",
+          "zone": "Erste-Hilfe-Baracke",
           "gags": [
             {
-              "text": "Eine völlig überforderte Sanitäterin klebt ein winziges Herzchen-Pflaster auf einen klaffenden Dino-Biss am Oberschenkel.",
-              "tone": "blood"
-            },
-            {
-              "text": "Auf dem Wartestuhl sitzt ein Mann ohne rechten Ärmel und zeigt brav seine Zettelnummer.",
+              "text": "TÜV-Prüfer #6 (Finale des Running Gags): Sitzt komplett von Kopf bis Fuß einbandagiert mit Blut-Flecken als einziger Überlebender auf dem Wartestuhl – und hält eisern sein rotes Klemmbrett hoch.",
               "tone": "dark"
             },
             {
-              "text": "Ein Verbandkasten ist komplett leer bis auf eine alte Bonbon-Tüte.",
+              "text": "Eine völlig überforderte Sanitäterin klebt ein winziges rotes Herzchen-Pflaster auf einen riesigen klaffenden Dino-Biss am Oberschenkel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Auf der Liege daneben fehlt einem Mann der komplette rechte Ärmel samt Hand – er zeigt trotzdem brav seinen Verbandzettel.",
+              "tone": "blood"
+            },
+            {
+              "text": "Einem halbnackten Patienten ist bei der Behandlung der Kittel gerissen – blanker verbundener Hintern schaut vor.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Im offenen Erste-Hilfe-Schrank liegt nichts außer einer leeren Bonbontüte, zwei Pflastern und einer abgeschnittenen Blutwurst-Scheibe.",
               "tone": "satire"
             }
           ]
         },
         "R4C0": {
-          "zone": "Park-Eingangstor",
+          "zone": "Park-Eingangstor & Kassen-Chaos",
           "gags": [
             {
-              "text": "Zwei Familien streiten am Drehkreuz, ob ein kleiner Dino-Schädel als Handgepäck gilt.",
+              "text": "Safari-Jeep #1 (Start): Der blitzblanke erste gestreifte Safari-Jeep startet gut gelaunt mit strahlendem Guide und winkenden Hawaiihemd-Gästen durch den Torbogen.",
               "tone": "satire"
             },
             {
-              "text": "Das schwere Holztor fällt genau einem eiligen Besucher auf die Zehen – roter Fleck auf dem Pflaster.",
+              "text": "TÜV-Prüfer #1 (Start): Betritt hochmotiviert, blütenweiß sauber, im blauen Kittel mit gelb-schwarzer Kappe und rotem Klemmbrett das Gelände.",
+              "tone": "satire"
+            },
+            {
+              "text": "Der schwere Holzbalken der defekten Schranke knallt genau einem drängelnden Besucher auf die Zehen – greller Blutfleck auf dem Sandstein.",
               "tone": "blood"
             },
             {
-              "text": "Ein Foto-Automat knipst genau den Moment, in dem ein Tourist stolpert.",
-              "tone": "satire"
+              "text": "Zwei Erwachsene prügeln sich am Drehkreuz um einen kleinen Dino-Schädel – einer zieht dem anderen den Hosenbund herunter.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine betrunkene Bus-Touristin stolpert in eine Topfpalme und reißt drei Wartende blutig mit ins Kiesbett.",
+              "tone": "blood"
             }
           ]
         },
         "R4C1": {
-          "zone": "Fossilien-Sandkasten",
+          "zone": "Fossilien-Ausgrabung (Erwachsene)",
           "gags": [
             {
-              "text": "Ein stolzes Kind buddelt begeistert ein ganz frisches menschliches Skelett mit Armbanduhr statt eines Dinos aus.",
+              "text": "Zwei betrunkene Archäologen buddeln begeistert statt eines Dinos ein ganz frisches menschliches Skelett mit goldener Armbanduhr und blutiger Krawatte aus.",
               "tone": "dark"
             },
             {
-              "text": "Eine Katze hinterlässt direkt im Ausgrabungsfeld ein frisches braunes Häufchen.",
+              "text": "Ein dritter Archäologe rutscht im Bierdusel auf einer Schaufel aus und rammt sich die Spitzhacke knapp durch den Stiefel – Blutspritzer.",
+              "tone": "blood"
+            },
+            {
+              "text": "Eine streunende Katze setzt mitten ins frisch freigelegte Ausgrabungsquadrat ein dampfendes braunes Häufchen.",
               "tone": "gross"
             },
             {
-              "text": "Ein Papa liest gelangweilt eine Zeitung während sein Kind ihm Sand in den offenen Schuh schaufelt.",
+              "text": "Eine knappe Archäologen-Short platzt beim Bücken hinten auf – blanker Po direkt in Richtung Fotografen.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Cameo Welt 2 (Wikinger-Möbelhaus): Ein bärtiger Wikinger mit Hörnerhelm hockt im Graben und baut ein Dino-Skelett mit einem winzigen silbernen Inbusschlüssel komplett falsch herum zusammen.",
               "tone": "satire"
             }
           ]
@@ -3569,32 +3887,48 @@
           "zone": "Maskottchen-Pausenecke",
           "gags": [
             {
-              "text": "Ein verschwitzter Dino-Kostüm-Azubi nimmt den schweren Kopf ab und trinkt erschöpft Kaffee mit Kippe.",
+              "text": "Ein verschwitzter Dino-Kostüm-Azubi nimmt erschöpft den schweren Kopf ab und zieht blutunterlaufen an einer Kippe und kaltem Kaffee.",
               "tone": "satire"
             },
             {
-              "text": "Direkt daneben kotzt ein zweiter Kostümträger vor Hitze in seinen abgenommenen grünen Dino-Kopf.",
+              "text": "Direkt daneben kotzt ein zweiter Kostümträger vor Kreislaufkollaps kräftig in seinen abgenommenen grünen Plüsch-Dinokopf.",
               "tone": "gross"
             },
             {
-              "text": "Ein echtes Baby-Raptor beschnuppert misstrauisch den offenen Reißverschluss.",
+              "text": "Ein echter junger Raptor schleicht heran und balzt höchst enthusiastisch das flauschige Hinterteil des Kostüms an.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Ein weiterer kleiner Raptor beißt einem rauchenden Clown-Maskottchen blutig in die riesige rote Schaumnase.",
+              "tone": "blood"
+            },
+            {
+              "text": "Hinter einer Mülltonne guckt eine vergessene angeknabberte Gips-Hand samt abgerissenem Ärmel hervor.",
               "tone": "dark"
             }
           ]
         },
         "R4C3": {
-          "zone": "Jeep-Werkstatt",
+          "zone": "Safari-Jeep-Werkstatt",
           "gags": [
             {
-              "text": "Ein wütender Schrauber wirft einen Schlüssel – trifft genau die Ölwanne und spritzt den Chef schwarz voll.",
-              "tone": "satire"
-            },
-            {
-              "text": "Unter einer offenen Hebebühne schaut ein plattgedrückter Fuß samt Werkzeugkoffer und Blutfleck vor.",
+              "text": "Safari-Jeep #7 (Teil 2): Ein halb zerlegtes Wrack rutscht krachend von der schiefen Hebebühne – ein plattgedrückter Stiefel und eine grelle Blutlache quellen darunter hervor.",
               "tone": "blood"
             },
             {
-              "text": "Eine kleine Ratte schleppt stolz eine rote Zündkerze weg.",
+              "text": "Klo-Brühe-Kette (Ende): Die braune Klo-Spur fließt quer über den Werkstattboden – ein wütender Schrauber rutscht genau darin aus und haut sich den Kopf blutig am Werkzeugwagen an.",
+              "tone": "gross"
+            },
+            {
+              "text": "Zwischen mehreren gelben Jeep-Benzinkanistern und Gefahrgut-Eimern auf der Werkbank wartet genau die richtige Lücke für die Geheime Thermoskanne (Finten!).",
+              "tone": "satire"
+            },
+            {
+              "text": "Zwei ölverschmierte Schrauber turteln eng umschlungen hinter einer hochgeklappten Motorhaube – rote Schrauber-Handschuhe am Hintern.",
+              "tone": "cheeky"
+            },
+            {
+              "text": "Eine freche Ratte schleppt stolz eine rote Zündkerze weg, während ein Schrauber einen Schlüssel gegen die Ölwanne pfeffert.",
               "tone": "satire"
             }
           ]
@@ -3603,26 +3937,27 @@
           "zone": "Besucher-Parkplatz",
           "gags": [
             {
-              "text": "Ein riesiger Dino-Fußabdruck hat einen nagelneuen Kleinwagen komplett zu einer 20-cm-Pfanne zerdrückt.",
-              "tone": "dark"
+              "text": "Safari-Jeep #7 (Ende) / Park-Chaos: Ein gigantischer Dino-Fußabdruck hat einen nagelneuen roten Kleinwagen komplett zu einer 20-cm-Pfanne zerdrückt – Hand und Blutrand gucken aus der Türritze.",
+              "tone": "blood"
             },
             {
-              "text": "Ein Vater sucht hektisch nach seinem Autoschlüssel, während ein Flugsaurier ihn glänzend vom Dach fallen lässt.",
-              "tone": "satire"
+              "text": "Auf dem Dach eines Wohnmobils turtelt ein Paar im offenen Schlafsack – ein Flugsaurier reißt das Laken weg.",
+              "tone": "cheeky"
             },
             {
-              "text": "Zwei Autos verkeilen sich an der Schranke und blockieren drei wütende Busse.",
-              "tone": "satire"
+              "text": "Zwei Autos verkeilen sich frontal an der kaputten Ausfahrtsschranke – wütender Fahrer fliegt blutig durch die halbe Frontscheibe.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein Flugsaurier lässt einen glänzenden Autoschlüssel aus großer Höhe punktgenau auf die blutige Stirn eines fluchenden Vaters fallen.",
+              "tone": "blood"
+            },
+            {
+              "text": "Ein riesiger kotzender Besucher lehnt an der Motorhaube eines Busses, während drei Möwen um eine Tüte Chips streiten.",
+              "tone": "gross"
             }
           ]
         }
-      },
-      "world4PlusUpgrade": {
-        "gagsTarget": 100,
-        "density": "14–22 erwachsene Parkgäste/Wärter + 4–8 chaotische Dinos, Flugsaurier, Ziegen, Affen & Vögel pro Kachel.",
-        "bloodAndSplatter": "28–32 blutige Cartoon-Splatter-Gags: abgebissene Gliedmaßen im Streichelzoo, zerquetschte Touristen im Jeeps-Stau, T-Rex-Plumpsklo-Unfall, blutige Souvenir-Stände.",
-        "cheekyAdultHumor": "18–22 freche Erwachsenen-Gags: zerfetzte Safari-Shorts im Gebüsch, In-flagranti-Pärchen im verlassenen Jeep/Zelt, blanke Cartoon-Hintern auf der Flucht vorm Raptor, verrutschte Bikinis in der Lava-Lagune.",
-        "cameosRequired": "Alle 7 anderen Welten von Buch 3 (Rom, Wikinger, 80er-Freibad, Steampunk, Zauberschule, Mondbasis, Cyberpunk-Amt)."
       }
     },
     {
