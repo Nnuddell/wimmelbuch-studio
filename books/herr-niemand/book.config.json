@@ -2,7 +2,7 @@
   "id": "herr-niemand",
   "meta": {
     "title": "Wo ist Herr Niemand?",
-    "subtitle": "8 satirische Wimmelwelten zwischen Bademantel & Verschwörung",
+    "subtitle": "7 satirische Wimmelwelten zwischen Bademantel & Verschwörung",
     "author": "Wimmelbuch Studio · Erwachsenen-Ausgabe",
     "dedication": "Für alle, die im größten Großstadt-Chaos einfach im Bademantel rumstehen.",
     "language": "de"
@@ -19,7 +19,7 @@
   "intro": {
     "heading": "Akte: Herr Niemand",
     "rulesTitle": "Einsatzbefehl:",
-    "rules": "In jeder Szene stehen <b>genau einmal</b> der Typ im Bademantel, seine unbeeindruckte Taube und eine verdächtige Thermoskanne – plus vier bis sieben absurde Details. Ab Szene 4 gibt’s digital sogar echte 3D-Tiefe!"
+    "rules": "In jeder Szene stehen <b>genau einmal</b> der Typ im Bademantel, seine unbeeindruckte Taube und eine verdächtige Thermoskanne – plus vier bis sieben absurde Details."
   },
   "backCover": {
     "heading": "Keine Panik, nur Chaos.",
@@ -27,9 +27,9 @@
     "tip": "<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du zwischen dieser Erwachsenen-Ausgabe und weiteren Büchern umschalten, eigene Charaktere einsetzen und alles neu als A4-PDF drucken.",
     "worlds": [
       { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Flohmarkt & Bahnhof +145 Min." },
-      { "icon": "🌍", "title": "Weltreise", "subtitle": "Handtuchkrieg & Festival (3D)" },
+      { "icon": "🌍", "title": "Weltreise", "subtitle": "Handtuchkrieg & Festival" },
       { "icon": "⏳", "title": "Zeitreise", "subtitle": "Sponsoren-Turnier & Steueroase" },
-      { "icon": "🛸", "title": "Fantasy & Sci-Fi", "subtitle": "Drachen-TÜV & Wartemarke B-42" }
+      { "icon": "🛸", "title": "Fantasy & Sci-Fi", "subtitle": "Drachen-TÜV & Schwarzmarkt" }
     ],
     "footerRight": "Schwierigkeit: ★☆☆☆☆ bis ★★★★★ Meister-Chaos · A4 Querformat"
   },
@@ -366,7 +366,7 @@
       "world": "Weltreise",
       "style": "Detailreicher Tusche- & Aquarell-Stil",
       "difficulty": 3,
-      "difficultyLabel": "Wimmel-Chaos + 3D",
+      "difficultyLabel": "Wimmel-Chaos",
       "story": "Drei Tage Regen, Schlamm bis zum Knöchel und eine Dixi-Schlange bis zum Horizont. Ein Bademantel war hier ehrlich gesagt die vernünftigste Outfit-Wahl.",
       "image": "assets/scenes/04-openair-festival/scene.png",
       "baseImage": "assets/scenes/04-openair-festival/base.png",
@@ -389,18 +389,6 @@
           "assets/scenes/04-openair-festival/tiles/t-1-3.webp"
         ]
       },
-      "depthLayers": [
-        {
-          "src": "assets/scenes/04-openair-festival/fg-mid.svg",
-          "depth": 1.14,
-          "opacity": 0.96
-        },
-        {
-          "src": "assets/scenes/04-openair-festival/fg-near.svg",
-          "depth": 1.26,
-          "opacity": 0.94
-        }
-      ],
       "targets": [
         {
           "id": "niemand",
@@ -474,7 +462,7 @@
       "world": "Zeitreise",
       "style": "Feiner Tusche-Wimmelbild-Stil (Ultra-HD)",
       "difficulty": 4,
-      "difficultyLabel": "Meister-Vorstufe + 3D",
+      "difficultyLabel": "Meister-Vorstufe",
       "story": "Ritter mit Kaffee- und WLAN-Wappen, ein VIP-Sponsorenzelt mit gepanzertem Türsteher und ein Turnierpferd, das lieber in Ruhe grast. Da fällt ein Mann im Bademantel in der Schlange kaum auf.",
       "image": "assets/scenes/05-mittelalter-messe/scene.png",
       "baseImage": "assets/scenes/05-mittelalter-messe/base.png",
@@ -497,18 +485,6 @@
           "assets/scenes/05-mittelalter-messe/tiles/t-1-3.webp"
         ]
       },
-      "depthLayers": [
-        {
-          "src": "assets/scenes/05-mittelalter-messe/fg-mid.svg",
-          "depth": 1.15,
-          "opacity": 0.96
-        },
-        {
-          "src": "assets/scenes/05-mittelalter-messe/fg-near.svg",
-          "depth": 1.28,
-          "opacity": 0.94
-        }
-      ],
       "targets": [
         {
           "id": "niemand",
@@ -589,9 +565,9 @@
       "order": 6,
       "title": "Die Piraten-Steueroase",
       "world": "Zeitreise",
-      "style": "A0-auf-A4 Mega-Detail-Tusche (4K)",
+      "style": "Mega-Detail-Tusche (4K)",
       "difficulty": 4.5,
-      "difficultyLabel": "A0-Wimmel-Wahnsinn + 3D",
+      "difficultyLabel": "Wimmel-Wahnsinn",
       "story": "Briefkasten-Festung, buchstäbliche Geldwäsche in Schaumzubern, ein Hai mit Auktionskelle und ein Schwein, das direkt auf dem roten X schläft. In dieser Steueroase steht Herr Niemand einfach ganz entspannt hinten in der Warteschlange.",
       "image": "assets/scenes/06-piraten-steueroase/scene.png",
       "baseImage": "assets/scenes/06-piraten-steueroase/base.png",
@@ -614,18 +590,6 @@
           "assets/scenes/06-piraten-steueroase/tiles/t-1-3.webp"
         ]
       },
-      "depthLayers": [
-        {
-          "src": "assets/scenes/06-piraten-steueroase/fg-mid.svg",
-          "depth": 1.15,
-          "opacity": 0.96
-        },
-        {
-          "src": "assets/scenes/06-piraten-steueroase/fg-near.svg",
-          "depth": 1.28,
-          "opacity": 0.94
-        }
-      ],
       "targets": [
         {
           "id": "niemand",
@@ -724,9 +688,9 @@
       "order": 7,
       "title": "Der magische Schwarzmarkt & Drachen-TÜV",
       "world": "Fantasy & Sci-Fi",
-      "style": "DIN-A0-auf-A4 Mega-Wimmelbild (23 MP)",
+      "style": "Mega-Wimmelbild (23 MP)",
       "difficulty": 4.5,
-      "difficultyLabel": "DIN-A0-Wimmel-Extrem + 3D",
+      "difficultyLabel": "Wimmel-Extrem",
       "story": "Drachen auf der Waage, Abschlepp-Greife mit Warnweste, ein Einhorn bei der Glitzer-Abgasmessung und ein halb im Portal steckender Ritter in Schlafanzughose. Und mitten drin: Herr Niemand neben einem geflügelten Dackel-Drachen.",
       "image": "assets/scenes/07-drachen-schwarzmarkt/scene.png",
       "baseImage": "assets/scenes/07-drachen-schwarzmarkt/base.png",
@@ -749,18 +713,6 @@
           "assets/scenes/07-drachen-schwarzmarkt/tiles/t-1-3.webp"
         ]
       },
-      "depthLayers": [
-        {
-          "src": "assets/scenes/07-drachen-schwarzmarkt/fg-mid.svg",
-          "depth": 1.15,
-          "opacity": 0.96
-        },
-        {
-          "src": "assets/scenes/07-drachen-schwarzmarkt/fg-near.svg",
-          "depth": 1.28,
-          "opacity": 0.94
-        }
-      ],
       "targets": [
         {
           "id": "niemand",
