@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Welt 8 Entwurfsvergleich — Cyberpunk-Bürokratieamt 2099 (Wartemarke ∞)</title>
+  <style>
+    :root {
+      --paper: #faf7f0;
+      --card: #fffdf8;
+      --ink: #241914;
+      --muted: #6b5a50;
+      --primary: #7f1d1d;
+      --accent: #d97706;
+      --line: #e4d9c8;
+      --badge-a: #0f766e;
+      --badge-b: #312e81;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 14px 44px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 980px; margin: 0 auto; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-top: 5px solid var(--primary);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 3px 12px rgba(36, 25, 20, 0.05);
+    }
+    .eyebrow {
+      display: inline-block;
+      background: #fee2e2;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.22;
+      color: var(--primary);
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .chip {
+      background: #f3ece0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(36, 25, 20, 0.04);
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: var(--ink);
+    }
+    .sub {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    figure {
+      margin: 0;
+      background: #f7f2e7;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: zoom-in;
+      background: #eae2d3;
+    }
+    figcaption {
+      padding: 9px 11px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      display: inline-block;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .tag-a { background: var(--badge-a); }
+    .tag-b { background: var(--badge-b); }
+    .tag-h { background: var(--accent); }
+    .heroes-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .heroes-list li { margin-bottom: 4px; }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fffaf0;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    details:last-child { margin-bottom: 0; }
+    summary {
+      cursor: pointer;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "▾"; color: var(--accent); font-size: 14px; }
+    details[open] summary::after { content: "▴"; }
+    .table-wrap { overflow-x: auto; padding: 0 10px 10px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 420px;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-top: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-top: none;
+    }
+    .note-box {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 18px;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 12, 10, 0.94);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #1d1815;
+    }
+    .lightbox-bar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .lightbox-close {
+      pointer-events: auto;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lightbox-caption {
+      background: rgba(0, 0, 0, 0.55);
+      padding: 6px 12px;
+      border-radius: 999px;
+      max-width: 72vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">Temporäre Entwurfs-Vorschau · Buch 3 / Welt 8 (Finale)</span>
+      <h1>Cyberpunk-Bürokratieamt 2099 (Wartemarke ∞)</h1>
+      <p class="lead">Stilvergleich <strong>Variante A (Helles High-Tech-Glas-Atrium)</strong> vs. <strong>Variante B (Kontrastreicher Neon-Regen-Abend)</strong>. Tippe auf ein Bild, um es vollflächig zu öffnen und mit zwei Fingern hineinzuzoomen.</p>
+      <div class="chips">
+        <span class="chip">6400×3600 px</span>
+        <span class="chip">150 Gags (84 % FSK 18)</span>
+        <span class="chip">16 Suchziele (106 gesamt)</span>
+        <span class="chip">9 Cyberpunk-2077-Gags</span>
+        <span class="chip">0 Text / 0 dunkler Matsch</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Gesamt-Architektur im Vergleich</h2>
+      <p class="sub">Identisches 5-Etagen-Atrium mit Stempel-Insel, Cyber-OP, Aktenvernichtern, Cyber-Klos, Kabelschacht &amp; Endlos-Drehtür.</p>
+      <div class="grid grid-2">
+        <figure>
+          <img src="bright-empty.webp" alt="Variante A: Helles High-Tech-Glas-Atrium" data-caption="Variante A — Helles High-Tech-Glas-Atrium (Gesamt)" />
+          <figcaption><span class="tag tag-a">Variante A</span><span>Helles Glas-Atrium: Sichtbeton, klares Türkis-Glas &amp; Tageslicht</span></figcaption>
+        </figure>
+        <figure>
+          <img src="neon-empty.webp" alt="Variante B: Kontrastreicher Neon-Regen-Abend" data-caption="Variante B — Kontrastreicher Neon-Regen-Abend (Gesamt)" />
+          <figcaption><span class="tag tag-b">Variante B</span><span>Neon-Regen-Abend: Indigo-Himmel außen, knallhelle Lichtinseln innen</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Detail-Probe: Stempel-Insel, Holo-Kurzschluss, Cyber-OP &amp; Cameos</h2>
+      <p class="sub">Odyssee-Gelbmantel, Römer-Senator, Dino-Ranger, Mantis-Klingen, Rocker-Geist (in B), glitched Hologramme &amp; Blutfontäne.</p>
+      <div class="grid grid-2">
+        <figure>
+          <img src="bright-atrium.webp" alt="Detail Atrium Variante A" data-caption="Detail Atrium — Variante A (Helles Glas-Atrium)" />
+          <figcaption><span class="tag tag-a">Variante A</span><span>Hell &amp; luftig: Stempel-Roboter, Mantis-Klingen &amp; Zensur-Slapstick</span></figcaption>
+        </figure>
+        <figure>
+          <img src="neon-atrium.webp" alt="Detail Atrium Variante B" data-caption="Detail Atrium — Variante B (Neon-Regen-Abend)" />
+          <figcaption><span class="tag tag-b">Variante B</span><span>Neon-Regen: Rocker-Geist mit Feuerzeug, knallhelle OP &amp; Holo-Glitch</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Detail-Probe: Kabel-Ratte, Aktenvernichter, Cyber-Klos &amp; Cameos</h2>
+      <p class="sub">Röntgen-Ratte im Kabelschacht, Amok-Schredder, überflutete Smart-Klos, Skelett-Wartebank, Wikinger &amp; Mond-Urlauber.</p>
+      <div class="grid grid-2">
+        <figure>
+          <img src="bright-chaos.webp" alt="Detail Chaos Variante A" data-caption="Detail Chaos — Variante A (Helles Glas-Atrium)" />
+          <figcaption><span class="tag tag-a">Variante A</span><span>Hell: X-Ray-Ratte, Klo-Überschwemmung &amp; Finale-Cameos</span></figcaption>
+        </figure>
+        <figure>
+          <img src="neon-chaos.webp" alt="Detail Chaos Variante B" data-caption="Detail Chaos — Variante B (Neon-Regen-Abend)" />
+          <figcaption><span class="tag tag-b">Variante B</span><span>Neon-Regen: Satte Reflexionen auf dem Klo-Sumpf, 0 % Matsch</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Helden-Varianten (Neon-Cyan-Look · Stufe 4 Endboss)</h2>
+      <p class="sub">Passend zum Buch-Cover — mit 3 täuschend echten „Fast-Niemands“ und insgesamt 12 Fairness-Finten.</p>
+      <figure>
+        <img src="hero-avatars.webp" alt="Helden-Avatare Welt 8" data-caption="Helden-Varianten: Herr Niemand, Taube 47 &amp; Geheime Thermoskanne" />
+        <figcaption><span class="tag tag-h">Helden</span><span>Herr Niemand · Taube 47 · Geheime Thermoskanne</span></figcaption>
+      </figure>
+      <ul class="heroes-list">
+        <li><strong>Herr Niemand:</strong> Neon-Cyan-Leuchtkragen am Bademantel &amp; Holo-∞-Armband (zwischen 2 Doppelgängern hinter cyanfarbener Trennwand).</li>
+        <li><strong>Taube 47:</strong> winzige leuchtende Cyan-Ohrantenne (Kralle verdächtig nah an einem kleinen Auslöser — Foreshadowing!).</li>
+        <li><strong>Geheime Thermoskanne:</strong> dünner Neon-Cyan-Leuchtring unterm Stahldeckel (violetter Funke unterm Deckel — Foreshadowing für Bonus-Welt 9!).</li>
+      </ul>
+      <div class="note-box">
+        <strong>Geheime Bonus-Welt 9 nach 106/106:</strong> Interaktiver <em>„! · NICHT ÖFFNEN!“</em>-Deckel an der Thermoskanne → Schwarzes Loch saugt das Wimmelbild spiralförmig ein → 3-Phasen-Arcade-Bosskampf gegen den Schrott-Frankenstein-Koloss <strong>MECHA-TAUBE 4700</strong> (120 Bonus-Gags, Wegwisch-Kleckse, Live-Rauch, Bestzeit &amp; versiegelte PDF-Seiten).
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Finalisierte Inhalte (150 Gags · 0 Duplikate)</h2>
+
+      <details>
+        <summary>12-Stationen-Passierschein-Odyssee + Kurzschluss-Kette</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Kachel</th><th>Zone</th><th>Eskalation (Gelbmantel-Antragsteller)</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>R1C1</td><td>Wartemarke-∞-Spender</td><td>Zieht endlose weiße ∞-Papierschleppe</td></tr>
+              <tr><td>2</td><td>R4C1</td><td>Sicherheits-Scanner</td><td>Röntgen zeigt Ente, Goldfisch &amp; 3 Messer; Brauen versengt</td></tr>
+              <tr><td>3</td><td>R1C0</td><td>5-stöckige Warteschlange</td><td>Zwängt sich an Campingzelt &amp; kotzendem Pendler vorbei</td></tr>
+              <tr><td>4</td><td>R1C2</td><td>Cyborg-Kaffeeautomat</td><td>Kriegt heiße Kaffee-Fontäne ins Gesicht</td></tr>
+              <tr><td>5</td><td>R1C3</td><td>Papier-Stempel-Insel</td><td>Chrom-Roboter verlangt nassen Papierstempel statt Hologramm</td></tr>
+              <tr><td>6</td><td>R3C4</td><td>Formular-4B-Presse</td><td>Ärmel flachgepresst, halber gelber Mantel abgerissen</td></tr>
+              <tr><td>7</td><td>R1C4</td><td>Pfusch-Cyber-OP</td><td>Quietschende Greifkralle angeschraubt (Blutfontäne!)</td></tr>
+              <tr><td>8</td><td>R2C0</td><td>Aktenvernichter-Reihe</td><td>Schredder frisst Krawatte &amp; frisch gestempelten Pass</td></tr>
+              <tr><td>9</td><td>R3C0</td><td>Schwebender Akten-Stau</td><td>Klammert sich an driftenden Anti-Grav-Aktenkarton</td></tr>
+              <tr><td>10</td><td>R2C2</td><td>Defekte Rohrpost</td><td>Kopfüber samt kaltem Kaffee ausgespuckt</td></tr>
+              <tr><td>11</td><td>R3C2</td><td>Beschwerde-Tresen</td><td>Knallt abmontierte Kralle hin — Beamter schaltet Pause-Icon an</td></tr>
+              <tr><td>12</td><td>R3C1→R4C4</td><td>Notausgang &amp; Drehtür</td><td>Grüne Kreis-Pfeile spucken ihn zurück zu Adam-Smasher-Türsteher</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>9 Cyberpunk-2077-Gags + 4 Nackte-Brüste-/Penis-Gags</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kachel</th><th>Hommage / FSK-18-Gag</th><th>Szene</th></tr></thead>
+            <tbody>
+              <tr><td>R0C0</td><td>Trauma Team</td><td>Tritt blutenden Kassenpatienten weg, klebt VIP-Papierschnitt</td></tr>
+              <tr><td>R1C2</td><td>Brendan-Automat</td><td>Smiley-Display tröstet weinenden Bürger mit heißem Kaffee in den Schoß</td></tr>
+              <tr><td>R1C3</td><td>Rocker-Geist</td><td>Cyan-glitchiger Geist zeigt Stinkefinger &amp; hält Feuerzeug an Akten</td></tr>
+              <tr><td>R1C4</td><td>Mantis-Klingen</td><td>Klemmende Klingen schnippeln Krawatte, Blutkonserven &amp; Unterhose</td></tr>
+              <tr><td>R1C4</td><td>Nackte Brüste #2</td><td>Durchgebranntes OP-Ventil pumpt gigantische Cartoon-Brüste auf</td></tr>
+              <tr><td>R2C1</td><td>Nackte Brüste #1</td><td>Oben-ohne-Holo-Kurzschluss im Atrium <em>(Fallback: Stempel-Sterne)</em></td></tr>
+              <tr><td>R2C1</td><td>Penis-Gag #1</td><td>Cyan-Zensur-Box kippt weg, überdeutlicher Schatten + Zollstock</td></tr>
+              <tr><td>R3C2</td><td>Skippy-Stempel</td><td>Hüpfender Holo-Stempel ballert Kuss-/X-Stempel auf Praktikanten-Hintern</td></tr>
+              <tr><td>R4C0</td><td>Braindance-Fehlstream</td><td>Falscher FSK-18-Stream neben Skelett-Bank, Drohne zieht Kabel</td></tr>
+              <tr><td>R4C1</td><td>Penis-Gag #2</td><td>Cyber-Penis-Implantat mit Blink-LED aus Handgepäck + Röntgen-Monitor</td></tr>
+              <tr><td>R4C1</td><td>Flaming Crotch Man</td><td>Qualmender, funkensprühender Schritt rennt zum Ripperdoc</td></tr>
+              <tr><td>R4C2</td><td>T-Pose-Nackt-Biker</td><td>Launch-Bug auf rotem Bike + hinterm Rücken spawnender Cop</td></tr>
+              <tr><td>R4C4</td><td>Adam-Smasher-Türsteher</td><td>Riesiger Cyber-Koloss reicht sanft frische ∞-Wartemarke</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>16 geplante Suchziele (→ 106 gesamt in Buch 3)</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Ziel</th><th>Typ</th><th>Kachel</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Herr Niemand (3 Fast-Niemands!)</td><td>Held</td><td>R2C1</td></tr>
+              <tr><td>2</td><td>Taube 47 (Cyan-Antenne + Auslöser)</td><td>Held</td><td>R0C1</td></tr>
+              <tr><td>3</td><td>Geheime Thermoskanne (+ violetter Funke)</td><td>Held</td><td>R1C2</td></tr>
+              <tr><td>4</td><td>Blech-Roboter verlangt Papier-Stempel</td><td>Gag</td><td>R1C3</td></tr>
+              <tr><td>5</td><td>Kurzschluss-Ratte im Kabelschacht</td><td>Gag</td><td>R3C3</td></tr>
+              <tr><td>6</td><td>Defektes Kleidungs-Hologramm</td><td>Gag</td><td>R2C1</td></tr>
+              <tr><td>7</td><td>Pfusch-Cyber-OP mit rollendem Auge</td><td>Gag</td><td>R1C4</td></tr>
+              <tr><td>8</td><td>Amok-Aktenvernichter frisst Krawatte</td><td>Gag</td><td>R2C0</td></tr>
+              <tr><td>9</td><td>Überflutete Cyber-Klos 2. Etage</td><td>Gag</td><td>R2C3</td></tr>
+              <tr><td>10</td><td>Skelett auf Wartebank mit ∞-Marke</td><td>Gag</td><td>R4C0</td></tr>
+              <tr><td>11</td><td>Ausgangs-Drehtür zurück an den Start</td><td>Gag</td><td>R4C4</td></tr>
+              <tr><td>12</td><td>Winzige Büroklammer auf Post-Drohne</td><td>Mikro</td><td>R0C1</td></tr>
+              <tr><td>13</td><td>Abgefallener Cyan-Stecker am Glasdach</td><td>Mikro</td><td>R0C0</td></tr>
+              <tr><td>14</td><td>Kleiner roter Holzstempel unterm Tisch</td><td>Mikro</td><td>R1C3</td></tr>
+              <tr><td>15</td><td>Verlorene Mini-Diskette am Rohr</td><td>Mikro</td><td>R2C2</td></tr>
+              <tr><td>16</td><td>Winziger Kaffee-Chip neben Pappbecher</td><td>Mikro</td><td>R1C2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>Alle 7 Cross-World-Cameos (Großes Finale-Wiedersehen)</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ursprungswelt</th><th>Kachel</th><th>Auftritt</th></tr></thead>
+            <tbody>
+              <tr><td>1 · Antikes Rom</td><td>R1C3</td><td>Senator schleppt Streitwagenrad mit gelber Radkralle</td></tr>
+              <tr><td>2 · Wikinger</td><td>R4C0</td><td>Flachpaket-Brett &amp; fehlende Schraube neben Skelett-Bank</td></tr>
+              <tr><td>3 · 80er-Freibad</td><td>R2C1</td><td>Bademeister mit Schwimmflügeln beantragt Wespen-Schutzschein</td></tr>
+              <tr><td>4 · Steampunk</td><td>R3C2</td><td>Messing-Schaffner mit riesiger Verspätungs-Rolle</td></tr>
+              <tr><td>5 · Zauberschule</td><td>R2C0</td><td>Angekokeltes Diplom, schnappendes Buch &amp; Alraune</td></tr>
+              <tr><td>6 · Dino-Park</td><td>R1C0</td><td>Ranger mit Mini-Velociraptor &amp; TÜV-X-Klemmbrett</td></tr>
+              <tr><td>7 · Mondbasis</td><td>R1C1</td><td>Glashelm-Urlauber mit Handtuch &amp; Cocktail-Alien</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      Temporäre Vorschau außerhalb des App-Offline-Caches · wird nach dem Release von Welt 8 entfernt.
+    </footer>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vollbildvorschau">
+    <div class="lightbox-bar">
+      <span class="lightbox-caption" id="lightbox-caption"></span>
+      <button type="button" class="lightbox-close" id="lightbox-close">Schließen ✕</button>
+    </div>
+    <img id="lightbox-img" alt="" />
+  </div>
+
+  <script>
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-caption');
+    const closeBtn = document.getElementById('lightbox-close');
+
+    document.querySelectorAll('figure img').forEach((img) => {
+      img.addEventListener('click', () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = img.dataset.caption || img.alt;
+        lb.classList.add('open');
+      });
+    });
+
+    function closeLb() {
+      lb.classList.remove('open');
+      lbImg.removeAttribute('src');
+    }
+    closeBtn.addEventListener('click', closeLb);
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+  </script>
+</body>
+</html>
