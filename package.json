@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node src/server.mjs",
     "test": "node src/scripts/validate-all.mjs --web",
+    "test:unit": "node --test tests/*.test.mjs",
     "build": "node src/scripts/build-pages.mjs",
     "build:pages": "node src/scripts/build-pages.mjs",
     "validate": "node src/scripts/validate-book.mjs",

@@ -1,4 +1,19 @@
 import { SceneViewer } from './viewer.js';
+import {
+  SEEN_SNAPSHOT_KEY,
+  NOTIFY_OPTIN_KEY,
+  escapeHtml,
+  getHashesStorageKey,
+  getBadgesStorageKey,
+  buildBooksSnapshot,
+  diffBooksSnapshot,
+  backfillPlayedSceneHashes,
+  findChangedPlayedScenes,
+  applySceneResetChoice,
+  recordSceneHashOnFind,
+  mergeSceneBadges,
+  buildUpdateBannerText
+} from './updates.js';
 
 const state = {
   studioMode: false,
@@ -10,6 +25,11 @@ const state = {
   currentView: 'overview',
   currentSceneIdx: 0,
   foundByScene: {},
+  hashesByScene: {},
+  badgesByScene: {},
+  whatsNewItems: [],
+  pendingChangedScenes: [],
+  currentSnapshot: null,
   hintStages: {},
   showSolutions: false,
   soundEnabled: true,
@@ -102,6 +122,7 @@ function initPwaUpdater(initialMeta) {
     '';
 
   const checkBtn = document.getElementById('btn-check-update');
+  const notifyBtn = document.getElementById('btn-notifications');
   const overviewBtn = document.getElementById('btn-overview-update');
   const versionLabel = document.getElementById('app-version-label');
   const banner = document.getElementById('update-banner');
@@ -110,6 +131,7 @@ function initPwaUpdater(initialMeta) {
   const dismissBtn = document.getElementById('btn-dismiss-update');
 
   checkBtn?.classList.remove('hidden');
+  notifyBtn?.classList.remove('hidden');
   overviewBtn?.classList.remove('hidden');
   if (versionLabel) {
     const formattedDate = formatBuiltAt(builtAt);
@@ -127,17 +149,137 @@ function initPwaUpdater(initialMeta) {
   let isApplyingUpdate = false;
   let lastAutoCheckAt = 0;
   let dismissedVersion = null;
+  let lastHiddenNotifiedVersion = null;
   const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+
+  function isNotifyOptedIn() {
+    try {
+      return (
+        localStorage.getItem(NOTIFY_OPTIN_KEY) === '1' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function updateNotifyButtonUi() {
+    if (!notifyBtn) return;
+    const enabled = isNotifyOptedIn();
+    notifyBtn.textContent = enabled ? '🔔' : '🔕';
+    notifyBtn.classList.toggle('is-active', enabled);
+    notifyBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    notifyBtn.title = enabled
+      ? 'Update-Benachrichtigungen aktiv (zum Deaktivieren tippen)'
+      : 'Update-Benachrichtigungen aktivieren';
+  }
+
+  async function syncPeriodicRegistration(enable) {
+    const reg = swRegistration || (await navigator.serviceWorker?.ready?.catch(() => null));
+    if (!reg || !('periodicSync' in reg)) return false;
+    try {
+      if (enable) {
+        await reg.periodicSync.register('wimmelbuch-version-check', {
+          minInterval: 12 * 60 * 60 * 1000
+        });
+      } else {
+        await reg.periodicSync.unregister('wimmelbuch-version-check');
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function toggleNotifications() {
+    if (isNotifyOptedIn()) {
+      try {
+        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+      } catch {
+        // Storage optional
+      }
+      await syncPeriodicRegistration(false);
+      updateNotifyButtonUi();
+      showToast('Update-Benachrichtigungen deaktiviert.');
+      return;
+    }
+
+    if (typeof Notification === 'undefined') {
+      showToast(
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Du siehst Updates aber immer direkt als Banner & Badge beim Öffnen.',
+        'info'
+      );
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        permission = 'denied';
+      }
+    }
+
+    if (permission !== 'granted') {
+      try {
+        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+      } catch {
+        // Storage optional
+      }
+      updateNotifyButtonUi();
+      showToast('Benachrichtigungen blockiert – in den Browser-Einstellungen freigeben. In-App-Badges bleiben aktiv.', 'error');
+      return;
+    }
+
+    try {
+      localStorage.setItem(NOTIFY_OPTIN_KEY, '1');
+    } catch {
+      // Storage optional
+    }
+    updateNotifyButtonUi();
+
+    const periodicOk = await syncPeriodicRegistration(true);
+    if (periodicOk) {
+      showToast('Update-Benachrichtigungen aktiviert! (Hintergrund-Prüfung ca. 1–2× täglich)', 'success');
+    } else {
+      showToast(
+        'Benachrichtigungen erlaubt! Hinweis: Safari/iOS unterstützt keine automatische Hintergrund-Prüfung – In-App-Banner & „NEU“-Badges erscheinen beim Öffnen.',
+        'info'
+      );
+    }
+  }
+
+  updateNotifyButtonUi();
 
   function showUpdateBanner(remote = null) {
     if (!banner) return;
     if (remote?.version && remote.version === dismissedVersion) return;
     if (bannerText) {
-      const sceneHint = Number(remote?.totalScenes) > 0 ? ` (${remote.totalScenes} Welten)` : '';
-      bannerText.textContent = `Neue Version verfügbar${sceneHint} – jetzt aktualisieren!`;
+      bannerText.textContent = buildUpdateBannerText(remote, state.currentSnapshot);
     }
     banner.classList.remove('hidden');
     if (remote?.version) banner.dataset.remoteVersion = remote.version;
+  }
+
+  async function maybeNotifyHiddenUpdate(remote) {
+    if (!remote?.version || remote.version === lastHiddenNotifiedVersion) return;
+    if (document.visibilityState !== 'hidden' || !isNotifyOptedIn()) return;
+    if (!swRegistration?.showNotification) return;
+    lastHiddenNotifiedVersion = remote.version;
+    try {
+      const msg = buildUpdateBannerText(remote, state.currentSnapshot);
+      await swRegistration.showNotification('Wimmelbuch Studio · Update', {
+        body: msg,
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: 'wimmelbuch-update',
+        data: { url: './', version: remote.version }
+      });
+    } catch {
+      // Optional
+    }
   }
 
   async function applyAppUpdate({ forceClear = false } = {}) {
@@ -197,6 +339,7 @@ function initPwaUpdater(initialMeta) {
           await applyAppUpdate({ forceClear: true });
         } else {
           showUpdateBanner(remote);
+          await maybeNotifyHiddenUpdate(remote);
         }
       } else if (manual) {
         showToast('App ist bereits auf dem neuesten Stand.', 'success', null, {
@@ -210,6 +353,7 @@ function initPwaUpdater(initialMeta) {
     }
   }
 
+  notifyBtn?.addEventListener('click', () => toggleNotifications());
   checkBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
   overviewBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
   applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: true }));
@@ -226,6 +370,9 @@ function initPwaUpdater(initialMeta) {
       .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
         swRegistration = reg;
+        if (isNotifyOptedIn()) {
+          syncPeriodicRegistration(true);
+        }
         if (reg.waiting && hadController) {
           showUpdateBanner();
         }
@@ -269,25 +416,217 @@ function assetUrl(rel) {
   return `/books/${encodeURIComponent(state.bookId)}/${rel}`;
 }
 
+function readJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage voll/gesperrt ignorieren
+  }
+}
+
 function storageKey() {
   return `wimmelbuch-progress:${state.bookId}`;
 }
 
 function loadProgress() {
-  try {
-    const raw = localStorage.getItem(storageKey());
-    state.foundByScene = raw ? JSON.parse(raw) : {};
-  } catch {
-    state.foundByScene = {};
+  state.foundByScene = readJsonStorage(storageKey(), {});
+  state.hashesByScene = readJsonStorage(getHashesStorageKey(state.bookId), {});
+  state.badgesByScene = readJsonStorage(getBadgesStorageKey(state.bookId), {});
+  if (state.config?.scenes) {
+    const backfill = backfillPlayedSceneHashes(state.config.scenes, state.foundByScene, state.hashesByScene);
+    if (backfill.changed) {
+      state.hashesByScene = backfill.hashes;
+      saveHashes();
+    }
   }
 }
 
 function saveProgress() {
-  try {
-    localStorage.setItem(storageKey(), JSON.stringify(state.foundByScene));
-  } catch {
-    // Storage voll/gesperrt ignorieren
+  writeJsonStorage(storageKey(), state.foundByScene);
+}
+
+function saveHashes() {
+  writeJsonStorage(getHashesStorageKey(state.bookId), state.hashesByScene);
+}
+
+function saveBadges() {
+  writeJsonStorage(getBadgesStorageKey(state.bookId), state.badgesByScene);
+}
+
+function clearAppBadgeIfAllRead() {
+  const hasCurrentUnread = Object.keys(state.badgesByScene || {}).length > 0;
+  if (!hasCurrentUnread && state.whatsNewItems.length === 0 && typeof navigator?.clearAppBadge === 'function') {
+    navigator.clearAppBadge().catch(() => {});
   }
+}
+
+function renderWhatsNewPanel() {
+  const panel = document.getElementById('whats-new-panel');
+  const list = document.getElementById('whats-new-list');
+  if (!panel || !list) return;
+
+  if (!Array.isArray(state.whatsNewItems) || state.whatsNewItems.length === 0) {
+    panel.classList.add('hidden');
+    list.innerHTML = '';
+    return;
+  }
+
+  list.innerHTML = '';
+  for (const item of state.whatsNewItems) {
+    const li = document.createElement('li');
+    const isNew = item.status === 'new';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'whats-new-item';
+    btn.innerHTML = `
+      <span class="whats-new-pill ${isNew ? 'is-new' : 'is-updated'}">${isNew ? 'NEU' : 'AKTUALISIERT'}</span>
+      <span class="whats-new-item-main">
+        <strong>${escapeHtml(item.sceneTitle)}</strong>
+        <span>${escapeHtml(item.bookTitle)}</span>
+      </span>
+      <span class="whats-new-arrow" aria-hidden="true">→</span>
+    `;
+    btn.addEventListener('click', async () => {
+      if (item.bookId && item.bookId !== state.bookId) {
+        const select = document.getElementById('book-switcher');
+        if (select) select.value = item.bookId;
+        await loadBook(item.bookId);
+      }
+      const targetIdx = (state.config?.scenes || []).findIndex((s) => s.id === item.sceneId);
+      if (targetIdx >= 0) {
+        state.currentSceneIdx = targetIdx;
+        switchView('search');
+      }
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+  panel.classList.remove('hidden');
+}
+
+function closeResetModal() {
+  document.getElementById('scene-reset-modal')?.classList.add('hidden');
+}
+
+function renderResetModal(changedScenes) {
+  const modal = document.getElementById('scene-reset-modal');
+  const list = document.getElementById('reset-scene-list');
+  if (!modal || !list) return;
+
+  state.pendingChangedScenes = changedScenes;
+  if (!changedScenes || changedScenes.length === 0) {
+    list.innerHTML = '';
+    modal.classList.add('hidden');
+    return;
+  }
+
+  list.innerHTML = '';
+  for (const item of changedScenes) {
+    const scene = (state.config?.scenes || []).find((s) => s.id === item.sceneId);
+    if (!scene) continue;
+    const card = document.createElement('div');
+    card.className = 'reset-scene-item';
+    const detailParts = [`${item.foundCount} / ${item.totalTargets} bisher gefunden`];
+    if (item.removedCount > 0) detailParts.push(`${item.removedCount} entfernt`);
+    if (item.remainingTargets > 0) detailParts.push(`${item.remainingTargets} noch offen`);
+    card.innerHTML = `
+      <div>
+        <h3>${escapeHtml(item.title)}</h3>
+        <p class="reset-scene-meta">${escapeHtml(detailParts.join(' · '))}</p>
+      </div>
+      <div class="reset-scene-actions">
+        <button type="button" class="btn-primary btn-sm" data-scene-id="${escapeHtml(item.sceneId)}" data-choice="reset-scene">Welt zurücksetzen</button>
+        <button type="button" class="btn-secondary btn-sm" data-scene-id="${escapeHtml(item.sceneId)}" data-choice="keep-progress">Fortschritt behalten</button>
+      </div>
+    `;
+    card.querySelectorAll('button[data-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.choice;
+        const next = applySceneResetChoice(state.foundByScene, state.hashesByScene, scene, choice);
+        state.foundByScene = next.foundByScene;
+        state.hashesByScene = next.storedHashes;
+        saveProgress();
+        saveHashes();
+
+        if (state.badgesByScene[scene.id] === 'updated') {
+          delete state.badgesByScene[scene.id];
+          saveBadges();
+        }
+        state.whatsNewItems = state.whatsNewItems.filter(
+          (w) => !(w.bookId === state.bookId && w.sceneId === scene.id)
+        );
+        clearAppBadgeIfAllRead();
+
+        showToast(
+          choice === 'reset-scene'
+            ? `„${scene.title}“ zurückgesetzt – viel Spaß beim Neuentdecken!`
+            : `Fortschritt für „${scene.title}“ aktualisiert und behalten.`,
+          'success'
+        );
+
+        const remaining = state.pendingChangedScenes.filter((c) => c.sceneId !== scene.id);
+        renderResetModal(remaining);
+        renderOverview();
+        if (state.currentView === 'search') {
+          const curScene = state.config?.scenes?.[state.currentSceneIdx];
+          if (curScene && curScene.id === scene.id) {
+            openScene(state.currentSceneIdx, { skipResetPrompt: true });
+          }
+        }
+      });
+    });
+    list.appendChild(card);
+  }
+  modal.classList.remove('hidden');
+}
+
+function checkAndPromptChangedScenes(onlySceneId = null) {
+  if (!state.config?.scenes) return;
+  let changed = findChangedPlayedScenes(state.config.scenes, state.foundByScene, state.hashesByScene);
+  if (onlySceneId) {
+    changed = changed.filter((c) => c.sceneId === onlySceneId);
+  }
+  if (changed.length > 0) {
+    renderResetModal(changed);
+  }
+}
+
+function processStartupSnapshot(staticMeta) {
+  if (!Array.isArray(staticMeta?.books) || staticMeta.books.length === 0) return;
+  const currentVersion =
+    document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') ||
+    staticMeta.version ||
+    '';
+  const prevSnapshot = readJsonStorage(SEEN_SNAPSHOT_KEY, null);
+  const diff = diffBooksSnapshot(prevSnapshot, staticMeta.books);
+  const nextSnapshot = buildBooksSnapshot(currentVersion, staticMeta.books);
+  state.currentSnapshot = nextSnapshot;
+  writeJsonStorage(SEEN_SNAPSHOT_KEY, nextSnapshot);
+
+  if (!diff.isInitial && diff.totalChanges > 0) {
+    const affectedBooks = new Set([
+      ...diff.newScenes.map((x) => x.bookId),
+      ...diff.updatedScenes.map((x) => x.bookId)
+    ]);
+    for (const bId of affectedBooks) {
+      const existing = readJsonStorage(getBadgesStorageKey(bId), {});
+      const merged = mergeSceneBadges(existing, diff, bId);
+      writeJsonStorage(getBadgesStorageKey(bId), merged);
+      if (bId === state.bookId) state.badgesByScene = merged;
+    }
+    state.whatsNewItems = [...diff.newScenes, ...diff.updatedScenes];
+    renderOverview();
+  }
+  clearAppBadgeIfAllRead();
 }
 
 function renderStars(difficulty) {
@@ -384,17 +723,19 @@ function renderOverview() {
     const card = document.createElement('div');
     card.className = 'char-card';
     card.innerHTML = `
-      <div class="char-avatar-wrap" style="border-color:${ch.markerColor || '#F97316'}">
-        <img src="${assetUrl(ch.avatar || '')}" alt="${ch.name}">
+      <div class="char-avatar-wrap" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
+        <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
       </div>
       <div>
-        <span class="char-role">${ch.shortLabel || 'Figur'}</span>
-        <h3>${ch.name}</h3>
-        <p>${ch.description || ''}</p>
+        <span class="char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
+        <h3>${escapeHtml(ch.name)}</h3>
+        <p>${escapeHtml(ch.description || '')}</p>
       </div>
     `;
     charGrid.appendChild(card);
   }
+
+  renderWhatsNewPanel();
 
   const sceneGrid = document.getElementById('scenes-grid');
   sceneGrid.innerHTML = '';
@@ -404,21 +745,29 @@ function renderOverview() {
     const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
     const pct = targets.length > 0 ? Math.round((foundCount / targets.length) * 100) : 0;
     const done = targets.length > 0 && foundCount === targets.length;
+    const badgeState = state.badgesByScene?.[scene.id] || '';
+    const updateBadgeHtml = badgeState === 'new'
+      ? '<span class="scene-update-badge is-new">NEU</span>'
+      : badgeState === 'updated'
+        ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>'
+        : '';
 
     const card = document.createElement('article');
     card.className = 'scene-card';
+    card.dataset.sceneId = scene.id;
     card.innerHTML = `
       <div class="scene-thumb">
-        <img src="${assetUrl(scene.thumb || scene.image)}" alt="${scene.title}">
+        <img src="${escapeHtml(assetUrl(scene.thumb || scene.image))}" alt="${escapeHtml(scene.title)}">
         <span class="scene-num-badge">Szene ${idx + 1}</span>
         ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
+        ${updateBadgeHtml}
       </div>
       <div class="scene-card-body">
         <div class="scene-card-tags">
-          <span class="meta-tag">${scene.world || 'Welt'}</span>
-          <span class="meta-tag meta-tag-soft">${scene.style || 'Wimmelbild'}</span>
+          <span class="meta-tag">${escapeHtml(scene.world || 'Welt')}</span>
+          <span class="meta-tag meta-tag-soft">${escapeHtml(scene.style || 'Wimmelbild')}</span>
         </div>
-        <h3>${scene.title}</h3>
+        <h3>${escapeHtml(scene.title)}</h3>
         <div class="scene-stars-row">
           <span class="stars">${renderStars(scene.difficulty)}</span>
           <span style="color:var(--muted);font-weight:700">${foundCount} / ${targets.length} gefunden</span>
@@ -454,11 +803,20 @@ function stopTimer() {
   }
 }
 
-async function openScene(idx) {
+async function openScene(idx, { skipResetPrompt = false } = {}) {
   const scenes = state.config?.scenes || [];
   if (!scenes.length) return;
   state.currentSceneIdx = Math.max(0, Math.min(scenes.length - 1, idx));
   const scene = scenes[state.currentSceneIdx];
+
+  if (state.badgesByScene?.[scene.id]) {
+    delete state.badgesByScene[scene.id];
+    saveBadges();
+    state.whatsNewItems = state.whatsNewItems.filter(
+      (w) => !(w.bookId === state.bookId && w.sceneId === scene.id)
+    );
+    clearAppBadgeIfAllRead();
+  }
 
   state.showSolutions = false;
   state.hintStages = {};
@@ -484,6 +842,10 @@ async function openScene(idx) {
 
   const foundSet = new Set(state.foundByScene[scene.id] || []);
   renderTargetChecklist(scene, foundSet);
+
+  if (!skipResetPrompt) {
+    checkAndPromptChangedScenes(scene.id);
+  }
 
   const resolvedTiles = scene.tiles?.items?.length
     ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
@@ -530,15 +892,15 @@ function renderTargetChecklist(scene, foundSet) {
     const item = document.createElement('div');
     item.className = `target-item ${isFound ? 'found' : ''}`;
     item.innerHTML = `
-      <div class="target-icon" style="border-color:${isFound ? '#16A34A' : color}">
-        ${avatarRel ? `<img src="${assetUrl(avatarRel)}" alt="${t.label}">` : (t.tier === 'micro' ? '🔬' : '🔎')}
+      <div class="target-icon" style="border-color:${escapeHtml(isFound ? '#16A34A' : color)}">
+        ${avatarRel ? `<img src="${escapeHtml(assetUrl(avatarRel))}" alt="${escapeHtml(t.label)}">` : (t.tier === 'micro' ? '🔬' : '🔎')}
       </div>
       <div class="target-info">
-        <span class="target-name">${t.label}${t.tier === 'micro' ? '<span class="target-tier-pill">Mikro</span>' : ''}</span>
-        ${t.variantNote ? `<span class="target-variant">${t.variantNote}</span>` : ''}
+        <span class="target-name">${escapeHtml(t.label)}${t.tier === 'micro' ? '<span class="target-tier-pill">Mikro</span>' : ''}</span>
+        ${t.variantNote ? `<span class="target-variant">${escapeHtml(t.variantNote)}</span>` : ''}
         <span class="target-status">${isFound ? '✓ Gefunden!' : (stage > 0 ? `Tipp ${stage}/3 aktiv` : 'Noch versteckt')}</span>
       </div>
-      ${!isFound ? `<button class="hint-btn" data-hint-id="${t.id}">💡 Tipp${stage > 0 ? ` ${stage + 1}` : ''}</button>` : ''}
+      ${!isFound ? `<button class="hint-btn" data-hint-id="${escapeHtml(t.id)}">💡 Tipp${stage > 0 ? ` ${stage + 1}` : ''}</button>` : ''}
     `;
 
     const hintBtn = item.querySelector('[data-hint-id]');
@@ -597,6 +959,11 @@ function handleTargetHit(target) {
     state.foundByScene[scene.id].push(target.id);
     saveProgress();
   }
+  const hashRec = recordSceneHashOnFind(state.hashesByScene, scene);
+  if (hashRec.changed) {
+    state.hashesByScene = hashRec.hashes;
+    saveHashes();
+  }
 
   const foundSet = new Set(state.foundByScene[scene.id]);
   state.viewer.updateState({ foundIds: foundSet, hintTargetId: null });
@@ -644,6 +1011,9 @@ async function loadBook(bookId) {
   state.currentSceneIdx = 0;
   loadProgress();
   renderOverview();
+  if (!window.__OFFLINE_BUNDLE__ && state.currentView === 'overview') {
+    checkAndPromptChangedScenes();
+  }
   if (state.currentView === 'editor' && state.editor) {
     state.editor.load(state.bookId, state.config, 0);
   } else if (state.currentView === 'search') {
@@ -753,6 +1123,7 @@ async function init() {
       await loadBook(initialId);
 
       if (!window.__OFFLINE_BUNDLE__) {
+        processStartupSnapshot(staticMeta);
         initPwaUpdater(staticMeta);
       }
     }
@@ -780,9 +1151,22 @@ async function init() {
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
     state.foundByScene = {};
+    state.hashesByScene = {};
     saveProgress();
+    saveHashes();
     renderOverview();
     showToast('Fortschritt zurückgesetzt.');
+  });
+
+  document.getElementById('btn-dismiss-whats-new')?.addEventListener('click', () => {
+    state.whatsNewItems = [];
+    renderWhatsNewPanel();
+    clearAppBadgeIfAllRead();
+  });
+
+  document.getElementById('btn-close-reset-modal')?.addEventListener('click', () => closeResetModal());
+  document.getElementById('scene-reset-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeResetModal();
   });
 
   document.getElementById('btn-mobile-back')?.addEventListener('click', () => switchView('overview'));

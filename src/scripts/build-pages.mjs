@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { computeSceneContentHash } from './scene-hash.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -186,6 +187,7 @@ async function buildPages() {
     './',
     './index.html',
     './styles.css',
+    './updates.js',
     './app.js',
     './viewer.js',
     './static-mode.json',
@@ -217,10 +219,22 @@ async function buildPages() {
 
     await optimizeBookAvatars(bookSrc, bookDest, cfg);
 
+    const scenesMeta = [];
+    for (const sc of cfg.scenes || []) {
+      const contentHash = await computeSceneContentHash(bookDest, sc);
+      sc.contentHash = contentHash;
+      scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
+    }
+
     await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
 
-    booksMeta.push({ id: bookId, title: cfg.meta?.title || bookId });
-    totalScenes += Array.isArray(cfg.scenes) ? cfg.scenes.length : 0;
+    booksMeta.push({
+      id: bookId,
+      title: cfg.meta?.title || bookId,
+      sceneCount: scenesMeta.length,
+      scenes: scenesMeta
+    });
+    totalScenes += scenesMeta.length;
 
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     precacheUrls.add(`${basePrefix}/book.config.json`);
@@ -336,9 +350,11 @@ async function buildPages() {
     }
   }
 
-  // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder)
+  // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder + Periodic Background Sync)
   const swSource = `const APP_VERSION = ${JSON.stringify(appVersion)};
 const CACHE_NAME = 'wimmelbuch-pwa-' + APP_VERSION;
+const NOTIFY_STATE_CACHE = 'wimmelbuch-notify-state-v1';
+const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
 
 function isNetworkFirstRequest(req, url) {
@@ -352,6 +368,36 @@ function isNetworkFirstRequest(req, url) {
     p.endsWith('/book.config.json') ||
     p.endsWith('/manifest.webmanifest')
   );
+}
+
+async function checkRemoteUpdateInBackground() {
+  try {
+    const res = await fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' });
+    if (!res || !res.ok) return;
+    const remote = await res.json();
+    if (!remote || !remote.version || remote.version === APP_VERSION) return;
+
+    const stateCache = await caches.open(NOTIFY_STATE_CACHE);
+    const prevHit = await stateCache.match(LAST_NOTIFIED_KEY);
+    const prevVersion = prevHit ? await prevHit.text() : '';
+    if (prevVersion === remote.version) return;
+
+    await stateCache.put(LAST_NOTIFIED_KEY, new Response(remote.version));
+
+    const total = Number(remote.totalScenes) > 0 ? ' (' + remote.totalScenes + ' Welten)' : '';
+    await self.registration.showNotification('Wimmelbuch Studio · Update' + total, {
+      body: 'Neue Inhalte im Wimmelbuch verfügbar – jetzt entdecken!',
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: 'wimmelbuch-update',
+      data: { url: './', version: remote.version }
+    });
+    if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
+      await self.navigator.setAppBadge(1).catch(() => {});
+    }
+  } catch {
+    // Offline oder fehlende Benachrichtigungsberechtigung still ignorieren
+  }
 }
 
 self.addEventListener('install', (event) => {
@@ -374,7 +420,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== NOTIFY_STATE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -383,6 +429,33 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'wimmelbuch-version-check') {
+    event.waitUntil(checkRemoteUpdateInBackground());
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    (async () => {
+      if (self.navigator && typeof self.navigator.clearAppBadge === 'function') {
+        await self.navigator.clearAppBadge().catch(() => {});
+      }
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of list) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })()
+  );
 });
 
 self.addEventListener('fetch', (event) => {
