@@ -35,14 +35,46 @@
     "heading": "Ein Mann. Ein Bademantel. Acht Epochen Chaos.",
     "blurb": "<strong>Herr Niemand</strong> zieht niemals die Badelatschen aus – auch nicht mitten im blutigen, derben und leicht versauten Cartoon-Chaos. Vom antiken Rom bis zum Cyberpunk-Amt warten <strong>acht vollgepackte Welten</strong> und <strong>106 fiese Verstecke</strong> auf Adleraugen.",
     "worlds": [
-      { "icon": "🏛️", "title": "Antikes Rom", "subtitle": "Streitwagen-Stau · Lorbeer-Toga" },
-      { "icon": "🪓", "title": "Wikinger-Möbelhaus", "subtitle": "SKÅL-BÄU · Hörnerhelm" },
-      { "icon": "🏊", "title": "80er-Freibad", "subtitle": "Pommes-Schlange · Schwimmflügel" },
-      { "icon": "🚂", "title": "Steampunk-Bahnhof", "subtitle": "+90 Min. · Zylinder & Brille" },
-      { "icon": "🧙", "title": "Zauberschule", "subtitle": "Prüfungsstress · Spitzhut" },
-      { "icon": "🦖", "title": "Dino-Freizeitpark", "subtitle": "TÜV abgelaufen · Tropenhelm" },
-      { "icon": "🌕", "title": "Mondbasis Krater 4", "subtitle": "All-Inclusive · Glashelm" },
-      { "icon": "🤖", "title": "Cyberpunk-Amt 2099", "subtitle": "Wartemarke ∞ · Neon-Cyan" }
+      {
+        "icon": "🏛️",
+        "title": "Antikes Rom",
+        "subtitle": "Streitwagen-Stau · Lorbeer-Toga"
+      },
+      {
+        "icon": "🪓",
+        "title": "Wikinger-Möbelhaus",
+        "subtitle": "SKÅL-BÄU · Hörnerhelm"
+      },
+      {
+        "icon": "🏊",
+        "title": "80er-Freibad",
+        "subtitle": "Pommes-Schlange · Schwimmflügel"
+      },
+      {
+        "icon": "🚂",
+        "title": "Steampunk-Bahnhof",
+        "subtitle": "+90 Min. · Zylinder & Brille"
+      },
+      {
+        "icon": "🧙",
+        "title": "Zauberschule",
+        "subtitle": "Prüfungsstress · Spitzhut"
+      },
+      {
+        "icon": "🦖",
+        "title": "Dino-Freizeitpark",
+        "subtitle": "TÜV abgelaufen · Tropenhelm"
+      },
+      {
+        "icon": "🌕",
+        "title": "Mondbasis Krater 4",
+        "subtitle": "All-Inclusive · Glashelm"
+      },
+      {
+        "icon": "🤖",
+        "title": "Cyberpunk-Amt 2099",
+        "subtitle": "Wartemarke ∞ · Neon-Cyan"
+      }
     ],
     "footerRight": "8 Wimmelwelten · 106 Suchziele · inkl. Auflösungen"
   },
@@ -218,7 +250,7 @@
           "markerColor": "#DC2626",
           "x": 0.348,
           "y": 0.926,
-          "radius": 0.020,
+          "radius": 0.02,
           "hint": "Unten im großen Holzbottich der Weinpresse hebt ein erschrockener Stampfer seinen knallroten Fuß hoch."
         }
       ]
@@ -290,7 +322,7 @@
           "markerColor": "#D97706",
           "x": 0.7038,
           "y": 0.3262,
-          "radius": 0.020,
+          "radius": 0.02,
           "hint": "Sie steht knallgelb auf der Werkbank im Werkzeug-Raum – direkt neben der einfachen gelben Werkzeugkiste und der erschrockenen Maus."
         },
         {
@@ -308,9 +340,9 @@
           "label": "Einkaufswagen mit Schild",
           "tier": "gag",
           "markerColor": "#B45309",
-          "x": 0.5180,
+          "x": 0.518,
           "y": 0.1306,
-          "radius": 0.030,
+          "radius": 0.03,
           "hint": "Oben in der Mitte am Drehkreuz der Flachpaket-Ausgabe verkeilt ein wütender Krieger seinen Wagen samt Rundschild."
         },
         {
@@ -319,7 +351,7 @@
           "tier": "gag",
           "markerColor": "#0F766E",
           "x": 0.2383,
-          "y": 0.3240,
+          "y": 0.324,
           "radius": 0.036,
           "hint": "Im linken Schlafzimmer-Bereich kracht ein entsetzter Wikinger samt Kissen durchs durchgebrochene Lattenrost."
         },
@@ -338,8 +370,8 @@
           "label": "Köttbullar-Teller-Turm",
           "tier": "gag",
           "markerColor": "#7C2D12",
-          "x": 0.6880,
-          "y": 0.4570,
+          "x": 0.688,
+          "y": 0.457,
           "radius": 0.035,
           "hint": "In der Kantine rechts vom Lager trägt ein nervöser Kellner einen wankenden Stapel Fleischbällchen-Teller."
         },
@@ -348,7 +380,7 @@
           "label": "Letzte Schraube vorm Regal",
           "tier": "micro",
           "markerColor": "#0284C7",
-          "x": 0.5220,
+          "x": 0.522,
           "y": 0.3055,
           "radius": 0.017,
           "hint": "In der oberen Selbstbau-Arena knien zwei Wikinger vor dem fertigen Holzregal und starren gebannt auf ein winziges Metallteil."
@@ -369,7 +401,7 @@
           "tier": "micro",
           "markerColor": "#475569",
           "x": 0.6625,
-          "y": 0.3690,
+          "y": 0.369,
           "radius": 0.017,
           "hint": "Im Werkzeug-Raum direkt unterhalb der Thermoskanne liegt ein winziger silberner L-Schlüssel neben dem Stachelhammer."
         }
@@ -414,7 +446,7 @@
           "avatar": "assets/scenes/03-80er-freibad/avatar-niemand.png",
           "variantNote": "mit neon-pinkem Stirnband & orangenen Schwimmflügeln überm Bademantel",
           "markerColor": "#9F1239",
-          "x": 0.7470,
+          "x": 0.747,
           "y": 0.5069,
           "radius": 0.032,
           "hint": "Er steht völlig entspannt im kühlen Baumschatten zwischen dem Regenbogen-Schirm und dem Eichhörnchen auf der Liegewiese."
@@ -429,7 +461,7 @@
           "markerColor": "#475569",
           "x": 0.0866,
           "y": 0.7762,
-          "radius": 0.020,
+          "radius": 0.02,
           "hint": "Sie hockt ruhig auf dem gestreiften Vordach der Eis-Ecke unten links – genau über den Sandwich-Möwen."
         },
         {
@@ -440,7 +472,7 @@
           "avatar": "assets/scenes/03-80er-freibad/avatar-thermos.png",
           "variantNote": "mit kleinem pinkem Cocktail-Schirmchen am Griff",
           "markerColor": "#D97706",
-          "x": 0.3330,
+          "x": 0.333,
           "y": 0.1403,
           "radius": 0.017,
           "hint": "Sie steht knallgelb im Baumschatten direkt links neben der blauen Kühlbox – über dem nassen Schüttel-Hund."
@@ -521,7 +553,7 @@
           "tier": "micro",
           "markerColor": "#0369A1",
           "x": 0.1164,
-          "y": 0.6050,
+          "y": 0.605,
           "radius": 0.019,
           "hint": "Im runden Planschbecken treibt der platte bunte Ball mit großem weißem Kreuz-Flicken genau zwischen zwei gelben Gummienten."
         },
@@ -578,7 +610,7 @@
           "markerColor": "#9F1239",
           "x": 0.6376,
           "y": 0.4569,
-          "radius": 0.030,
+          "radius": 0.03,
           "hint": "Er steht bestens getarnt direkt hinter dem gebogenen Messinggeländer zwischen dem Wikinger mit Flachpaket und der Dame im violetten Kleid."
         },
         {
@@ -591,7 +623,7 @@
           "markerColor": "#475569",
           "x": 0.2464,
           "y": 0.1125,
-          "radius": 0.020,
+          "radius": 0.02,
           "hint": "Sie hockt ruhig hoch oben auf dem petrolgrünen Eisenträger der Glashalle – direkt links neben dem aufgerollten Seil und schräg unter dem Raben."
         },
         {
@@ -642,7 +674,7 @@
           "label": "Weglaufender Uhrwerk-Koffer",
           "tier": "gag",
           "markerColor": "#92400E",
-          "x": 0.440,
+          "x": 0.44,
           "y": 0.498,
           "radius": 0.032,
           "hint": "Links neben dem hölzernen Gepäckband flitzt ein brauner Koffer auf vier dünnen Messingbeinen mit Aufziehschlüssel vor seinem Besitzer davon."
@@ -682,7 +714,7 @@
           "label": "Kleine Taschenuhr am Seil",
           "tier": "micro",
           "markerColor": "#D97706",
-          "x": 0.540,
+          "x": 0.54,
           "y": 0.046,
           "radius": 0.016,
           "hint": "Oben links am Rand der großen Bahnhofsuhr hängt sie glänzend golden an einem dünnen Seil unter dem Glasdach."
@@ -1370,8 +1402,8 @@
           "label": "Defektes Kleidungs-Hologramm",
           "tier": "gag",
           "markerColor": "#EC4899",
-          "x": 0.340,
-          "y": 0.510,
+          "x": 0.34,
+          "y": 0.51,
           "radius": 0.038,
           "hint": "Unter den riesigen roten Holo-Kusslippen im linken Turm fällt die Holo-Kleidung aus: eine erschrockene Kundin im blitzenden Kleid steht neben einem nackten Beamten mit Klemmbrett und Schatten an der Milchglaswand."
         },
@@ -1400,8 +1432,8 @@
           "label": "Überflutete Cyber-Klos",
           "tier": "gag",
           "markerColor": "#0891B2",
-          "x": 0.900,
-          "y": 0.720,
+          "x": 0.9,
+          "y": 0.72,
           "radius": 0.052,
           "hint": "Rechts unterhalb der schwebenden Aktenkisten hüpft ein barfüßiger Beamter mit Schuhen in der Hand und leuchtendem Cyan-Schirm durch überflutete Smart-Toiletten."
         },
@@ -1411,7 +1443,7 @@
           "tier": "gag",
           "markerColor": "#475569",
           "x": 0.155,
-          "y": 0.900,
+          "y": 0.9,
           "radius": 0.042,
           "hint": "Ganz unten links sitzt ein eingesponnenes Skelett mit seiner allerersten ∞-Marke stoisch neben einem völlig ahnungslosen Käsebrot-Esser und einem kleinen Cyber-Hund."
         },
@@ -1440,7 +1472,7 @@
           "label": "Abgefallener Cyan-Stecker am Dach",
           "tier": "micro",
           "markerColor": "#06B6D4",
-          "x": 0.030,
+          "x": 0.03,
           "y": 0.197,
           "radius": 0.015,
           "hint": "Mikro-Ziel ganz oben links: unter dem gecrashten gelben Flugtaxi baumelt ein kleiner leuchtender Cyan-Stecker am Kabel von der Dachkante."
@@ -1450,7 +1482,7 @@
           "label": "Kleiner roter Holzstempel unterm Tisch",
           "tier": "micro",
           "markerColor": "#DC2626",
-          "x": 0.530,
+          "x": 0.53,
           "y": 0.517,
           "radius": 0.015,
           "hint": "Mikro-Ziel an der offenen Stempel-Insel unterm Hochbahn-Bogen: liegt winzig rot halb im Schatten unter der Vorderkante des schweren Stempeltischs."
@@ -1460,7 +1492,7 @@
           "label": "Verlorene Mini-Diskette am Rohrpost-Rohr",
           "tier": "micro",
           "markerColor": "#2563EB",
-          "x": 0.650,
+          "x": 0.65,
           "y": 0.602,
           "radius": 0.015,
           "hint": "Mikro-Ziel am rot beleuchteten Turm-Eingang rechts der Mitte: eine winzige dunkelblaue Diskette liegt auf dem hellen Boden dicht neben dem offenen Messing-Rohrstutzen."
@@ -1474,6 +1506,236 @@
           "y": 0.381,
           "radius": 0.015,
           "hint": "Mikro-Ziel im Kaffee-Ausschnitt in der oberen Mitte: schimmert cyan-golden in der braunen Pfütze direkt neben dem umgekippten Pappbecher."
+        }
+      ]
+    },
+    {
+      "id": "09-mecha-taube-bosskampf",
+      "title": "GEHEIME BONUS-WELT: MECHA-TAUBE 4700",
+      "subtitle": "Plot-Twist aus der Thermoskanne · 3-Phasen-Bosskampf",
+      "world": "Thermos-Dimension",
+      "style": "Ab 18",
+      "variantTag": "Geheimer Endboss",
+      "difficulty": 5,
+      "difficultyLabel": "Geheimer Endboss",
+      "story": "Plot-Twist! Seit Welt 1 beobachtete Taube 47 alles hinter ihrer Sonnenbrille – und schweißte im Inneren der Thermoskanne aus Teilen aller acht Welten den Schrott-Frankenstein-Koloss MECHA-TAUBE 4700 zusammen. Knacke alle 15 Schwachstellen in drei Phasen und drück den Deckel wieder drauf!",
+      "secretBonus": true,
+      "unlockRule": {
+        "type": "all-main-targets",
+        "requiredMainScenes": 8,
+        "requiredMainTargets": 106
+      },
+      "boss": {
+        "name": "MECHA-TAUBE 4700",
+        "totalHp": 15,
+        "animation": "thermos-black-hole",
+        "phases": [
+          {
+            "phase": 1,
+            "name": "Phase 1: Rüstung & Schilde knacken",
+            "hpRange": "15 → 10"
+          },
+          {
+            "phase": 2,
+            "name": "Phase 2: Epochen-Waffen sabotieren",
+            "hpRange": "10 → 5"
+          },
+          {
+            "phase": 3,
+            "name": "Phase 3: Finale — Cockpit & Kern knacken",
+            "hpRange": "5 → 0"
+          }
+        ]
+      },
+      "image": "assets/scenes/09-mecha-taube-bosskampf/scene.png",
+      "baseImage": "assets/scenes/09-mecha-taube-bosskampf/base.png",
+      "thumb": "assets/scenes/09-mecha-taube-bosskampf/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-0-0.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-0-1.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-0-2.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-0-3.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-1-0.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-1-1.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-1-2.webp",
+          "assets/scenes/09-mecha-taube-bosskampf/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "p1-schild-rom",
+          "phase": 1,
+          "tier": "boss-weakpoint",
+          "label": "Schildgenerator auf der Rom-Insel",
+          "hint": "Oben links am rechten Rand des Kolosseums: der funkelnde Messing-Schildgenerator schießt türkise Ringe los.",
+          "markerColor": "#D97706",
+          "x": 0.308,
+          "y": 0.165,
+          "radius": 0.036
+        },
+        {
+          "id": "p1-panzer-niet",
+          "phase": 1,
+          "tier": "boss-weakpoint",
+          "label": "Lockere Hauptniet am Brustpanzer",
+          "hint": "Links unterhalb des leuchtenden Fusionskerns wackelt ein großer gerissener Stahlbolzen samt Dampfwölkchen.",
+          "markerColor": "#E11D48",
+          "x": 0.436,
+          "y": 0.541,
+          "radius": 0.025
+        },
+        {
+          "id": "p1-luefter-wing",
+          "phase": 1,
+          "tier": "boss-weakpoint",
+          "label": "Qualmender Flügel-Kühler",
+          "hint": "In der großen rechten Turbine klemmt ein rot-weiß gestreiftes Strandtuch – es qualmt und funkt heftig!",
+          "markerColor": "#0284C7",
+          "x": 0.672,
+          "y": 0.562,
+          "radius": 0.036
+        },
+        {
+          "id": "p1-schraube-wikinger",
+          "phase": 1,
+          "tier": "micro",
+          "label": "Die fehlende Wikinger-Schraube",
+          "hint": "Schwebt winzig direkt rechts vor dem geschnitzten Drachenkopf des Langboots und sprüht goldene Blitze!",
+          "markerColor": "#CA8A04",
+          "x": 0.224,
+          "y": 0.525,
+          "radius": 0.02
+        },
+        {
+          "id": "p1-sicherung-cyber",
+          "phase": 1,
+          "tier": "micro",
+          "label": "Durchgebrannte Cyan-Sicherung",
+          "hint": "Rechts an der Rückwand des Cyberpunk-Büros platzt ein leuchtend cyanfarbener Sicherungszylinder in Blitzen auf.",
+          "markerColor": "#06B6D4",
+          "x": 0.903,
+          "y": 0.678,
+          "radius": 0.025
+        },
+        {
+          "id": "p2-dampf-ventil",
+          "phase": 2,
+          "tier": "boss-weakpoint",
+          "label": "Überdruck-Ventil am Steampunk-Bein",
+          "hint": "Am linken Messing-Zahnradbein zischt ein knallrotes Handrad-Ventil aus vier Dampfdüsen!",
+          "markerColor": "#B45309",
+          "x": 0.393,
+          "y": 0.703,
+          "radius": 0.034
+        },
+        {
+          "id": "p2-alraunen-kanone",
+          "phase": 2,
+          "tier": "boss-weakpoint",
+          "label": "Alraunen-Schallkanone",
+          "hint": "Auf der lila Zauberschul-Insel links unten steckt die kreischende braune Wurzel direkt im Messingrohr.",
+          "markerColor": "#7C3AED",
+          "x": 0.286,
+          "y": 0.695,
+          "radius": 0.034
+        },
+        {
+          "id": "p2-dino-leine",
+          "phase": 2,
+          "tier": "boss-weakpoint",
+          "label": "Gerissene Dino-Greifklauen-Kette",
+          "hint": "Direkt am grünen T-Rex-Hals rechts oben beißt ein kleiner Dino funkensprühend die Stahlkette durch!",
+          "markerColor": "#16A34A",
+          "x": 0.635,
+          "y": 0.215,
+          "radius": 0.036
+        },
+        {
+          "id": "p2-vakuum-duese",
+          "phase": 2,
+          "tier": "boss-weakpoint",
+          "label": "Falsch gepoltes Vakuum-Klo-Triebwerk",
+          "hint": "Die weiße Porzellan-Düse mit rotem Hebel unterm Boss bläst braune Schwerelos-Kugeln gen Mondkrater.",
+          "markerColor": "#92400E",
+          "x": 0.578,
+          "y": 0.68,
+          "radius": 0.044
+        },
+        {
+          "id": "p2-stempel-blockade",
+          "phase": 2,
+          "tier": "micro",
+          "label": "Verkeilter Stempel im ∞-Geschütz",
+          "hint": "Rechts auf dem Cyberpunk-Deck steckt ein dicker roter Holzstempel schräg in der funkenden Kanonenmündung.",
+          "markerColor": "#DC2626",
+          "x": 0.755,
+          "y": 0.662,
+          "radius": 0.025
+        },
+        {
+          "id": "p3-niemand-stamp",
+          "phase": 3,
+          "characterId": "niemand",
+          "tier": "hero",
+          "label": "Herr Niemand mit Mega-ABGELEHNT-Stempel",
+          "hint": "Springt im burgunderroten Bademantel & Badelatschen genau über den linken roten Laserstrahl!",
+          "markerColor": "#9F1239",
+          "x": 0.365,
+          "y": 0.285,
+          "radius": 0.04
+        },
+        {
+          "id": "p3-thermos-deckel",
+          "phase": 3,
+          "characterId": "thermos",
+          "tier": "micro",
+          "label": "Schwebender Stahldeckel der Thermoskanne",
+          "hint": "Treibt ganz oben rechts über dem T-Rex-Kopf – der einzige Korken für das Schwarze Loch!",
+          "markerColor": "#475569",
+          "x": 0.669,
+          "y": 0.045,
+          "radius": 0.028
+        },
+        {
+          "id": "p3-kruemel-schalter",
+          "phase": 3,
+          "tier": "micro",
+          "label": "Not-Aus-Knopf am Krümel-Fusionskern",
+          "hint": "Das knallrote !-Dreieck mitten zwischen den sieben kreisenden Brotkrümeln im Brustkern.",
+          "markerColor": "#DC2626",
+          "x": 0.478,
+          "y": 0.488,
+          "radius": 0.032
+        },
+        {
+          "id": "p3-laser-riss",
+          "phase": 3,
+          "tier": "boss-weakpoint",
+          "label": "Angeknackstes rechtes Laser-Brillenglas",
+          "hint": "Direkt im rechten roten Glas der riesigen Cyberpunk-Sonnenbrille blitzt ein weißes Spinnennetz-Rissmuster!",
+          "markerColor": "#EC4899",
+          "x": 0.5,
+          "y": 0.276,
+          "radius": 0.032
+        },
+        {
+          "id": "p3-cockpit-taube",
+          "phase": 3,
+          "characterId": "taube",
+          "tier": "final-blow",
+          "label": "Taube 47 im Kopf-Cockpit (Gnadenstoß!)",
+          "hint": "Ganz oben in der gläsernen Mondkuppel hinter den zwei roten Joysticks – jetzt Deckel drauf!",
+          "markerColor": "#F59E0B",
+          "x": 0.494,
+          "y": 0.16,
+          "radius": 0.045
         }
       ]
     }

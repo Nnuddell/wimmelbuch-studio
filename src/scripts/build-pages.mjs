@@ -225,7 +225,9 @@ async function buildPages() {
     for (const sc of cfg.scenes || []) {
       const contentHash = await computeSceneContentHash(bookDest, sc);
       sc.contentHash = contentHash;
-      scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
+      if (!sc.secretBonus) {
+        scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
+      }
     }
 
     await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');

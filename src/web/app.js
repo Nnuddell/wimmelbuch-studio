@@ -528,7 +528,7 @@ function renderWhatsNewPanel() {
         if (select) select.value = item.bookId;
         await loadBook(item.bookId);
       }
-      const targetIdx = (state.config?.scenes || []).findIndex((s) => s.id === item.sceneId);
+      const targetIdx = getMainScenes().findIndex((s) => s.id === item.sceneId);
       if (targetIdx >= 0) {
         state.currentSceneIdx = targetIdx;
         switchView('search');
@@ -681,6 +681,10 @@ function getColorForTarget(target) {
   return ch?.markerColor || '#F97316';
 }
 
+function getMainScenes() {
+  return (state.config?.scenes || []).filter(isMainScene);
+}
+
 function updateGlobalProgress() {
   const { found, total } = computeMainProgress(state.config?.scenes, state.foundByScene);
   document.getElementById('global-progress').textContent = `${found} / ${total} gefunden`;
@@ -775,9 +779,13 @@ function renderSecretBossSlot() {
   const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
   const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
   const hasBest = victorious && Number.isFinite(bestMs) && bestMs > 0;
+  const thumbHtml = state.bossScene.thumb
+    ? `<div class="secret-boss-thumb"><img src="${escapeHtml(assetUrl(state.bossScene.thumb))}" alt="${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}"></div>`
+    : '';
   slot.classList.remove('hidden');
   slot.innerHTML = `
     <article class="secret-boss-card">
+      ${thumbHtml}
       <div class="secret-boss-content">
         <span class="secret-boss-eyebrow">⚡ Geheime Bonus-Welt 9 · Freigeschaltet</span>
         <h3>${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}</h3>
@@ -933,8 +941,19 @@ async function startBossBattle() {
   document.getElementById('btn-next-scene').disabled = true;
 
   state.viewer?.handleResize();
-  if (!state.bossArenaUrl) {
-    state.bossArenaUrl = mod.createPrototypeBossArenaDataUrl(state.bossScene);
+  const hasRealArt = !state.bossScene.isPrototype && Boolean(state.bossScene.tiles?.items?.length || state.bossScene.image);
+  let bossSrc = '';
+  let bossTiles = null;
+  if (hasRealArt) {
+    bossSrc = assetUrl(state.bossScene.thumb || state.bossScene.image);
+    bossTiles = state.bossScene.tiles?.items?.length
+      ? { ...state.bossScene.tiles, items: state.bossScene.tiles.items.map((p) => assetUrl(p)) }
+      : null;
+  } else {
+    if (!state.bossArenaUrl) {
+      state.bossArenaUrl = mod.createPrototypeBossArenaDataUrl(state.bossScene);
+    }
+    bossSrc = state.bossArenaUrl;
   }
   const phase1Targets = getPhaseTargets(state.bossScene, 1);
   renderBossChecklist(1);
@@ -949,10 +968,11 @@ async function startBossBattle() {
   state.bossSplatLayer.start();
 
   try {
-    await state.viewer.setScene(state.bossArenaUrl, phase1Targets, {
+    await state.viewer.setScene(bossSrc, phase1Targets, {
       foundIds: new Set(),
       showAllSolutions: false,
       getColor: getColorForTarget,
+      tiles: bossTiles,
       overlayDrawer: mod.createBossDamageDrawer(state.bossScene, () => state.bossBattle?.destroyedIds || []),
       animatedOverlay: true
     });
@@ -1024,18 +1044,13 @@ async function handleBossTargetHit(target) {
     mod.vibrateSafe([80, 40, 120]);
     state.bossSplatLayer?.spawnWave(3);
     renderBossChecklist(res.newPhase);
-    try {
-      await state.viewer.setScene(state.bossArenaUrl, nextTargets, {
-        foundIds: new Set(res.state.destroyedIds),
-        showAllSolutions: state.showSolutions,
-        getColor: getColorForTarget,
-        overlayDrawer: mod.createBossDamageDrawer(state.bossScene, () => state.bossBattle?.destroyedIds || []),
-        animatedOverlay: true
-      });
-      state.viewer.fitToContainer?.('contain');
-    } catch {
-      state.viewer.updateState({ foundIds: new Set(res.state.destroyedIds), hintTargetId: null });
-    }
+    state.viewer.updateState({
+      targets: nextTargets,
+      foundIds: new Set(res.state.destroyedIds),
+      showAllSolutions: state.showSolutions,
+      hintTargetId: null
+    });
+    state.viewer.fitToContainer?.('contain');
     return;
   }
 
@@ -1134,8 +1149,7 @@ function renderOverview() {
 
   const sceneGrid = document.getElementById('scenes-grid');
   sceneGrid.innerHTML = '';
-  cfg.scenes.forEach((scene, idx) => {
-    if (!isMainScene(scene)) return;
+  getMainScenes().forEach((scene, mainIdx) => {
     const targets = scene.targets || [];
     const foundSet = new Set(state.foundByScene[scene.id] || []);
     const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
@@ -1154,7 +1168,7 @@ function renderOverview() {
     card.innerHTML = `
       <div class="scene-thumb">
         <img src="${escapeHtml(assetUrl(scene.thumb || scene.image))}" alt="${escapeHtml(scene.title)}">
-        <span class="scene-num-badge">Szene ${idx + 1}</span>
+        <span class="scene-num-badge">Szene ${mainIdx + 1}</span>
         ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
         ${updateBadgeHtml}
       </div>
@@ -1172,7 +1186,7 @@ function renderOverview() {
       </div>
     `;
     card.addEventListener('click', () => {
-      state.currentSceneIdx = idx;
+      state.currentSceneIdx = mainIdx;
       switchView('search');
     });
     sceneGrid.appendChild(card);
@@ -1201,7 +1215,7 @@ function stopTimer() {
 }
 
 async function openScene(idx, { skipResetPrompt = false } = {}) {
-  const scenes = state.config?.scenes || [];
+  const scenes = getMainScenes();
   if (!scenes.length) return;
   if (state.inBossMode) {
     teardownBossMode();
@@ -1394,7 +1408,7 @@ function handleTargetHit(target) {
     banner.classList.remove('hidden');
     document.getElementById('complete-stats').textContent = `Alle ${scene.targets.length} Ziele in ${formatTime(state.elapsedSeconds)} entdeckt!`;
     document.getElementById('btn-complete-next').textContent =
-      state.currentSceneIdx < state.config.scenes.length - 1 ? 'Nächste Szene →' : 'Zur Übersicht';
+      state.currentSceneIdx < getMainScenes().length - 1 ? 'Nächste Szene →' : 'Zur Übersicht';
   }
 }
 
@@ -1652,7 +1666,7 @@ async function init() {
   });
 
   document.getElementById('btn-complete-next').addEventListener('click', () => {
-    if (state.currentSceneIdx < state.config.scenes.length - 1) {
+    if (state.currentSceneIdx < getMainScenes().length - 1) {
       openScene(state.currentSceneIdx + 1);
     } else {
       switchView('overview');

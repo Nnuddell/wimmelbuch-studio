@@ -1,5 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '..');
 
 import {
   BOSS_UNLOCK_PREFIX,
@@ -116,4 +122,22 @@ test('updateBestTime and formatBossDuration', () => {
   assert.deepEqual(updateBestTime(42350, 31200), { bestMs: 31200, isNewRecord: true });
   assert.equal(formatBossDuration(42350), '00:42.3');
   assert.equal(formatBossDuration(125900), '02:05.9');
+});
+
+test('real Book 3 config wires 6400x3600 8-tile MECHA-TAUBE 4700 secret boss without changing 106 main targets', async () => {
+  const cfgPath = path.join(PROJECT_ROOT, 'books', 'herr-niemand-weltreise', 'book.config.json');
+  const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+  assert.deepEqual(computeMainProgress(cfg.scenes, {}), { found: 0, total: 106, allFound: false });
+
+  const boss = resolveBossScene('herr-niemand-weltreise', cfg.scenes);
+  assert.ok(boss);
+  assert.equal(boss.id, '09-mecha-taube-bosskampf');
+  assert.equal(boss.secretBonus, true);
+  assert.equal(boss.isPrototype, undefined);
+  assert.equal(boss.tiles?.width, 6400);
+  assert.equal(boss.tiles?.height, 3600);
+  assert.equal(boss.tiles?.items?.length, 8);
+  assert.equal(getPhaseTargets(boss, 1).length, 5);
+  assert.equal(getPhaseTargets(boss, 2).length, 5);
+  assert.equal(getPhaseTargets(boss, 3).length, 5);
 });

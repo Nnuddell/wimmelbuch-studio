@@ -413,9 +413,34 @@ body {
   gap: 16px;
 }
 
+.secret-boss-thumb {
+  width: 220px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(251, 191, 36, 0.72);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.45);
+  flex-shrink: 0;
+}
+
+.secret-boss-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .secret-boss-thumb {
+    width: 100%;
+  }
+}
+
+.secret-boss-content,
 .secret-boss-copy {
   flex: 1;
-  min-width: 240px;
+  min-width: 220px;
 }
 
 .secret-boss-eyebrow {
