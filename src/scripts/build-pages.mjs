@@ -188,6 +188,8 @@ async function buildPages() {
     './index.html',
     './styles.css',
     './updates.js',
+    './boss-logic.js',
+    './boss-mode.js',
     './app.js',
     './viewer.js',
     './static-mode.json',

@@ -95,6 +95,7 @@
             <p id="scenes-subtitle">Wähle ein Wimmelbild und steigere dich Schritt für Schritt.</p>
           </div>
           <div class="scenes-grid" id="scenes-grid"></div>
+          <div class="secret-boss-slot hidden" id="secret-boss-slot"></div>
         </section>
       </div>
     </section>
@@ -153,6 +154,20 @@
                 <span class="sidebar-toggle-count" id="hud-found-count">0/0</span>
               </button>
             </div>
+            <div class="boss-hud hidden" id="boss-hud" aria-live="polite">
+              <div class="boss-hud-top">
+                <span class="boss-hud-name">🤖 MECHA-TAUBE 4700</span>
+                <span class="boss-hud-phase" id="boss-hud-phase">Phase 1/3</span>
+                <span class="boss-hud-timer" id="boss-hud-timer">⏱ 00:00.0</span>
+              </div>
+              <div class="boss-hp-track" id="boss-hp-track" aria-label="Boss-Lebenspunkte"></div>
+              <div class="boss-hud-sub">
+                <span id="boss-hud-phase-title">Rüstung &amp; Schilde knacken</span>
+                <strong id="boss-hud-hp-text">15 / 15 HP</strong>
+              </div>
+            </div>
+            <div class="boss-phase-banner hidden" id="boss-phase-banner" aria-live="assertive"></div>
+            <div class="boss-splat-layer hidden" id="boss-splat-layer"></div>
             <div class="viewer-canvas" id="search-viewer"></div>
             <div class="viewer-controls">
               <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)">+</button>

@@ -59,6 +59,8 @@ export class SceneViewer {
     this.hintTargetId = null;
     this.selectedTargetId = null;
     this.addMode = false;
+    this.overlayDrawer = null;
+    this.hasAnimatedOverlay = false;
     this.getColor = (t) => t.markerColor || '#F97316';
 
     this.draggingPan = false;
@@ -198,7 +200,7 @@ export class SceneViewer {
     return off;
   }
 
-  setScene(src, targets = [], { foundIds = new Set(), showAllSolutions = false, getColor = null, tiles = null } = {}) {
+  setScene(src, targets = [], { foundIds = new Set(), showAllSolutions = false, getColor = null, tiles = null, overlayDrawer = null, animatedOverlay = false } = {}) {
     const seq = ++this._sceneLoadSeq;
     this._flyAnim = null;
     this._inertiaActive = false;
@@ -212,6 +214,8 @@ export class SceneViewer {
     this.foundIds = new Set(foundIds);
     this.showAllSolutions = showAllSolutions;
     this.hintTargetId = null;
+    this.overlayDrawer = typeof overlayDrawer === 'function' ? overlayDrawer : null;
+    this.hasAnimatedOverlay = Boolean(this.overlayDrawer && animatedOverlay);
     if (getColor) this.getColor = getColor;
 
     this._disposeSceneResources();
@@ -583,7 +587,7 @@ export class SceneViewer {
       }
     }
 
-    if (this._hasActiveHintPulse() && this.naturalW > 0 && this.naturalH > 0) {
+    if ((this._hasActiveHintPulse() || this.hasAnimatedOverlay) && this.naturalW > 0 && this.naturalH > 0) {
       this._needsRender = true;
       keepAlive = true;
     }
@@ -688,8 +692,11 @@ export class SceneViewer {
       }
     }
 
-    // 2) Draw crisp target overlays
+    // 2) Draw crisp target overlays & optional animated boss overlay
     this._renderOverlaysOnCanvas(ctx, now, destSceneX, destSceneY, effScale);
+    if (this.overlayDrawer) {
+      this.overlayDrawer(ctx, now, destSceneX, destSceneY, effScale, this.naturalW, this.naturalH, dpr);
+    }
 
     const renderMs = performance.now() - t0;
     this._renderCount++;
@@ -816,6 +823,16 @@ export class SceneViewer {
       }
     }
     ctx.restore();
+  }
+
+  setOverlayDrawer(fn, { animated = false } = {}) {
+    this.overlayDrawer = typeof fn === 'function' ? fn : null;
+    this.hasAnimatedOverlay = Boolean(this.overlayDrawer && animated);
+    this._scheduleRender();
+  }
+
+  getCanvasElement() {
+    return this.canvas;
   }
 
   getSceneScreenRect() {

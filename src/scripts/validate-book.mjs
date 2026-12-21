@@ -264,8 +264,11 @@ async function validateBook(bookId, { web = false } = {}) {
       if (t.characterId && !charIds.has(t.characterId)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
       }
-      if (t.tier !== undefined && !['hero', 'gag', 'micro'].includes(t.tier)) {
-        errors.push(`Ungültiges target.tier "${t.tier}" in Szene "${scene.id}" (erlaubt: "hero", "gag", "micro").`);
+      if (t.tier !== undefined && !['hero', 'gag', 'micro', 'boss-weakpoint', 'final-blow'].includes(t.tier)) {
+        errors.push(`Ungültiges target.tier "${t.tier}" in Szene "${scene.id}" (erlaubt: "hero", "gag", "micro", "boss-weakpoint", "final-blow").`);
+      }
+      if (t.phase !== undefined && ![1, 2, 3].includes(Number(t.phase))) {
+        errors.push(`Ungültiges target.phase "${t.phase}" in Szene "${scene.id}" (erlaubt: 1, 2, 3).`);
       }
       if (t.avatar) {
         const targetAvatarPath = path.join(bookDir, t.avatar);

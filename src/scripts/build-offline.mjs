@@ -101,6 +101,8 @@ export async function buildOffline(bookId) {
   let html = await fs.readFile(path.join(webDir, 'index.html'), 'utf8');
   const css = await fs.readFile(path.join(webDir, 'styles.css'), 'utf8');
   const updatesJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'updates.js'), 'utf8'));
+  const bossLogicJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-logic.js'), 'utf8'));
+  const bossModeJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-mode.js'), 'utf8'));
   const viewerJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'viewer.js'), 'utf8'));
   const appJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'app.js'), 'utf8'));
 
@@ -126,6 +128,17 @@ window.__OFFLINE_BUNDLE__ = ${safeBundleJson};
 <script>
 (function() {
 ${updatesJs}
+${bossLogicJs}
+${bossModeJs}
+window.__WIMMEL_BOSS_MODE__ = {
+  playBossSfx,
+  vibrateSafe,
+  createPrototypeBossArenaDataUrl,
+  runBlackHoleIntro,
+  createBossDamageDrawer,
+  BossCounterAttackLayer,
+  showBossVictoryOverlay
+};
 ${viewerJs}
 ${appJs}
 })();
