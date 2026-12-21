@@ -1274,6 +1274,208 @@
           "hint": "Ganz links oben auf einem hellen Mondstein im Kraterfeld liegt einsam eine schwarze Retro-Sonnenbrille."
         }
       ]
+    },
+    {
+      "id": "08-cyberpunk-amt",
+      "title": "Cyberpunk-Bürokratieamt 2099 (Wartemarke ∞)",
+      "world": "Cyberpunk-Satire",
+      "style": "Ab 18",
+      "variantTag": "Neon-Cyber-Look",
+      "difficulty": 5,
+      "difficultyLabel": "Endboss",
+      "story": "Im Endboss-Stockwerk des Cyberpunk-Bürokratieamts 2099 eskaliert alles gleichzeitig: Ein Antragsteller im gelben Regenmantel irrt durch zwölf Stationen voller Passierschein-Wahnsinn, eine mutierte Kanalratte legt unter zwei riesigen Holo-Kois per Hauptkabel-Biss das komplette Netz lahm, und alle sieben früheren Welten stehen wütend in der Schlange. Dazwischen tarnt sich Herr Niemand mit Samurai-LED-Kragen zwischen täuschend echten Doppelgängern – und unterm vibrierenden Deckel der gelben Thermoskanne blitzt etwas Unheimliches auf.",
+      "image": "assets/scenes/08-cyberpunk-amt/scene.png",
+      "baseImage": "assets/scenes/08-cyberpunk-amt/base.png",
+      "thumb": "assets/scenes/08-cyberpunk-amt/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/08-cyberpunk-amt/tiles/t-0-0.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-0-1.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-0-2.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-0-3.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-1-0.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-1-1.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-1-2.webp",
+          "assets/scenes/08-cyberpunk-amt/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "tier": "hero",
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-niemand.png",
+          "variantNote": "mit Samurai-LED-Kragen, Chrom-Cyberarm, Cyberware-Linien & grün leuchtendem Koffer",
+          "markerColor": "#9F1239",
+          "x": 0.4088,
+          "y": 0.5017,
+          "radius": 0.025,
+          "hint": "Schau im Zentrum hinter die gebogene cyanfarbene Glas-Balustrade rechts neben dem gelben Neon-Schild – er steht eingeklemmt neben zwei Bademantel-Doppelgängern (achte auf Chrom-Arm, grünen Koffer-Spalt & Badelatschen!)."
+        },
+        {
+          "id": "taube",
+          "characterId": "taube",
+          "label": "Taube 47",
+          "tier": "hero",
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-taube.png",
+          "variantNote": "mit Chrom-Flügelplatten, rotem Scanner-Monokel, Samurai-Kragen & Cyan-Ohrantenne",
+          "markerColor": "#475569",
+          "x": 0.3306,
+          "y": 0.1702,
+          "radius": 0.017,
+          "hint": "Oben links auf der vorderen Dachkante des Drohnen-Turms stützt sie ihre dunkle Chrom-Kralle lässig direkt neben den kleinen roten Fernzünder."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Geheime Thermoskanne",
+          "tier": "hero",
+          "avatar": "assets/scenes/08-cyberpunk-amt/avatar-thermos.png",
+          "variantNote": "mit dünnem Neon-Cyan-Leuchtring & violettem Schwerkraft-Funken unterm Deckel",
+          "markerColor": "#D97706",
+          "x": 0.5573,
+          "y": 0.2864,
+          "radius": 0.017,
+          "hint": "Im hell beleuchteten Kaffee-Ausschnitt in der oberen Mitte steht sie auf dem Holzregal genau zwischen zwei gelben Akku-Kanistern – ihr Deckel vibriert leicht mit einem violetten Funken."
+        },
+        {
+          "id": "papier-stempel-roboter",
+          "label": "Blech-Roboter verlangt Papier-Stempel",
+          "tier": "gag",
+          "markerColor": "#0284C7",
+          "x": 0.534,
+          "y": 0.507,
+          "radius": 0.036,
+          "hint": "Auf der offenen Stempel-Insel direkt unterm Bogen der cyanfarbenen Hochbahn weist ein strenger Chrom-Roboter sowohl den Gelbmantel als auch den durchsichtigen Hologramm-Bürger ab."
+        },
+        {
+          "id": "kurzschluss-ratte",
+          "label": "Kurzschluss-Ratte im Kabelschacht",
+          "tier": "gag",
+          "markerColor": "#06B6D4",
+          "x": 0.484,
+          "y": 0.785,
+          "radius": 0.042,
+          "hint": "Unten in der Mitte im offenen, grell cyan leuchtenden Boden-Kabelschacht direkt unter den beiden riesigen Holo-Kois beißt eine mutierte Riesenratte ins Hauptkabel – ihr Röntgen-Skelett leuchtet auf!"
+        },
+        {
+          "id": "kleidungs-hologramm",
+          "label": "Defektes Kleidungs-Hologramm",
+          "tier": "gag",
+          "markerColor": "#EC4899",
+          "x": 0.340,
+          "y": 0.510,
+          "radius": 0.038,
+          "hint": "Unter den riesigen roten Holo-Kusslippen im linken Turm fällt die Holo-Kleidung aus: eine erschrockene Kundin im blitzenden Kleid steht neben einem nackten Beamten mit Klemmbrett und Schatten an der Milchglaswand."
+        },
+        {
+          "id": "pfusch-cyber-op",
+          "label": "Pfusch-Cyber-OP mit Blutfontäne",
+          "tier": "gag",
+          "markerColor": "#DC2626",
+          "x": 0.744,
+          "y": 0.278,
+          "radius": 0.045,
+          "hint": "Im oberen Stockwerk der klinisch weißen OP-Nische rechts oben bekommt der Gelbmantel eine quietschende Greif-Kralle mit hoher roter Blutfontäne, während rechts ein Glasauge über den Tresen rollt."
+        },
+        {
+          "id": "amok-aktenvernichter",
+          "label": "Amok-Aktenvernichter frisst Krawatte & Finger",
+          "tier": "gag",
+          "markerColor": "#B45309",
+          "x": 0.113,
+          "y": 0.504,
+          "radius": 0.048,
+          "hint": "Links in der Mitte schnappt sich der erste grüne Schredder Krawatte und Finger des Gelbmantels, während der zweite Konfetti direkt über den brüllenden roten Chef bläst."
+        },
+        {
+          "id": "cyber-klos",
+          "label": "Überflutete Cyber-Klos",
+          "tier": "gag",
+          "markerColor": "#0891B2",
+          "x": 0.900,
+          "y": 0.720,
+          "radius": 0.052,
+          "hint": "Rechts unterhalb der schwebenden Aktenkisten hüpft ein barfüßiger Beamter mit Schuhen in der Hand und leuchtendem Cyan-Schirm durch überflutete Smart-Toiletten."
+        },
+        {
+          "id": "skelett-wartebank",
+          "label": "Skelett auf Wartebank mit ∞-Marke",
+          "tier": "gag",
+          "markerColor": "#475569",
+          "x": 0.155,
+          "y": 0.900,
+          "radius": 0.042,
+          "hint": "Ganz unten links sitzt ein eingesponnenes Skelett mit seiner allerersten ∞-Marke stoisch neben einem völlig ahnungslosen Käsebrot-Esser und einem kleinen Cyber-Hund."
+        },
+        {
+          "id": "ausgang-drehtuer",
+          "label": "Ausgangs-Drehtür zurück an den Start",
+          "tier": "gag",
+          "markerColor": "#16A34A",
+          "x": 0.938,
+          "y": 0.892,
+          "radius": 0.052,
+          "hint": "Ganz unten rechts führen grellgrüne Kreis-Pfeile aus der gläsernen ∞-Drehtür direkt zurück zum Ticket-Roboter und einem monströsen Cyber-Türsteher."
+        },
+        {
+          "id": "bueroklammer-drohne",
+          "label": "Winzige Büroklammer auf grauer Post-Drohne",
+          "tier": "micro",
+          "markerColor": "#64748B",
+          "x": 0.326,
+          "y": 0.074,
+          "radius": 0.015,
+          "hint": "Mikro-Ziel hoch oben über dem linken Drohnen-Dach: eine winzige silberne Büroklammer klebt oben auf dem Rücken einer grauen Schwebe-Drohne."
+        },
+        {
+          "id": "cyan-stecker",
+          "label": "Abgefallener Cyan-Stecker am Dach",
+          "tier": "micro",
+          "markerColor": "#06B6D4",
+          "x": 0.030,
+          "y": 0.197,
+          "radius": 0.015,
+          "hint": "Mikro-Ziel ganz oben links: unter dem gecrashten gelben Flugtaxi baumelt ein kleiner leuchtender Cyan-Stecker am Kabel von der Dachkante."
+        },
+        {
+          "id": "mini-holzstempel",
+          "label": "Kleiner roter Holzstempel unterm Tisch",
+          "tier": "micro",
+          "markerColor": "#DC2626",
+          "x": 0.530,
+          "y": 0.517,
+          "radius": 0.015,
+          "hint": "Mikro-Ziel an der offenen Stempel-Insel unterm Hochbahn-Bogen: liegt winzig rot halb im Schatten unter der Vorderkante des schweren Stempeltischs."
+        },
+        {
+          "id": "usb-diskette",
+          "label": "Verlorene Mini-Diskette am Rohrpost-Rohr",
+          "tier": "micro",
+          "markerColor": "#2563EB",
+          "x": 0.650,
+          "y": 0.602,
+          "radius": 0.015,
+          "hint": "Mikro-Ziel am rot beleuchteten Turm-Eingang rechts der Mitte: eine winzige dunkelblaue Diskette liegt auf dem hellen Boden dicht neben dem offenen Messing-Rohrstutzen."
+        },
+        {
+          "id": "kaffee-chip",
+          "label": "Winziger Kaffee-Chip neben Pappbecher",
+          "tier": "micro",
+          "markerColor": "#CA8A04",
+          "x": 0.505,
+          "y": 0.381,
+          "radius": 0.015,
+          "hint": "Mikro-Ziel im Kaffee-Ausschnitt in der oberen Mitte: schimmert cyan-golden in der braunen Pfütze direkt neben dem umgekippten Pappbecher."
+        }
+      ]
     }
   ]
 }
