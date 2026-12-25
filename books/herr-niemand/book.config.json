@@ -353,11 +353,11 @@
           "characterId": "taube",
           "label": "Taube 47",
           "hint": "Sie sitzt oben in der Mitte auf einer weißen Mauer direkt über dem Mülleimer.",
-          "x": 0.465,
-          "y": 0.148,
+          "x": 0.47,
+          "y": 0.157,
           "radius": 0.026,
-          "rx": 0.024,
-          "ry": 0.022
+          "rx": 0.022,
+          "ry": 0.021
         },
         {
           "id": "thermos",
@@ -629,11 +629,12 @@
           "label": "Grasfressendes Turnierpferd",
           "hint": "Mitten in der Arena hat ein Pferd seine eigenen Prioritäten.",
           "markerColor": "#0F766E",
-          "x": 0.548,
-          "y": 0.58,
+          "x": 0.558,
+          "y": 0.576,
           "radius": 0.052,
-          "rx": 0.058,
-          "ry": 0.068
+          "rx": 0.064,
+          "ry": 0.072,
+          "rot": 12
         }
       ]
     },
@@ -722,9 +723,11 @@
           "label": "Auktions-Hai mit Fliege",
           "hint": "Ganz oben rechts im Wasser neben der Luxusyacht bietet jemand sehr Zähne-fletschend mit.",
           "markerColor": "#0284C7",
-          "x": 0.881,
-          "y": 0.056,
-          "radius": 0.022
+          "x": 0.882,
+          "y": 0.06,
+          "radius": 0.022,
+          "rx": 0.028,
+          "ry": 0.026
         },
         {
           "id": "schwein-auf-x",
@@ -740,29 +743,34 @@
           "label": "Pirat auf Pogo-Holzbein",
           "hint": "Unten links vor der Werft testet ein gut gelaunter Pirat eine sehr federnde Prothese.",
           "markerColor": "#0F766E",
-          "x": 0.258,
-          "y": 0.798,
-          "radius": 0.024
+          "x": 0.259,
+          "y": 0.806,
+          "radius": 0.024,
+          "rx": 0.026,
+          "ry": 0.034
         },
         {
           "id": "pelikan-dieb",
           "label": "Pelikan mit Perücke",
           "hint": "Direkt über der Hafen-Promenade fliegt ein riesiger Vogel mit fremder Kopfbedeckung davon.",
           "markerColor": "#7C3AED",
-          "x": 0.511,
-          "y": 0.706,
+          "x": 0.508,
+          "y": 0.708,
           "radius": 0.028,
-          "rx": 0.03,
-          "ry": 0.026
+          "rx": 0.046,
+          "ry": 0.032,
+          "rot": 12
         },
         {
           "id": "krake-jongleur",
           "label": "Hut-jonglierende Krake",
           "hint": "Ganz unten rechts im Meer wirbelt jemand mit acht Armen Hüte, Fernrohr und Rumflasche hoch.",
           "markerColor": "#EA580C",
-          "x": 0.852,
-          "y": 0.935,
-          "radius": 0.03
+          "x": 0.853,
+          "y": 0.938,
+          "radius": 0.03,
+          "rx": 0.048,
+          "ry": 0.044
         }
       ]
     },
