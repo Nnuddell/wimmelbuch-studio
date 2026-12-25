@@ -154,11 +154,11 @@
           "variantNote": "mit goldenem Lorbeerkranz & Toga-Schärpe überm Bademantel",
           "markerColor": "#9F1239",
           "x": 0.7597,
-          "y": 0.3335,
+          "y": 0.332,
           "radius": 0.022,
           "hint": "Er steht völlig entspannt zwischen dem Steinträger und der Amphoren-Frau auf dem Platz unterhalb des Kolosseums.",
           "rx": 0.014,
-          "ry": 0.028
+          "ry": 0.03
         },
         {
           "id": "taube",
@@ -184,16 +184,18 @@
           "x": 0.8157,
           "y": 0.5835,
           "radius": 0.01,
-          "hint": "Sie steht knallgelb direkt auf dem Holztresen beim Garum-Koch – neben der weißen Knoblauchknolle, während links ein entsetzter Kunde eine Ratte hochhält."
+          "hint": "Sie steht knallgelb direkt auf dem Holztresen beim Garum-Koch – neben der weißen Knoblauchknolle, während links ein entsetzter Kunde eine Ratte hochhält.",
+          "rx": 0.006,
+          "ry": 0.012
         },
         {
           "id": "radkralle",
           "label": "Radkralle am Gold-Wagen",
           "tier": "gag",
           "markerColor": "#CA8A04",
-          "x": 0.53,
-          "y": 0.602,
-          "radius": 0.019,
+          "x": 0.525,
+          "y": 0.596,
+          "radius": 0.018,
           "hint": "Mitten im zentralen Streitwagen-Kreisverkehr klemmt ein römischer Ordnungshüter das gelbe Metallschloss ans Rad."
         },
         {
@@ -330,19 +332,22 @@
           "x": 0.7038,
           "y": 0.3262,
           "radius": 0.01,
-          "hint": "Sie steht knallgelb auf der Werkbank im Werkzeug-Raum – direkt neben der einfachen gelben Werkzeugkiste und der erschrockenen Maus."
+          "hint": "Sie steht knallgelb auf der Werkbank im Werkzeug-Raum – direkt neben der einfachen gelben Werkzeugkiste und der erschrockenen Maus.",
+          "rx": 0.006,
+          "ry": 0.013
         },
         {
           "id": "falschparker-drachenboot",
           "label": "Falschparker-Drachenboot",
           "tier": "gag",
           "markerColor": "#92400E",
-          "x": 0.065,
-          "y": 0.105,
+          "x": 0.068,
+          "y": 0.106,
           "radius": 0.034,
           "hint": "Oben links auf dem Parkplatz liegt ein komplettes Wikinger-Langboot stolz quer über den Stellplätzen – ein Krieger liegt direkt davor am Boden.",
-          "rx": 0.046,
-          "ry": 0.028
+          "rx": 0.05,
+          "ry": 0.022,
+          "rot": -10
         },
         {
           "id": "einkaufswagen-schild",
@@ -359,8 +364,8 @@
           "label": "Bett mit fehlenden Latten",
           "tier": "gag",
           "markerColor": "#0F766E",
-          "x": 0.2383,
-          "y": 0.324,
+          "x": 0.236,
+          "y": 0.314,
           "radius": 0.026,
           "hint": "Im linken Schlafzimmer-Bereich kracht ein entsetzter Wikinger samt Kissen durchs durchgebrochene Lattenrost."
         },
@@ -380,11 +385,11 @@
           "tier": "gag",
           "markerColor": "#7C2D12",
           "x": 0.691,
-          "y": 0.456,
+          "y": 0.464,
           "radius": 0.024,
           "hint": "In der Kantine rechts vom Lager trägt ein nervöser Kellner einen wankenden Stapel Fleischbällchen-Teller.",
-          "rx": 0.018,
-          "ry": 0.028
+          "rx": 0.016,
+          "ry": 0.034
         },
         {
           "id": "letzte-schraube",
@@ -401,10 +406,12 @@
           "label": "Winziger Bleistift im Bart",
           "tier": "micro",
           "markerColor": "#CA8A04",
-          "x": 0.835,
-          "y": 0.143,
+          "x": 0.834,
+          "y": 0.148,
           "radius": 0.009,
-          "hint": "Oben rechts vor dem blau-gelben Eingang steht ein breit grinsender Rotschopf – schau ganz genau in seinen Schnurrbart."
+          "hint": "Oben rechts vor dem blau-gelben Eingang steht ein breit grinsender Rotschopf – schau ganz genau in seinen Schnurrbart.",
+          "rx": 0.008,
+          "ry": 0.005
         },
         {
           "id": "inbusschluessel",
@@ -488,7 +495,9 @@
           "x": 0.333,
           "y": 0.1403,
           "radius": 0.01,
-          "hint": "Sie steht knallgelb im Baumschatten direkt links neben der blauen Kühlbox – über dem nassen Schüttel-Hund."
+          "hint": "Sie steht knallgelb im Baumschatten direkt links neben der blauen Kühlbox – über dem nassen Schüttel-Hund.",
+          "rx": 0.006,
+          "ry": 0.012
         },
         {
           "id": "zoegerer-turm",
@@ -496,9 +505,11 @@
           "tier": "gag",
           "markerColor": "#0284C7",
           "x": 0.2066,
-          "y": 0.0883,
+          "y": 0.085,
           "radius": 0.022,
-          "hint": "Oben links zittert ein blasser Mann ganz vorn am höchsten Sprungbrett – hinter ihm kocht eine wütende Schlange."
+          "hint": "Oben links zittert ein blasser Mann ganz vorn am höchsten Sprungbrett – hinter ihm kocht eine wütende Schlange.",
+          "rx": 0.02,
+          "ry": 0.026
         },
         {
           "id": "knoten-rutsche",
@@ -536,9 +547,11 @@
           "tier": "gag",
           "markerColor": "#DC2626",
           "x": 0.2555,
-          "y": 0.4542,
+          "y": 0.448,
           "radius": 0.025,
-          "hint": "Am Beckenrand thront ein Schnauzbart-Bademeister mit Drink und Megafon und ignoriert das gesamte Becken-Chaos."
+          "hint": "Am Beckenrand thront ein Schnauzbart-Bademeister mit Drink und Megafon und ignoriert das gesamte Becken-Chaos.",
+          "rx": 0.024,
+          "ry": 0.032
         },
         {
           "id": "boombox-duell",
@@ -565,8 +578,8 @@
           "label": "Geplatzter Wasserball-Flicken",
           "tier": "micro",
           "markerColor": "#0369A1",
-          "x": 0.1164,
-          "y": 0.605,
+          "x": 0.12,
+          "y": 0.607,
           "radius": 0.012,
           "hint": "Im runden Planschbecken treibt der platte bunte Ball mit großem weißem Kreuz-Flicken genau zwischen zwei gelben Gummienten."
         },
@@ -576,9 +589,11 @@
           "tier": "micro",
           "markerColor": "#BE123C",
           "x": 0.6781,
-          "y": 0.2139,
+          "y": 0.218,
           "radius": 0.01,
-          "hint": "Direkt auf dem metallenen Kiosk-Tresen liegt sie knallrot mitten in der gelben Schale voller heißer Pommes."
+          "hint": "Direkt auf dem metallenen Kiosk-Tresen liegt sie knallrot mitten in der gelben Schale voller heißer Pommes.",
+          "rx": 0.01,
+          "ry": 0.008
         }
       ]
     },
@@ -624,7 +639,7 @@
           "x": 0.6376,
           "y": 0.4569,
           "radius": 0.018,
-          "hint": "Er steht bestens getarnt direkt hinter dem gebogenen Messinggeländer zwischen einem Herrn im Zylinder und einer Dame im grünen Kleid (links daneben schleppt ein Wikinger ein Flachpaket).",
+          "hint": "Er steht bestens getarnt direkt hinter dem gebogenen Messinggeländer zwischen einem Herrn im Zylinder und einer Dame im lila Kleid (links daneben schleppt ein Wikinger ein Flachpaket).",
           "rx": 0.011,
           "ry": 0.023
         },
@@ -652,7 +667,9 @@
           "x": 0.5238,
           "y": 0.7108,
           "radius": 0.01,
-          "hint": "Sie steht knallgelb im Fundbüro-Keller auf dem Holzregal direkt links neben dem silbernen Aktenkoffer und der Lederpeitsche."
+          "hint": "Sie steht knallgelb im Fundbüro-Keller auf dem Holzregal direkt links neben dem silbernen Aktenkoffer und der Lederpeitsche.",
+          "rx": 0.006,
+          "ry": 0.012
         },
         {
           "id": "luftschiff",
@@ -663,8 +680,9 @@
           "y": 0.088,
           "radius": 0.036,
           "hint": "Oben links steckt das dicke genietete Messing-Luftschiff schief im Eisengerüst – am Propeller fliegen Federn.",
-          "rx": 0.05,
-          "ry": 0.028
+          "rx": 0.056,
+          "ry": 0.024,
+          "rot": 14
         },
         {
           "id": "schrauber-pendeluhr",
@@ -828,7 +846,9 @@
           "x": 0.745,
           "y": 0.9565,
           "radius": 0.009,
-          "hint": "Sie steht knallgelb unten in der Krankenstation auf dem weißen Medizin-Tisch – zwischen dem blauen Trank, den Kerzen und dem kleinen Topf."
+          "hint": "Sie steht knallgelb unten in der Krankenstation auf dem weißen Medizin-Tisch – zwischen dem blauen Trank, den Kerzen und dem kleinen Topf.",
+          "rx": 0.006,
+          "ry": 0.012
         },
         {
           "id": "fleischfressendes-buch",
@@ -916,9 +936,11 @@
           "tier": "micro",
           "markerColor": "#CA8A04",
           "x": 0.326,
-          "y": 0.336,
+          "y": 0.338,
           "radius": 0.009,
-          "hint": "Im hellen Sezier-Labor steht das gelbgrüne Einmachglas direkt auf der Anrichte unter dem großen Bogenfenster."
+          "hint": "Im hellen Sezier-Labor steht das gelbgrüne Einmachglas direkt auf der Anrichte unter dem großen Bogenfenster.",
+          "rx": 0.006,
+          "ry": 0.01
         },
         {
           "id": "zauberstab-spitze",
@@ -1012,7 +1034,9 @@
           "x": 0.7549,
           "y": 0.8431,
           "radius": 0.009,
-          "hint": "Sie steht knallgelb rechts in der SUV-Werkstatt auf der Holz-Werkbank direkt neben den drei gelben Benzinkanistern."
+          "hint": "Sie steht knallgelb rechts in der SUV-Werkstatt auf der Holz-Werkbank direkt neben den drei gelben Benzinkanistern.",
+          "rx": 0.005,
+          "ry": 0.011
         },
         {
           "id": "trex-tuev",
@@ -1099,9 +1123,9 @@
           "label": "Bernstein-Mücke im Klon-Labor",
           "tier": "micro",
           "markerColor": "#D97706",
-          "x": 0.6852,
-          "y": 0.1875,
-          "radius": 0.009,
+          "x": 0.683,
+          "y": 0.191,
+          "radius": 0.008,
           "hint": "Im offenen weißen Klon-Labor leuchtet der goldene Bernsteinklumpen direkt auf dem vorderen Tisch vor dem arbeitenden Skelett."
         },
         {
@@ -1206,7 +1230,9 @@
           "x": 0.1956,
           "y": 0.6078,
           "radius": 0.009,
-          "hint": "Sie steht knallgelb in der großen Glaskuppel auf der erhöhten Buffet-Ablage direkt rechts neben den drei gelben Astronauten-Tuben."
+          "hint": "Sie steht knallgelb in der großen Glaskuppel auf der erhöhten Buffet-Ablage direkt rechts neben den drei gelben Astronauten-Tuben.",
+          "rx": 0.005,
+          "ry": 0.011
         },
         {
           "id": "handtuch-finale",
@@ -1274,7 +1300,7 @@
           "tier": "gag",
           "markerColor": "#0F766E",
           "x": 0.217,
-          "y": 0.22,
+          "y": 0.215,
           "radius": 0.02,
           "hint": "Oben links auf dem weißen Aussichts-Balkon durchschlägt ein weißer Golfball exakt das runde Glasvisier eines Astronauten."
         },
@@ -1283,9 +1309,9 @@
           "label": "OP-Kralle hält abgetrennten Fuß",
           "tier": "gag",
           "markerColor": "#E11D48",
-          "x": 0.818,
-          "y": 0.79,
-          "radius": 0.024,
+          "x": 0.816,
+          "y": 0.786,
+          "radius": 0.022,
           "hint": "Unten rechts in der weißen Kranken-Kapsel präsentiert der silberne OP-Roboter stolz einen ganzen abgetrennten Fuß über dem Patienten."
         },
         {
@@ -1313,10 +1339,12 @@
           "label": "Roter Kofferanhänger am Seil",
           "tier": "micro",
           "markerColor": "#DC2626",
-          "x": 0.3105,
-          "y": 0.3285,
+          "x": 0.308,
+          "y": 0.332,
           "radius": 0.009,
-          "hint": "Am rechten Bogen des Gepäckbands baumelt er knallrot ganz allein am weißen Absperrseil neben dem Mann mit Pudel."
+          "hint": "Am rechten Bogen des Gepäckbands baumelt er knallrot ganz allein am weißen Absperrseil neben dem Mann mit Pudel.",
+          "rx": 0.006,
+          "ry": 0.009
         },
         {
           "id": "sonnenbrille-mondstein",
@@ -1400,7 +1428,9 @@
           "x": 0.5573,
           "y": 0.2864,
           "radius": 0.009,
-          "hint": "Im hell beleuchteten Kaffee-Ausschnitt in der oberen Mitte steht sie auf dem Holzregal genau zwischen zwei gelben Akku-Kanistern – ihr Deckel vibriert leicht mit einem violetten Funken."
+          "hint": "Im hell beleuchteten Kaffee-Pausenraum in der oberen Mitte steht sie auf dem Holzregal genau zwischen zwei gelben Akku-Kanistern – ihr Deckel vibriert leicht mit einem violetten Funken.",
+          "rx": 0.005,
+          "ry": 0.01
         },
         {
           "id": "papier-stempel-roboter",
@@ -1409,7 +1439,7 @@
           "markerColor": "#0284C7",
           "x": 0.527,
           "y": 0.491,
-          "radius": 0.017,
+          "radius": 0.015,
           "hint": "Auf der offenen Stempel-Insel direkt unterm Bogen der cyanfarbenen Hochbahn weist ein strenger Chrom-Roboter sowohl den Gelbmantel als auch den durchsichtigen Hologramm-Bürger ab."
         },
         {
@@ -1432,7 +1462,7 @@
           "x": 0.34,
           "y": 0.51,
           "radius": 0.025,
-          "hint": "Im linken Turm direkt unter dem leuchtend roten Holo-Diamanten fällt die Holo-Kleidung aus: eine erschrockene Kundin im blitzenden Kleid steht neben einem nackten Beamten mit Klemmbrett."
+          "hint": "Im linken Turm direkt unter den leuchtend roten Neon-Lippen fällt die Holo-Kleidung aus: eine erschrockene Kundin im blitzenden Kleid steht neben einem nackten Beamten mit Klemmbrett."
         },
         {
           "id": "pfusch-cyber-op",
@@ -1532,7 +1562,7 @@
           "x": 0.505,
           "y": 0.381,
           "radius": 0.008,
-          "hint": "Mikro-Ziel im Kaffee-Ausschnitt in der oberen Mitte: schimmert cyan-golden in der braunen Pfütze direkt neben dem umgekippten Pappbecher."
+          "hint": "Mikro-Ziel im Kaffee-Pausenraum in der oberen Mitte: schimmert cyan-golden in der braunen Pfütze direkt neben dem umgekippten Pappbecher."
         }
       ]
     },
@@ -1579,8 +1609,14 @@
       "thumb": "assets/scenes/09-mecha-taube-bosskampf/thumb.webp",
       "revealImage": "assets/scenes/09-mecha-taube-bosskampf/reveal.webp",
       "revealEyes": {
-        "left": [0.453, 0.258],
-        "right": [0.547, 0.258]
+        "left": [
+          0.453,
+          0.258
+        ],
+        "right": [
+          0.547,
+          0.258
+        ]
       },
       "tiles": {
         "width": 6400,
@@ -1641,9 +1677,12 @@
           "label": "Die fehlende Wikinger-Schraube",
           "hint": "Schwebt winzig direkt rechts vor dem geschnitzten Drachenkopf des Langboots und sprüht goldene Blitze!",
           "markerColor": "#CA8A04",
-          "x": 0.224,
-          "y": 0.525,
-          "radius": 0.02
+          "x": 0.222,
+          "y": 0.524,
+          "radius": 0.02,
+          "rx": 0.018,
+          "ry": 0.009,
+          "rot": -16
         },
         {
           "id": "p1-sicherung-cyber",
@@ -1698,7 +1737,9 @@
           "markerColor": "#92400E",
           "x": 0.578,
           "y": 0.68,
-          "radius": 0.044
+          "radius": 0.028,
+          "rx": 0.028,
+          "ry": 0.026
         },
         {
           "id": "p2-stempel-blockade",
@@ -1721,7 +1762,9 @@
           "markerColor": "#9F1239",
           "x": 0.365,
           "y": 0.285,
-          "radius": 0.04
+          "radius": 0.038,
+          "rx": 0.022,
+          "ry": 0.038
         },
         {
           "id": "p3-thermos-deckel",
@@ -1731,9 +1774,11 @@
           "label": "Schwebender Stahldeckel der Thermoskanne",
           "hint": "Treibt ganz oben rechts über dem T-Rex-Kopf – der einzige Korken für das Schwarze Loch!",
           "markerColor": "#475569",
-          "x": 0.669,
-          "y": 0.045,
-          "radius": 0.028
+          "x": 0.667,
+          "y": 0.044,
+          "radius": 0.022,
+          "rx": 0.022,
+          "ry": 0.02
         },
         {
           "id": "p3-kruemel-schalter",
@@ -1767,7 +1812,9 @@
           "markerColor": "#F59E0B",
           "x": 0.494,
           "y": 0.16,
-          "radius": 0.045
+          "radius": 0.036,
+          "rx": 0.032,
+          "ry": 0.036
         }
       ]
     }
