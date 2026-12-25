@@ -129,6 +129,7 @@ async function listBooks() {
         id: entry.name,
         order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
         isTutorial: Boolean(cfg.meta?.isTutorial),
+        hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),
         title: cfg.meta?.title || entry.name,
         subtitle: cfg.meta?.subtitle || '',
         badgeText: cfg.cover?.badgeText || '',

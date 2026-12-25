@@ -194,3 +194,43 @@ test('pickInitialBookId respects locks and shouldAutoShowIntro skips deep links'
   // Ensure constants exported cleanly for backup sync
   assert.ok(UNLOCKED_BOOKS_KEY && FREEPLAY_ALL_KEY && LAST_BOOK_KEY);
 });
+
+test('hasBoss books require boss victory before unlocking Book 4', () => {
+  const fourBooks = [
+    ...SAMPLE_BOOKS.map((b) => (b.id === 'herr-niemand-weltreise' ? { ...b, hasBoss: true } : b)),
+    {
+      id: 'herr-niemand-buch-4',
+      order: 4,
+      title: 'Herr Niemand 3.0',
+      totalTargets: 10,
+      scenes: [{ id: 's1' }]
+    }
+  ];
+
+  // Book 3 at 100% main targets, boss NOT beaten yet -> Book 4 stays locked with requiresBoss=true
+  const withoutBoss = computeBookUnlockMap(fourBooks, {
+    progressByBook: {
+      'herr-niemand-tutorial': { t1: ['a', 'b'] },
+      'herr-niemand': { b1: ['x', 'y'] },
+      'herr-niemand-weltreise': { w1: ['1'], w2: ['2'] }
+    },
+    bossVictoryByBook: { 'herr-niemand-weltreise': false },
+    persistedUnlocked: ['herr-niemand', 'herr-niemand-weltreise']
+  });
+  assert.equal(withoutBoss['herr-niemand-buch-4'].unlocked, false);
+  assert.equal(withoutBoss['herr-niemand-buch-4'].requiresBoss, true);
+
+  // Book 3 at 100% main targets AND boss beaten -> Book 4 newlyEarned=true!
+  const withBoss = computeBookUnlockMap(fourBooks, {
+    progressByBook: {
+      'herr-niemand-tutorial': { t1: ['a', 'b'] },
+      'herr-niemand': { b1: ['x', 'y'] },
+      'herr-niemand-weltreise': { w1: ['1'], w2: ['2'] }
+    },
+    bossVictoryByBook: { 'herr-niemand-weltreise': true },
+    persistedUnlocked: ['herr-niemand', 'herr-niemand-weltreise']
+  });
+  assert.equal(withBoss['herr-niemand-buch-4'].unlocked, true);
+  assert.equal(withBoss['herr-niemand-buch-4'].requiresBoss, false);
+  assert.equal(withBoss['herr-niemand-buch-4'].newlyEarned, true);
+});

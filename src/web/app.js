@@ -1388,6 +1388,9 @@ async function handleBossTargetHit(target) {
     const rec = updateBestTime(prevBest, res.state.elapsedMs);
     writeBossStorage(BOSS_VICTORY_PREFIX, '1');
     writeBossStorage(BOSS_BEST_TIME_PREFIX, rec.bestMs);
+    const newlyUnlockedIds = recomputeBookUnlocks({ persistNewlyEarned: true });
+    renderBooksShelf();
+    const unlockAfterCertId = newlyUnlockedIds[0] || null;
     renderBossChecklist(res.newPhase);
     state.viewer.updateState({ foundIds: new Set(res.state.destroyedIds), hintTargetId: null });
     renderSecretBossSlot();
@@ -1414,6 +1417,9 @@ async function handleBossTargetHit(target) {
         state.bossVictoryHandle = null;
         state.nav?.popFromUi();
         switchView('overview');
+        if (unlockAfterCertId) {
+          window.setTimeout(() => openBookUnlockModal(unlockAfterCertId), 220);
+        }
       }
     });
     return;
@@ -1511,11 +1517,25 @@ function collectProgressByBook() {
   return progressByBook;
 }
 
+function collectBossVictoryByBook() {
+  const victories = {};
+  for (const b of state.books || []) {
+    if (!b?.id) continue;
+    try {
+      victories[b.id] = localStorage.getItem(getBossStorageKey(BOSS_VICTORY_PREFIX, b.id)) === '1';
+    } catch {
+      victories[b.id] = false;
+    }
+  }
+  return victories;
+}
+
 function recomputeBookUnlocks({ persistNewlyEarned = false } = {}) {
   state.books = sortBooksInCampaignOrder(state.books);
   const persisted = getPersistedUnlockedBooks();
   const unlockMap = computeBookUnlockMap(state.books, {
     progressByBook: collectProgressByBook(),
+    bossVictoryByBook: collectBossVictoryByBook(),
     persistedUnlocked: persisted,
     freeplayAll: state.freeplayAll,
     studioMode: state.studioMode,
@@ -1832,7 +1852,9 @@ function renderBooksShelf() {
         : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '');
 
     const metaText = isLocked
-      ? `Erst Buch ${idx} (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}) abschließen`
+      ? (unlockInfo.requiresBoss
+        ? `Erst Endboss in Buch ${idx} besiegen`
+        : `Erst Buch ${idx} (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}) abschließen`)
       : `${sceneLabel}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}`;
 
     card.innerHTML = `
@@ -1853,7 +1875,9 @@ function renderBooksShelf() {
         card.classList.add('is-shake');
         vibrateFeedback([30, 40, 30]);
         showToast(
-          `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}). Oder aktiviere den Freispiel-Modus unter ⚙️.`,
+          unlockInfo.requiresBoss
+            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“ – oder aktiviere den Freispiel-Modus unter ⚙️.`
+            : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}). Oder aktiviere den Freispiel-Modus unter ⚙️.`,
           'info'
         );
         return;
@@ -2753,7 +2777,7 @@ async function init() {
   document.getElementById('btn-quick-pdf').addEventListener('click', triggerBuildPdf);
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
-    if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen?')) return;
+    if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen? (Bereits freigeschaltete Bücher bleiben offen.)')) return;
     state.foundByScene = {};
     state.hashesByScene = {};
     saveProgress();

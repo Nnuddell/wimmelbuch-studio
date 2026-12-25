@@ -3,13 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { computeSceneContentHash } from './scene-hash.mjs';
+import { discoverBooks } from './discover-books.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 const OUT_DIR = path.join(PROJECT_ROOT, 'dist', 'pages');
-
-const BOOKS = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
-const DEFAULT_BOOK = 'herr-niemand-tutorial';
 
 async function exists(p) {
   try {
@@ -208,10 +206,13 @@ async function buildPages() {
     }
   }
 
-  for (const bookId of BOOKS) {
-    const bookSrc = path.join(PROJECT_ROOT, 'books', bookId);
-    const cfgPath = path.join(bookSrc, 'book.config.json');
-    const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+  const discoveredBooks = await discoverBooks(PROJECT_ROOT);
+  const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';
+
+  for (const bookEntry of discoveredBooks) {
+    const bookId = bookEntry.id;
+    const bookSrc = bookEntry.dir;
+    const cfg = structuredClone(bookEntry.config);
     const bookDest = path.join(OUT_DIR, 'books', bookId);
     await fs.mkdir(bookDest, { recursive: true });
 
@@ -249,6 +250,7 @@ async function buildPages() {
       id: bookId,
       order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
       isTutorial: Boolean(cfg.meta?.isTutorial),
+      hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),
       title: cfg.meta?.title || bookId,
       subtitle: cfg.meta?.subtitle || '',
       badgeText: cfg.cover?.badgeText || '',
@@ -339,7 +341,7 @@ async function buildPages() {
   await fs.writeFile(
     path.join(OUT_DIR, 'manifest.webmanifest'),
     JSON.stringify({
-      name: 'Herr Niemand 2.0 – Wimmelbuch',
+      name: 'Herr Niemand – Wimmelbücher',
       short_name: 'Herr Niemand',
       description: 'Interaktive Wimmelbücher – auch offline im Vollbild spielbar.',
       lang: 'de',

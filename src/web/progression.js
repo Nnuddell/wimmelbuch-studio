@@ -120,6 +120,7 @@ export function computeBookUnlockMap(
   books,
   {
     progressByBook = {},
+    bossVictoryByBook = {},
     persistedUnlocked = [],
     freeplayAll = false,
     studioMode = false,
@@ -141,6 +142,7 @@ export function computeBookUnlockMap(
         requiresBookTitle: '',
         requiresFound: 0,
         requiresTotal: 0,
+        requiresBoss: false,
         newlyEarned: false
       };
       continue;
@@ -148,6 +150,9 @@ export function computeBookUnlockMap(
 
     const prev = ordered[i - 1];
     const prevComp = computeBookCompletion(prev, progressByBook?.[prev.id] || {});
+    const prevNeedsBoss = Boolean(prev?.hasBoss);
+    const prevBossCleared = Boolean(bossVictoryByBook?.[prev.id]);
+    const prevEarned = prevComp.isComplete && (!prevNeedsBoss || prevBossCleared);
     const isBossDeepLink = (flags.unlockBoss || flags.testBlackHole) && book.id === 'herr-niemand-weltreise';
 
     let unlocked = false;
@@ -166,7 +171,7 @@ export function computeBookUnlockMap(
     } else if (isBossDeepLink) {
       unlocked = true;
       reason = 'boss-deeplink';
-    } else if (prevComp.isComplete) {
+    } else if (prevEarned) {
       unlocked = true;
       reason = 'earned';
       newlyEarned = !persistedSet.has(book.id);
@@ -182,6 +187,7 @@ export function computeBookUnlockMap(
       requiresBookTitle: prev.title || prev.id,
       requiresFound: prevComp.found,
       requiresTotal: prevComp.total,
+      requiresBoss: Boolean(!unlocked && prevNeedsBoss && prevComp.isComplete && !prevBossCleared),
       newlyEarned
     };
   }

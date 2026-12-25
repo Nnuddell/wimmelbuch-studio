@@ -52,7 +52,6 @@
       "world": "Weltreise",
       "style": "Detailreicher Tusche- & Aquarell-Stil",
       "difficulty": 3,
-      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
       "status": "complete"
     },
     {
@@ -63,7 +62,6 @@
       "style": "Feiner Tusche-Wimmelbild-Stil (Ultra-HD)",
       "difficulty": 4,
       "resolution": "2688x1512",
-      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
       "status": "complete"
     },
     {
@@ -71,11 +69,10 @@
       "order": 6,
       "title": "Die Piraten-Steueroase",
       "world": "Zeitreise",
-      "style": "A0-auf-A4 Mega-Detail-Tusche (4K)",
+      "style": "Großformatiger Mega-Detail-Tusche-Stil (4K)",
       "difficulty": 4.5,
       "resolution": "4032x2268",
       "grid": "3x3",
-      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
       "status": "complete"
     },
     {
@@ -83,12 +80,11 @@
       "order": 7,
       "title": "Der magische Schwarzmarkt & Drachen-TÜV",
       "world": "Fantasy & Sci-Fi",
-      "style": "DIN-A0-auf-A4 Mega-Wimmelbild (23 MP)",
+      "style": "Mega-Wimmelbild (23 MP)",
       "difficulty": 4.5,
       "resolution": "6400x3600",
       "grid": "5x5",
       "viewerTiles": "4x2",
-      "depthLayers": ["fg-mid.svg", "fg-near.svg"],
       "status": "complete"
     },
     {

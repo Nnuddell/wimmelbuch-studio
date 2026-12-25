@@ -42,6 +42,9 @@ jobs:
       - name: Validate books (web assets)
         run: npm test
 
+      - name: Run unit tests
+        run: npm run test:unit
+
       - name: Build GitHub Pages PWA
         run: npm run build
 

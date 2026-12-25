@@ -8,7 +8,7 @@ echo   Wimmelbuch Studio - Pruefen, Bauen, Hochladen
 echo ==============================================
 echo.
 
-echo [1/5] Pruefe JavaScript-Syntax unter src\...
+echo [1/6] Pruefe JavaScript-Syntax unter src\...
 for /r src %%F in (*.js *.mjs) do (
   node --check "%%F"
   if errorlevel 1 (
@@ -20,7 +20,7 @@ for /r src %%F in (*.js *.mjs) do (
 )
 
 echo.
-echo [2/5] Pruefe alle Wimmelbuecher (Web-Assets)...
+echo [2/6] Pruefe alle Wimmelbuecher (Web-Assets)...
 call npm test
 if errorlevel 1 (
   echo.
@@ -30,7 +30,17 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/5] Baue GitHub-Pages-PWA (dist\pages)...
+echo [3/6] Fuehre Unit-Tests aus...
+call npm run test:unit
+if errorlevel 1 (
+  echo.
+  echo FEHLER: Unit-Tests fehlgeschlagen. Upload abgebrochen.
+  pause
+  exit /b 1
+)
+
+echo.
+echo [4/6] Baue GitHub-Pages-PWA (dist\pages)...
 call npm run build
 if errorlevel 1 (
   echo.
@@ -40,7 +50,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/5] Pruefe Git-Status vor dem Speichern...
+echo [5/6] Pruefe Git-Status vor dem Speichern...
 set "CURRENT_BRANCH="
 for /f "delims=" %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
 echo Aktueller Branch: !CURRENT_BRANCH!
@@ -102,7 +112,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [5/5] Lade Aenderungen zu GitHub hoch...
+echo [6/6] Lade Aenderungen zu GitHub hoch...
 git remote get-url origin >nul 2>&1
 if errorlevel 1 (
   echo.

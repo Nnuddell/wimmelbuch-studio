@@ -24,6 +24,22 @@
     "rulesTitle": "So geht’s los:",
     "rules": "Zoome nah heran, verschiebe das Bild und tippe alle <b>6 Suchziele</b> im Altbau an. Mit <b>6/6</b> schaltest du sofort <b>Buch 2</b> frei!"
   },
+  "backCover": {
+    "heading": "Ein Bademantel beginnt seine Reise.",
+    "blurb": "Der kurze Einstieg in die <strong>Herr-Niemand-Trilogie</strong>: sechs klare Suchziele zwischen Kehrwoche, Karton-Turm und brennendem Toaster – perfekt zum Kennenlernen von Zoom, Tipps und Fund-Markierungen.",
+    "worlds": [
+      {
+        "icon": "🏠",
+        "title": "Altbau-Prolog",
+        "subtitle": "Treppenhaus & Haustür · 6 Ziele"
+      }
+    ],
+    "footerRight": "Buch 1 · Prolog & Tutorial · 6 Suchziele · inkl. Lösung"
+  },
+  "pdf": {
+    "solutionZoomFactor": 5.5,
+    "includeSolutions": true
+  },
   "characters": [
     {
       "id": "niemand",
