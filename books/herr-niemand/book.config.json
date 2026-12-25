@@ -296,11 +296,11 @@
           "label": "Mantel-Doppelgänger",
           "hint": "Achtung, Falle! Links neben dem Kofferberg steht jemand im roten Mantel mit Sonnenbrille.",
           "markerColor": "#7C3AED",
-          "x": 0.292,
-          "y": 0.55,
+          "x": 0.285,
+          "y": 0.565,
           "radius": 0.048,
-          "rx": 0.024,
-          "ry": 0.072
+          "rx": 0.022,
+          "ry": 0.064
         }
       ]
     },
