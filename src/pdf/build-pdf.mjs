@@ -55,7 +55,9 @@ async function createLoupeCrop(scenePath, target, color, idx, outPath, zoomFacto
   const meta = await sharp(scenePath).metadata();
   const W = meta.width;
   const H = meta.height;
-  const rPx = target.radius * H;
+  const rxPx = (target.rx ?? target.radius) * H;
+  const ryPx = (target.ry ?? target.radius) * H;
+  const rPx = Math.max(rxPx, ryPx);
   const effectiveZoom = H >= 3000 ? Math.max(zoomFactor, 8.8) : H >= 2000 ? Math.max(zoomFactor, 6.2) : zoomFactor;
   const baseSide = Math.round(Math.max(rPx * 3.6, H / Math.max(2.2, effectiveZoom)));
   const side = Math.min(W, H, Math.max(96, baseSide));
@@ -71,11 +73,12 @@ async function createLoupeCrop(scenePath, target, color, idx, outPath, zoomFacto
   const scale = outSize / side;
   const cx = (tx - left) * scale;
   const cy = (ty - top) * scale;
-  const cr = rPx * scale;
+  const crx = rxPx * scale;
+  const cry = ryPx * scale;
 
   const ringSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outSize}" height="${outSize}">
-    <circle cx="${cx}" cy="${cy}" r="${cr}" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.9"/>
-    <circle cx="${cx}" cy="${cy}" r="${cr}" fill="none" stroke="${escapeHtml(color)}" stroke-width="3"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${crx}" ry="${cry}" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.9"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${crx}" ry="${cry}" fill="none" stroke="${escapeHtml(color)}" stroke-width="3"/>
   </svg>`);
 
   await sharp(scenePath)
@@ -93,13 +96,14 @@ function buildSolutionSvg(W, H, targets, charMap) {
     const color = t.markerColor || ch?.markerColor || '#F97316';
     const cx = t.x * W;
     const cy = t.y * H;
-    const r = t.radius * H;
+    const rx = (t.rx ?? t.radius) * H;
+    const ry = (t.ry ?? t.radius) * H;
     const badgeR = Math.max(12, Math.round(H * 0.022));
-    const bx = cx + r * 0.72;
-    const by = cy - r * 0.72;
+    const bx = cx + rx * 0.72;
+    const by = cy - ry * 0.72;
 
-    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="${Math.max(4, Math.round(H * 0.008))}"/>`);
-    parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${escapeHtml(color)}" stroke-width="${Math.max(2.5, Math.round(H * 0.005))}"/>`);
+    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#FFFFFF" stroke-width="${Math.max(4, Math.round(H * 0.008))}"/>`);
+    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${escapeHtml(color)}" stroke-width="${Math.max(2.5, Math.round(H * 0.005))}"/>`);
     parts.push(`<circle cx="${bx}" cy="${by}" r="${badgeR}" fill="${escapeHtml(color)}" stroke="#FFFFFF" stroke-width="2.5"/>`);
     const fontSize = Math.round(badgeR * (idx >= 9 ? 0.94 : 1.15));
     parts.push(`<text x="${bx}" y="${by + badgeR * 0.34}" text-anchor="middle" fill="#FFFFFF" font-size="${fontSize}" font-family="Segoe UI, Arial, sans-serif" font-weight="bold">${idx + 1}</text>`);

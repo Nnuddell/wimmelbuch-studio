@@ -58,16 +58,21 @@ async function run() {
   scene.targets.forEach((t, idx) => {
     const cx = t.x * W;
     const cy = t.y * H;
-    const r = t.radius * H;
+    const rx = (t.rx ?? t.radius) * H;
+    const ry = (t.ry ?? t.radius) * H;
+    const maxR = Math.max(rx, ry);
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const color = t.markerColor || ch?.markerColor || '#F97316';
     const num = idx + 1;
+    const shapeAttr = t.rx !== undefined || t.ry !== undefined
+      ? `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`
+      : `<circle cx="${cx}" cy="${cy}" r="${maxR}"`;
 
-    svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="${(7 * s).toFixed(1)}"/>`);
-    svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${(4 * s).toFixed(1)}"/>`);
-    svgParts.push(`<circle cx="${cx + r * 0.72}" cy="${cy - r * 0.72}" r="${Math.round(14 * s)}" fill="${color}" stroke="#FFFFFF" stroke-width="${(2.5 * s).toFixed(1)}"/>`);
-    svgParts.push(`<text x="${cx + r * 0.72}" y="${cy - r * 0.72 + 5 * s}" text-anchor="middle" fill="#FFFFFF" font-size="${Math.round(15 * s)}" font-family="Arial, sans-serif" font-weight="bold">${num}</text>`);
-    svgParts.push(`<text x="${cx}" y="${cy + r + 18 * s}" text-anchor="middle" fill="#FFFFFF" stroke="#000000" stroke-width="${(4 * s).toFixed(1)}" paint-order="stroke" font-size="${Math.round(14 * s)}" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(t.label)}</text>`);
+    svgParts.push(`${shapeAttr} fill="none" stroke="#FFFFFF" stroke-width="${(4.5 * s).toFixed(1)}"/>`);
+    svgParts.push(`${shapeAttr} fill="none" stroke="${color}" stroke-width="${(2.6 * s).toFixed(1)}"/>`);
+    svgParts.push(`<circle cx="${cx + rx * 0.72}" cy="${cy - ry * 0.72}" r="${Math.round(11 * s)}" fill="${color}" stroke="#FFFFFF" stroke-width="${(2 * s).toFixed(1)}"/>`);
+    svgParts.push(`<text x="${cx + rx * 0.72}" y="${cy - ry * 0.72 + 4 * s}" text-anchor="middle" fill="#FFFFFF" font-size="${Math.round(12 * s)}" font-family="Arial, sans-serif" font-weight="bold">${num}</text>`);
+    svgParts.push(`<text x="${cx}" y="${cy + ry + 16 * s}" text-anchor="middle" fill="#FFFFFF" stroke="#000000" stroke-width="${(3.5 * s).toFixed(1)}" paint-order="stroke" font-size="${Math.round(13 * s)}" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(t.label)}</text>`);
   });
 
   const gridPath = path.join(args.out, `${scene.id}-grid-verify.png`);
@@ -82,7 +87,9 @@ async function run() {
     const t = scene.targets[idx];
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const color = t.markerColor || ch?.markerColor || '#F97316';
-    const rPx = t.radius * H;
+    const rxPx = (t.rx ?? t.radius) * H;
+    const ryPx = (t.ry ?? t.radius) * H;
+    const rPx = Math.max(rxPx, ryPx);
     const sideFactor = H >= 3000 ? 0.08 : H >= 2000 ? 0.11 : 0.16;
     const side = Math.min(W, H, Math.max(160, Math.round(Math.max(rPx * 4.2, H * sideFactor))));
     const tx = t.x * W;
@@ -97,17 +104,21 @@ async function run() {
     const scale = outSize / side;
     const rx = (tx - left) * scale;
     const ry = (ty - top) * scale;
-    const rr = rPx * scale;
+    const erx = rxPx * scale;
+    const ery = ryPx * scale;
+    const dimTag = t.rx !== undefined || t.ry !== undefined
+      ? `rx=${(t.rx ?? t.radius).toFixed(3)},ry=${(t.ry ?? t.radius).toFixed(3)}`
+      : `r=${t.radius.toFixed(3)}`;
 
     const cropSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outSize}" height="${outSize}">
-      <circle cx="${rx}" cy="${ry}" r="${rr}" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.9"/>
-      <circle cx="${rx}" cy="${ry}" r="${rr}" fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="6,4"/>
+      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}" fill="none" stroke="#FFFFFF" stroke-width="3.2" opacity="0.9"/>
+      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6,4"/>
       <line x1="${rx - 8}" y1="${ry}" x2="${rx + 8}" y2="${ry}" stroke="#FFFFFF" stroke-width="2.5"/>
       <line x1="${rx}" y1="${ry - 8}" x2="${rx}" y2="${ry + 8}" stroke="#FFFFFF" stroke-width="2.5"/>
       <line x1="${rx - 7}" y1="${ry}" x2="${rx + 7}" y2="${ry}" stroke="${color}" stroke-width="1.5"/>
       <line x1="${rx}" y1="${ry - 7}" x2="${rx}" y2="${ry + 7}" stroke="${color}" stroke-width="1.5"/>
       <rect x="8" y="8" width="404" height="28" rx="6" fill="rgba(15,23,42,0.78)"/>
-      <text x="16" y="27" fill="#FFFFFF" font-size="14" font-family="Arial, sans-serif" font-weight="bold">#${idx + 1} ${escapeXml(t.label)}  (${t.x.toFixed(3)}, ${t.y.toFixed(3)}, r=${t.radius.toFixed(3)})</text>
+      <text x="16" y="27" fill="#FFFFFF" font-size="13" font-family="Arial, sans-serif" font-weight="bold">#${idx + 1} ${escapeXml(t.label)} (${t.x.toFixed(3)}, ${t.y.toFixed(3)}, ${dimTag})</text>
     </svg>`);
 
     const cropPath = path.join(args.out, `${scene.id}-crop-${idx + 1}-${t.id}.png`);

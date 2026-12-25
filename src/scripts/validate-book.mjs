@@ -261,6 +261,12 @@ async function validateBook(bookId, { web = false } = {}) {
       if (typeof t.radius !== 'number' || t.radius < 0.005 || t.radius > 0.25) {
         errors.push(`Ziel "${t.id}" in "${scene.id}": radius (${t.radius}) muss in [0.005, 0.25] liegen.`);
       }
+      if (t.rx !== undefined && (typeof t.rx !== 'number' || t.rx < 0.005 || t.rx > 0.25)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": rx (${t.rx}) muss in [0.005, 0.25] liegen.`);
+      }
+      if (t.ry !== undefined && (typeof t.ry !== 'number' || t.ry < 0.005 || t.ry > 0.25)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": ry (${t.ry}) muss in [0.005, 0.25] liegen.`);
+      }
       if (t.characterId && !charIds.has(t.characterId)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
       }

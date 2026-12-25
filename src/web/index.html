@@ -19,7 +19,7 @@
         <span class="brand-icon" aria-hidden="true">🔍</span>
         <span class="brand-title" id="topbar-title">Wimmelbuch Studio</span>
       </button>
-      <select class="book-select hidden" id="book-switcher" title="Buch wechseln"></select>
+      <select class="book-select hidden" id="book-switcher" title="Buch wechseln" aria-label="Buch wechseln"></select>
     </div>
 
     <nav class="topbar-nav" aria-label="Hauptnavigation">
@@ -30,12 +30,43 @@
 
     <div class="topbar-right">
       <span class="progress-pill" id="global-progress">0 / 0 gefunden</span>
-      <button class="icon-btn hidden" id="btn-notifications" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">🔕</button>
-      <button class="icon-btn hidden" id="btn-check-update" title="Nach App-Updates suchen" aria-label="Nach App-Updates suchen">🔄</button>
-      <button class="icon-btn" id="btn-sound" title="Sound an/aus" aria-label="Sound umschalten">🔊</button>
       <button class="btn-accent btn-sm hidden" id="btn-quick-pdf" title="Druckfertiges PDF erstellen">
         📄 Druck-PDF erstellen
       </button>
+      <div class="settings-menu-wrap">
+        <button class="icon-btn" id="btn-settings-menu" type="button" title="Einstellungen" aria-label="Einstellungen öffnen" aria-expanded="false" aria-controls="settings-popover">⚙️</button>
+        <div class="settings-popover hidden" id="settings-popover" role="menu">
+          <div class="settings-popover-head">
+            <strong>Einstellungen</strong>
+            <button class="btn-ghost btn-xs" id="btn-close-settings" type="button" aria-label="Einstellungen schließen">✕</button>
+          </div>
+          <div class="settings-popover-list">
+            <button class="settings-row" id="btn-sound" type="button" role="menuitem" title="Sound &amp; Haptik an/aus" aria-label="Sound und Haptik umschalten">
+              <span class="settings-row-icon" id="btn-sound-icon" aria-hidden="true">🔊</span>
+              <span class="settings-row-label">Sound &amp; Haptik</span>
+              <span class="settings-row-state" id="btn-sound-state">An</span>
+            </button>
+            <button class="settings-row hidden" id="btn-notifications" type="button" role="menuitem" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">
+              <span class="settings-row-icon" id="btn-notifications-icon" aria-hidden="true">🔕</span>
+              <span class="settings-row-label">Update-Hinweise</span>
+              <span class="settings-row-state" id="btn-notifications-state">Aus</span>
+            </button>
+            <button class="settings-row hidden" id="btn-check-update" type="button" role="menuitem" title="Nach App-Updates suchen" aria-label="Nach App-Updates suchen">
+              <span class="settings-row-icon" aria-hidden="true">🔄</span>
+              <span class="settings-row-label">Nach Updates suchen</span>
+            </button>
+            <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">💾</span>
+              <span class="settings-row-label">Spielstand sichern / laden</span>
+            </button>
+            <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">🗑️</span>
+              <span class="settings-row-label">Fortschritt zurücksetzen</span>
+            </button>
+          </div>
+          <p class="app-version-label hidden" id="app-version-label"></p>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -64,9 +95,7 @@
             <div class="hero-actions">
               <button class="btn-primary btn-lg" id="btn-start-first">🔍 Jetzt suchen</button>
               <button class="btn-secondary btn-sm hidden" id="btn-overview-update">🔄 App aktualisieren</button>
-              <button class="btn-ghost btn-sm" id="btn-reset-progress">Fortschritt zurücksetzen</button>
             </div>
-            <p class="app-version-label hidden" id="app-version-label"></p>
           </div>
         </div>
 
@@ -105,27 +134,38 @@
       <div class="search-layout">
         <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
         <aside class="search-sidebar" id="search-sidebar">
-          <div class="sidebar-head">
-            <button class="btn-ghost btn-xs" id="btn-back-overview">← Übersicht</button>
-            <span class="chapter-pill" id="scene-chapter">Kapitel 1</span>
-            <button class="btn-ghost btn-xs mobile-close-sidebar" id="btn-close-sidebar" aria-label="Suchliste schließen">✕</button>
+          <div class="sheet-drag-handle" id="sheet-drag-handle" aria-hidden="true"><span></span></div>
+          <div class="sidebar-sticky-head">
+            <div class="sidebar-head">
+              <button class="btn-ghost btn-xs" id="btn-back-overview">← Übersicht</button>
+              <span class="chapter-pill" id="scene-chapter">Kapitel 1</span>
+              <span class="timer-badge" id="scene-timer" title="Suchzeit">⏱ 00:00</span>
+              <button class="btn-ghost btn-xs mobile-close-sidebar" id="btn-close-sidebar" aria-label="Suchliste schließen">✕</button>
+            </div>
+            <div class="sidebar-title-row">
+              <h2 class="scene-title" id="scene-title"></h2>
+              <button class="story-toggle-btn" id="btn-toggle-story" type="button" aria-expanded="false" aria-controls="scene-story-drawer">📖 Story</button>
+            </div>
           </div>
 
-          <h2 class="scene-title" id="scene-title"></h2>
-          <div class="scene-meta-row">
-            <span class="meta-tag" id="scene-world"></span>
-            <span class="meta-tag meta-tag-soft" id="scene-style"></span>
-            <span class="meta-tag meta-tag-variant hidden" id="scene-variant-pill"></span>
+          <div class="scene-story-drawer" id="scene-story-drawer">
+            <div class="scene-meta-row">
+              <span class="meta-tag" id="scene-world"></span>
+              <span class="meta-tag meta-tag-soft" id="scene-style"></span>
+              <span class="meta-tag meta-tag-variant hidden" id="scene-variant-pill"></span>
+            </div>
+            <div class="scene-difficulty-row">
+              <span class="stars" id="scene-stars"></span>
+              <span class="diff-label" id="scene-diff-label"></span>
+            </div>
+            <p class="scene-story" id="scene-story"></p>
           </div>
-          <div class="scene-difficulty-row">
-            <span class="stars" id="scene-stars"></span>
-            <span class="diff-label" id="scene-diff-label"></span>
-            <span class="timer-badge" id="scene-timer" title="Suchzeit">⏱ 00:00</span>
-          </div>
-          <p class="scene-story" id="scene-story"></p>
 
           <div class="targets-header">
-            <span>Suchliste</span>
+            <div class="target-filter-tabs" role="tablist" aria-label="Suchziele filtern">
+              <button type="button" class="filter-tab" id="filter-open" data-filter="open" role="tab" aria-selected="false">Offen (0)</button>
+              <button type="button" class="filter-tab active" id="filter-all" data-filter="all" role="tab" aria-selected="true">Alle (0)</button>
+            </div>
             <strong id="scene-found-count">0 / 0</strong>
           </div>
           <div class="targets-list" id="targets-list"></div>
@@ -146,6 +186,7 @@
 
         <div class="viewer-column">
           <div class="viewer-shell" id="search-viewer-shell">
+            <div class="edge-back-indicator" id="edge-back-indicator" aria-hidden="true">←</div>
             <div class="viewer-hud-top-left">
               <button class="hud-pill-btn mobile-only-btn" id="btn-mobile-back" title="Zur Übersicht" aria-label="Zur Übersicht">←</button>
               <button class="sidebar-toggle-btn" id="btn-toggle-sidebar" title="Suchliste ein-/ausklappen">
@@ -153,6 +194,16 @@
                 <span class="sidebar-toggle-label">Ziele</span>
                 <span class="sidebar-toggle-count" id="hud-found-count">0/0</span>
               </button>
+            </div>
+            <div class="floating-hint-chip hidden" id="floating-hint-chip" role="status" aria-live="polite">
+              <div class="hint-chip-body">
+                <strong id="hint-chip-title">💡 Tipp</strong>
+                <span id="hint-chip-text"></span>
+              </div>
+              <div class="hint-chip-actions">
+                <button type="button" class="hint-chip-next" id="btn-hint-chip-next">Tipp 2/3</button>
+                <button type="button" class="hint-chip-close" id="btn-hint-chip-close" aria-label="Tipp schließen">✕</button>
+              </div>
             </div>
             <div class="boss-hud hidden" id="boss-hud" aria-live="polite">
               <div class="boss-hud-top">
@@ -170,9 +221,10 @@
             <div class="boss-splat-layer hidden" id="boss-splat-layer"></div>
             <div class="viewer-canvas" id="search-viewer"></div>
             <div class="viewer-controls">
-              <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)">+</button>
-              <button class="ctrl-btn" id="btn-zoom-out" title="Verkleinern (-)">−</button>
-              <button class="ctrl-btn" id="btn-zoom-fit" title="Vollfläche / Einpassen">⤢</button>
+              <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)" aria-label="Vergrößern">+</button>
+              <button class="ctrl-btn" id="btn-zoom-out" title="Verkleinern (-)" aria-label="Verkleinern">−</button>
+              <button class="ctrl-btn" id="btn-zoom-fit" title="Vollfläche / Einpassen" aria-label="Vollfläche oder Einpassen">⤢</button>
+              <button class="ctrl-btn ctrl-markers is-active" id="btn-toggle-found-markers" title="Fund-Markierungen ausblenden" aria-label="Fund-Markierungen ein- oder ausblenden" aria-pressed="true">👁</button>
               <button class="ctrl-btn ctrl-fullscreen hidden" id="btn-fullscreen" title="Vollbild an/aus" aria-label="Vollbild umschalten">⛶</button>
               <span class="zoom-readout" id="zoom-readout">100%</span>
             </div>
@@ -241,6 +293,29 @@
       </div>
       <p class="modal-intro">Folgende bereits gespielte Welten wurden aktualisiert. Möchtest du sie neu starten oder deinen bisherigen Fortschritt behalten?</p>
       <div class="reset-scene-list" id="reset-scene-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">💾 Offline-Sicherung</span>
+          <h2 id="backup-modal-title">Spielstand sichern / laden</h2>
+        </div>
+        <button class="btn-ghost btn-xs" id="btn-close-backup-modal" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <p class="modal-intro">Sichere deinen kompletten Fortschritt als Code (z.&nbsp;B. für einen Handywechsel) – komplett offline ohne Account.</p>
+      <div class="backup-section">
+        <label class="backup-label" for="backup-export-text">Export-Code (alle Bücher &amp; Boss-Rekorde)</label>
+        <textarea class="backup-textarea" id="backup-export-text" rows="3" readonly></textarea>
+        <button type="button" class="btn-primary btn-sm" id="btn-backup-copy">📋 Code kopieren</button>
+      </div>
+      <div class="backup-section">
+        <label class="backup-label" for="backup-import-text">Backup-Code einfügen &amp; laden</label>
+        <textarea class="backup-textarea" id="backup-import-text" rows="3" placeholder="WB1-… hier einfügen"></textarea>
+        <button type="button" class="btn-secondary btn-sm" id="btn-backup-import">📥 Spielstand wiederherstellen</button>
+      </div>
     </div>
   </div>
 

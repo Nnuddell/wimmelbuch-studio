@@ -817,6 +817,7 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
     cleanup();
     if (typeof onStartBoss === 'function') onStartBoss();
   });
+  return { close: cleanup };
 }
 
 export function showBossVictoryOverlay({
@@ -929,4 +930,5 @@ export function showBossVictoryOverlay({
     close();
     if (typeof onBackOverview === 'function') onBackOverview();
   });
+  return { close };
 }

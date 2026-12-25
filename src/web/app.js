@@ -1,4 +1,5 @@
 import { SceneViewer } from './viewer.js';
+import { createNavStackController } from './nav-history.js';
 import {
   SEEN_SNAPSHOT_KEY,
   NOTIFY_OPTIN_KEY,
@@ -12,7 +13,9 @@ import {
   applySceneResetChoice,
   recordSceneHashOnFind,
   mergeSceneBadges,
-  buildUpdateBannerText
+  buildUpdateBannerText,
+  encodeProgressBackup,
+  decodeProgressBackup
 } from './updates.js';
 import {
   BOSS_UNLOCK_PREFIX,
@@ -47,6 +50,17 @@ const state = {
   pendingChangedScenes: [],
   currentSnapshot: null,
   hintStages: {},
+  activeHintTargetId: null,
+  targetFilter: 'all',
+  storyExpanded: false,
+  showFoundMarkers: true,
+  settingsOpen: false,
+  backupModalOpen: false,
+  resetModalOpen: false,
+  bossIntroHandle: null,
+  bossVictoryHandle: null,
+  hudIdleTimer: 0,
+  nav: null,
   showSolutions: false,
   soundEnabled: true,
   timerInterval: null,
@@ -93,10 +107,274 @@ function playChime() {
   }
 }
 
+function vibrateFeedback(pattern) {
+  if (!state.soundEnabled) return;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // Vibration optional
+  }
+}
+
+function isStandalonePwa() {
+  try {
+    return (
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.navigator?.standalone === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+function enterSearchFullscreen() {
+  try {
+    if (
+      document.fullscreenEnabled &&
+      document.documentElement?.requestFullscreen &&
+      !document.fullscreenElement &&
+      !isStandalonePwa()
+    ) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } catch {
+    // Silent fallback (iOS Safari / restricted embeds)
+  }
+}
+
+function exitSearchFullscreen() {
+  try {
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch {
+    // Silent fallback
+  }
+}
+
+function syncFullscreenButtonVisibility() {
+  const fsBtn = document.getElementById('btn-fullscreen');
+  if (!fsBtn) return;
+  const supported = Boolean(document.fullscreenEnabled && document.documentElement?.requestFullscreen);
+  const active = Boolean(document.fullscreenElement);
+  const shouldShow = supported && !isStandalonePwa() && !active;
+  fsBtn.classList.toggle('hidden', !shouldShow);
+  fsBtn.classList.toggle('active', active);
+  fsBtn.textContent = active ? '⤓' : '⛶';
+}
+
+function clearHudIdleTimer() {
+  if (state.hudIdleTimer) {
+    window.clearTimeout(state.hudIdleTimer);
+    state.hudIdleTimer = 0;
+  }
+}
+
+function wakeSearchHud() {
+  const shell = document.getElementById('search-viewer-shell');
+  if (!shell) return;
+  shell.classList.remove('hud-idle');
+  clearHudIdleTimer();
+  if (state.currentView !== 'search') return;
+  const sb = document.getElementById('search-sidebar');
+  const sidebarOpen = isCompactViewport() && sb && !sb.classList.contains('collapsed');
+  const overlayBlocking = sidebarOpen || state.resetModalOpen || state.backupModalOpen || state.settingsOpen || Boolean(state.bossIntroHandle) || Boolean(state.bossVictoryHandle);
+  if (overlayBlocking) return;
+  state.hudIdleTimer = window.setTimeout(() => {
+    const sbNow = document.getElementById('search-sidebar');
+    const openNow = isCompactViewport() && sbNow && !sbNow.classList.contains('collapsed');
+    if (state.currentView === 'search' && !openNow && !state.resetModalOpen && !state.backupModalOpen && !state.bossIntroHandle && !state.bossVictoryHandle) {
+      shell.classList.add('hud-idle');
+    }
+  }, 3000);
+}
+
+function setSettingsOpen(open, { fromHistory = false } = {}) {
+  const pop = document.getElementById('settings-popover');
+  const btn = document.getElementById('btn-settings-menu');
+  if (!pop || !btn) return;
+  const next = Boolean(open);
+  if (state.settingsOpen === next) return;
+  state.settingsOpen = next;
+  pop.classList.toggle('hidden', !next);
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  if (next) {
+    state.nav?.push('overlay', { id: 'settings-popover' });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
+}
+
+function updateSoundUi() {
+  const icon = document.getElementById('btn-sound-icon');
+  const label = document.getElementById('btn-sound-state');
+  const btn = document.getElementById('btn-sound');
+  if (icon) icon.textContent = state.soundEnabled ? '🔊' : '🔇';
+  if (label) label.textContent = state.soundEnabled ? 'An' : 'Aus';
+  if (btn) {
+    btn.classList.toggle('is-active', state.soundEnabled);
+    btn.setAttribute('aria-pressed', state.soundEnabled ? 'true' : 'false');
+  }
+}
+
+function updateFoundMarkersButtonUi() {
+  const btn = document.getElementById('btn-toggle-found-markers');
+  if (!btn) return;
+  btn.classList.toggle('is-active', state.showFoundMarkers);
+  btn.setAttribute('aria-pressed', state.showFoundMarkers ? 'true' : 'false');
+  btn.title = state.showFoundMarkers ? 'Fund-Markierungen ausblenden' : 'Fund-Markierungen einblenden';
+}
+
+function lastSceneStorageKey(bookId = state.bookId) {
+  return `wimmelbuch_last_scene_${bookId}`;
+}
+
+function getResumeTargetScene() {
+  const scenes = getMainScenes();
+  if (!scenes.length) return { idx: 0, scene: null, foundCount: 0, total: 0, allDone: false, anyFound: false };
+  const anyFound = scenes.some((s) => (state.foundByScene[s.id] || []).length > 0);
+  const lastId = (() => {
+    try {
+      return localStorage.getItem(lastSceneStorageKey(state.bookId)) || '';
+    } catch {
+      return '';
+    }
+  })();
+  let chosenIdx = -1;
+  if (lastId) {
+    const li = scenes.findIndex((s) => s.id === lastId);
+    if (li >= 0) {
+      const fs = new Set(state.foundByScene[scenes[li].id] || []);
+      const done = scenes[li].targets.length > 0 && scenes[li].targets.every((t) => fs.has(t.id));
+      if (!done) chosenIdx = li;
+    }
+  }
+  if (chosenIdx < 0) {
+    chosenIdx = scenes.findIndex((s) => {
+      const fs = new Set(state.foundByScene[s.id] || []);
+      return s.targets.length > 0 && !s.targets.every((t) => fs.has(t.id));
+    });
+  }
+  const allDone = chosenIdx < 0;
+  if (chosenIdx < 0) chosenIdx = 0;
+  const scene = scenes[chosenIdx];
+  const fs = new Set(state.foundByScene[scene.id] || []);
+  const foundCount = (scene.targets || []).filter((t) => fs.has(t.id)).length;
+  return { idx: chosenIdx, scene, foundCount, total: (scene.targets || []).length, allDone, anyFound };
+}
+
+function openBackupModal() {
+  setSettingsOpen(false, { fromHistory: true });
+  const modal = document.getElementById('backup-modal');
+  const exportTa = document.getElementById('backup-export-text');
+  const importTa = document.getElementById('backup-import-text');
+  if (!modal) return;
+  const storageObj = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) storageObj[k] = localStorage.getItem(k);
+    }
+  } catch {
+    // Storage optional
+  }
+  if (exportTa) exportTa.value = encodeProgressBackup(storageObj);
+  if (importTa) importTa.value = '';
+  const wasOpen = state.backupModalOpen;
+  state.backupModalOpen = true;
+  modal.classList.remove('hidden');
+  if (!wasOpen) {
+    state.nav?.push('overlay', { id: 'backup-modal' });
+  }
+  wakeSearchHud();
+}
+
+function closeBackupModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('backup-modal');
+  if (!modal || !state.backupModalOpen) {
+    modal?.classList.add('hidden');
+    return;
+  }
+  state.backupModalOpen = false;
+  modal.classList.add('hidden');
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
+function getActiveSceneForHints() {
+  if (state.inBossMode && state.bossScene && state.bossBattle) {
+    return { ...state.bossScene, targets: getPhaseTargets(state.bossScene, state.bossBattle.phase) };
+  }
+  return getMainScenes()[state.currentSceneIdx] || null;
+}
+
+function renderFloatingHintChip(scene, target) {
+  const chip = document.getElementById('floating-hint-chip');
+  const titleEl = document.getElementById('hint-chip-title');
+  const textEl = document.getElementById('hint-chip-text');
+  const nextBtn = document.getElementById('btn-hint-chip-next');
+  if (!chip || !titleEl || !textEl || !nextBtn) return;
+
+  if (!scene || !target) {
+    chip.classList.add('hidden');
+    return;
+  }
+  const stage = state.hintStages[target.id] || 0;
+  if (stage <= 0) {
+    chip.classList.add('hidden');
+    return;
+  }
+  titleEl.textContent = `💡 Tipp ${stage}/3 · ${target.label}`;
+  textEl.textContent = stage === 1
+    ? (target.hint || 'Halte die Augen offen!')
+    : stage === 2
+      ? `${target.hint || ''} (Suchbereich markiert)`
+      : 'Direkt-Zoom aktiv – schau in den Kreis!';
+  nextBtn.textContent = stage === 1 ? 'Tipp 2/3' : stage === 2 ? 'Hinzoomen (3/3)' : 'Nochmal zoomen';
+  chip.classList.remove('hidden');
+}
+
+function clearActiveHint() {
+  state.activeHintTargetId = null;
+  document.getElementById('hint-box')?.classList.add('hidden');
+  document.getElementById('floating-hint-chip')?.classList.add('hidden');
+  state.viewer?.updateState({ hintTargetId: null });
+}
+
+function applyStoryDrawerUi() {
+  const drawer = document.getElementById('scene-story-drawer');
+  const btn = document.getElementById('btn-toggle-story');
+  if (!drawer || !btn) return;
+  const expanded = isCompactViewport() ? state.storyExpanded : true;
+  drawer.classList.toggle('is-collapsed', !expanded);
+  btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  btn.textContent = expanded ? '📖 Weniger' : '📖 Story';
+}
+
+function setTargetFilter(filter) {
+  state.targetFilter = filter === 'open' ? 'open' : 'all';
+  document.getElementById('filter-open')?.classList.toggle('active', state.targetFilter === 'open');
+  document.getElementById('filter-open')?.setAttribute('aria-selected', state.targetFilter === 'open' ? 'true' : 'false');
+  document.getElementById('filter-all')?.classList.toggle('active', state.targetFilter === 'all');
+  document.getElementById('filter-all')?.setAttribute('aria-selected', state.targetFilter === 'all' ? 'true' : 'false');
+  if (state.inBossMode) {
+    renderBossChecklist(state.bossBattle?.phase || 1);
+  } else {
+    const sc = getMainScenes()[state.currentSceneIdx];
+    if (sc) renderTargetChecklist(sc, new Set(state.foundByScene[sc.id] || []));
+  }
+}
+
 function showToast(message, type = 'info', link = null, action = null) {
   const container = document.getElementById('toast-container');
+  // Avoid stacking multiple transient toasts over the sheet/scene
+  if (!link && !action) {
+    container.querySelectorAll('.toast:not(.has-action)').forEach((n) => n.remove());
+  }
   const el = document.createElement('div');
-  el.className = `toast ${type}`;
+  el.className = `toast ${type}${link || action ? ' has-action' : ''}`;
   el.textContent = message;
   if (link) {
     const a = document.createElement('a');
@@ -118,7 +396,7 @@ function showToast(message, type = 'info', link = null, action = null) {
     el.appendChild(btn);
   }
   container.appendChild(el);
-  setTimeout(() => el.remove(), link ? 8000 : action ? 6500 : 3200);
+  setTimeout(() => el.remove(), link ? 8000 : action ? 6500 : 2800);
 }
 
 function formatBuiltAt(iso) {
@@ -194,7 +472,10 @@ function initPwaUpdater(initialMeta) {
   function updateNotifyButtonUi() {
     if (!notifyBtn) return;
     const enabled = isNotifyOptedIn();
-    notifyBtn.textContent = enabled ? '🔔' : '🔕';
+    const icon = document.getElementById('btn-notifications-icon');
+    const stateLbl = document.getElementById('btn-notifications-state');
+    if (icon) icon.textContent = enabled ? '🔔' : '🔕';
+    if (stateLbl) stateLbl.textContent = enabled ? 'An' : 'Aus';
     notifyBtn.classList.toggle('is-active', enabled);
     notifyBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     notifyBtn.title = enabled
@@ -523,6 +804,7 @@ function renderWhatsNewPanel() {
       <span class="whats-new-arrow" aria-hidden="true">→</span>
     `;
     btn.addEventListener('click', async () => {
+      enterSearchFullscreen();
       if (item.bookId && item.bookId !== state.bookId) {
         const select = document.getElementById('book-switcher');
         if (select) select.value = item.bookId;
@@ -540,8 +822,13 @@ function renderWhatsNewPanel() {
   panel.classList.remove('hidden');
 }
 
-function closeResetModal() {
-  document.getElementById('scene-reset-modal')?.classList.add('hidden');
+function closeResetModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('scene-reset-modal');
+  modal?.classList.add('hidden');
+  if (!state.resetModalOpen) return;
+  state.resetModalOpen = false;
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
 }
 
 function renderResetModal(changedScenes) {
@@ -552,7 +839,7 @@ function renderResetModal(changedScenes) {
   state.pendingChangedScenes = changedScenes;
   if (!changedScenes || changedScenes.length === 0) {
     list.innerHTML = '';
-    modal.classList.add('hidden');
+    closeResetModal();
     return;
   }
 
@@ -613,7 +900,13 @@ function renderResetModal(changedScenes) {
     });
     list.appendChild(card);
   }
+  const wasOpen = state.resetModalOpen;
+  state.resetModalOpen = true;
   modal.classList.remove('hidden');
+  if (!wasOpen) {
+    state.nav?.push('overlay', { id: 'reset-modal' });
+  }
+  wakeSearchHud();
 }
 
 function checkAndPromptChangedScenes(onlySceneId = null) {
@@ -799,20 +1092,37 @@ function renderSecretBossSlot() {
       </div>
     </article>
   `;
-  slot.querySelector('#btn-secret-boss-start')?.addEventListener('click', () => startBossBattle());
+  slot.querySelector('#btn-secret-boss-start')?.addEventListener('click', () => {
+    enterSearchFullscreen();
+    startBossBattle();
+  });
   slot.querySelector('#btn-secret-boss-intro')?.addEventListener('click', () => triggerBossIntro());
   slot.querySelector('#btn-secret-boss-cert')?.addEventListener('click', async () => {
     const mod = await loadBossModule();
     const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-    mod.showBossVictoryOverlay({
+    state.nav?.push('overlay', { id: 'boss-victory' });
+    state.bossVictoryHandle = mod.showBossVictoryOverlay({
       elapsedMs: bestMs || 0,
       bestMs: bestMs || 0,
       isNewRecord: false,
       totalMainTargets: total || 106,
       soundEnabled: state.soundEnabled,
-      onReplayFight: () => startBossBattle(),
-      onReplayIntro: () => triggerBossIntro(),
-      onBackOverview: () => switchView('overview')
+      onReplayFight: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        enterSearchFullscreen();
+        startBossBattle();
+      },
+      onReplayIntro: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        triggerBossIntro();
+      },
+      onBackOverview: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        switchView('overview');
+      }
     });
   });
 }
@@ -822,11 +1132,22 @@ async function triggerBossIntro() {
   const mod = await loadBossModule();
   const thermosChar = (state.config?.characters || []).find((c) => c.id === 'thermos');
   const thermosImgUrl = thermosChar?.avatar ? assetUrl(thermosChar.avatar) : '';
-  mod.runBlackHoleIntro({
+  state.nav?.push('overlay', { id: 'boss-intro' });
+  state.bossIntroHandle = mod.runBlackHoleIntro({
     sourceCanvas: state.viewer?.getCanvasElement?.() || null,
     thermosImgUrl,
     soundEnabled: state.soundEnabled,
-    onStartBoss: () => startBossBattle()
+    onStartBoss: () => {
+      state.bossIntroHandle = null;
+      state.nav?.popFromUi();
+      enterSearchFullscreen();
+      startBossBattle();
+    },
+    onClose: () => {
+      state.bossIntroHandle = null;
+      state.nav?.popFromUi();
+      wakeSearchHud();
+    }
   });
 }
 
@@ -913,17 +1234,21 @@ async function startBossBattle() {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   document.getElementById('view-search')?.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === 'search'));
-  if (isCompactViewport()) setSidebarCollapsed(true);
-  else setSidebarCollapsed(false);
+  state.nav?.push('search', { mode: 'boss' });
+  if (isCompactViewport()) setSidebarCollapsed(true, { fromHistory: true });
+  else setSidebarCollapsed(false, { fromHistory: true });
 
   state.inBossMode = true;
   state.showSolutions = false;
   state.hintStages = {};
+  state.storyExpanded = false;
+  applyStoryDrawerUi();
+  clearActiveHint();
   state.bossBattle = createBossBattleState(state.bossScene);
 
   document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
-  document.getElementById('hint-box').classList.add('hidden');
   document.getElementById('scene-complete-banner').classList.add('hidden');
+  wakeSearchHud();
 
   document.getElementById('scene-chapter').textContent = 'Geheimer Bosskampf';
   document.getElementById('scene-title').textContent = state.bossScene.title;
@@ -1022,15 +1347,29 @@ async function handleBossTargetHit(target) {
     state.viewer.updateState({ foundIds: new Set(res.state.destroyedIds), hintTargetId: null });
     renderSecretBossSlot();
     const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-    mod.showBossVictoryOverlay({
+    state.nav?.push('overlay', { id: 'boss-victory' });
+    state.bossVictoryHandle = mod.showBossVictoryOverlay({
       elapsedMs: res.state.elapsedMs,
       bestMs: rec.bestMs,
       isNewRecord: rec.isNewRecord,
       totalMainTargets: total || 106,
       soundEnabled: state.soundEnabled,
-      onReplayFight: () => startBossBattle(),
-      onReplayIntro: () => triggerBossIntro(),
-      onBackOverview: () => switchView('overview')
+      onReplayFight: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        enterSearchFullscreen();
+        startBossBattle();
+      },
+      onReplayIntro: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        triggerBossIntro();
+      },
+      onBackOverview: () => {
+        state.bossVictoryHandle = null;
+        state.nav?.popFromUi();
+        switchView('overview');
+      }
     });
     return;
   }
@@ -1063,14 +1402,32 @@ function isCompactViewport() {
   return window.matchMedia('(max-width: 920px), (max-height: 540px)').matches;
 }
 
-function setSidebarCollapsed(collapsed) {
+function setSidebarCollapsed(collapsed, { fromHistory = false } = {}) {
   const sb = document.getElementById('search-sidebar');
   const bd = document.getElementById('sidebar-backdrop');
-  if (sb) sb.classList.toggle('collapsed', collapsed);
-  if (bd) bd.classList.toggle('hidden', collapsed || !isCompactViewport());
+  if (!sb) return;
+  const wasCollapsed = sb.classList.contains('collapsed');
+  const next = Boolean(collapsed);
+  sb.classList.toggle('collapsed', next);
+  if (bd) bd.classList.toggle('hidden', next || !isCompactViewport());
+  if (isCompactViewport() && state.currentView === 'search' && wasCollapsed !== next) {
+    if (!next) {
+      state.nav?.push('overlay', { id: 'sheet' });
+    } else if (!fromHistory) {
+      state.nav?.popFromUi();
+    }
+  }
+  if (!next) {
+    clearHudIdleTimer();
+    document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
+  } else {
+    wakeSearchHud();
+  }
 }
 
-function switchView(viewName) {
+function switchView(viewName, { fromHistory = false } = {}) {
+  const prevView = state.currentView;
+  setSettingsOpen(false, { fromHistory: true });
   state.currentView = viewName;
   document.body.classList.toggle('in-search-view', viewName === 'search');
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -1080,16 +1437,34 @@ function switchView(viewName) {
   if (viewName === 'overview') {
     stopTimer();
     teardownBossMode();
+    clearHudIdleTimer();
+    clearActiveHint();
+    document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    exitSearchFullscreen();
+    if (!fromHistory && prevView === 'search') {
+      state.nav?.replaceCurrent('overview', null);
+    }
     renderOverview();
   } else if (viewName === 'search') {
-    if (isCompactViewport()) setSidebarCollapsed(true);
-    else setSidebarCollapsed(false);
-    requestAnimationFrame(() => state.viewer?.handleResize());
+    if (prevView !== 'search' && !fromHistory) {
+      state.nav?.push('search', { sceneIdx: state.currentSceneIdx });
+    }
+    if (isCompactViewport()) setSidebarCollapsed(true, { fromHistory: true });
+    else setSidebarCollapsed(false, { fromHistory: true });
+    state.storyExpanded = false;
+    applyStoryDrawerUi();
+    requestAnimationFrame(() => {
+      state.viewer?.handleResize();
+      syncFullscreenButtonVisibility();
+    });
     openScene(state.currentSceneIdx);
+    wakeSearchHud();
   } else if (viewName === 'editor' && state.studioMode) {
     stopTimer();
     teardownBossMode();
+    clearHudIdleTimer();
+    exitSearchFullscreen();
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
     if (state.editor) state.editor.load(state.bookId, state.config, state.currentSceneIdx);
   }
@@ -1186,11 +1561,26 @@ function renderOverview() {
       </div>
     `;
     card.addEventListener('click', () => {
+      enterSearchFullscreen();
       state.currentSceneIdx = mainIdx;
       switchView('search');
     });
     sceneGrid.appendChild(card);
   });
+
+  const startBtn = document.getElementById('btn-start-first');
+  if (startBtn) {
+    const resume = getResumeTargetScene();
+    if (!resume.scene) {
+      startBtn.textContent = '🔍 Jetzt suchen';
+    } else if (resume.allDone) {
+      startBtn.textContent = '🔍 Nochmal erkunden';
+    } else if (resume.anyFound) {
+      startBtn.textContent = `🔍 Weiter in Szene ${resume.idx + 1} (${resume.foundCount}/${resume.total})`;
+    } else {
+      startBtn.textContent = '🔍 Jetzt suchen';
+    }
+  }
 
   renderSecretBossSlot();
   updateGlobalProgress();
@@ -1223,6 +1613,12 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
   state.currentSceneIdx = Math.max(0, Math.min(scenes.length - 1, idx));
   const scene = scenes[state.currentSceneIdx];
 
+  try {
+    localStorage.setItem(lastSceneStorageKey(state.bookId), scene.id);
+  } catch {
+    // Storage optional
+  }
+
   if (state.badgesByScene?.[scene.id]) {
     delete state.badgesByScene[scene.id];
     saveBadges();
@@ -1234,9 +1630,12 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
 
   state.showSolutions = false;
   state.hintStages = {};
+  clearActiveHint();
+  state.storyExpanded = false;
+  applyStoryDrawerUi();
   document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
-  document.getElementById('hint-box').classList.add('hidden');
   document.getElementById('scene-complete-banner').classList.add('hidden');
+  wakeSearchHud();
 
   document.getElementById('scene-chapter').textContent = `Szene ${state.currentSceneIdx + 1} / ${scenes.length}`;
   document.getElementById('scene-title').textContent = scene.title;
@@ -1272,6 +1671,7 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
       getColor: getColorForTarget,
       tiles: resolvedTiles
     });
+    state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
   } catch {
     showToast('Szenenbild konnte nicht geladen werden.', 'error');
   }
@@ -1294,10 +1694,36 @@ function renderTargetChecklist(scene, foundSet) {
   const targets = scene.targets || [];
   list.classList.toggle('is-dense', targets.length >= 11);
 
-  let foundCount = 0;
-  for (const t of targets) {
+  const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
+  const openCount = Math.max(0, targets.length - foundCount);
+
+  const filterOpenBtn = document.getElementById('filter-open');
+  const filterAllBtn = document.getElementById('filter-all');
+  if (filterOpenBtn) {
+    filterOpenBtn.textContent = `Offen (${openCount})`;
+    filterOpenBtn.classList.toggle('active', state.targetFilter === 'open');
+    filterOpenBtn.setAttribute('aria-selected', state.targetFilter === 'open' ? 'true' : 'false');
+  }
+  if (filterAllBtn) {
+    filterAllBtn.textContent = `Alle (${targets.length})`;
+    filterAllBtn.classList.toggle('active', state.targetFilter === 'all');
+    filterAllBtn.setAttribute('aria-selected', state.targetFilter === 'all' ? 'true' : 'false');
+  }
+
+  const ordered = [
+    ...targets.filter((t) => !foundSet.has(t.id)),
+    ...(state.targetFilter === 'open' ? [] : targets.filter((t) => foundSet.has(t.id)))
+  ];
+
+  if (state.targetFilter === 'open' && ordered.length === 0 && targets.length > 0) {
+    const empty = document.createElement('div');
+    empty.className = 'targets-empty-note';
+    empty.textContent = '🎉 Alle Suchziele in dieser Szene gefunden!';
+    list.appendChild(empty);
+  }
+
+  for (const t of ordered) {
     const isFound = foundSet.has(t.id);
-    if (isFound) foundCount++;
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const avatarRel = t.avatar || ch?.avatar;
     const color = getColorForTarget(t);
@@ -1305,6 +1731,7 @@ function renderTargetChecklist(scene, foundSet) {
 
     const item = document.createElement('div');
     item.className = `target-item ${isFound ? 'found' : ''}`;
+    item.dataset.targetId = t.id;
     item.innerHTML = `
       <div class="target-icon" style="border-color:${escapeHtml(isFound ? '#16A34A' : color)}">
         ${avatarRel ? `<img src="${escapeHtml(assetUrl(avatarRel))}" alt="${escapeHtml(t.label)}">` : (t.tier === 'micro' ? '🔬' : '🔎')}
@@ -1312,10 +1739,33 @@ function renderTargetChecklist(scene, foundSet) {
       <div class="target-info">
         <span class="target-name">${escapeHtml(t.label)}${t.tier === 'micro' ? '<span class="target-tier-pill">Mikro</span>' : ''}</span>
         ${t.variantNote ? `<span class="target-variant">${escapeHtml(t.variantNote)}</span>` : ''}
-        <span class="target-status">${isFound ? '✓ Gefunden!' : (stage > 0 ? `Tipp ${stage}/3 aktiv` : 'Noch versteckt')}</span>
+        <span class="target-status">${isFound ? '✓ Gefunden! (Tippen zum Hinzoomen)' : (stage > 0 ? `Tipp ${stage}/3 aktiv` : 'Noch versteckt')}</span>
       </div>
       ${!isFound ? `<button class="hint-btn" data-hint-id="${escapeHtml(t.id)}">💡 Tipp${stage > 0 ? ` ${stage + 1}` : ''}</button>` : ''}
     `;
+
+    if (isFound) {
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      const jumpToFound = () => {
+        if (isCompactViewport()) setSidebarCollapsed(true);
+        if (!state.showFoundMarkers) {
+          state.showFoundMarkers = true;
+          state.viewer.setShowFoundMarkers?.(true);
+          updateFoundMarkersButtonUi();
+        }
+        state.viewer.flyTo(t.x, t.y, 3.0);
+        state.viewer.triggerFoundFlash?.(t);
+        wakeSearchHud();
+      };
+      item.addEventListener('click', jumpToFound);
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          jumpToFound();
+        }
+      });
+    }
 
     const hintBtn = item.querySelector('[data-hint-id]');
     if (hintBtn) {
@@ -1338,6 +1788,7 @@ function triggerHint(scene, target) {
   const current = state.hintStages[target.id] || 0;
   const next = current >= 3 ? 3 : current + 1;
   state.hintStages[target.id] = next;
+  state.activeHintTargetId = target.id;
 
   const box = document.getElementById('hint-box');
   const title = document.getElementById('hint-box-title');
@@ -1348,12 +1799,10 @@ function triggerHint(scene, target) {
     title.textContent = `Tipp 1/3 · ${target.label}`;
     text.textContent = target.hint || 'Halte die Augen offen!';
     state.viewer.updateState({ hintTargetId: null });
-    if (isCompactViewport()) showToast(`💡 ${target.label}: ${target.hint || 'Halte die Augen offen!'}`);
   } else if (next === 2) {
     title.textContent = `Tipp 2/3 · Suchbereich für ${target.label}`;
     text.textContent = `${target.hint || ''} Der pulsierende Kreis zeigt dir den ungefähren Bereich!`;
     state.viewer.updateState({ hintTargetId: target.id });
-    if (isCompactViewport()) showToast(`💡 Suchbereich für ${target.label} markiert!`);
   } else {
     title.textContent = `Tipp 3/3 · Direkt-Zoom auf ${target.label}`;
     text.textContent = 'Die Kamera zoomt dich direkt heran – schau in den Kreis!';
@@ -1361,12 +1810,14 @@ function triggerHint(scene, target) {
     state.viewer.flyTo(target.x, target.y, 3.2);
   }
 
+  renderFloatingHintChip(scene, target);
   if (isCompactViewport()) setSidebarCollapsed(true);
   if (state.inBossMode) {
     renderBossChecklist(state.bossBattle?.phase || 1);
   } else {
     renderTargetChecklist(scene, new Set(state.foundByScene[scene.id] || []));
   }
+  wakeSearchHud();
 }
 
 function handleTargetHit(target) {
@@ -1374,7 +1825,7 @@ function handleTargetHit(target) {
     handleBossTargetHit(target);
     return;
   }
-  const scene = state.config.scenes[state.currentSceneIdx];
+  const scene = getMainScenes()[state.currentSceneIdx];
   if (!scene) return;
 
   if (!Array.isArray(state.foundByScene[scene.id])) state.foundByScene[scene.id] = [];
@@ -1388,11 +1839,18 @@ function handleTargetHit(target) {
     saveHashes();
   }
 
+  if (state.activeHintTargetId === target.id) {
+    clearActiveHint();
+  }
+
   const foundSet = new Set(state.foundByScene[scene.id]);
-  state.viewer.updateState({ foundIds: foundSet, hintTargetId: null });
+  state.viewer.updateState({ foundIds: foundSet, hintTargetId: state.activeHintTargetId });
+  state.viewer.triggerFoundFlash?.(target);
   renderTargetChecklist(scene, foundSet);
   playChime();
+  vibrateFeedback(25);
   showToast(`Gefunden: ${target.label}!`, 'success');
+  wakeSearchHud();
 
   if (state.bossScene && !state.bossUnlocked && computeMainProgress(state.config?.scenes, state.foundByScene).allFound) {
     unlockBossAndPersist();
@@ -1404,6 +1862,7 @@ function handleTargetHit(target) {
   const allDone = scene.targets.every((t) => foundSet.has(t.id));
   if (allDone) {
     stopTimer();
+    vibrateFeedback([35, 35, 70]);
     const banner = document.getElementById('scene-complete-banner');
     banner.classList.remove('hidden');
     document.getElementById('complete-stats').textContent = `Alle ${scene.targets.length} Ziele in ${formatTime(state.elapsedSeconds)} entdeckt!`;
@@ -1466,13 +1925,79 @@ async function refreshBookSwitcher() {
 }
 
 async function init() {
+  const edgeIndicator = document.getElementById('edge-back-indicator');
+  state.nav = createNavStackController({
+    historyApi: typeof window !== 'undefined' ? window.history : null,
+    onExitGuardToast: () => showToast('Nochmal zurück zum Beenden', 'info'),
+    onNavigate: ({ prev, next }) => {
+      if (prev?.level === 'overlay') {
+        const oid = prev.payload?.id;
+        if (oid === 'settings-popover') {
+          setSettingsOpen(false, { fromHistory: true });
+          return;
+        }
+        if (oid === 'backup-modal') {
+          closeBackupModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'reset-modal') {
+          closeResetModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'boss-intro' && state.bossIntroHandle) {
+          state.bossIntroHandle.close();
+          state.bossIntroHandle = null;
+          wakeSearchHud();
+          return;
+        }
+        if (oid === 'boss-victory' && state.bossVictoryHandle) {
+          state.bossVictoryHandle.close();
+          state.bossVictoryHandle = null;
+          wakeSearchHud();
+          return;
+        }
+        if (oid === 'sheet') {
+          setSidebarCollapsed(true, { fromHistory: true });
+          return;
+        }
+      }
+      if (next?.level === 'overview' && state.currentView === 'search') {
+        switchView('overview', { fromHistory: true });
+      } else if (next?.level === 'search' && state.currentView !== 'search') {
+        switchView('search', { fromHistory: true });
+      }
+    }
+  });
+  state.nav.init('overview', null);
+  window.addEventListener('popstate', (e) => {
+    state.nav?.handlePopState(e.state);
+  });
+
   state.viewer = new SceneViewer(document.getElementById('search-viewer'), {
     editMode: false,
     onTargetHit: handleTargetHit,
     onZoomChange: (pct) => {
       document.getElementById('zoom-readout').textContent = `${pct}%`;
+    },
+    onUserActivity: () => wakeSearchHud(),
+    onEdgeSwipeProgress: (ratio) => {
+      if (!edgeIndicator) return;
+      const r = Math.max(0, Math.min(1, ratio));
+      edgeIndicator.style.opacity = r > 0.05 ? String(0.3 + r * 0.7) : '0';
+      edgeIndicator.style.transform = `translate(${Math.round(-18 + r * 30)}px, -50%) scale(${(0.75 + r * 0.25).toFixed(2)})`;
+    },
+    onEdgeSwipeBack: () => {
+      if (edgeIndicator) {
+        edgeIndicator.style.opacity = '0';
+        edgeIndicator.style.transform = 'translate(-18px, -50%) scale(0.75)';
+      }
+      if (state.currentView === 'search') {
+        state.nav?.triggerBackAction();
+      }
     }
   });
+  updateSoundUi();
+  updateFoundMarkersButtonUi();
 
   // Einzeldatei-Offline-Bundle direkt laden (kein fetch, funktioniert per file:// auf Handy & PC!)
   if (window.__OFFLINE_BUNDLE__) {
@@ -1568,28 +2093,93 @@ async function init() {
   // Events
   document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
   document.getElementById('btn-back-overview').addEventListener('click', () => switchView('overview'));
-  document.getElementById('btn-start-first').addEventListener('click', () => switchView('search'));
+  document.getElementById('btn-start-first').addEventListener('click', () => {
+    enterSearchFullscreen();
+    const resume = getResumeTargetScene();
+    state.currentSceneIdx = resume.idx;
+    switchView('search');
+  });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.view === 'search') enterSearchFullscreen();
+      switchView(btn.dataset.view);
+    });
   });
 
   document.getElementById('book-switcher').addEventListener('change', (e) => {
     loadBook(e.target.value);
   });
 
-  document.getElementById('btn-sound').addEventListener('click', (e) => {
+  document.getElementById('btn-settings-menu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setSettingsOpen(!state.settingsOpen);
+  });
+  document.getElementById('btn-close-settings')?.addEventListener('click', () => setSettingsOpen(false));
+  document.addEventListener('click', (e) => {
+    if (!state.settingsOpen) return;
+    const wrap = e.target.closest?.('.settings-menu-wrap');
+    if (!wrap) setSettingsOpen(false);
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
-    e.currentTarget.textContent = state.soundEnabled ? '🔊' : '🔇';
+    updateSoundUi();
+    showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
+  });
+
+  document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
+  document.getElementById('btn-close-backup-modal')?.addEventListener('click', () => closeBackupModal());
+  document.getElementById('backup-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeBackupModal();
+  });
+  document.getElementById('btn-backup-copy')?.addEventListener('click', async () => {
+    const ta = document.getElementById('backup-export-text');
+    if (!ta) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(ta.value);
+      } else {
+        ta.select();
+        document.execCommand('copy');
+      }
+      showToast('Backup-Code in die Zwischenablage kopiert!', 'success');
+    } catch {
+      ta.select();
+      showToast('Bitte den markierten Code manuell kopieren.', 'info');
+    }
+  });
+  document.getElementById('btn-backup-import')?.addEventListener('click', () => {
+    const ta = document.getElementById('backup-import-text');
+    const res = decodeProgressBackup(ta?.value || '');
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    try {
+      for (const [k, v] of Object.entries(res.entries)) {
+        localStorage.setItem(k, v);
+      }
+    } catch {
+      showToast('Speichern fehlgeschlagen (Speicher voll/gesperrt).', 'error');
+      return;
+    }
+    loadProgress();
+    initBossStateForCurrentBook();
+    renderOverview();
+    closeBackupModal();
+    showToast(`Spielstand geladen (${res.stats.totalFound} Funde wiederhergestellt)!`, 'success');
   });
 
   document.getElementById('btn-quick-pdf').addEventListener('click', triggerBuildPdf);
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
+    if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen?')) return;
     state.foundByScene = {};
     state.hashesByScene = {};
     saveProgress();
     saveHashes();
+    setSettingsOpen(false);
     renderOverview();
     showToast('Fortschritt zurückgesetzt.');
   });
@@ -1609,6 +2199,41 @@ async function init() {
   document.getElementById('btn-close-sidebar')?.addEventListener('click', () => setSidebarCollapsed(true));
   document.getElementById('sidebar-backdrop')?.addEventListener('click', () => setSidebarCollapsed(true));
 
+  // Swipe-down to close bottom-sheet via drag handle
+  const dragHandle = document.getElementById('sheet-drag-handle');
+  if (dragHandle) {
+    let startY = null;
+    dragHandle.addEventListener('pointerdown', (e) => {
+      startY = e.clientY;
+    });
+    dragHandle.addEventListener('pointerup', (e) => {
+      if (startY !== null && e.clientY - startY > 44) {
+        setSidebarCollapsed(true);
+      }
+      startY = null;
+    });
+    dragHandle.addEventListener('pointercancel', () => {
+      startY = null;
+    });
+  }
+
+  document.getElementById('btn-toggle-story')?.addEventListener('click', () => {
+    state.storyExpanded = !state.storyExpanded;
+    applyStoryDrawerUi();
+  });
+  document.getElementById('filter-open')?.addEventListener('click', () => setTargetFilter('open'));
+  document.getElementById('filter-all')?.addEventListener('click', () => setTargetFilter('all'));
+
+  document.getElementById('btn-hint-chip-next')?.addEventListener('click', () => {
+    const sc = getActiveSceneForHints();
+    const target = sc?.targets?.find((t) => t.id === state.activeHintTargetId);
+    if (sc && target) triggerHint(sc, target);
+  });
+  document.getElementById('btn-hint-chip-close')?.addEventListener('click', () => {
+    clearActiveHint();
+    wakeSearchHud();
+  });
+
   document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
     const sb = document.getElementById('search-sidebar');
     const willCollapse = !sb.classList.contains('collapsed');
@@ -1618,17 +2243,35 @@ async function init() {
     }
   });
 
-  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .boss-hud').forEach((el) => {
-    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .floating-hint-chip, .boss-hud').forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      wakeSearchHud();
+    });
   });
 
-  document.getElementById('btn-zoom-in').addEventListener('click', () => state.viewer.zoomBy(1.3));
-  document.getElementById('btn-zoom-out').addEventListener('click', () => state.viewer.zoomBy(1 / 1.3));
-  document.getElementById('btn-zoom-fit').addEventListener('click', () => state.viewer.toggleFitMode());
+  document.getElementById('btn-zoom-in').addEventListener('click', () => {
+    state.viewer.zoomBy(1.3);
+    wakeSearchHud();
+  });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => {
+    state.viewer.zoomBy(1 / 1.3);
+    wakeSearchHud();
+  });
+  document.getElementById('btn-zoom-fit').addEventListener('click', () => {
+    state.viewer.toggleFitMode();
+    wakeSearchHud();
+  });
+  document.getElementById('btn-toggle-found-markers')?.addEventListener('click', () => {
+    state.showFoundMarkers = !state.showFoundMarkers;
+    state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
+    updateFoundMarkersButtonUi();
+    wakeSearchHud();
+    showToast(state.showFoundMarkers ? 'Fund-Markierungen eingeblendet.' : 'Fund-Markierungen ausgeblendet.');
+  });
 
   const fsBtn = document.getElementById('btn-fullscreen');
   if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-    fsBtn.classList.remove('hidden');
     fsBtn.addEventListener('click', async () => {
       try {
         if (!document.fullscreenElement) {
@@ -1637,23 +2280,26 @@ async function init() {
           await document.exitFullscreen();
         }
       } catch {
-        showToast('Vollbild wird von diesem Browser nicht unterstützt.', 'error');
+        // Silent fallback
       }
+      wakeSearchHud();
     });
     document.addEventListener('fullscreenchange', () => {
-      const active = !!document.fullscreenElement;
-      fsBtn.classList.toggle('active', active);
-      fsBtn.textContent = active ? '⤓' : '⛶';
+      syncFullscreenButtonVisibility();
       state.viewer?.handleResize();
       requestAnimationFrame(() => state.viewer?.handleResize());
     });
   }
+  syncFullscreenButtonVisibility();
+
+  window.addEventListener('resize', () => applyStoryDrawerUi());
 
   document.getElementById('btn-toggle-solutions').addEventListener('click', (e) => {
     state.showSolutions = !state.showSolutions;
     e.currentTarget.textContent = state.showSolutions ? '🙈 Lösungen ausblenden' : '👁 Alle Lösungen zeigen';
     state.viewer.updateState({ showAllSolutions: state.showSolutions });
     if (isCompactViewport()) setSidebarCollapsed(true);
+    wakeSearchHud();
   });
 
   document.getElementById('btn-prev-scene').addEventListener('click', () => {

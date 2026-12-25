@@ -34,12 +34,17 @@ export async function computeSceneContentHash(bookDir, scene) {
   }
 
   const normalizedTargets = (Array.isArray(scene?.targets) ? scene.targets : [])
-    .map((t) => ({
-      id: String(t?.id || ''),
-      x: round4(t?.x),
-      y: round4(t?.y),
-      r: round4(t?.radius)
-    }))
+    .map((t) => {
+      const entry = {
+        id: String(t?.id || ''),
+        x: round4(t?.x),
+        y: round4(t?.y),
+        r: round4(t?.radius)
+      };
+      if (t?.rx !== undefined && t?.rx !== null) entry.rx = round4(t.rx);
+      if (t?.ry !== undefined && t?.ry !== null) entry.ry = round4(t.ry);
+      return entry;
+    })
     .sort((a, b) => a.id.localeCompare(b.id));
 
   hash.update(JSON.stringify(normalizedTargets));

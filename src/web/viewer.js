@@ -1,3 +1,59 @@
+export function getTargetRadiiPx(target, naturalH) {
+  const rx = (target?.rx !== undefined && target?.rx !== null ? target.rx : target?.radius) * naturalH;
+  const ry = (target?.ry !== undefined && target?.ry !== null ? target.ry : target?.radius) * naturalH;
+  return { rx, ry };
+}
+
+export function findBestTargetHit(targets, foundIds, px, py, naturalW, naturalH, scale = 1) {
+  if (!Array.isArray(targets) || !targets.length || !naturalW || !naturalH) return null;
+  const found = foundIds instanceof Set ? foundIds : new Set(foundIds || []);
+  const unfound = targets.filter((t) => !found.has(t.id));
+  if (!unfound.length) return null;
+
+  const minTouchPx = 22 / Math.max(scale || 1, 0.05);
+  let bestTarget = null;
+  let bestNormDist = Infinity;
+  let bestPxDist = Infinity;
+
+  for (let i = 0; i < unfound.length; i++) {
+    const t = unfound[i];
+    const tx = t.x * naturalW;
+    const ty = t.y * naturalH;
+    const dx = px - tx;
+    const dy = py - ty;
+    const dist = Math.hypot(dx, dy);
+
+    const { rx, ry } = getTargetRadiiPx(t, naturalH);
+    let nearestDist = Infinity;
+    for (let j = 0; j < unfound.length; j++) {
+      if (i === j) continue;
+      const other = unfound[j];
+      const nd = Math.hypot(other.x * naturalW - tx, other.y * naturalH - ty);
+      if (nd < nearestDist) nearestDist = nd;
+    }
+
+    const maxAllowed = nearestDist < Infinity ? nearestDist * 0.48 : Infinity;
+    const hitRx = Math.min(
+      Math.max(rx * 1.25, Math.min(minTouchPx, maxAllowed)),
+      Math.max(rx * 1.15, maxAllowed)
+    );
+    const hitRy = Math.min(
+      Math.max(ry * 1.25, Math.min(minTouchPx, maxAllowed)),
+      Math.max(ry * 1.15, maxAllowed)
+    );
+    if (hitRx <= 0 || hitRy <= 0) continue;
+
+    const normDist = Math.hypot(dx / hitRx, dy / hitRy);
+    if (normDist <= 1.0 && (normDist < bestNormDist || (Math.abs(normDist - bestNormDist) < 1e-6 && dist < bestPxDist))) {
+      bestNormDist = normDist;
+      bestPxDist = dist;
+      bestTarget = t;
+    }
+  }
+
+  return bestTarget;
+}
+
 export class SceneViewer {
   constructor(container, options = {}) {
     this.container = container;
@@ -9,6 +65,9 @@ export class SceneViewer {
       onEditorSelect: null,
       onEditorDragEnd: null,
       onZoomChange: null,
+      onUserActivity: null,
+      onEdgeSwipeProgress: null,
+      onEdgeSwipeBack: null,
       ...options
     };
 
@@ -56,12 +115,25 @@ export class SceneViewer {
     this.targets = [];
     this.foundIds = new Set();
     this.showAllSolutions = false;
+    this.showFoundMarkers = true;
     this.hintTargetId = null;
     this.selectedTargetId = null;
     this.addMode = false;
     this.overlayDrawer = null;
     this.hasAnimatedOverlay = false;
     this.getColor = (t) => t.markerColor || '#F97316';
+    this._foundFlashes = [];
+
+    this._lastTapTime = 0;
+    this._lastTapX = 0;
+    this._lastTapY = 0;
+    this._lastTapHitTarget = false;
+    this._lastMissRippleEl = null;
+    this._edgeSwipeCandidate = false;
+    this._edgeSwipeActive = false;
+    this._edgeSwipeStartX = 0;
+    this._edgeSwipeStartY = 0;
+    this._edgeSwipePointerId = null;
 
     this.draggingPan = false;
     this.draggingTargetId = null;
@@ -214,6 +286,7 @@ export class SceneViewer {
     this.foundIds = new Set(foundIds);
     this.showAllSolutions = showAllSolutions;
     this.hintTargetId = null;
+    this._foundFlashes = [];
     this.overlayDrawer = typeof overlayDrawer === 'function' ? overlayDrawer : null;
     this.hasAnimatedOverlay = Boolean(this.overlayDrawer && animatedOverlay);
     if (getColor) this.getColor = getColor;
@@ -313,10 +386,11 @@ export class SceneViewer {
     });
   }
 
-  updateState({ targets, foundIds, showAllSolutions, hintTargetId, selectedTargetId, addMode, getColor } = {}) {
+  updateState({ targets, foundIds, showAllSolutions, showFoundMarkers, hintTargetId, selectedTargetId, addMode, getColor } = {}) {
     if (targets !== undefined) this.targets = targets;
     if (foundIds !== undefined) this.foundIds = new Set(foundIds);
     if (showAllSolutions !== undefined) this.showAllSolutions = showAllSolutions;
+    if (showFoundMarkers !== undefined) this.showFoundMarkers = Boolean(showFoundMarkers);
     if (hintTargetId !== undefined) this.hintTargetId = hintTargetId;
     if (selectedTargetId !== undefined) this.selectedTargetId = selectedTargetId;
     if (addMode !== undefined) {
@@ -324,6 +398,26 @@ export class SceneViewer {
       this.container.classList.toggle('crosshair', !!addMode);
     }
     if (getColor) this.getColor = getColor;
+    this._scheduleRender();
+  }
+
+  setShowFoundMarkers(visible) {
+    this.showFoundMarkers = Boolean(visible);
+    this._scheduleRender();
+  }
+
+  triggerFoundFlash(target) {
+    if (!target || !this.naturalW || !this.naturalH) return;
+    const { rx, ry } = getTargetRadiiPx(target, this.naturalH);
+    this._foundFlashes.push({
+      x: target.x,
+      y: target.y,
+      rx,
+      ry,
+      label: target.label || '',
+      startedAt: performance.now(),
+      duration: 1250
+    });
     this._scheduleRender();
   }
 
@@ -449,6 +543,7 @@ export class SceneViewer {
     this.scale = nextScale;
     this._clampPan();
     this._markInteracting();
+    this.options.onUserActivity?.();
     this._scheduleRender();
   }
 
@@ -587,7 +682,7 @@ export class SceneViewer {
       }
     }
 
-    if ((this._hasActiveHintPulse() || this.hasAnimatedOverlay) && this.naturalW > 0 && this.naturalH > 0) {
+    if ((this._hasActiveHintPulse() || this.hasAnimatedOverlay || this._foundFlashes.length > 0) && this.naturalW > 0 && this.naturalH > 0) {
       this._needsRender = true;
       keepAlive = true;
     }
@@ -692,8 +787,9 @@ export class SceneViewer {
       }
     }
 
-    // 2) Draw crisp target overlays & optional animated boss overlay
+    // 2) Draw crisp target overlays, sparkle flashes & optional animated boss overlay
     this._renderOverlaysOnCanvas(ctx, now, destSceneX, destSceneY, effScale);
+    this._renderFoundFlashes(ctx, now, destSceneX, destSceneY, effScale);
     if (this.overlayDrawer) {
       this.overlayDrawer(ctx, now, destSceneX, destSceneY, effScale, this.naturalW, this.naturalH, dpr);
     }
@@ -709,7 +805,7 @@ export class SceneViewer {
   _renderOverlaysOnCanvas(ctx, now, destSceneX, destSceneY, effScale) {
     if (!this.targets.length) return;
     const uiScale = Math.max(1, this.naturalH / 900);
-    const minStroke = 1.6 * this.dpr;
+    const minStroke = 1.4 * this.dpr;
     const strokeUnit = Math.max(effScale * uiScale, minStroke * 0.5);
 
     ctx.save();
@@ -717,7 +813,9 @@ export class SceneViewer {
       const t = this.targets[idx];
       const cx = t.x * this.naturalW * effScale + destSceneX;
       const cy = t.y * this.naturalH * effScale + destSceneY;
-      const r = t.radius * this.naturalH * effScale;
+      const { rx: rxNat, ry: ryNat } = getTargetRadiiPx(t, this.naturalH);
+      const rx = rxNat * effScale;
+      const ry = ryNat * effScale;
       const color = this.getColor(t);
       const isFound = this.foundIds.has(t.id);
       const isHint = this.hintTargetId === t.id && !isFound;
@@ -725,40 +823,40 @@ export class SceneViewer {
 
       if (this.options.editMode) {
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fillStyle = isSelected ? 'rgba(15, 118, 110, 0.22)' : 'rgba(255, 255, 255, 0.14)';
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(minStroke * 1.4, (isSelected ? 6 : 4) * strokeUnit);
+        ctx.lineWidth = Math.max(minStroke * 1.4, (isSelected ? 5 : 3.5) * strokeUnit);
         ctx.setLineDash([]);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(minStroke, (isSelected ? 4 : 3) * strokeUnit);
+        ctx.lineWidth = Math.max(minStroke, (isSelected ? 3.5 : 2.5) * strokeUnit);
         if (!isSelected) ctx.setLineDash([Math.max(4, 8 * strokeUnit), Math.max(3, 5 * strokeUnit)]);
         ctx.stroke();
         ctx.setLineDash([]);
 
         ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(3 * this.dpr, 5 * strokeUnit), 0, Math.PI * 2);
+        ctx.arc(cx, cy, Math.max(3 * this.dpr, 4.5 * strokeUnit), 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1.2 * this.dpr, 2 * strokeUnit);
         ctx.stroke();
 
-        const badgeX = cx + r * 0.7;
-        const badgeY = cy - r * 0.7;
-        const badgeR = Math.max(10 * this.dpr, 14 * strokeUnit);
+        const badgeX = cx + rx * 0.72;
+        const badgeY = cy - ry * 0.72;
+        const badgeR = Math.max(9 * this.dpr, 13 * strokeUnit);
         const label = String(idx + 1);
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(1.4 * this.dpr, 2.5 * strokeUnit);
+        ctx.lineWidth = Math.max(1.4 * this.dpr, 2.2 * strokeUnit);
         ctx.stroke();
 
         ctx.fillStyle = '#FFFFFF';
@@ -769,32 +867,32 @@ export class SceneViewer {
         continue;
       }
 
-      if (isFound || this.showAllSolutions) {
+      if (this.showAllSolutions) {
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = isFound ? 'rgba(22, 163, 74, 0.14)' : 'rgba(249, 115, 22, 0.10)';
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = isFound ? 'rgba(22, 163, 74, 0.05)' : 'rgba(249, 115, 22, 0.08)';
         ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(minStroke * 1.5, 6 * strokeUnit);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = Math.max(3 * this.dpr, 3.8 * strokeUnit);
         ctx.setLineDash([]);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.strokeStyle = isFound ? '#16A34A' : color;
-        ctx.lineWidth = Math.max(minStroke, 3.5 * strokeUnit);
+        ctx.lineWidth = Math.max(1.8 * this.dpr, 2.2 * strokeUnit);
         ctx.stroke();
 
-        const badgeX = cx + r * 0.72;
-        const badgeY = cy - r * 0.72;
-        const badgeR = Math.max(10 * this.dpr, 13 * strokeUnit);
+        const badgeX = cx + rx * 0.72;
+        const badgeY = cy - ry * 0.72;
+        const badgeR = Math.max(8 * this.dpr, Math.min(13 * this.dpr, 11 * strokeUnit));
         const label = isFound ? '✓' : String(idx + 1);
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
         ctx.fillStyle = isFound ? '#16A34A' : color;
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(1.4 * this.dpr, 2.5 * strokeUnit);
+        ctx.lineWidth = Math.max(1.2 * this.dpr, 1.8 * strokeUnit);
         ctx.stroke();
 
         ctx.fillStyle = '#FFFFFF';
@@ -802,10 +900,44 @@ export class SceneViewer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, badgeX, badgeY + 0.5 * this.dpr);
+      } else if (isFound && this.showFoundMarkers) {
+        // Ultra-slim non-obstructive contour + tiny checkmark pin
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.03)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = Math.max(2.6 * this.dpr, 2.8 * strokeUnit);
+        ctx.setLineDash([]);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#16A34A';
+        ctx.lineWidth = Math.max(1.5 * this.dpr, 1.8 * strokeUnit);
+        ctx.stroke();
+
+        const badgeX = cx + rx * 0.72;
+        const badgeY = cy - ry * 0.72;
+        const badgeR = Math.max(6.5 * this.dpr, Math.min(11 * this.dpr, 8.5 * strokeUnit));
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+        ctx.fillStyle = '#16A34A';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(1.2 * this.dpr, 1.4 * strokeUnit);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${Math.round(badgeR * 1.1)}px "Segoe UI", Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✓', badgeX, badgeY + 0.5 * this.dpr);
       } else if (isHint) {
         const phase = (now % 1400) / 1400;
         const wave = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
-        const baseHr = Math.max(r * 2.5, this.naturalH * 0.08 * effScale);
+        const maxR = Math.max(rx, ry);
+        const baseHr = Math.max(maxR * 2.5, this.naturalH * 0.075 * effScale);
         const hr = baseHr * (0.92 + 0.24 * wave);
         const alpha = 0.95 - 0.6 * wave;
 
@@ -819,6 +951,88 @@ export class SceneViewer {
         ctx.lineWidth = Math.max(2 * this.dpr, 5 * strokeUnit);
         ctx.setLineDash([Math.max(6 * this.dpr, 12 * strokeUnit), Math.max(4 * this.dpr, 8 * strokeUnit)]);
         ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  _renderFoundFlashes(ctx, now, destSceneX, destSceneY, effScale) {
+    if (!this._foundFlashes.length) return;
+    const dpr = this.dpr;
+    this._foundFlashes = this._foundFlashes.filter((f) => now - f.startedAt < f.duration);
+    if (!this._foundFlashes.length) return;
+
+    ctx.save();
+    for (const f of this._foundFlashes) {
+      const p = Math.min(1, Math.max(0, (now - f.startedAt) / f.duration));
+      const cx = f.x * this.naturalW * effScale + destSceneX;
+      const cy = f.y * this.naturalH * effScale + destSceneY;
+      const rx = f.rx * effScale;
+      const ry = f.ry * effScale;
+      const ringAlpha = p < 0.55 ? 1 - p / 0.55 : 0;
+
+      if (ringAlpha > 0.01) {
+        const expand = 1 + p * 1.15;
+        ctx.save();
+        ctx.globalAlpha = ringAlpha;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * expand, ry * expand, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = p < 0.25 ? '#FEF08A' : '#FACC15';
+        ctx.lineWidth = Math.max(2.2 * dpr, (4.2 - p * 2.5) * dpr);
+        ctx.stroke();
+
+        // 6 small radial sparkle rays
+        const baseR = Math.max(rx, ry);
+        const r0 = baseR * (1.02 + p * 0.5);
+        const r1 = r0 + Math.max(7 * dpr, 12 * dpr * (1 - p));
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = Math.max(1.6 * dpr, 2.4 * dpr);
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3 + p * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+          ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (f.label) {
+        const labelAlpha = p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.3);
+        const lift = p * 26 * dpr;
+        const text = `✓ ${f.label}`;
+        const fontSize = Math.round(12.5 * dpr);
+        ctx.save();
+        ctx.globalAlpha = labelAlpha;
+        ctx.font = `700 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+        const metrics = ctx.measureText(text);
+        const padX = 9 * dpr;
+        const pillW = metrics.width + padX * 2;
+        const pillH = 24 * dpr;
+        const rawX = cx - pillW / 2;
+        const pillX = Math.max(8 * dpr, Math.min(this.canvas.width - pillW - 8 * dpr, rawX));
+        const pillY = Math.max(10 * dpr, cy - ry - pillH - 8 * dpr - lift);
+        const rad = pillH / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(pillX + rad, pillY);
+        ctx.lineTo(pillX + pillW - rad, pillY);
+        ctx.arc(pillX + pillW - rad, pillY + rad, rad, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(pillX + rad, pillY + pillH);
+        ctx.arc(pillX + rad, pillY + rad, rad, Math.PI / 2, (Math.PI * 3) / 2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+        ctx.fill();
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FEF9C3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, pillX + pillW / 2, pillY + pillH / 2 + 0.5 * dpr);
         ctx.restore();
       }
     }
@@ -882,45 +1096,60 @@ export class SceneViewer {
     rip.style.left = `${clientX - this.viewLeft}px`;
     rip.style.top = `${clientY - this.viewTop}px`;
     this.container.appendChild(rip);
-    setTimeout(() => rip.remove(), 520);
+    this._lastMissRippleEl = rip;
+    setTimeout(() => {
+      if (this._lastMissRippleEl === rip) this._lastMissRippleEl = null;
+      rip.remove();
+    }, 520);
+  }
+
+  _cycleDoubleTapZoom(clientX, clientY) {
+    if (!this.naturalW || !this.naturalH || this.minScale <= 0) return;
+    this._syncViewportMetrics(true);
+    const rel = this.scale / this.minScale;
+    let targetScale;
+    if (rel < 1.8) targetScale = this.minScale * 2.5;
+    else if (rel < 3.4) targetScale = this.minScale * 4.2;
+    else {
+      this.fitToContainer('auto');
+      this.options.onUserActivity?.();
+      return;
+    }
+    this.zoomBy(targetScale / this.scale, clientX - this.viewLeft, clientY - this.viewTop);
   }
 
   _handleSceneClick(clientX, clientY) {
     const coords = this._clientToNormalized(clientX, clientY);
-    if (!coords) return;
+    if (!coords) return false;
     const { nx, ny } = coords;
-    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
 
     if (this.options.editMode) {
       if (this.addMode && this.options.onEditorClick) {
         this.options.onEditorClick(nx, ny);
       }
-      return;
+      return false;
     }
 
     const px = nx * this.naturalW;
     const py = ny * this.naturalH;
-    let bestTarget = null;
-    let bestDist = Infinity;
-
-    for (const t of this.targets) {
-      if (this.foundIds.has(t.id)) continue;
-      const dx = px - t.x * this.naturalW;
-      const dy = py - t.y * this.naturalH;
-      const dist = Math.hypot(dx, dy);
-      const hitRadius = t.radius * this.naturalH * 1.15;
-      if (dist <= hitRadius && dist < bestDist) {
-        bestDist = dist;
-        bestTarget = t;
-      }
-    }
+    const bestTarget = findBestTargetHit(
+      this.targets,
+      this.foundIds,
+      px,
+      py,
+      this.naturalW,
+      this.naturalH,
+      this.scale
+    );
 
     if (bestTarget && this.options.onTargetHit) {
       this.options.onTargetHit(bestTarget);
-    } else {
-      this._spawnMissRipple(clientX, clientY);
-      if (this.options.onMiss) this.options.onMiss(nx, ny);
+      return true;
     }
+    this._spawnMissRipple(clientX, clientY);
+    if (this.options.onMiss) this.options.onMiss(nx, ny);
+    return false;
   }
 
   _hitTestEditorTarget(clientX, clientY) {
@@ -971,13 +1200,13 @@ export class SceneViewer {
 
     this.container.addEventListener('dblclick', (e) => {
       if (this.options.editMode) return;
-      this._syncViewportMetrics(true);
-      const factor = this.scale < this.initialScale * 1.6 ? 2.4 : this.initialScale / this.scale;
-      this.zoomBy(factor, e.clientX - this.viewLeft, e.clientY - this.viewTop);
+      if (performance.now() - this._lastTapTime < 350) return;
+      this._cycleDoubleTapZoom(e.clientX, e.clientY);
     });
 
     this.container.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      this.options.onUserActivity?.();
       this._flyAnim = null;
       this._inertiaActive = false;
       this._vx = 0;
@@ -988,6 +1217,11 @@ export class SceneViewer {
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (this.activePointers.size === 2) {
+        this._edgeSwipeCandidate = false;
+        if (this._edgeSwipeActive) {
+          this._edgeSwipeActive = false;
+          this.options.onEdgeSwipeProgress?.(0);
+        }
         const pts = [...this.activePointers.values()];
         this.wasPinching = true;
         this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -997,6 +1231,23 @@ export class SceneViewer {
         this.container.classList.remove('dragging');
         this._markInteracting();
         return;
+      }
+
+      if (
+        !this.options.editMode &&
+        this.options.onEdgeSwipeBack &&
+        e.pointerType === 'touch' &&
+        e.clientX <= 18
+      ) {
+        this._edgeSwipeCandidate = true;
+        this._edgeSwipeActive = false;
+        this._edgeSwipeStartX = e.clientX;
+        this._edgeSwipeStartY = e.clientY;
+        this._edgeSwipePointerId = e.pointerId;
+      } else {
+        this._edgeSwipeCandidate = false;
+        this._edgeSwipeActive = false;
+        this._edgeSwipePointerId = null;
       }
 
       if (this.options.editMode && !this.addMode) {
@@ -1026,6 +1277,25 @@ export class SceneViewer {
     window.addEventListener('pointermove', (e) => {
       if (this.activePointers.has(e.pointerId)) {
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (this._edgeSwipeCandidate && e.pointerId === this._edgeSwipePointerId && this.activePointers.size === 1) {
+        const edx = e.clientX - this._edgeSwipeStartX;
+        const edy = e.clientY - this._edgeSwipeStartY;
+        if (Math.abs(edy) >= 36 || edx < -6) {
+          this._edgeSwipeCandidate = false;
+          if (this._edgeSwipeActive) {
+            this._edgeSwipeActive = false;
+            this.options.onEdgeSwipeProgress?.(0);
+          }
+        } else if (edx > 14) {
+          this._edgeSwipeActive = true;
+          this.draggingPan = false;
+          this.pointerMoved = true;
+          this.container.classList.remove('dragging');
+          this.options.onEdgeSwipeProgress?.(Math.min(1, edx / 76));
+          return;
+        }
       }
 
       // 2-finger pinch + pan coalesced in a single transform update
@@ -1102,6 +1372,24 @@ export class SceneViewer {
     const onPointerEnd = (e) => {
       const hadPointer = this.activePointers.has(e.pointerId);
       this.activePointers.delete(e.pointerId);
+
+      if (this._edgeSwipeActive && e.pointerId === this._edgeSwipePointerId) {
+        const edx = e.clientX - this._edgeSwipeStartX;
+        const edy = e.clientY - this._edgeSwipeStartY;
+        this._edgeSwipeCandidate = false;
+        this._edgeSwipeActive = false;
+        this._edgeSwipePointerId = null;
+        this.options.onEdgeSwipeProgress?.(0);
+        if (e.type === 'pointerup' && edx >= 68 && Math.abs(edy) < 36) {
+          this.options.onEdgeSwipeBack?.();
+        }
+        return;
+      }
+      if (e.pointerId === this._edgeSwipePointerId) {
+        this._edgeSwipeCandidate = false;
+        this._edgeSwipePointerId = null;
+      }
+
       if (this.activePointers.size < 2) {
         this.lastPinchDist = null;
         this.lastPinchMid = null;
@@ -1143,6 +1431,27 @@ export class SceneViewer {
       this.container.classList.remove('dragging');
 
       if (!this.pointerMoved && !endedPinch && e.type === 'pointerup' && hadPointer) {
+        if (e.pointerType !== 'mouse' && !this.options.editMode) {
+          const nowMs = performance.now();
+          const dtTap = nowMs - this._lastTapTime;
+          const distTap = Math.hypot(e.clientX - this._lastTapX, e.clientY - this._lastTapY);
+          if (!this._lastTapHitTarget && dtTap > 0 && dtTap < 280 && distTap < 26) {
+            this._lastTapTime = 0;
+            this._lastTapHitTarget = false;
+            if (this._lastMissRippleEl) {
+              this._lastMissRippleEl.remove();
+              this._lastMissRippleEl = null;
+            }
+            this._cycleDoubleTapZoom(e.clientX, e.clientY);
+            return;
+          }
+          const hit = this._handleSceneClick(e.clientX, e.clientY);
+          this._lastTapTime = nowMs;
+          this._lastTapX = e.clientX;
+          this._lastTapY = e.clientY;
+          this._lastTapHitTarget = hit;
+          return;
+        }
         this._handleSceneClick(e.clientX, e.clientY);
         return;
       }

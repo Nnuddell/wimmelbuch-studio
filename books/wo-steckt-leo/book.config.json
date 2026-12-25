@@ -51,7 +51,7 @@
     "landscape": true,
     "marginMm": 8,
     "includeSolutions": true,
-    "solutionZoomFactor": 4.0
+    "solutionZoomFactor": 4
   },
   "intro": {
     "heading": "Willkommen, Entdecker!",
@@ -63,7 +63,11 @@
     "blurb": "Begleite <strong>Leo</strong> und seine treuen Begleiter auf einer bunten Entdeckungsreise voller witziger Geschichten, versteckter Details und steigender Herausforderungen – vom entspannten Stadtpark bis zum kniffligen Meister-Level!",
     "tip": "<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.",
     "worlds": [
-      { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Stadtpark & Mini-Zoo" }
+      {
+        "icon": "🏙️",
+        "title": "Alltag & Stadt",
+        "subtitle": "Stadtpark & Mini-Zoo"
+      }
     ],
     "footerRight": "Schwierigkeit: ★☆☆☆☆ Einstieg bis ★★★★★ Meister-Level · A4 Querformat"
   },
@@ -106,7 +110,9 @@
           "hint": "Schau einmal auf dem sonnigen Weg zwischen Brunnen und Eiswagen vorbei.",
           "x": 0.793,
           "y": 0.648,
-          "radius": 0.085
+          "radius": 0.056,
+          "rx": 0.036,
+          "ry": 0.064
         },
         {
           "id": "keks",
@@ -115,7 +121,7 @@
           "hint": "Keks schnuppert bestimmt ganz in der Nähe des Brezelwagens und der Picknickdecken!",
           "x": 0.256,
           "y": 0.766,
-          "radius": 0.056
+          "radius": 0.038
         },
         {
           "id": "kompass",
@@ -124,7 +130,7 @@
           "hint": "Suche oben links im Gras neben einer Parklaterne, einer Bank und zwei Fahrrädern.",
           "x": 0.318,
           "y": 0.151,
-          "radius": 0.036
+          "radius": 0.024
         },
         {
           "id": "ballon",
@@ -133,7 +139,7 @@
           "markerColor": "#E11D48",
           "x": 0.422,
           "y": 0.352,
-          "radius": 0.042
+          "radius": 0.028
         },
         {
           "id": "lama",
@@ -142,7 +148,7 @@
           "markerColor": "#0D9488",
           "x": 0.222,
           "y": 0.415,
-          "radius": 0.072
+          "radius": 0.052
         },
         {
           "id": "eichhoernchen",
@@ -151,7 +157,7 @@
           "markerColor": "#9333EA",
           "x": 0.958,
           "y": 0.808,
-          "radius": 0.045
+          "radius": 0.034
         }
       ]
     }

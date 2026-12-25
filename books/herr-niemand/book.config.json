@@ -26,10 +26,26 @@
     "blurb": "Begleite <strong>Herrn Niemand</strong> – bewaffnet mit Bademantel, kaltem Kaffee, einem seltsam leuchtenden Alukoffer und völlig ohne Motivation – durch satirische Wimmelwelten voller Doppelgänger, Bürokratie und schräger Popkultur.",
     "tip": "<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du zwischen dieser Erwachsenen-Ausgabe und weiteren Büchern umschalten, eigene Charaktere einsetzen und alles neu als A4-PDF drucken.",
     "worlds": [
-      { "icon": "🏙️", "title": "Alltag & Stadt", "subtitle": "Flohmarkt & Bahnhof +145 Min." },
-      { "icon": "🌍", "title": "Weltreise", "subtitle": "Handtuchkrieg & Festival" },
-      { "icon": "⏳", "title": "Zeitreise", "subtitle": "Sponsoren-Turnier & Steueroase" },
-      { "icon": "🛸", "title": "Fantasy & Sci-Fi", "subtitle": "Drachen-TÜV & Schwarzmarkt" }
+      {
+        "icon": "🏙️",
+        "title": "Alltag & Stadt",
+        "subtitle": "Flohmarkt & Bahnhof +145 Min."
+      },
+      {
+        "icon": "🌍",
+        "title": "Weltreise",
+        "subtitle": "Handtuchkrieg & Festival"
+      },
+      {
+        "icon": "⏳",
+        "title": "Zeitreise",
+        "subtitle": "Sponsoren-Turnier & Steueroase"
+      },
+      {
+        "icon": "🛸",
+        "title": "Fantasy & Sci-Fi",
+        "subtitle": "Drachen-TÜV & Schwarzmarkt"
+      }
     ],
     "footerRight": "Schwierigkeit: ★☆☆☆☆ bis ★★★★★ Meister-Chaos · A4 Querformat"
   },
@@ -68,7 +84,7 @@
     "landscape": true,
     "marginMm": 8,
     "includeSolutions": true,
-    "solutionZoomFactor": 4.0
+    "solutionZoomFactor": 4
   },
   "scenes": [
     {
@@ -109,7 +125,9 @@
           "hint": "Schau einmal ganz in der Nähe des großen Stehlampen-Zweikampfs in der Mitte.",
           "x": 0.471,
           "y": 0.678,
-          "radius": 0.095
+          "radius": 0.055,
+          "rx": 0.032,
+          "ry": 0.062
         },
         {
           "id": "taube",
@@ -118,7 +136,7 @@
           "hint": "Sie überwacht kühl den Fahrradständer direkt am steinernen Kanalpfeiler.",
           "x": 0.707,
           "y": 0.515,
-          "radius": 0.042
+          "radius": 0.028
         },
         {
           "id": "thermos",
@@ -127,7 +145,7 @@
           "hint": "Oben rechts im Möbel-Wohnzimmer auf dem Tisch zwischen rotem und braunem Sofa.",
           "x": 0.735,
           "y": 0.315,
-          "radius": 0.036
+          "radius": 0.022
         },
         {
           "id": "kronleuchter",
@@ -136,7 +154,7 @@
           "markerColor": "#B45309",
           "x": 0.155,
           "y": 0.455,
-          "radius": 0.072
+          "radius": 0.052
         },
         {
           "id": "hochrad",
@@ -145,7 +163,9 @@
           "markerColor": "#0F766E",
           "x": 0.78,
           "y": 0.82,
-          "radius": 0.092
+          "radius": 0.062,
+          "rx": 0.044,
+          "ry": 0.068
         },
         {
           "id": "flamingo",
@@ -154,7 +174,7 @@
           "markerColor": "#DB2777",
           "x": 0.856,
           "y": 0.33,
-          "radius": 0.068
+          "radius": 0.044
         },
         {
           "id": "buggy-hund",
@@ -163,7 +183,7 @@
           "markerColor": "#7C3AED",
           "x": 0.371,
           "y": 0.875,
-          "radius": 0.055
+          "radius": 0.042
         }
       ]
     },
@@ -205,7 +225,9 @@
           "hint": "Er wartet völlig entspannt direkt neben dem großen rot-weißen Schnellzug.",
           "x": 0.546,
           "y": 0.517,
-          "radius": 0.062
+          "radius": 0.044,
+          "rx": 0.024,
+          "ry": 0.052
         },
         {
           "id": "taube",
@@ -214,7 +236,7 @@
           "hint": "Misch dich unten links unter die Croissant-Tauben – eine fällt aus der Reihe!",
           "x": 0.191,
           "y": 0.943,
-          "radius": 0.036
+          "radius": 0.024
         },
         {
           "id": "thermos",
@@ -223,7 +245,7 @@
           "hint": "Steht unten in der Mitte auf dem Boden direkt links neben einem gelben Rucksack.",
           "x": 0.446,
           "y": 0.94,
-          "radius": 0.044
+          "radius": 0.026
         },
         {
           "id": "schaffner",
@@ -232,7 +254,7 @@
           "markerColor": "#0284C7",
           "x": 0.742,
           "y": 0.678,
-          "radius": 0.068
+          "radius": 0.048
         },
         {
           "id": "segway",
@@ -241,7 +263,9 @@
           "markerColor": "#0F766E",
           "x": 0.58,
           "y": 0.808,
-          "radius": 0.095
+          "radius": 0.06,
+          "rx": 0.036,
+          "ry": 0.068
         },
         {
           "id": "sprinter",
@@ -250,7 +274,7 @@
           "markerColor": "#EA580C",
           "x": 0.858,
           "y": 0.785,
-          "radius": 0.088
+          "radius": 0.058
         },
         {
           "id": "rotmantel",
@@ -259,7 +283,9 @@
           "markerColor": "#7C3AED",
           "x": 0.292,
           "y": 0.562,
-          "radius": 0.072
+          "radius": 0.048,
+          "rx": 0.026,
+          "ry": 0.056
         }
       ]
     },
@@ -301,7 +327,9 @@
           "hint": "Völlig falsch angezogen auf den sonnigen Pool-Fliesen rechts oben nahe dem Holzsteg.",
           "x": 0.638,
           "y": 0.416,
-          "radius": 0.078
+          "radius": 0.046,
+          "rx": 0.026,
+          "ry": 0.052
         },
         {
           "id": "taube",
@@ -310,7 +338,7 @@
           "hint": "Sie sitzt oben in der Mitte auf einer weißen Mauer direkt über dem Mülleimer.",
           "x": 0.462,
           "y": 0.164,
-          "radius": 0.044
+          "radius": 0.026
         },
         {
           "id": "thermos",
@@ -319,7 +347,7 @@
           "hint": "Steht am Poolrand direkt bei den Sonnencreme-Flaschen des krebsroten Mannes.",
           "x": 0.455,
           "y": 0.614,
-          "radius": 0.04
+          "radius": 0.024
         },
         {
           "id": "papp-hai",
@@ -328,7 +356,7 @@
           "markerColor": "#0284C7",
           "x": 0.875,
           "y": 0.875,
-          "radius": 0.088
+          "radius": 0.056
         },
         {
           "id": "einhorn-pool",
@@ -337,7 +365,7 @@
           "markerColor": "#DB2777",
           "x": 0.32,
           "y": 0.422,
-          "radius": 0.068
+          "radius": 0.048
         },
         {
           "id": "hut-turm",
@@ -346,7 +374,7 @@
           "markerColor": "#B45309",
           "x": 0.668,
           "y": 0.258,
-          "radius": 0.078
+          "radius": 0.054
         },
         {
           "id": "liegestuhl",
@@ -355,7 +383,9 @@
           "markerColor": "#EA580C",
           "x": 0.195,
           "y": 0.728,
-          "radius": 0.095
+          "radius": 0.064,
+          "rx": 0.072,
+          "ry": 0.046
         }
       ]
     },
@@ -397,7 +427,9 @@
           "hint": "Steht in der Bildmitte direkt rechts neben der gelben Mülltonne – diesmal sogar in Pfütze!",
           "x": 0.482,
           "y": 0.657,
-          "radius": 0.06
+          "radius": 0.042,
+          "rx": 0.024,
+          "ry": 0.048
         },
         {
           "id": "taube",
@@ -406,7 +438,7 @@
           "hint": "Behält auf dem Dach des gelben Dixi-Klos rechts den kompletten Überblick.",
           "x": 0.833,
           "y": 0.624,
-          "radius": 0.038
+          "radius": 0.024
         },
         {
           "id": "thermos",
@@ -415,7 +447,7 @@
           "hint": "Ganz links unten im Schlamm neben dem Stuhlbein des schlafenden Campers.",
           "x": 0.081,
           "y": 0.945,
-          "radius": 0.04
+          "radius": 0.024
         },
         {
           "id": "schlauchboot",
@@ -424,7 +456,7 @@
           "markerColor": "#EA580C",
           "x": 0.382,
           "y": 0.352,
-          "radius": 0.065
+          "radius": 0.048
         },
         {
           "id": "banane",
@@ -433,7 +465,9 @@
           "markerColor": "#CA8A04",
           "x": 0.648,
           "y": 0.75,
-          "radius": 0.088
+          "radius": 0.054,
+          "rx": 0.034,
+          "ry": 0.06
         },
         {
           "id": "einhorn",
@@ -442,7 +476,9 @@
           "markerColor": "#9333EA",
           "x": 0.628,
           "y": 0.922,
-          "radius": 0.082
+          "radius": 0.052,
+          "rx": 0.034,
+          "ry": 0.058
         },
         {
           "id": "beerpong",
@@ -451,7 +487,7 @@
           "markerColor": "#0284C7",
           "x": 0.225,
           "y": 0.822,
-          "radius": 0.082
+          "radius": 0.056
         }
       ]
     },
@@ -493,7 +529,9 @@
           "hint": "Er steht völlig entspannt in der Schlange vor dem VIP-Sponsorenzelt oben rechts.",
           "x": 0.689,
           "y": 0.304,
-          "radius": 0.056
+          "radius": 0.036,
+          "rx": 0.022,
+          "ry": 0.042
         },
         {
           "id": "taube",
@@ -502,7 +540,7 @@
           "hint": "Auf dem flachen Holzpfosten der Turnierschranke, direkt über einer weißen Taube.",
           "x": 0.703,
           "y": 0.49,
-          "radius": 0.028
+          "radius": 0.017
         },
         {
           "id": "thermos",
@@ -511,7 +549,7 @@
           "hint": "Rechts bei den Holzfässern am Rand des Turnierplatzes abgestellt.",
           "x": 0.86,
           "y": 0.573,
-          "radius": 0.032
+          "radius": 0.02
         },
         {
           "id": "kaffee-wappen",
@@ -520,7 +558,7 @@
           "markerColor": "#92400E",
           "x": 0.533,
           "y": 0.415,
-          "radius": 0.038
+          "radius": 0.026
         },
         {
           "id": "pranger-pute",
@@ -529,7 +567,7 @@
           "markerColor": "#EA580C",
           "x": 0.282,
           "y": 0.892,
-          "radius": 0.065
+          "radius": 0.046
         },
         {
           "id": "schmied",
@@ -538,7 +576,7 @@
           "markerColor": "#475569",
           "x": 0.068,
           "y": 0.868,
-          "radius": 0.065
+          "radius": 0.046
         },
         {
           "id": "vip-tuersteher",
@@ -547,7 +585,7 @@
           "markerColor": "#7C3AED",
           "x": 0.865,
           "y": 0.25,
-          "radius": 0.065
+          "radius": 0.044
         },
         {
           "id": "pferd-gras",
@@ -556,7 +594,7 @@
           "markerColor": "#0F766E",
           "x": 0.556,
           "y": 0.562,
-          "radius": 0.072
+          "radius": 0.052
         }
       ]
     },
@@ -598,7 +636,9 @@
           "hint": "Er stellt sich ganz geduldig hinten in der Samtkordel-Schlange am Gold-Schalter an.",
           "x": 0.481,
           "y": 0.789,
-          "radius": 0.036
+          "radius": 0.024,
+          "rx": 0.015,
+          "ry": 0.028
         },
         {
           "id": "taube",
@@ -607,7 +647,7 @@
           "hint": "Sie überwacht den Luxus-Steg oben rechts von einem einzelnen Holzpfosten aus.",
           "x": 0.77,
           "y": 0.197,
-          "radius": 0.02
+          "radius": 0.013
         },
         {
           "id": "thermos",
@@ -616,7 +656,7 @@
           "hint": "Steht auf einem Fass direkt vor dem grünen Gebüsch am Pavillon der Blaskapelle.",
           "x": 0.607,
           "y": 0.832,
-          "radius": 0.02
+          "radius": 0.012
         },
         {
           "id": "skelett-richter",
@@ -625,7 +665,7 @@
           "markerColor": "#64748B",
           "x": 0.095,
           "y": 0.148,
-          "radius": 0.032
+          "radius": 0.023
         },
         {
           "id": "rum-ratten",
@@ -634,7 +674,7 @@
           "markerColor": "#B45309",
           "x": 0.12,
           "y": 0.58,
-          "radius": 0.044
+          "radius": 0.032
         },
         {
           "id": "auktions-hai",
@@ -643,7 +683,7 @@
           "markerColor": "#0284C7",
           "x": 0.881,
           "y": 0.056,
-          "radius": 0.032
+          "radius": 0.022
         },
         {
           "id": "schwein-auf-x",
@@ -652,7 +692,7 @@
           "markerColor": "#DB2777",
           "x": 0.854,
           "y": 0.478,
-          "radius": 0.028
+          "radius": 0.02
         },
         {
           "id": "pogo-pirat",
@@ -661,7 +701,7 @@
           "markerColor": "#0F766E",
           "x": 0.258,
           "y": 0.798,
-          "radius": 0.034
+          "radius": 0.024
         },
         {
           "id": "pelikan-dieb",
@@ -670,7 +710,7 @@
           "markerColor": "#7C3AED",
           "x": 0.51,
           "y": 0.708,
-          "radius": 0.038
+          "radius": 0.028
         },
         {
           "id": "krake-jongleur",
@@ -679,7 +719,7 @@
           "markerColor": "#EA580C",
           "x": 0.852,
           "y": 0.935,
-          "radius": 0.042
+          "radius": 0.03
         }
       ]
     },
@@ -721,7 +761,9 @@
           "hint": "Er steht völlig entspannt direkt neben der hölzernen Drachen-TÜV-Rampe beim Dackel-Drachen.",
           "x": 0.45,
           "y": 0.561,
-          "radius": 0.042
+          "radius": 0.026,
+          "rx": 0.016,
+          "ry": 0.03
         },
         {
           "id": "taube",
@@ -730,7 +772,7 @@
           "hint": "Sie hat die perfekte Aussicht direkt auf der sonnigen Brüstung der Steinbrücke.",
           "x": 0.564,
           "y": 0.615,
-          "radius": 0.022
+          "radius": 0.014
         },
         {
           "id": "thermos",
@@ -739,7 +781,7 @@
           "hint": "Abgestellt auf der hellen Kanalmauer direkt neben dem Jungen mit dem Brot.",
           "x": 0.753,
           "y": 0.721,
-          "radius": 0.022
+          "radius": 0.012
         },
         {
           "id": "greif-teppich",
@@ -748,7 +790,7 @@
           "markerColor": "#EA580C",
           "x": 0.14,
           "y": 0.068,
-          "radius": 0.038
+          "radius": 0.027
         },
         {
           "id": "drachen-waage",
@@ -757,7 +799,7 @@
           "markerColor": "#DC2626",
           "x": 0.633,
           "y": 0.088,
-          "radius": 0.038
+          "radius": 0.028
         },
         {
           "id": "einhorn-test",
@@ -766,7 +808,7 @@
           "markerColor": "#DB2777",
           "x": 0.095,
           "y": 0.485,
-          "radius": 0.038
+          "radius": 0.028
         },
         {
           "id": "tuev-drache",
@@ -775,7 +817,7 @@
           "markerColor": "#0284C7",
           "x": 0.52,
           "y": 0.44,
-          "radius": 0.052
+          "radius": 0.036
         },
         {
           "id": "liebestrank-ritter",
@@ -784,7 +826,7 @@
           "markerColor": "#9333EA",
           "x": 0.155,
           "y": 0.664,
-          "radius": 0.038
+          "radius": 0.026
         },
         {
           "id": "ork-gaensebluemchen",
@@ -793,7 +835,7 @@
           "markerColor": "#15803D",
           "x": 0.567,
           "y": 0.938,
-          "radius": 0.04
+          "radius": 0.028
         },
         {
           "id": "schlafanzug-portal",
@@ -802,7 +844,7 @@
           "markerColor": "#4F46E5",
           "x": 0.91,
           "y": 0.822,
-          "radius": 0.04
+          "radius": 0.028
         }
       ]
     }
