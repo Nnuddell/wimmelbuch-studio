@@ -144,10 +144,10 @@
           "characterId": "thermos",
           "label": "Geheime Thermoskanne",
           "hint": "Oben rechts im Möbel-Wohnzimmer auf dem Tisch zwischen rotem und braunem Sofa.",
-          "x": 0.735,
-          "y": 0.315,
+          "x": 0.741,
+          "y": 0.318,
           "radius": 0.022,
-          "rx": 0.014,
+          "rx": 0.011,
           "ry": 0.026
         },
         {
@@ -166,11 +166,11 @@
           "label": "Hochrad-Typ",
           "hint": "Unten rechts am Kanal fährt jemand im Anzug auffällig unauffällig auf viel zu großen Rädern.",
           "markerColor": "#0F766E",
-          "x": 0.778,
-          "y": 0.8,
+          "x": 0.774,
+          "y": 0.842,
           "radius": 0.062,
-          "rx": 0.046,
-          "ry": 0.088
+          "rx": 0.056,
+          "ry": 0.118
         },
         {
           "id": "flamingo",
@@ -188,9 +188,11 @@
           "label": "Hund im Luxus-Buggy",
           "hint": "Unten links schiebt ein Typ mit Sonnenbrille etwas Flauschiges durch die Menge.",
           "markerColor": "#7C3AED",
-          "x": 0.379,
-          "y": 0.868,
-          "radius": 0.036
+          "x": 0.373,
+          "y": 0.884,
+          "radius": 0.044,
+          "rx": 0.044,
+          "ry": 0.048
         }
       ]
     },
@@ -241,11 +243,11 @@
           "characterId": "taube",
           "label": "Taube 47",
           "hint": "Misch dich unten links unter die Croissant-Tauben – eine fällt aus der Reihe!",
-          "x": 0.192,
-          "y": 0.938,
+          "x": 0.196,
+          "y": 0.946,
           "radius": 0.024,
-          "rx": 0.024,
-          "ry": 0.022
+          "rx": 0.022,
+          "ry": 0.021
         },
         {
           "id": "thermos",
