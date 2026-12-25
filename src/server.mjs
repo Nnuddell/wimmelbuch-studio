@@ -123,11 +123,17 @@ async function listBooks() {
     const cfgPath = path.join(BOOKS_DIR, entry.name, 'book.config.json');
     try {
       const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
+      const mainScenes = (Array.isArray(cfg.scenes) ? cfg.scenes : []).filter((s) => !s?.secretBonus);
+      const totalTargets = mainScenes.reduce((sum, s) => sum + (Array.isArray(s.targets) ? s.targets.length : 0), 0);
       books.push({
         id: entry.name,
         title: cfg.meta?.title || entry.name,
         subtitle: cfg.meta?.subtitle || '',
-        sceneCount: Array.isArray(cfg.scenes) ? cfg.scenes.length : 0,
+        badgeText: cfg.cover?.badgeText || '',
+        coverLayout: cfg.cover?.layout || 'full',
+        sceneCount: mainScenes.length,
+        totalTargets,
+        scenes: mainScenes.map((s) => ({ id: s.id })),
         cover: cfg.cover?.image ? `/books/${encodeURIComponent(entry.name)}/${cfg.cover.image}` : ''
       });
     } catch {

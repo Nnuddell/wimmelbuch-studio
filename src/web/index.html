@@ -19,7 +19,6 @@
         <span class="brand-icon" aria-hidden="true">🔍</span>
         <span class="brand-title" id="topbar-title">Wimmelbuch Studio</span>
       </button>
-      <select class="book-select hidden" id="book-switcher" title="Buch wechseln" aria-label="Buch wechseln"></select>
     </div>
 
     <nav class="topbar-nav" aria-label="Hauptnavigation">
@@ -82,19 +81,29 @@
     <!-- ÜBERSICHT / COVER -->
     <section id="view-overview" class="view active">
       <div class="overview-wrap">
-        <div class="hero-card">
-          <div class="hero-media">
-            <img id="cover-img" src="" alt="Buch-Cover">
-            <div class="hero-badge" id="cover-badge"></div>
+        <section class="books-shelf-section hidden" id="books-shelf-section" aria-label="Buchauswahl">
+          <div class="shelf-head">
+            <span class="shelf-eyebrow">📚 Deine Wimmelbücher</span>
+            <span class="shelf-hint" id="books-shelf-count"></span>
           </div>
-          <div class="hero-content">
+          <div class="books-shelf" id="books-shelf" role="tablist" aria-label="Buch wechseln"></div>
+        </section>
+
+        <div class="hero-banner" id="hero-banner">
+          <img class="hero-banner-img" id="cover-img" src="" alt="Buch-Cover">
+          <div class="hero-banner-scrim" aria-hidden="true"></div>
+          <div class="hero-badge" id="cover-badge"></div>
+          <div class="hero-banner-content">
             <p class="eyebrow" id="meta-author"></p>
             <h1 id="meta-title"></h1>
             <p class="hero-subtitle" id="meta-subtitle"></p>
             <p class="hero-dedication" id="meta-dedication"></p>
+            <div class="hero-progress-wrap">
+              <div class="hero-progress-track"><div class="hero-progress-fill" id="hero-progress-fill"></div></div>
+              <span class="hero-progress-label" id="hero-progress-label">0 / 0 gefunden</span>
+            </div>
             <div class="hero-actions">
               <button class="btn-primary btn-lg" id="btn-start-first">🔍 Jetzt suchen</button>
-              <button class="btn-secondary btn-sm hidden" id="btn-overview-update">🔄 App aktualisieren</button>
             </div>
           </div>
         </div>
@@ -110,17 +119,18 @@
           <ul class="whats-new-list" id="whats-new-list"></ul>
         </section>
 
-        <section class="section-block">
-          <div class="section-header">
-            <h2>Wen du in jeder Welt findest</h2>
-            <p>Achte auf diese drei Stammgäste – und entdecke zusätzlich witzige Extra-Details in jedem Bild!</p>
+        <section class="section-block characters-strip-section">
+          <div class="section-header-inline">
+            <h2>Stammgäste</h2>
+            <span class="section-inline-hint">Tippen für Steckbrief</span>
           </div>
-          <div class="characters-grid" id="characters-grid"></div>
+          <div class="characters-strip" id="characters-grid"></div>
+          <div class="char-detail-drawer hidden" id="character-detail-drawer" role="region" aria-live="polite"></div>
         </section>
 
-        <section class="section-block">
+        <section class="section-block scenes-section">
           <div class="section-header">
-            <h2>Alle Szenen</h2>
+            <h2>Alle Welten</h2>
             <p id="scenes-subtitle">Wähle ein Wimmelbild und steigere dich Schritt für Schritt.</p>
           </div>
           <div class="scenes-grid" id="scenes-grid"></div>

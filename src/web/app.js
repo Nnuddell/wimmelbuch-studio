@@ -53,6 +53,7 @@ const state = {
   activeHintTargetId: null,
   targetFilter: 'all',
   storyExpanded: false,
+  selectedCharId: null,
   showFoundMarkers: true,
   settingsOpen: false,
   backupModalOpen: false,
@@ -428,7 +429,6 @@ function initPwaUpdater(initialMeta) {
 
   const checkBtn = document.getElementById('btn-check-update');
   const notifyBtn = document.getElementById('btn-notifications');
-  const overviewBtn = document.getElementById('btn-overview-update');
   const versionLabel = document.getElementById('app-version-label');
   const banner = document.getElementById('update-banner');
   const bannerText = document.getElementById('update-banner-text');
@@ -437,7 +437,6 @@ function initPwaUpdater(initialMeta) {
 
   checkBtn?.classList.remove('hidden');
   notifyBtn?.classList.remove('hidden');
-  overviewBtn?.classList.remove('hidden');
   if (versionLabel) {
     const formattedDate = formatBuiltAt(builtAt);
     if (formattedDate) {
@@ -663,7 +662,6 @@ function initPwaUpdater(initialMeta) {
 
   notifyBtn?.addEventListener('click', () => toggleNotifications());
   checkBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
-  overviewBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
   applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: true }));
   dismissBtn?.addEventListener('click', () => {
     dismissedVersion = banner?.dataset?.remoteVersion || dismissedVersion;
@@ -806,8 +804,6 @@ function renderWhatsNewPanel() {
     btn.addEventListener('click', async () => {
       enterSearchFullscreen();
       if (item.bookId && item.bookId !== state.bookId) {
-        const select = document.getElementById('book-switcher');
-        if (select) select.value = item.bookId;
         await loadBook(item.bookId);
       }
       const targetIdx = getMainScenes().findIndex((s) => s.id === item.sceneId);
@@ -1470,6 +1466,114 @@ function switchView(viewName, { fromHistory = false } = {}) {
   }
 }
 
+function computeBookStoredProgress(bookMeta) {
+  if (!bookMeta?.id) return { found: 0, total: 0, pct: 0 };
+  if (bookMeta.id === state.bookId && state.config?.scenes) {
+    const p = computeMainProgress(state.config.scenes, state.foundByScene);
+    const pct = p.total > 0 ? Math.round((p.found / p.total) * 100) : 0;
+    return { found: p.found, total: p.total, pct };
+  }
+  const stored = readJsonStorage(`wimmelbuch-progress:${bookMeta.id}`, {});
+  const total = Number(bookMeta.totalTargets || 0);
+  const allowedScenes = Array.isArray(bookMeta.scenes) && bookMeta.scenes.length > 0
+    ? new Set(bookMeta.scenes.map((s) => s.id))
+    : null;
+  let found = 0;
+  for (const [sceneId, ids] of Object.entries(stored || {})) {
+    if (allowedScenes && !allowedScenes.has(sceneId)) continue;
+    if (Array.isArray(ids)) found += new Set(ids).size;
+  }
+  if (total > 0 && found > total) found = total;
+  const pct = total > 0 ? Math.round((found / total) * 100) : 0;
+  return { found, total, pct };
+}
+
+function renderBooksShelf() {
+  const section = document.getElementById('books-shelf-section');
+  const shelf = document.getElementById('books-shelf');
+  const countEl = document.getElementById('books-shelf-count');
+  if (!section || !shelf) return;
+
+  if (!Array.isArray(state.books) || state.books.length <= 1) {
+    section.classList.add('hidden');
+    shelf.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('hidden');
+  if (countEl) countEl.textContent = `${state.books.length} Bücher`;
+  shelf.innerHTML = '';
+
+  let activeCard = null;
+  for (const b of state.books) {
+    const isActive = b.id === state.bookId;
+    const prog = computeBookStoredProgress(b);
+    const sceneLabel = `${Number(b.sceneCount || b.scenes?.length || 0)} ${Number(b.sceneCount || b.scenes?.length || 0) === 1 ? 'Welt' : 'Welten'}`;
+    const coverSrc = b.cover || '';
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `book-shelf-card${isActive ? ' is-active' : ''}`;
+    card.dataset.bookId = b.id;
+    card.setAttribute('role', 'tab');
+    card.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    card.innerHTML = `
+      <div class="book-shelf-thumb${b.coverLayout === 'spread-wrap' ? ' is-spread-wrap' : ''}">
+        ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title || b.id)}" loading="lazy">` : ''}
+        ${isActive ? '<span class="book-shelf-pill is-active">Aktiv</span>' : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '')}
+      </div>
+      <div class="book-shelf-body">
+        <span class="book-shelf-title">${escapeHtml(b.title || b.id)}</span>
+        <span class="book-shelf-meta">${escapeHtml(sceneLabel)}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}</span>
+        <div class="book-shelf-track"><div class="book-shelf-fill" style="width:${prog.pct}%"></div></div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      if (b.id !== state.bookId) {
+        loadBook(b.id);
+      }
+    });
+    if (isActive) activeCard = card;
+    shelf.appendChild(card);
+  }
+
+  if (activeCard && typeof activeCard.scrollIntoView === 'function') {
+    requestAnimationFrame(() => {
+      activeCard.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    });
+  }
+}
+
+function renderCharacterDetailDrawer() {
+  const drawer = document.getElementById('character-detail-drawer');
+  if (!drawer) return;
+  const ch = (state.config?.characters || []).find((c) => c.id === state.selectedCharId);
+  if (!ch) {
+    drawer.classList.add('hidden');
+    drawer.innerHTML = '';
+    return;
+  }
+  drawer.innerHTML = `
+    <div class="char-detail-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
+      <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
+    </div>
+    <div class="char-detail-copy">
+      <span class="char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
+      <h3>${escapeHtml(ch.name)}</h3>
+      <p>${escapeHtml(ch.description || '')}</p>
+    </div>
+    <button type="button" class="btn-ghost btn-xs char-detail-close" id="btn-close-char-detail" aria-label="Steckbrief schließen">✕</button>
+  `;
+  drawer.querySelector('#btn-close-char-detail')?.addEventListener('click', () => {
+    state.selectedCharId = null;
+    document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
+      el.classList.remove('is-selected');
+      el.setAttribute('aria-expanded', 'false');
+    });
+    renderCharacterDetailDrawer();
+  });
+  drawer.classList.remove('hidden');
+}
+
 function renderOverview() {
   const cfg = state.config;
   if (!cfg) return;
@@ -1477,33 +1581,44 @@ function renderOverview() {
   document.title = cfg.meta.title;
   document.getElementById('topbar-title').textContent = cfg.meta.title;
 
-  const heroCard = document.querySelector('.hero-card');
-  if (heroCard) heroCard.classList.toggle('is-spread-wrap', cfg.cover?.layout === 'spread-wrap');
+  renderBooksShelf();
+
+  const heroBanner = document.getElementById('hero-banner');
+  if (heroBanner) heroBanner.classList.toggle('is-spread-wrap', cfg.cover?.layout === 'spread-wrap');
   document.getElementById('cover-img').src = assetUrl(cfg.cover?.image || '');
-  document.getElementById('cover-badge').textContent = cfg.cover?.badgeText || `${cfg.scenes.length} Welten`;
+  document.getElementById('cover-badge').textContent = cfg.cover?.badgeText || `${getMainScenes().length} Welten`;
   document.getElementById('meta-author').textContent = cfg.meta.author || 'Wimmelbuch Studio';
   document.getElementById('meta-title').textContent = cfg.meta.title;
   document.getElementById('meta-subtitle').textContent = cfg.meta.subtitle;
   document.getElementById('meta-dedication').textContent = cfg.meta.dedication || '';
 
+  const prog = computeMainProgress(cfg.scenes, state.foundByScene);
+  const heroPct = prog.total > 0 ? Math.round((prog.found / prog.total) * 100) : 0;
+  const heroFill = document.getElementById('hero-progress-fill');
+  const heroLbl = document.getElementById('hero-progress-label');
+  if (heroFill) heroFill.style.width = `${heroPct}%`;
+  if (heroLbl) heroLbl.textContent = `${prog.found} / ${prog.total} gefunden`;
+
   const charGrid = document.getElementById('characters-grid');
   charGrid.innerHTML = '';
+  if (state.selectedCharId && !(cfg.characters || []).some((c) => c.id === state.selectedCharId)) {
+    state.selectedCharId = null;
+  }
   for (const ch of cfg.characters || []) {
-    const card = document.createElement('div');
-    card.className = 'char-card';
-    card.dataset.charId = ch.id || '';
-    card.innerHTML = `
-      <div class="char-avatar-wrap" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
+    const isSelected = ch.id === state.selectedCharId;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `char-chip${isSelected ? ' is-selected' : ''}`;
+    chip.dataset.charId = ch.id || '';
+    chip.setAttribute('aria-expanded', isSelected ? 'true' : 'false');
+    chip.innerHTML = `
+      <span class="char-chip-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
         <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
-      </div>
-      <div>
-        <span class="char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
-        <h3>${escapeHtml(ch.name)}</h3>
-        <p>${escapeHtml(ch.description || '')}</p>
-      </div>
+      </span>
+      <span class="char-chip-name">${escapeHtml(ch.name)}</span>
     `;
-    if (ch.id === 'thermos' && state.bossScene) {
-      card.addEventListener('click', () => {
+    chip.addEventListener('click', () => {
+      if (ch.id === 'thermos' && state.bossScene) {
         const now = Date.now();
         if (now - state.thermosLastTapAt > 2500) {
           state.thermosTapCount = 0;
@@ -1514,11 +1629,20 @@ function renderOverview() {
           state.thermosTapCount = 0;
           unlockBossAndPersist();
           triggerBossIntro();
+          return;
         }
+      }
+      state.selectedCharId = state.selectedCharId === ch.id ? null : ch.id;
+      document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
+        const active = el.dataset.charId === state.selectedCharId;
+        el.classList.toggle('is-selected', active);
+        el.setAttribute('aria-expanded', active ? 'true' : 'false');
       });
-    }
-    charGrid.appendChild(card);
+      renderCharacterDetailDrawer();
+    });
+    charGrid.appendChild(chip);
   }
+  renderCharacterDetailDrawer();
 
   renderWhatsNewPanel();
 
@@ -1555,7 +1679,7 @@ function renderOverview() {
         <h3>${escapeHtml(scene.title)}</h3>
         <div class="scene-stars-row">
           <span class="stars">${renderStars(scene.difficulty)}</span>
-          <span style="color:var(--muted);font-weight:700">${foundCount} / ${targets.length} gefunden</span>
+          <span class="scene-count-label">${foundCount} / ${targets.length}</span>
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
       </div>
@@ -1902,6 +2026,7 @@ async function loadBook(bookId) {
   state.currentSceneIdx = 0;
   loadProgress();
   state.bossScene = resolveBossScene(state.bookId, state.config?.scenes);
+  state.selectedCharId = null;
   renderOverview();
   initBossStateForCurrentBook();
   if (!window.__OFFLINE_BUNDLE__ && state.currentView === 'overview') {
@@ -1919,9 +2044,7 @@ async function refreshBookSwitcher() {
   const res = await fetch('/api/books');
   const json = await res.json();
   state.books = json.books || [];
-  const select = document.getElementById('book-switcher');
-  select.innerHTML = state.books.map((b) => `<option value="${b.id}" ${b.id === state.bookId ? 'selected' : ''}>${b.title}</option>`).join('');
-  select.classList.toggle('hidden', state.books.length === 0);
+  renderBooksShelf();
 }
 
 async function init() {
@@ -2052,8 +2175,6 @@ async function init() {
       else if (availableIds.has('herr-niemand')) initialId = 'herr-niemand';
       else if (state.books[0]?.id) initialId = state.books[0].id;
       await loadBook(initialId);
-      const select = document.getElementById('book-switcher');
-      if (select) select.value = initialId;
     } else {
       state.staticMode = true;
       let initialId = 'wo-steckt-leo';
@@ -2069,11 +2190,6 @@ async function init() {
           if (requested && availableIds.has(requested)) initialId = requested;
           else if (staticMeta.defaultBook && availableIds.has(staticMeta.defaultBook)) initialId = staticMeta.defaultBook;
           else initialId = state.books[0].id;
-          const select = document.getElementById('book-switcher');
-          if (select) {
-            select.innerHTML = state.books.map((b) => `<option value="${b.id}" ${b.id === initialId ? 'selected' : ''}>${b.title}</option>`).join('');
-            select.classList.toggle('hidden', state.books.length <= 1);
-          }
         } else {
           initialId = staticMeta.bookId || 'wo-steckt-leo';
         }
@@ -2105,10 +2221,6 @@ async function init() {
       if (btn.dataset.view === 'search') enterSearchFullscreen();
       switchView(btn.dataset.view);
     });
-  });
-
-  document.getElementById('book-switcher').addEventListener('change', (e) => {
-    loadBook(e.target.value);
   });
 
   document.getElementById('btn-settings-menu')?.addEventListener('click', (e) => {

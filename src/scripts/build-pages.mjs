@@ -223,25 +223,32 @@ async function buildPages() {
     await optimizeBookAvatars(bookSrc, bookDest, cfg);
 
     const scenesMeta = [];
+    let totalMainTargets = 0;
     for (const sc of cfg.scenes || []) {
       const contentHash = await computeSceneContentHash(bookDest, sc);
       sc.contentHash = contentHash;
       if (!sc.secretBonus) {
         scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
+        totalMainTargets += Array.isArray(sc.targets) ? sc.targets.length : 0;
       }
     }
 
     await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
 
+    const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     booksMeta.push({
       id: bookId,
       title: cfg.meta?.title || bookId,
+      subtitle: cfg.meta?.subtitle || '',
+      badgeText: cfg.cover?.badgeText || '',
+      cover: cfg.cover?.image ? `${basePrefix}/${cfg.cover.image}` : '',
+      coverLayout: cfg.cover?.layout || 'full',
       sceneCount: scenesMeta.length,
+      totalTargets: totalMainTargets,
       scenes: scenesMeta
     });
     totalScenes += scenesMeta.length;
 
-    const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     precacheUrls.add(`${basePrefix}/book.config.json`);
     if (cfg.cover?.image) precacheUrls.add(`${basePrefix}/${cfg.cover.image}`);
     for (const ch of cfg.characters || []) {
