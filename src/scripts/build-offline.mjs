@@ -7,9 +7,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 const FRIENDLY_NAMES = {
+  'herr-niemand-tutorial': 'herr-niemand-tag-1-offline.html',
   'herr-niemand': 'wo-ist-herr-niemand-offline.html',
-  'herr-niemand-weltreise': 'herr-niemand-2-0-offline.html',
-  'wo-steckt-leo': 'wo-steckt-leo-offline.html'
+  'herr-niemand-weltreise': 'herr-niemand-2-0-offline.html'
 };
 
 function parseArgs(argv) {
@@ -65,6 +65,9 @@ export async function buildOffline(bookId) {
     } else if (scene.image) {
       jobs.push({ rel: scene.image, maxWidth: 4096, maxHeight: 4096, quality: 84 });
     }
+    if (scene.revealImage) {
+      jobs.push({ rel: scene.revealImage, directWebp: true, maxWidth: 1600, maxHeight: 900, quality: 82 });
+    }
     for (const t of scene.targets || []) {
       if (t?.avatar) {
         jobs.push({ rel: t.avatar, maxWidth: 256, maxHeight: 256, quality: 86 });
@@ -98,16 +101,29 @@ export async function buildOffline(bookId) {
   }
 
   const webDir = path.join(PROJECT_ROOT, 'src', 'web');
+  const introAssets = [];
+  for (let i = 1; i <= 4; i++) {
+    const p = path.join(webDir, 'assets', 'intro', `panel-${i}.webp`);
+    try {
+      const buf = await fs.readFile(p);
+      introAssets.push(`data:image/webp;base64,${buf.toString('base64')}`);
+    } catch {
+      introAssets.push('');
+    }
+  }
   let html = await fs.readFile(path.join(webDir, 'index.html'), 'utf8');
   const css = await fs.readFile(path.join(webDir, 'styles.css'), 'utf8');
   const updatesJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'updates.js'), 'utf8'));
+  const progressionJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'progression.js'), 'utf8'));
+  const introComicJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'intro-comic.js'), 'utf8'));
+  const tutorialCoachJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'tutorial-coach.js'), 'utf8'));
   const navHistoryJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'nav-history.js'), 'utf8'));
   const bossLogicJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-logic.js'), 'utf8'));
   const bossModeJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-mode.js'), 'utf8'));
   const viewerJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'viewer.js'), 'utf8'));
   const appJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'app.js'), 'utf8'));
 
-  const bundle = { bookId, config, assets };
+  const bundle = { bookId, config, assets, introAssets };
   const safeBundleJson = JSON.stringify(bundle).replace(/<\/script/gi, '<\\/script');
 
   // CSS direkt einbetten
@@ -129,6 +145,9 @@ window.__OFFLINE_BUNDLE__ = ${safeBundleJson};
 <script>
 (function() {
 ${updatesJs}
+${progressionJs}
+${introComicJs}
+${tutorialCoachJs}
 ${navHistoryJs}
 ${bossLogicJs}
 ${bossModeJs}

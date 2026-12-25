@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 function parseArgs(argv) {
-  const args = { book: 'wo-steckt-leo', web: false };
+  const args = { book: 'herr-niemand-tutorial', web: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--book' && argv[i + 1]) {
       args.book = argv[i + 1];

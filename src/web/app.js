@@ -1,5 +1,22 @@
 import { SceneViewer } from './viewer.js';
 import { createNavStackController } from './nav-history.js';
+import { showIntroComic } from './intro-comic.js';
+import { createTutorialCoach } from './tutorial-coach.js';
+import {
+  TRILOGY_MIGRATION_KEY,
+  UNLOCKED_BOOKS_KEY,
+  FREEPLAY_ALL_KEY,
+  LAST_BOOK_KEY,
+  INTRO_SEEN_KEY,
+  TUTORIAL_COACH_DONE_KEY,
+  parseProgressionQueryFlags,
+  runTrilogyFreshStartMigration,
+  sortBooksInCampaignOrder,
+  computeBookCompletion,
+  computeBookUnlockMap,
+  pickInitialBookId,
+  shouldAutoShowIntro
+} from './progression.js';
 import {
   SEEN_SNAPSHOT_KEY,
   NOTIFY_OPTIN_KEY,
@@ -39,7 +56,9 @@ const state = {
   staticMode: false,
   staticMultiBook: false,
   books: [],
-  bookId: 'wo-steckt-leo',
+  bookUnlockMap: {},
+  freeplayAll: false,
+  bookId: 'herr-niemand-tutorial',
   config: null,
   currentView: 'overview',
   currentSceneIdx: 0,
@@ -58,8 +77,12 @@ const state = {
   settingsOpen: false,
   backupModalOpen: false,
   resetModalOpen: false,
+  bookUnlockModalOpen: false,
+  introComicHandle: null,
+  tutorialCoach: null,
   bossIntroHandle: null,
   bossVictoryHandle: null,
+  pendingUnlockBookId: null,
   hudIdleTimer: 0,
   nav: null,
   showSolutions: false,
@@ -181,12 +204,29 @@ function wakeSearchHud() {
   if (state.currentView !== 'search') return;
   const sb = document.getElementById('search-sidebar');
   const sidebarOpen = isCompactViewport() && sb && !sb.classList.contains('collapsed');
-  const overlayBlocking = sidebarOpen || state.resetModalOpen || state.backupModalOpen || state.settingsOpen || Boolean(state.bossIntroHandle) || Boolean(state.bossVictoryHandle);
+  const overlayBlocking =
+    sidebarOpen ||
+    state.resetModalOpen ||
+    state.backupModalOpen ||
+    state.bookUnlockModalOpen ||
+    state.settingsOpen ||
+    Boolean(state.introComicHandle) ||
+    Boolean(state.bossIntroHandle) ||
+    Boolean(state.bossVictoryHandle);
   if (overlayBlocking) return;
   state.hudIdleTimer = window.setTimeout(() => {
     const sbNow = document.getElementById('search-sidebar');
     const openNow = isCompactViewport() && sbNow && !sbNow.classList.contains('collapsed');
-    if (state.currentView === 'search' && !openNow && !state.resetModalOpen && !state.backupModalOpen && !state.bossIntroHandle && !state.bossVictoryHandle) {
+    if (
+      state.currentView === 'search' &&
+      !openNow &&
+      !state.resetModalOpen &&
+      !state.backupModalOpen &&
+      !state.bookUnlockModalOpen &&
+      !state.introComicHandle &&
+      !state.bossIntroHandle &&
+      !state.bossVictoryHandle
+    ) {
       shell.classList.add('hud-idle');
     }
   }, 3000);
@@ -1128,10 +1168,19 @@ async function triggerBossIntro() {
   const mod = await loadBossModule();
   const thermosChar = (state.config?.characters || []).find((c) => c.id === 'thermos');
   const thermosImgUrl = thermosChar?.avatar ? assetUrl(thermosChar.avatar) : '';
+  const worldThumbUrls = getMainScenes()
+    .map((s) => (s.thumb ? assetUrl(s.thumb) : ''))
+    .filter(Boolean);
+  const bossRevealImgUrl = state.bossScene.revealImage ? assetUrl(state.bossScene.revealImage) : '';
+  const bossArenaThumbUrl = state.bossScene.thumb ? assetUrl(state.bossScene.thumb) : '';
   state.nav?.push('overlay', { id: 'boss-intro' });
   state.bossIntroHandle = mod.runBlackHoleIntro({
     sourceCanvas: state.viewer?.getCanvasElement?.() || null,
     thermosImgUrl,
+    worldThumbUrls,
+    bossRevealImgUrl,
+    bossArenaThumbUrl,
+    revealEyes: state.bossScene.revealEyes || { left: [0.45, 0.36], right: [0.55, 0.36] },
     soundEnabled: state.soundEnabled,
     onStartBoss: () => {
       state.bossIntroHandle = null;
@@ -1416,9 +1465,269 @@ function setSidebarCollapsed(collapsed, { fromHistory = false } = {}) {
   if (!next) {
     clearHudIdleTimer();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
+    state.tutorialCoach?.notifySidebarOpened();
   } else {
     wakeSearchHud();
   }
+}
+
+function getPersistedUnlockedBooks() {
+  const list = readJsonStorage(UNLOCKED_BOOKS_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+function savePersistedUnlockedBooks(ids) {
+  writeJsonStorage(UNLOCKED_BOOKS_KEY, [...new Set(ids)]);
+}
+
+function readFreeplayAll() {
+  try {
+    return localStorage.getItem(FREEPLAY_ALL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function updateFreeplayUi() {
+  const btn = document.getElementById('btn-toggle-freeplay');
+  const icon = document.getElementById('btn-freeplay-icon');
+  const label = document.getElementById('btn-freeplay-state');
+  if (icon) icon.textContent = state.freeplayAll ? '🔓' : '🔒';
+  if (label) label.textContent = state.freeplayAll ? 'An' : 'Aus';
+  if (btn) {
+    btn.classList.toggle('is-active', state.freeplayAll);
+    btn.setAttribute('aria-pressed', state.freeplayAll ? 'true' : 'false');
+  }
+}
+
+function collectProgressByBook() {
+  const progressByBook = {};
+  for (const b of state.books || []) {
+    if (!b?.id) continue;
+    progressByBook[b.id] = b.id === state.bookId
+      ? state.foundByScene
+      : readJsonStorage(`wimmelbuch-progress:${b.id}`, {});
+  }
+  return progressByBook;
+}
+
+function recomputeBookUnlocks({ persistNewlyEarned = false } = {}) {
+  state.books = sortBooksInCampaignOrder(state.books);
+  const persisted = getPersistedUnlockedBooks();
+  const unlockMap = computeBookUnlockMap(state.books, {
+    progressByBook: collectProgressByBook(),
+    persistedUnlocked: persisted,
+    freeplayAll: state.freeplayAll,
+    studioMode: state.studioMode,
+    search: window.location.search
+  });
+  state.bookUnlockMap = unlockMap;
+
+  const newlyEarnedIds = [];
+  if (persistNewlyEarned) {
+    const nextPersisted = new Set(persisted);
+    for (const [bId, info] of Object.entries(unlockMap)) {
+      if (info?.newlyEarned && info.reason === 'earned' && !nextPersisted.has(bId)) {
+        nextPersisted.add(bId);
+        newlyEarnedIds.push(bId);
+      }
+    }
+    if (newlyEarnedIds.length > 0) {
+      savePersistedUnlockedBooks([...nextPersisted]);
+    }
+  }
+  return newlyEarnedIds;
+}
+
+function playCelebrationFanfare() {
+  if (!state.soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.09);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.15, now + i * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.34);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 0.36);
+    });
+  } catch {
+    // Audio optional
+  }
+}
+
+function launchUnlockConfetti(canvas) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+  canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+  const colors = ['#f59e0b', '#16a34a', '#9f1239', '#0ea5e9', '#a855f7', '#fde047'];
+  const pieces = Array.from({ length: 56 }, (_, i) => ({
+    x: canvas.width * 0.5,
+    y: canvas.height * 0.42,
+    vx: (Math.random() - 0.5) * 16 * dpr,
+    vy: (-10 - Math.random() * 12) * dpr,
+    rot: Math.random() * Math.PI,
+    size: (6 + Math.random() * 7) * dpr,
+    color: colors[i % colors.length]
+  }));
+  const t0 = performance.now();
+  const tick = (now) => {
+    const dt = now - t0;
+    if (dt > 2100 || !state.bookUnlockModalOpen) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of pieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.34 * dpr;
+      p.rot += 0.09;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - dt / 2100);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+      ctx.restore();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function openBookUnlockModal(bookId) {
+  const meta = (state.books || []).find((b) => b.id === bookId);
+  const modal = document.getElementById('book-unlock-modal');
+  if (!meta || !modal) return;
+  state.pendingUnlockBookId = meta.id;
+  const coverEl = document.getElementById('book-unlock-cover');
+  const wrapEl = document.getElementById('book-unlock-cover-wrap');
+  const titleEl = document.getElementById('book-unlock-title');
+  const subEl = document.getElementById('book-unlock-subtitle');
+  const openBtn = document.getElementById('btn-unlock-open-book');
+  if (coverEl) {
+    coverEl.src = meta.cover || '';
+    coverEl.alt = meta.title || meta.id;
+  }
+  if (wrapEl) wrapEl.classList.toggle('is-spread-wrap', meta.coverLayout === 'spread-wrap');
+  if (titleEl) titleEl.textContent = meta.title || meta.id;
+  if (subEl) subEl.textContent = meta.subtitle || 'Das nächste Kapitel von Herr Niemand wartet auf dich!';
+  const idx = state.books.findIndex((b) => b.id === meta.id);
+  if (openBtn) openBtn.textContent = `📚 Buch ${idx >= 0 ? idx + 1 : ''} jetzt öffnen →`.replace(/\s+/g, ' ');
+
+  const wasOpen = state.bookUnlockModalOpen;
+  state.bookUnlockModalOpen = true;
+  modal.classList.remove('hidden');
+  if (!wasOpen) state.nav?.push('overlay', { id: 'book-unlock' });
+  playCelebrationFanfare();
+  vibrateFeedback([50, 40, 120]);
+  launchUnlockConfetti(document.getElementById('book-unlock-confetti'));
+  wakeSearchHud();
+}
+
+function closeBookUnlockModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('book-unlock-modal');
+  if (!modal || !state.bookUnlockModalOpen) {
+    modal?.classList.add('hidden');
+    return;
+  }
+  state.bookUnlockModalOpen = false;
+  modal.classList.add('hidden');
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
+function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
+  const panelUrls = Array.isArray(window.__OFFLINE_BUNDLE__?.introAssets) && window.__OFFLINE_BUNDLE__.introAssets.some(Boolean)
+    ? window.__OFFLINE_BUNDLE__.introAssets
+    : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
+  const markSeen = () => {
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, '1');
+    } catch {
+      // Storage optional
+    }
+  };
+  state.nav?.push('overlay', { id: 'intro-comic' });
+  state.introComicHandle = showIntroComic({
+    panelUrls,
+    soundEnabled: state.soundEnabled,
+    isFirstLaunch,
+    onFinish: async () => {
+      markSeen();
+      state.introComicHandle = null;
+      state.nav?.popFromUi();
+      if (isFirstLaunch) {
+        const firstBook = state.books[0]?.id || 'herr-niemand-tutorial';
+        if (state.bookId !== firstBook) await loadBook(firstBook);
+        enterSearchFullscreen();
+        state.currentSceneIdx = 0;
+        switchView('search');
+      } else {
+        wakeSearchHud();
+      }
+    },
+    onClose: () => {
+      markSeen();
+      state.introComicHandle = null;
+      state.nav?.popFromUi();
+      wakeSearchHud();
+    }
+  });
+}
+
+function ensureTutorialCoach(scene, { force = false } = {}) {
+  const slot = document.getElementById('tutorial-coach-slot');
+  if (!slot) return;
+  if (!scene?.isTutorial || state.inBossMode) {
+    state.tutorialCoach?.destroy();
+    return;
+  }
+  const doneBefore = (() => {
+    try {
+      return localStorage.getItem(TUTORIAL_COACH_DONE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+  const foundSet = new Set(state.foundByScene[scene.id] || []);
+  const allFound = (scene.targets || []).length > 0 && scene.targets.every((t) => foundSet.has(t.id));
+  if (!force && (doneBefore || allFound)) {
+    state.tutorialCoach?.destroy();
+    return;
+  }
+  const markCoachDone = () => {
+    try {
+      localStorage.setItem(TUTORIAL_COACH_DONE_KEY, '1');
+    } catch {
+      // Storage optional
+    }
+  };
+  if (!state.tutorialCoach) {
+    state.tutorialCoach = createTutorialCoach({
+      containerEl: slot,
+      onComplete: () => {
+        markCoachDone();
+        showToast('Tutorial abgeschlossen – viel Spaß beim Suchen!', 'success');
+      },
+      onSkip: () => {
+        markCoachDone();
+      }
+    });
+  }
+  state.tutorialCoach.start({ startStep: 0 });
 }
 
 function switchView(viewName, { fromHistory = false } = {}) {
@@ -1433,6 +1742,7 @@ function switchView(viewName, { fromHistory = false } = {}) {
   if (viewName === 'overview') {
     stopTimer();
     teardownBossMode();
+    state.tutorialCoach?.destroy();
     clearHudIdleTimer();
     clearActiveHint();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
@@ -1467,25 +1777,14 @@ function switchView(viewName, { fromHistory = false } = {}) {
 }
 
 function computeBookStoredProgress(bookMeta) {
-  if (!bookMeta?.id) return { found: 0, total: 0, pct: 0 };
+  if (!bookMeta?.id) return { found: 0, total: 0, pct: 0, isComplete: false };
   if (bookMeta.id === state.bookId && state.config?.scenes) {
     const p = computeMainProgress(state.config.scenes, state.foundByScene);
     const pct = p.total > 0 ? Math.round((p.found / p.total) * 100) : 0;
-    return { found: p.found, total: p.total, pct };
+    return { found: p.found, total: p.total, pct, isComplete: p.total > 0 && p.found >= p.total };
   }
   const stored = readJsonStorage(`wimmelbuch-progress:${bookMeta.id}`, {});
-  const total = Number(bookMeta.totalTargets || 0);
-  const allowedScenes = Array.isArray(bookMeta.scenes) && bookMeta.scenes.length > 0
-    ? new Set(bookMeta.scenes.map((s) => s.id))
-    : null;
-  let found = 0;
-  for (const [sceneId, ids] of Object.entries(stored || {})) {
-    if (allowedScenes && !allowedScenes.has(sceneId)) continue;
-    if (Array.isArray(ids)) found += new Set(ids).size;
-  }
-  if (total > 0 && found > total) found = total;
-  const pct = total > 0 ? Math.round((found / total) * 100) : 0;
-  return { found, total, pct };
+  return computeBookCompletion(bookMeta, stored);
 }
 
 function renderBooksShelf() {
@@ -1500,41 +1799,87 @@ function renderBooksShelf() {
     return;
   }
 
+  recomputeBookUnlocks({ persistNewlyEarned: false });
+
   section.classList.remove('hidden');
-  if (countEl) countEl.textContent = `${state.books.length} Bücher`;
+  const unlockedCount = state.books.filter((b) => state.bookUnlockMap[b.id]?.unlocked !== false).length;
+  if (countEl) countEl.textContent = `${unlockedCount} / ${state.books.length} freigeschaltet`;
   shelf.innerHTML = '';
 
   let activeCard = null;
-  for (const b of state.books) {
+  state.books.forEach((b, idx) => {
     const isActive = b.id === state.bookId;
+    const unlockInfo = state.bookUnlockMap[b.id] || { unlocked: true };
+    const isLocked = unlockInfo.unlocked === false;
     const prog = computeBookStoredProgress(b);
-    const sceneLabel = `${Number(b.sceneCount || b.scenes?.length || 0)} ${Number(b.sceneCount || b.scenes?.length || 0) === 1 ? 'Welt' : 'Welten'}`;
+    const sceneCount = Number(b.sceneCount || b.scenes?.length || 0);
+    const sceneLabel = `${sceneCount} ${sceneCount === 1 ? 'Welt' : 'Welten'}`;
     const coverSrc = b.cover || '';
+
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `book-shelf-card${isActive ? ' is-active' : ''}`;
+    card.className = `book-shelf-card${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}`;
     card.dataset.bookId = b.id;
+    card.dataset.locked = isLocked ? 'true' : 'false';
     card.setAttribute('role', 'tab');
     card.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    card.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+
+    const pillHtml = isLocked
+      ? '<span class="book-shelf-pill is-locked">🔒 Gesperrt</span>'
+      : isActive
+        ? '<span class="book-shelf-pill is-active">Aktiv</span>'
+        : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '');
+
+    const metaText = isLocked
+      ? `Erst Buch ${idx} (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}) abschließen`
+      : `${sceneLabel}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}`;
+
     card.innerHTML = `
       <div class="book-shelf-thumb${b.coverLayout === 'spread-wrap' ? ' is-spread-wrap' : ''}">
         ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title || b.id)}" loading="lazy">` : ''}
-        ${isActive ? '<span class="book-shelf-pill is-active">Aktiv</span>' : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '')}
+        ${pillHtml}
       </div>
       <div class="book-shelf-body">
         <span class="book-shelf-title">${escapeHtml(b.title || b.id)}</span>
-        <span class="book-shelf-meta">${escapeHtml(sceneLabel)}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}</span>
-        <div class="book-shelf-track"><div class="book-shelf-fill" style="width:${prog.pct}%"></div></div>
+        <span class="book-shelf-meta">${escapeHtml(metaText)}</span>
+        <div class="book-shelf-track"><div class="book-shelf-fill" style="width:${isLocked ? 0 : prog.pct}%"></div></div>
       </div>
     `;
     card.addEventListener('click', () => {
+      if (isLocked) {
+        card.classList.remove('is-shake');
+        void card.offsetWidth;
+        card.classList.add('is-shake');
+        vibrateFeedback([30, 40, 30]);
+        showToast(
+          `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}). Oder aktiviere den Freispiel-Modus unter ⚙️.`,
+          'info'
+        );
+        return;
+      }
       if (b.id !== state.bookId) {
+        try {
+          localStorage.setItem(LAST_BOOK_KEY, b.id);
+        } catch {
+          // Storage optional
+        }
         loadBook(b.id);
       }
     });
     if (isActive) activeCard = card;
     shelf.appendChild(card);
-  }
+
+    if (idx < state.books.length - 1) {
+      const nextBook = state.books[idx + 1];
+      const nextUnlocked = state.bookUnlockMap[nextBook.id]?.unlocked !== false;
+      const arrow = document.createElement('span');
+      arrow.className = `shelf-arrow${nextUnlocked ? ' is-unlocked' : ' is-locked'}`;
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '→';
+      shelf.appendChild(arrow);
+    }
+  });
 
   if (activeCard && typeof activeCard.scrollIntoView === 'function') {
     requestAnimationFrame(() => {
@@ -1808,6 +2153,7 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
   } else {
     startTimer();
   }
+  ensureTutorialCoach(scene);
 }
 
 function renderTargetChecklist(scene, foundSet) {
@@ -1935,6 +2281,7 @@ function triggerHint(scene, target) {
   }
 
   renderFloatingHintChip(scene, target);
+  state.tutorialCoach?.notifyHintUsed();
   if (isCompactViewport()) setSidebarCollapsed(true);
   if (state.inBossMode) {
     renderBossChecklist(state.bossBattle?.phase || 1);
@@ -1974,7 +2321,11 @@ function handleTargetHit(target) {
   playChime();
   vibrateFeedback(25);
   showToast(`Gefunden: ${target.label}!`, 'success');
+  state.tutorialCoach?.notifyFound(target);
   wakeSearchHud();
+
+  const newlyUnlockedIds = recomputeBookUnlocks({ persistNewlyEarned: true });
+  renderBooksShelf();
 
   if (state.bossScene && !state.bossUnlocked && computeMainProgress(state.config?.scenes, state.foundByScene).allFound) {
     unlockBossAndPersist();
@@ -1986,12 +2337,20 @@ function handleTargetHit(target) {
   const allDone = scene.targets.every((t) => foundSet.has(t.id));
   if (allDone) {
     stopTimer();
+    state.tutorialCoach?.notifyAllFound();
     vibrateFeedback([35, 35, 70]);
     const banner = document.getElementById('scene-complete-banner');
     banner.classList.remove('hidden');
     document.getElementById('complete-stats').textContent = `Alle ${scene.targets.length} Ziele in ${formatTime(state.elapsedSeconds)} entdeckt!`;
     document.getElementById('btn-complete-next').textContent =
       state.currentSceneIdx < getMainScenes().length - 1 ? 'Nächste Szene →' : 'Zur Übersicht';
+  }
+
+  if (newlyUnlockedIds.length > 0) {
+    const nextBookId = newlyUnlockedIds[0];
+    window.setTimeout(() => {
+      openBookUnlockModal(nextBookId);
+    }, 600);
   }
 }
 
@@ -2067,6 +2426,16 @@ async function init() {
           closeResetModal({ fromHistory: true });
           return;
         }
+        if (oid === 'book-unlock') {
+          closeBookUnlockModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'intro-comic' && state.introComicHandle) {
+          state.introComicHandle.close();
+          state.introComicHandle = null;
+          wakeSearchHud();
+          return;
+        }
         if (oid === 'boss-intro' && state.bossIntroHandle) {
           state.bossIntroHandle.close();
           state.bossIntroHandle = null;
@@ -2101,6 +2470,7 @@ async function init() {
     onTargetHit: handleTargetHit,
     onZoomChange: (pct) => {
       document.getElementById('zoom-readout').textContent = `${pct}%`;
+      state.tutorialCoach?.notifyZoom(pct);
     },
     onUserActivity: () => wakeSearchHud(),
     onEdgeSwipeProgress: (ratio) => {
@@ -2167,34 +2537,51 @@ async function init() {
         }
       });
       await refreshBookSwitcher();
+      state.books = sortBooksInCampaignOrder(state.books);
+      recomputeBookUnlocks({ persistNewlyEarned: false });
       const params = new URLSearchParams(window.location.search);
       const requested = params.get('book');
       const availableIds = new Set(state.books.map((b) => b.id));
-      let initialId = 'wo-steckt-leo';
+      let initialId = 'herr-niemand-tutorial';
       if (requested && availableIds.has(requested)) initialId = requested;
-      else if (availableIds.has('herr-niemand')) initialId = 'herr-niemand';
+      else if (availableIds.has('herr-niemand-weltreise')) initialId = 'herr-niemand-weltreise';
       else if (state.books[0]?.id) initialId = state.books[0].id;
       await loadBook(initialId);
     } else {
       state.staticMode = true;
-      let initialId = 'wo-steckt-leo';
+      runTrilogyFreshStartMigration(
+        typeof localStorage !== 'undefined' ? localStorage : null,
+        { search: window.location.search, studioMode: false }
+      );
+      state.freeplayAll = readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll;
+      updateFreeplayUi();
+
+      let initialId = 'herr-niemand-tutorial';
       let staticMeta = null;
       try {
         staticMeta = await fetch('./static-mode.json').then((r) => r.json());
         if (staticMeta.multiBook && Array.isArray(staticMeta.books) && staticMeta.books.length > 0) {
           state.staticMultiBook = true;
-          state.books = staticMeta.books;
-          const availableIds = new Set(state.books.map((b) => b.id));
-          const params = new URLSearchParams(window.location.search);
-          const requested = params.get('book');
-          if (requested && availableIds.has(requested)) initialId = requested;
-          else if (staticMeta.defaultBook && availableIds.has(staticMeta.defaultBook)) initialId = staticMeta.defaultBook;
-          else initialId = state.books[0].id;
+          state.books = sortBooksInCampaignOrder(staticMeta.books);
+          recomputeBookUnlocks({ persistNewlyEarned: true });
+          const flags = parseProgressionQueryFlags(window.location.search);
+          const lastBookId = (() => {
+            try {
+              return localStorage.getItem(LAST_BOOK_KEY) || '';
+            } catch {
+              return '';
+            }
+          })();
+          initialId = pickInitialBookId(state.books, state.bookUnlockMap, {
+            requestedBookId: flags.book,
+            lastBookId,
+            defaultBookId: staticMeta.defaultBook || 'herr-niemand-tutorial'
+          });
         } else {
-          initialId = staticMeta.bookId || 'wo-steckt-leo';
+          initialId = staticMeta.bookId || 'herr-niemand-tutorial';
         }
       } catch {
-        initialId = 'wo-steckt-leo';
+        initialId = 'herr-niemand-tutorial';
       }
       state.bookId = initialId;
       await loadBook(initialId);
@@ -2203,8 +2590,25 @@ async function init() {
         processStartupSnapshot(staticMeta);
         initPwaUpdater(staticMeta);
       }
+
+      const introSeen = (() => {
+        try {
+          return localStorage.getItem(INTRO_SEEN_KEY) === '1';
+        } catch {
+          return false;
+        }
+      })();
+      if (shouldAutoShowIntro({
+        introSeen,
+        studioMode: state.studioMode,
+        offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+        search: window.location.search
+      })) {
+        openIntroComicOverlay({ isFirstLaunch: true });
+      }
     }
   }
+  updateFreeplayUi();
 
   // Events
   document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
@@ -2240,6 +2644,65 @@ async function init() {
     showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
   });
 
+  document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
+    setSettingsOpen(false, { fromHistory: true });
+    openIntroComicOverlay({ isFirstLaunch: false });
+  });
+
+  document.getElementById('btn-replay-tutorial')?.addEventListener('click', async () => {
+    setSettingsOpen(false, { fromHistory: true });
+    try {
+      localStorage.removeItem(TUTORIAL_COACH_DONE_KEY);
+    } catch {
+      // Storage optional
+    }
+    const tutId = state.books.some((b) => b.id === 'herr-niemand-tutorial')
+      ? 'herr-niemand-tutorial'
+      : state.bookId;
+    if (state.bookId !== tutId) await loadBook(tutId);
+    enterSearchFullscreen();
+    state.currentSceneIdx = 0;
+    switchView('search');
+    const sc = getMainScenes()[0];
+    if (sc) ensureTutorialCoach(sc, { force: true });
+  });
+
+  document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
+    state.freeplayAll = !state.freeplayAll;
+    try {
+      localStorage.setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
+    } catch {
+      // Storage optional
+    }
+    updateFreeplayUi();
+    recomputeBookUnlocks({ persistNewlyEarned: false });
+    renderBooksShelf();
+    showToast(
+      state.freeplayAll
+        ? '🔓 Freispiel-Modus aktiv – alle Bücher freigeschaltet!'
+        : '🔒 Freispiel-Modus aus – Bücher folgen wieder der Reihe nach.',
+      state.freeplayAll ? 'success' : 'info'
+    );
+  });
+
+  document.getElementById('btn-unlock-open-book')?.addEventListener('click', async () => {
+    const targetId = state.pendingUnlockBookId;
+    closeBookUnlockModal();
+    if (targetId) {
+      try {
+        localStorage.setItem(LAST_BOOK_KEY, targetId);
+      } catch {
+        // Storage optional
+      }
+      await loadBook(targetId);
+      switchView('overview');
+    }
+  });
+  document.getElementById('btn-unlock-stay')?.addEventListener('click', () => closeBookUnlockModal());
+  document.getElementById('book-unlock-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeBookUnlockModal();
+  });
+
   document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
   document.getElementById('btn-close-backup-modal')?.addEventListener('click', () => closeBackupModal());
   document.getElementById('backup-modal')?.addEventListener('click', (e) => {
@@ -2272,11 +2735,15 @@ async function init() {
       for (const [k, v] of Object.entries(res.entries)) {
         localStorage.setItem(k, v);
       }
+      localStorage.setItem(TRILOGY_MIGRATION_KEY, '1');
     } catch {
       showToast('Speichern fehlgeschlagen (Speicher voll/gesperrt).', 'error');
       return;
     }
+    state.freeplayAll = readFreeplayAll();
+    updateFreeplayUi();
     loadProgress();
+    recomputeBookUnlocks({ persistNewlyEarned: false });
     initBossStateForCurrentBook();
     renderOverview();
     closeBackupModal();
@@ -2378,6 +2845,7 @@ async function init() {
     state.showFoundMarkers = !state.showFoundMarkers;
     state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
     updateFoundMarkersButtonUi();
+    state.tutorialCoach?.notifyMarkersToggled();
     wakeSearchHud();
     showToast(state.showFoundMarkers ? 'Fund-Markierungen eingeblendet.' : 'Fund-Markierungen ausgeblendet.');
   });

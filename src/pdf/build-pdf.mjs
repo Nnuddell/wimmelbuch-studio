@@ -359,7 +359,7 @@ export function buildSolutionPagesHtml(sceneMeta, config, charMap, { assetPrefix
   return result;
 }
 
-export async function buildPdf(bookId = 'wo-steckt-leo', { preview = false } = {}) {
+export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = false } = {}) {
   const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
   const configPath = path.join(bookDir, 'book.config.json');
   const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
@@ -643,7 +643,7 @@ export async function buildPdf(bookId = 'wo-steckt-leo', { preview = false } = {
 // CLI-Aufruf erkennen
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
-  let bookId = 'wo-steckt-leo';
+  let bookId = 'herr-niemand-tutorial';
   let preview = false;
   for (let i = 2; i < process.argv.length; i++) {
     if (process.argv[i] === '--book' && process.argv[i + 1]) bookId = process.argv[++i];

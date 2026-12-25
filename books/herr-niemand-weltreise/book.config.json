@@ -1,6 +1,7 @@
 {
   "id": "herr-niemand-weltreise",
   "meta": {
+    "order": 3,
     "title": "Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie",
     "subtitle": "Acht abgründige Wimmelwelten · Ab 18",
     "author": "Wimmelbuch Studio · Ausgabe Ab 18",
@@ -1576,6 +1577,11 @@
       "image": "assets/scenes/09-mecha-taube-bosskampf/scene.png",
       "baseImage": "assets/scenes/09-mecha-taube-bosskampf/base.png",
       "thumb": "assets/scenes/09-mecha-taube-bosskampf/thumb.webp",
+      "revealImage": "assets/scenes/09-mecha-taube-bosskampf/reveal.webp",
+      "revealEyes": {
+        "left": [0.453, 0.258],
+        "right": [0.547, 0.258]
+      },
       "tiles": {
         "width": 6400,
         "height": 3600,

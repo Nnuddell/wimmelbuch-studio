@@ -1,0 +1,226 @@
+export const TRILOGY_ORDER = [
+  'herr-niemand-tutorial',
+  'herr-niemand',
+  'herr-niemand-weltreise'
+];
+
+export const TRILOGY_MIGRATION_KEY = 'wimmelbuch_trilogy_v2_migrated';
+export const UNLOCKED_BOOKS_KEY = 'wimmelbuch_unlocked_books';
+export const FREEPLAY_ALL_KEY = 'wimmelbuch_freeplay_all';
+export const LAST_BOOK_KEY = 'wimmelbuch_last_book';
+export const INTRO_SEEN_KEY = 'wimmelbuch_intro_seen';
+export const TUTORIAL_COACH_DONE_KEY = 'wimmelbuch_tutorial_coach_done';
+
+const MIGRATION_CLEAR_PREFIXES = [
+  'wimmelbuch-progress:',
+  'wimmelbuch_hashes_',
+  'wimmelbuch_scene_badges_',
+  'wimmelbuch_last_scene_',
+  'wimmelbuch_seen_snapshot_',
+  'boss_unlocked_',
+  'boss_victory_',
+  'boss_best_time_',
+  'wimmelbuch_boss_'
+];
+
+const MIGRATION_CLEAR_EXACT = new Set([
+  LAST_BOOK_KEY,
+  INTRO_SEEN_KEY,
+  TUTORIAL_COACH_DONE_KEY,
+  UNLOCKED_BOOKS_KEY,
+  FREEPLAY_ALL_KEY
+]);
+
+function isTruthyQueryFlag(val) {
+  const s = String(val || '').trim().toLowerCase();
+  return s === '1' || s === 'true' || s === 'yes';
+}
+
+export function parseProgressionQueryFlags(search = '') {
+  const params = new URLSearchParams(String(search || ''));
+  return {
+    unlockAll: isTruthyQueryFlag(params.get('unlockAll')),
+    unlockBoss: isTruthyQueryFlag(params.get('unlockBoss')),
+    testBlackHole: isTruthyQueryFlag(params.get('testBlackHole')),
+    noIntro: isTruthyQueryFlag(params.get('noIntro')),
+    skipMigration: isTruthyQueryFlag(params.get('skipMigration')),
+    book: params.get('book') || ''
+  };
+}
+
+export function runTrilogyFreshStartMigration(storage, { search = '', studioMode = false } = {}) {
+  if (!storage || studioMode) return { migrated: false, removedKeysCount: 0, reason: studioMode ? 'studio' : 'no-storage' };
+  const flags = parseProgressionQueryFlags(search);
+  if (flags.skipMigration) return { migrated: false, removedKeysCount: 0, reason: 'skip-flag' };
+
+  try {
+    if (storage.getItem(TRILOGY_MIGRATION_KEY) === '1') {
+      return { migrated: false, removedKeysCount: 0, reason: 'already-migrated' };
+    }
+    const keysToRemove = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (!k) continue;
+      if (MIGRATION_CLEAR_EXACT.has(k) || MIGRATION_CLEAR_PREFIXES.some((p) => k.startsWith(p))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      storage.removeItem(k);
+    }
+    storage.setItem(TRILOGY_MIGRATION_KEY, '1');
+    return { migrated: true, removedKeysCount: keysToRemove.length, reason: 'fresh-start' };
+  } catch {
+    return { migrated: false, removedKeysCount: 0, reason: 'storage-error' };
+  }
+}
+
+export function sortBooksInCampaignOrder(books) {
+  if (!Array.isArray(books)) return [];
+  return [...books].sort((a, b) => {
+    const orderA = Number.isFinite(Number(a?.order)) ? Number(a.order) : 999;
+    const orderB = Number.isFinite(Number(b?.order)) ? Number(b.order) : 999;
+    if (orderA !== orderB) return orderA - orderB;
+
+    const idxA = TRILOGY_ORDER.indexOf(a?.id);
+    const idxB = TRILOGY_ORDER.indexOf(b?.id);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+
+    return String(a?.id || '').localeCompare(String(b?.id || ''), 'de');
+  });
+}
+
+export function computeBookCompletion(bookMeta, progressByScene) {
+  const total = Number(bookMeta?.totalTargets || 0);
+  const allowedScenes =
+    Array.isArray(bookMeta?.scenes) && bookMeta.scenes.length > 0
+      ? new Set(bookMeta.scenes.map((s) => s.id))
+      : null;
+
+  let found = 0;
+  if (progressByScene && typeof progressByScene === 'object') {
+    for (const [sceneId, ids] of Object.entries(progressByScene)) {
+      if (allowedScenes && !allowedScenes.has(sceneId)) continue;
+      if (Array.isArray(ids)) found += new Set(ids).size;
+    }
+  }
+  if (total > 0 && found > total) found = total;
+  const pct = total > 0 ? Math.round((found / total) * 100) : 0;
+  return {
+    found,
+    total,
+    pct,
+    isComplete: total > 0 && found >= total
+  };
+}
+
+export function computeBookUnlockMap(
+  books,
+  {
+    progressByBook = {},
+    persistedUnlocked = [],
+    freeplayAll = false,
+    studioMode = false,
+    search = ''
+  } = {}
+) {
+  const ordered = sortBooksInCampaignOrder(books);
+  const flags = parseProgressionQueryFlags(search);
+  const persistedSet = new Set(Array.isArray(persistedUnlocked) ? persistedUnlocked : []);
+  const map = {};
+
+  for (let i = 0; i < ordered.length; i++) {
+    const book = ordered[i];
+    if (i === 0) {
+      map[book.id] = {
+        unlocked: true,
+        reason: 'starter',
+        requiresBookId: null,
+        requiresBookTitle: '',
+        requiresFound: 0,
+        requiresTotal: 0,
+        newlyEarned: false
+      };
+      continue;
+    }
+
+    const prev = ordered[i - 1];
+    const prevComp = computeBookCompletion(prev, progressByBook?.[prev.id] || {});
+    const isBossDeepLink = (flags.unlockBoss || flags.testBlackHole) && book.id === 'herr-niemand-weltreise';
+
+    let unlocked = false;
+    let reason = 'locked';
+    let newlyEarned = false;
+
+    if (studioMode) {
+      unlocked = true;
+      reason = 'studio';
+    } else if (freeplayAll) {
+      unlocked = true;
+      reason = 'freeplay';
+    } else if (flags.unlockAll) {
+      unlocked = true;
+      reason = 'query';
+    } else if (isBossDeepLink) {
+      unlocked = true;
+      reason = 'boss-deeplink';
+    } else if (prevComp.isComplete) {
+      unlocked = true;
+      reason = 'earned';
+      newlyEarned = !persistedSet.has(book.id);
+    } else if (persistedSet.has(book.id)) {
+      unlocked = true;
+      reason = 'persisted';
+    }
+
+    map[book.id] = {
+      unlocked,
+      reason,
+      requiresBookId: prev.id,
+      requiresBookTitle: prev.title || prev.id,
+      requiresFound: prevComp.found,
+      requiresTotal: prevComp.total,
+      newlyEarned
+    };
+  }
+
+  return map;
+}
+
+export function pickInitialBookId(
+  books,
+  unlockMap,
+  { requestedBookId = '', lastBookId = '', defaultBookId = 'herr-niemand-tutorial' } = {}
+) {
+  const ordered = sortBooksInCampaignOrder(books);
+  if (!ordered.length) return defaultBookId;
+
+  const isOpen = (id) => {
+    if (!id) return false;
+    const exists = ordered.some((b) => b.id === id);
+    if (!exists) return false;
+    return unlockMap?.[id]?.unlocked !== false;
+  };
+
+  if (isOpen(requestedBookId)) return requestedBookId;
+  if (isOpen(lastBookId)) return lastBookId;
+  if (isOpen(defaultBookId)) return defaultBookId;
+  const firstOpen = ordered.find((b) => unlockMap?.[b.id]?.unlocked !== false);
+  return firstOpen ? firstOpen.id : ordered[0].id;
+}
+
+export function shouldAutoShowIntro({
+  introSeen = false,
+  studioMode = false,
+  offlineBundle = false,
+  search = ''
+} = {}) {
+  if (introSeen || studioMode || offlineBundle) return false;
+  const flags = parseProgressionQueryFlags(search);
+  if (flags.noIntro || flags.testBlackHole || flags.unlockBoss || flags.book) {
+    return false;
+  }
+  return true;
+}

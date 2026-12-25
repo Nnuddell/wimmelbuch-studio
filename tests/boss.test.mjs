@@ -42,7 +42,7 @@ test('shouldUnlockBoss & query flags work strictly for Book 3', () => {
 
   const mainScenes = [{ id: 's1', targets: [{ id: 'a' }] }];
   assert.equal(shouldUnlockBoss('herr-niemand', mainScenes, { s1: ['a'] }, true, '?unlockBoss=1'), false);
-  assert.equal(shouldUnlockBoss('wo-steckt-leo', mainScenes, { s1: ['a'] }, true, '?testBlackHole=1'), false);
+  assert.equal(shouldUnlockBoss('herr-niemand-tutorial', mainScenes, { s1: ['a'] }, true, '?testBlackHole=1'), false);
   assert.equal(shouldUnlockBoss('herr-niemand-weltreise', mainScenes, { s1: [] }, false, ''), false);
   assert.equal(shouldUnlockBoss('herr-niemand-weltreise', mainScenes, { s1: [] }, true, ''), true);
   assert.equal(shouldUnlockBoss('herr-niemand-weltreise', mainScenes, { s1: [] }, false, '?unlockBoss=1'), true);

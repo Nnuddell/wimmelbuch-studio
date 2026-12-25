@@ -127,6 +127,8 @@ async function listBooks() {
       const totalTargets = mainScenes.reduce((sum, s) => sum + (Array.isArray(s.targets) ? s.targets.length : 0), 0);
       books.push({
         id: entry.name,
+        order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
+        isTutorial: Boolean(cfg.meta?.isTutorial),
         title: cfg.meta?.title || entry.name,
         subtitle: cfg.meta?.subtitle || '',
         badgeText: cfg.cover?.badgeText || '',
@@ -140,6 +142,7 @@ async function listBooks() {
       // Unvollständige Ordner überspringen
     }
   }
+  books.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'de'));
   return books;
 }
 

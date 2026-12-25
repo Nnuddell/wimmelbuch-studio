@@ -16,7 +16,7 @@ async function exists(p) {
 }
 
 function parseArgs(argv) {
-  const args = { book: 'wo-steckt-leo' };
+  const args = { book: 'herr-niemand-tutorial' };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--book' && argv[i + 1]) {
       args.book = argv[++i];

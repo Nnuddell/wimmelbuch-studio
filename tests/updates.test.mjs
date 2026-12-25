@@ -228,3 +228,28 @@ test('recordSceneHashOnFind, buildUpdateBannerText, and escapeHtml', () => {
 
   assert.equal(escapeHtml('<img src="x" onerror=\'y\'>&'), '&lt;img src=&quot;x&quot; onerror=&#39;y&#39;&gt;&amp;');
 });
+
+import { isBackupStorageKey, encodeProgressBackup, decodeProgressBackup } from '../src/web/updates.js';
+
+test('backup codec preserves trilogy progression, intro, and coach keys', () => {
+  assert.equal(isBackupStorageKey('wimmelbuch_trilogy_v2_migrated'), true);
+  assert.equal(isBackupStorageKey('wimmelbuch_unlocked_books'), true);
+  assert.equal(isBackupStorageKey('wimmelbuch_freeplay_all'), true);
+  assert.equal(isBackupStorageKey('wimmelbuch_last_book'), true);
+  assert.equal(isBackupStorageKey('wimmelbuch_intro_seen'), true);
+  assert.equal(isBackupStorageKey('wimmelbuch_tutorial_coach_done'), true);
+
+  const code = encodeProgressBackup({
+    'wimmelbuch-progress:herr-niemand-tutorial': JSON.stringify({ '01-tag-1-treppenhaus': ['niemand', 'taube'] }),
+    wimmelbuch_unlocked_books: '["herr-niemand"]',
+    wimmelbuch_intro_seen: '1',
+    wimmelbuch_trilogy_v2_migrated: '1',
+    unrelated_secret: 'ignore-me'
+  });
+  const decoded = decodeProgressBackup(code);
+  assert.equal(decoded.ok, true);
+  assert.equal(decoded.stats.totalFound, 2);
+  assert.equal(decoded.entries.wimmelbuch_unlocked_books, '["herr-niemand"]');
+  assert.equal(decoded.entries.wimmelbuch_intro_seen, '1');
+  assert.equal(decoded.entries.unrelated_secret, undefined);
+});

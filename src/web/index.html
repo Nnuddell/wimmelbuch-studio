@@ -54,6 +54,19 @@
               <span class="settings-row-icon" aria-hidden="true">🔄</span>
               <span class="settings-row-label">Nach Updates suchen</span>
             </button>
+            <button class="settings-row" id="btn-replay-intro" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">🎬</span>
+              <span class="settings-row-label">Intro-Comic abspielen</span>
+            </button>
+            <button class="settings-row" id="btn-replay-tutorial" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">🎓</span>
+              <span class="settings-row-label">Tutorial-Hilfe starten</span>
+            </button>
+            <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
+              <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
+              <span class="settings-row-label">Alle Bücher freischalten</span>
+              <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
+            </button>
             <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
               <span class="settings-row-icon" aria-hidden="true">💾</span>
               <span class="settings-row-label">Spielstand sichern / laden</span>
@@ -230,6 +243,7 @@
             <div class="boss-phase-banner hidden" id="boss-phase-banner" aria-live="assertive"></div>
             <div class="boss-splat-layer hidden" id="boss-splat-layer"></div>
             <div class="viewer-canvas" id="search-viewer"></div>
+            <div class="tutorial-coach-slot hidden" id="tutorial-coach-slot"></div>
             <div class="viewer-controls">
               <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)" aria-label="Vergrößern">+</button>
               <button class="ctrl-btn" id="btn-zoom-out" title="Verkleinern (-)" aria-label="Verkleinern">−</button>
@@ -325,6 +339,22 @@
         <label class="backup-label" for="backup-import-text">Backup-Code einfügen &amp; laden</label>
         <textarea class="backup-textarea" id="backup-import-text" rows="3" placeholder="WB1-… hier einfügen"></textarea>
         <button type="button" class="btn-secondary btn-sm" id="btn-backup-import">📥 Spielstand wiederherstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="book-unlock-modal" role="dialog" aria-modal="true" aria-labelledby="book-unlock-title">
+    <canvas class="book-unlock-confetti" id="book-unlock-confetti" aria-hidden="true"></canvas>
+    <div class="modal-card book-unlock-card">
+      <div class="book-unlock-eyebrow">🔓 Neues Buch freigeschaltet!</div>
+      <div class="book-unlock-cover-wrap" id="book-unlock-cover-wrap">
+        <img id="book-unlock-cover" src="" alt="Freigeschaltetes Buch">
+      </div>
+      <h2 id="book-unlock-title">Buch freigeschaltet</h2>
+      <p class="book-unlock-subtitle" id="book-unlock-subtitle"></p>
+      <div class="book-unlock-actions">
+        <button type="button" class="btn-primary btn-lg" id="btn-unlock-open-book">📚 Buch jetzt öffnen →</button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-unlock-stay">Noch kurz schauen</button>
       </div>
     </div>
   </div>

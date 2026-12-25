@@ -16,9 +16,9 @@ function getBossAudioCtx() {
 
 export function vibrateSafe(pattern) {
   try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
-    }
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    navigator.vibrate(pattern);
   } catch {
     // Vibration optional
   }
@@ -68,6 +68,27 @@ export function playBossSfx(type, enabled = true) {
       tone(659.25, 659.25, now + 0.12, 0.14, 'triangle', 0.15);
       tone(783.99, 783.99, now + 0.24, 0.16, 'triangle', 0.16);
       tone(1046.5, 1046.5, now + 0.38, 0.45, 'triangle', 0.18);
+    } else if (type === 'crack') {
+      tone(1420, 420, now, 0.055, 'triangle', 0.11);
+      tone(2200, 760, now + 0.01, 0.04, 'square', 0.045);
+    } else if (type === 'vortex-riser') {
+      tone(62, 220, now, 2.8, 'sawtooth', 0.09);
+      tone(110, 880, now + 0.3, 3.1, 'triangle', 0.08);
+      tone(48, 36, now + 2.8, 0.9, 'sawtooth', 0.14);
+      for (let i = 0; i < 6; i++) {
+        const ts = now + 0.45 + i * 0.46;
+        tone(680 + i * 160, 260 + i * 80, ts, 0.09, 'square', 0.032);
+      }
+    } else if (type === 'laser-charge') {
+      tone(240, 1480, now, 0.95, 'sawtooth', 0.11);
+      tone(180, 1120, now + 0.04, 0.92, 'triangle', 0.09);
+      // Heavy sub-bass drop + twin laser zap
+      tone(118, 32, now + 0.95, 0.72, 'sawtooth', 0.24);
+      tone(92, 34, now + 0.95, 0.8, 'sine', 0.28);
+      tone(1850, 240, now + 0.94, 0.28, 'square', 0.11);
+    } else if (type === 'arena-dive') {
+      tone(740, 95, now, 0.58, 'sawtooth', 0.16);
+      tone(220, 660, now + 0.18, 0.46, 'triangle', 0.12);
     }
   } catch {
     // WebAudio optional
@@ -587,7 +608,49 @@ export class BossCounterAttackLayer {
   }
 }
 
-export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', soundEnabled = true, onStartBoss = null, onClose = null } = {}) {
+function preloadImageSafe(url) {
+  return new Promise((resolve) => {
+    if (!url) {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function generateGlassCrackPaths(count = 7) {
+  const branches = [];
+  for (let i = 0; i < count; i++) {
+    const baseAngle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+    const pts = [{ x: 0, y: 0 }];
+    let r = 0;
+    let ang = baseAngle;
+    const segs = 4 + (i % 3);
+    for (let s = 0; s < segs; s++) {
+      r += 0.11 + Math.random() * 0.14;
+      ang += (Math.random() - 0.5) * 0.34;
+      pts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r });
+    }
+    branches.push(pts);
+  }
+  return branches;
+}
+
+export function runBlackHoleIntro({
+  sourceCanvas = null,
+  thermosImgUrl = '',
+  worldThumbUrls = [],
+  bossRevealImgUrl = '',
+  bossArenaThumbUrl = '',
+  revealEyes = { left: [0.453, 0.258], right: [0.547, 0.258] },
+  soundEnabled = true,
+  onStartBoss = null,
+  onClose = null
+} = {}) {
   document.getElementById('boss-intro-overlay')?.remove();
 
   const overlay = document.createElement('div');
@@ -595,17 +658,29 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
   overlay.className = 'boss-intro-overlay';
   overlay.innerHTML = `
     <canvas class="boss-intro-canvas" id="boss-intro-canvas"></canvas>
+    <button type="button" class="btn-ghost btn-xs boss-intro-skip-top hidden" id="btn-boss-cutscene-skip">Überspringen ⏭</button>
     <div class="boss-intro-stage" id="boss-intro-wait">
-      <div class="boss-alarm-badge">! · NICHT ÖFFNEN!</div>
+      <div class="boss-alarm-badge">⚠ GEFAHRENSTUFE 4700 · NICHT ÖFFNEN!</div>
       <button type="button" class="boss-thermos-btn" id="boss-thermos-lid-btn" aria-label="Thermoskanne-Deckel antippen">
+        <span class="boss-steam-wisp is-1" aria-hidden="true"></span>
+        <span class="boss-steam-wisp is-2" aria-hidden="true"></span>
+        <span class="boss-steam-wisp is-3" aria-hidden="true"></span>
         ${thermosImgUrl ? `<img src="${escapeHtml(thermosImgUrl)}" alt="Geheime Thermoskanne">` : '<span class="boss-thermos-emoji">🟡</span>'}
-        <span class="boss-lid-prompt">▲ AUF DEN DECKEL TIPPEN ▲</span>
+        <span class="boss-lid-prompt">▲ DECKEL AUFSPERREN ▲</span>
       </button>
-      <p class="boss-intro-warn-copy">Irgendetwas hämmert von innen gegen den Stahldeckel…</p>
+      <p class="boss-intro-warn-copy">Risse im Bildschirm… irgendetwas tobt hinter dem Stahldeckel!</p>
       <button type="button" class="btn-ghost btn-xs boss-intro-skip" id="btn-boss-intro-close">Abbrechen</button>
     </div>
     <div class="boss-intro-reveal hidden" id="boss-intro-reveal">
       <span class="boss-reveal-eyebrow">⚡ PLOT-TWIST AUS DER THERMOSKANNE</span>
+      <div class="boss-reveal-art-wrap" id="boss-reveal-art-wrap">
+        <canvas class="boss-reveal-fx-canvas" id="boss-reveal-fx-canvas"></canvas>
+        ${bossRevealImgUrl ? `<img class="boss-reveal-art" id="boss-reveal-art" src="${escapeHtml(bossRevealImgUrl)}" alt="MECHA-TAUBE 4700">` : '<div class="boss-reveal-fallback">🤖</div>'}
+        <div class="boss-stamp-overlay" id="boss-stamp-overlay" aria-hidden="true">
+          <span>ANTRAG AUF ÜBERLEBEN:</span>
+          <strong>ABGELEHNT!</strong>
+        </div>
+      </div>
       <h1>MECHA-TAUBE 4700</h1>
       <p>Taube 47 hat aus Resten aller 8 Epochen den ultimativen Schrott-Koloss zusammengeschweißt. Knacke alle 15 Schwachstellen in 3 Phasen!</p>
       <div class="boss-reveal-actions">
@@ -618,20 +693,42 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
 
   const canvas = overlay.querySelector('#boss-intro-canvas');
   const ctx = canvas.getContext('2d');
+  const fxCanvas = overlay.querySelector('#boss-reveal-fx-canvas');
+  const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
+  const artWrap = overlay.querySelector('#boss-reveal-art-wrap');
+  const stampEl = overlay.querySelector('#boss-stamp-overlay');
   const waitStage = overlay.querySelector('#boss-intro-wait');
   const revealStage = overlay.querySelector('#boss-intro-reveal');
   const lidBtn = overlay.querySelector('#boss-thermos-lid-btn');
+  const topSkipBtn = overlay.querySelector('#btn-boss-cutscene-skip');
+  const launchBtn = overlay.querySelector('#btn-boss-launch-fight');
 
   let disposed = false;
+  let act = 'wait'; // 'wait' | 'vortex' | 'reveal' | 'dive'
   let rafId = 0;
   let alarmTimer = 0;
+  let crackTimer = 0;
+  let revealStartMs = 0;
+  let revealedCracks = 2;
+  let laserTriggered = false;
+  let stampSlammed = false;
+  let stampBurned = false;
+  const crackPaths = generateGlassCrackPaths(8);
+  const preloadedWorlds = [];
+  let arenaThumbImg = null;
 
-  const cleanup = () => {
-    disposed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (alarmTimer) clearInterval(alarmTimer);
-    overlay.remove();
-  };
+  // Preload world thumbs & arena image silently during Act 1
+  const uniqueThumbs = [...new Set((worldThumbUrls || []).filter(Boolean))].slice(0, 8);
+  for (let i = 0; i < uniqueThumbs.length; i++) {
+    preloadImageSafe(uniqueThumbs[i]).then((img) => {
+      if (img && !disposed) preloadedWorlds[i] = img;
+    });
+  }
+  if (bossArenaThumbUrl) {
+    preloadImageSafe(bossArenaThumbUrl).then((img) => {
+      if (img && !disposed) arenaThumbImg = img;
+    });
+  }
 
   const resizeCanvas = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -640,18 +737,99 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
     return dpr;
   };
   let dpr = resizeCanvas();
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     if (!disposed) dpr = resizeCanvas();
-  });
+  };
+  window.addEventListener('resize', onResize);
 
-  // Rhythmic alarm pulse during WAIT stage
+  const cleanup = () => {
+    disposed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (alarmTimer) clearInterval(alarmTimer);
+    if (crackTimer) clearInterval(crackTimer);
+    window.removeEventListener('resize', onResize);
+    overlay.remove();
+  };
+
+  const drawAct1Bg = (now) => {
+    const W = canvas.width;
+    const H = canvas.height;
+    const cx = W * 0.5;
+    const cy = H * 0.48;
+    const maxR = Math.hypot(W, H) * 0.55;
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.0085);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const bg = ctx.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, maxR);
+    bg.addColorStop(0, `rgba(124, 58, 237, ${0.42 + pulse * 0.16})`);
+    bg.addColorStop(0.55, '#1e1038');
+    bg.addColorStop(1, `rgba(153, 27, 27, ${0.58 + pulse * 0.25})`);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle warning beacon sweep
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(now * 0.0014);
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.09 + pulse * 0.08})`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, maxR, -0.25, 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, maxR, Math.PI - 0.25, Math.PI + 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Growing procedural glass fracture cracks
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < Math.min(revealedCracks, crackPaths.length); i++) {
+      const pts = crackPaths[i];
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const px = p.x * maxR * 1.15;
+        const py = p.y * maxR * 1.15;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.lineWidth = Math.max(1.5, 2.5 * dpr);
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = Math.max(0.8, 1.2 * dpr);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const act1Loop = (now) => {
+    if (disposed || act !== 'wait') return;
+    drawAct1Bg(now);
+    rafId = requestAnimationFrame(act1Loop);
+  };
+  rafId = requestAnimationFrame(act1Loop);
+
+  // Rhythmic alarm pulse & spreading cracks during Act 1
   vibrateSafe([40, 80, 40]);
   playBossSfx('alarm', soundEnabled);
   alarmTimer = window.setInterval(() => {
-    if (!disposed && !waitStage.classList.contains('hidden')) {
+    if (!disposed && act === 'wait') {
       vibrateSafe([30, 70, 30]);
     }
   }, 2400);
+  crackTimer = window.setInterval(() => {
+    if (!disposed && act === 'wait' && revealedCracks < crackPaths.length) {
+      revealedCracks += 1;
+      playBossSfx('crack', soundEnabled);
+      vibrateSafe(18);
+    }
+  }, 900);
 
   const captureSnapshot = () => {
     try {
@@ -679,30 +857,243 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
     return snap;
   };
 
-  const startVortex = () => {
+  const drawLightningBolt = (cx, cy, angle, length, color) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    const steps = 6;
+    for (let s = 1; s <= steps; s++) {
+      const dist = (s / steps) * length;
+      const jitter = s === steps ? 0 : (Math.random() - 0.5) * 32 * dpr;
+      ctx.lineTo(dist, jitter);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3 * dpr;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14 * dpr;
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const startRevealFxLoop = () => {
+    if (!fxCanvas || !fxCtx || !artWrap) return;
+    const lx = Array.isArray(revealEyes?.left) ? revealEyes.left[0] : 0.45;
+    const ly = Array.isArray(revealEyes?.left) ? revealEyes.left[1] : 0.36;
+    const rx = Array.isArray(revealEyes?.right) ? revealEyes.right[0] : 0.55;
+    const ry = Array.isArray(revealEyes?.right) ? revealEyes.right[1] : 0.36;
+
+    const embers = [];
+    const fxFrame = (now) => {
+      if (disposed || act !== 'reveal') return;
+      const rect = artWrap.getBoundingClientRect();
+      const fw = Math.max(1, Math.round(rect.width * dpr));
+      const fh = Math.max(1, Math.round(rect.height * dpr));
+      if (fxCanvas.width !== fw || fxCanvas.height !== fh) {
+        fxCanvas.width = fw;
+        fxCanvas.height = fh;
+      }
+
+      const t = (now - revealStartMs) / 1000;
+      fxCtx.clearRect(0, 0, fw, fh);
+
+      // Sunglasses glint sweep (0.15s - 0.75s)
+      if (t >= 0.12 && t <= 0.85) {
+        const gp = (t - 0.12) / 0.73;
+        const sx = fw * (0.2 + gp * 0.65);
+        const sy = fh * ((ly + ry) * 0.5);
+        const glint = fxCtx.createLinearGradient(sx - 28 * dpr, sy - 20 * dpr, sx + 28 * dpr, sy + 20 * dpr);
+        glint.addColorStop(0, 'rgba(255,255,255,0)');
+        glint.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+        glint.addColorStop(1, 'rgba(255,255,255,0)');
+        fxCtx.fillStyle = glint;
+        fxCtx.fillRect(0, Math.max(0, sy - 24 * dpr), fw, 48 * dpr);
+      }
+
+      // Red laser-eye charge & firing (0.55s+)
+      if (t >= 0.55) {
+        if (!laserTriggered) {
+          laserTriggered = true;
+          playBossSfx('laser-charge', soundEnabled);
+          vibrateSafe([60, 30, 140]);
+        }
+        const charge = Math.min(1, (t - 0.55) / 0.95);
+        const pulse = 0.85 + 0.25 * Math.sin(now * 0.032);
+        const eyes = [[lx * fw, ly * fh], [rx * fw, ry * fh]];
+
+        for (const [ex, ey] of eyes) {
+          const glowR = (10 + charge * 26) * pulse * dpr;
+          const g = fxCtx.createRadialGradient(ex, ey, 1, ex, ey, glowR);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.28, '#ff4d4d');
+          g.addColorStop(0.6, 'rgba(220,38,38,0.68)');
+          g.addColorStop(1, 'rgba(220,38,38,0)');
+          fxCtx.fillStyle = g;
+          fxCtx.beginPath();
+          fxCtx.arc(ex, ey, glowR, 0, Math.PI * 2);
+          fxCtx.fill();
+
+          // Lens flare streak
+          fxCtx.strokeStyle = `rgba(254, 202, 202, ${0.45 + charge * 0.45})`;
+          fxCtx.lineWidth = (1.5 + charge * 1.8) * dpr;
+          fxCtx.beginPath();
+          fxCtx.moveTo(ex - glowR * 1.65, ey);
+          fxCtx.lineTo(ex + glowR * 1.65, ey);
+          fxCtx.stroke();
+        }
+
+        // Laser beams slicing across the stamp (1.5s - 2.35s)
+        if (t >= 1.5 && t <= 2.35) {
+          const beamAlpha = t < 2.0 ? 0.95 : Math.max(0, 1 - (t - 2.0) / 0.35);
+          const sweepX = fw * (0.2 + ((t - 1.5) / 0.85) * 0.6);
+          const sweepY = fh * 0.68;
+          for (const [ex, ey] of eyes) {
+            fxCtx.save();
+            fxCtx.strokeStyle = `rgba(255, 45, 45, ${beamAlpha})`;
+            fxCtx.lineWidth = 8 * dpr;
+            fxCtx.shadowColor = '#ef4444';
+            fxCtx.shadowBlur = 18 * dpr;
+            fxCtx.beginPath();
+            fxCtx.moveTo(ex, ey);
+            fxCtx.lineTo(sweepX, sweepY);
+            fxCtx.stroke();
+            fxCtx.strokeStyle = `rgba(255, 255, 255, ${beamAlpha})`;
+            fxCtx.lineWidth = 2.6 * dpr;
+            fxCtx.stroke();
+            fxCtx.restore();
+          }
+          if (embers.length < 48) {
+            for (let k = 0; k < 3; k++) {
+              embers.push({
+                x: sweepX + (Math.random() - 0.5) * 24 * dpr,
+                y: sweepY + (Math.random() - 0.5) * 18 * dpr,
+                vx: (Math.random() - 0.5) * 7 * dpr,
+                vy: (-1.5 - Math.random() * 5) * dpr,
+                life: 1,
+                size: (2 + Math.random() * 4) * dpr
+              });
+            }
+          }
+        }
+      }
+
+      // Stamp slam & burn timeline
+      if (stampEl) {
+        if (t >= 1.0 && !stampSlammed) {
+          stampSlammed = true;
+          stampEl.classList.add('is-slammed');
+          vibrateSafe(35);
+        }
+        if (t >= 1.72 && !stampBurned) {
+          stampBurned = true;
+          stampEl.classList.add('is-burned');
+        }
+      }
+
+      // Draw embers
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const em = embers[i];
+        em.x += em.vx;
+        em.y += em.vy;
+        em.vy += 0.14 * dpr;
+        em.life -= 0.025;
+        if (em.life <= 0) {
+          embers.splice(i, 1);
+          continue;
+        }
+        fxCtx.fillStyle = em.life > 0.5 ? `rgba(254, 240, 138, ${em.life})` : `rgba(249, 115, 22, ${em.life})`;
+        fxCtx.fillRect(em.x, em.y, em.size, em.size);
+      }
+
+      rafId = requestAnimationFrame(fxFrame);
+    };
+    rafId = requestAnimationFrame(fxFrame);
+  };
+
+  const enterAct3Reveal = () => {
+    if (disposed || act === 'reveal' || act === 'dive') return;
+    act = 'reveal';
     if (alarmTimer) {
       clearInterval(alarmTimer);
       alarmTimer = 0;
     }
+    if (crackTimer) {
+      clearInterval(crackTimer);
+      crackTimer = 0;
+    }
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     waitStage.classList.add('hidden');
+    topSkipBtn?.classList.add('hidden');
+    revealStage.classList.remove('hidden');
+    revealStartMs = performance.now();
+
+    // Paint static dramatic backdrop behind reveal card
+    const W = canvas.width;
+    const H = canvas.height;
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.58);
+    bg.addColorStop(0, '#7e22ce');
+    bg.addColorStop(0.42, '#3b0764');
+    bg.addColorStop(1, '#09061a');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    playBossSfx('phase', soundEnabled);
+    startRevealFxLoop();
+  };
+
+  const startAct2Vortex = () => {
+    if (act !== 'wait') return;
+    act = 'vortex';
+    if (alarmTimer) {
+      clearInterval(alarmTimer);
+      alarmTimer = 0;
+    }
+    if (crackTimer) {
+      clearInterval(crackTimer);
+      crackTimer = 0;
+    }
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+
+    waitStage.classList.add('hidden');
+    topSkipBtn?.classList.remove('hidden');
     playBossSfx('pop-boom', soundEnabled);
+    playBossSfx('vortex-riser', soundEnabled);
     vibrateSafe([120, 40, 200]);
 
     const snapshot = captureSnapshot();
-    const icons = ['🏛️', '🪓', '🏊', '🚂', '🧙', '🦖', '🌕', '🤖', '🩴', '☕', '🪶', '∞'];
-    const particles = Array.from({ length: 36 }, (_, idx) => ({
+    const icons = ['🏛️', '🪓', '🏊', '🚂', '🧙', '🦖', '🌕', '🤖', '∞', '📄'];
+    const particles = Array.from({ length: 24 }, (_, idx) => ({
       icon: icons[idx % icons.length],
-      angle: (idx / 36) * Math.PI * 2,
-      radius: 0.25 + (idx % 6) * 0.14,
-      speed: 2.4 + (idx % 5) * 0.7,
-      size: 20 + (idx % 4) * 8
+      angle: (idx / 24) * Math.PI * 2,
+      radius: 0.25 + (idx % 5) * 0.14,
+      speed: 2.3 + (idx % 4) * 0.65
+    }));
+    const sheets = Array.from({ length: 14 }, (_, idx) => ({
+      angle: (idx / 14) * Math.PI * 2 + 0.2,
+      radius: 0.35 + (idx % 4) * 0.15,
+      speed: 1.9 + (idx % 3) * 0.6,
+      rot: Math.random() * Math.PI
+    }));
+    const worldOrbit = Array.from({ length: 8 }, (_, idx) => ({
+      idx,
+      angle: (idx / 8) * Math.PI * 2,
+      startRadius: 0.62 + (idx % 2) * 0.14,
+      spin: (idx % 2 === 0 ? 1 : -1) * 1.4
     }));
 
     const tStart = performance.now();
-    const TOTAL_MS = 4200;
+    const VORTEX_MS = 3800;
 
     const frame = (now) => {
-      if (disposed) return;
+      if (disposed || act !== 'vortex') return;
       const elapsed = now - tStart;
       const W = canvas.width;
       const H = canvas.height;
@@ -711,100 +1102,207 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
       const maxR = Math.hypot(W, H) * 0.55;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#0b0820';
+      ctx.fillStyle = '#09061a';
       ctx.fillRect(0, 0, W, H);
 
-      if (elapsed < 2400) {
-        // Phase 1: Live snapshot spiral vortex suck-in
-        const p = elapsed / 2400;
+      if (elapsed < 2750) {
+        const p = elapsed / 2750;
         const ease = p * p;
+
+        // Spinning live snapshot sucked into black hole
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(ease * Math.PI * 5.2);
+        ctx.rotate(ease * Math.PI * 4.8);
         const s = Math.max(0.04, 1.05 - ease * 0.98);
         ctx.scale(s, s);
-        ctx.globalAlpha = Math.max(0.08, 1 - ease * 0.85);
+        ctx.globalAlpha = Math.max(0.08, 1 - ease * 0.88);
         ctx.drawImage(snapshot, -W * 0.5, -H * 0.5, W, H);
         ctx.restore();
 
-        // Swirling epoch particles
+        // Event horizon core drawn BEHIND orbiting epoch cards so all 8 worlds stay vividly visible!
+        const coreR = Math.max(16 * dpr, (26 + Math.sin(p * Math.PI) * 145) * dpr);
+        const grad = ctx.createRadialGradient(cx, cy, coreR * 0.16, cx, cy, coreR * 2.15);
+        grad.addColorStop(0, '#000000');
+        grad.addColorStop(0.45, '#581c87');
+        grad.addColorStop(0.72, 'rgba(34,211,238,0.8)');
+        grad.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 2.15, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Swirling real 8-world thumbnails framed like comic cards
+        for (const wItem of worldOrbit) {
+          const img = preloadedWorlds[wItem.idx % Math.max(1, preloadedWorlds.length)];
+          const curR = maxR * wItem.startRadius * Math.pow(1 - p * 0.72, 1.05);
+          const ang = wItem.angle + p * Math.PI * (2.6 + (wItem.idx % 3) * 0.35);
+          const wx = cx + Math.cos(ang) * curR;
+          const wy = cy + Math.sin(ang) * curR * 0.72;
+          const cardScale = Math.max(0.32, 1.12 - p * 0.56);
+          const cw = Math.max(92 * dpr, Math.min(200 * dpr, W * 0.25)) * cardScale;
+          const ch = cw * 0.5625;
+
+          ctx.save();
+          ctx.translate(wx, wy);
+          ctx.rotate(ang + wItem.spin * p);
+          ctx.globalAlpha = Math.max(0.28, Math.min(1, 1.05 - p * 0.32));
+          ctx.fillStyle = '#faf6ec';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5 * dpr;
+          ctx.fillRect(-cw / 2 - 4 * dpr, -ch / 2 - 4 * dpr, cw + 8 * dpr, ch + 8 * dpr);
+          ctx.strokeRect(-cw / 2 - 4 * dpr, -ch / 2 - 4 * dpr, cw + 8 * dpr, ch + 8 * dpr);
+          if (img) {
+            ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
+          } else {
+            ctx.fillStyle = ['#b45309', '#9a3412', '#0284c7', '#7c2d12', '#6d28d9', '#15803d', '#0369a1', '#be123c'][wItem.idx % 8];
+            ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+          }
+          ctx.restore();
+        }
+
+        // Swirling white bureaucracy paper sheets
         ctx.save();
-        ctx.font = `bold ${Math.round(26 * dpr)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+        for (const sh of sheets) {
+          const curR = maxR * sh.radius * (1 - p * 0.85);
+          const ang = sh.angle + p * sh.speed * Math.PI;
+          ctx.save();
+          ctx.translate(cx + Math.cos(ang) * curR, cy + Math.sin(ang) * curR);
+          ctx.rotate(sh.rot + p * 6);
+          ctx.globalAlpha = Math.max(0, 0.9 - p * 0.55);
+          ctx.fillStyle = '#fffdf7';
+          ctx.fillRect(-10 * dpr, -13 * dpr, 20 * dpr, 26 * dpr);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Emoji accents
+        ctx.save();
+        ctx.font = `bold ${Math.round(22 * dpr)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (const pt of particles) {
-          const curR = Math.max(0, pt.radius * maxR * (1 - p * 0.92));
+          const curR = Math.max(0, pt.radius * maxR * (1 - p * 0.88));
           const ang = pt.angle + p * pt.speed * Math.PI;
-          ctx.globalAlpha = Math.max(0, 1 - p * 0.7);
+          ctx.globalAlpha = Math.max(0, 0.95 - p * 0.65);
           ctx.fillText(pt.icon, cx + Math.cos(ang) * curR, cy + Math.sin(ang) * curR);
         }
         ctx.restore();
 
-        // Event horizon core
-        const coreR = Math.max(12 * dpr, (22 + Math.sin(p * Math.PI) * 140) * dpr);
-        const grad = ctx.createRadialGradient(cx, cy, coreR * 0.2, cx, cy, coreR * 2.1);
-        grad.addColorStop(0, '#000000');
-        grad.addColorStop(0.55, '#6d28d9');
-        grad.addColorStop(0.8, '#22d3ee');
-        grad.addColorStop(1, 'rgba(251,191,36,0)');
-        ctx.beginPath();
-        ctx.arc(cx, cy, coreR * 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-      } else if (elapsed < 3500) {
-        // Phase 2: Gold-violet-cyan accretion disk
-        const p = (elapsed - 2400) / 1100;
-        const grad = ctx.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, maxR * (0.35 + p * 0.9));
+        // Crackling lightning bolts
+        if (elapsed % 95 < 56) {
+          const bolts = 2 + Math.floor(p * 3);
+          for (let b = 0; b < bolts; b++) {
+            drawLightningBolt(
+              cx,
+              cy,
+              Math.random() * Math.PI * 2,
+              coreR * (1.2 + Math.random() * 2.1),
+              b % 2 === 0 ? '#22d3ee' : '#e879f9'
+            );
+          }
+        }
+      } else {
+        // Accretion overload + white flash into Act 3
+        const p = Math.min(1, (elapsed - 2750) / (VORTEX_MS - 2750));
+        const grad = ctx.createRadialGradient(cx, cy, maxR * 0.04, cx, cy, maxR * (0.4 + p * 0.85));
         grad.addColorStop(0, '#fef08a');
         grad.addColorStop(0.32, '#f97316');
         grad.addColorStop(0.62, '#a855f7');
         grad.addColorStop(0.85, '#06b6d4');
-        grad.addColorStop(1, '#0b0820');
+        grad.addColorStop(1, '#09061a');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
 
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(p * Math.PI * 3.5);
-        for (let r = 0; r < 8; r++) {
-          const ang = (r / 8) * Math.PI * 2;
-          const dist = maxR * (0.15 + p * 0.35);
-          ctx.beginPath();
-          ctx.ellipse(Math.cos(ang) * dist, Math.sin(ang) * dist * 0.65, 34 * dpr, 20 * dpr, ang, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,253,247,0.82)';
-          ctx.fill();
-        }
-        ctx.restore();
-      } else {
-        // Phase 3: Reveal burst flash
-        const p = Math.min(1, (elapsed - 3500) / 700);
-        const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxR);
-        bg.addColorStop(0, '#fde68a');
-        bg.addColorStop(0.45, '#581c87');
-        bg.addColorStop(1, '#0f172a');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
-
-        if (p < 0.45) {
-          ctx.fillStyle = `rgba(255,255,255,${(1 - p / 0.45) * 0.9})`;
+        if (p > 0.45) {
+          const flashA = Math.sin(((p - 0.45) / 0.55) * Math.PI);
+          ctx.fillStyle = `rgba(255, 255, 255, ${flashA * 0.92})`;
           ctx.fillRect(0, 0, W, H);
-        }
-
-        if (revealStage.classList.contains('hidden')) {
-          revealStage.classList.remove('hidden');
-          playBossSfx('phase', soundEnabled);
         }
       }
 
-      if (elapsed < TOTAL_MS) {
+      if (elapsed < VORTEX_MS) {
         rafId = requestAnimationFrame(frame);
+      } else {
+        enterAct3Reveal();
       }
     };
 
     rafId = requestAnimationFrame(frame);
   };
 
-  lidBtn?.addEventListener('click', startVortex, { once: true });
+  const startAct4Dive = () => {
+    if (disposed || act === 'dive') return;
+    act = 'dive';
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    revealStage.classList.add('hidden');
+    topSkipBtn?.classList.add('hidden');
+    playBossSfx('arena-dive', soundEnabled);
+    vibrateSafe([50, 30, 90]);
+
+    const tStart = performance.now();
+    const DIVE_MS = 760;
+
+    const diveFrame = (now) => {
+      if (disposed) return;
+      const p = Math.min(1, (now - tStart) / DIVE_MS);
+      const ease = p * p;
+      const W = canvas.width;
+      const H = canvas.height;
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#09061a';
+      ctx.fillRect(0, 0, W, H);
+
+      if (arenaThumbImg) {
+        const s = 0.85 + ease * 1.55;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(s, s);
+        ctx.drawImage(arenaThumbImg, -W * 0.5, -H * 0.5, W, H);
+        ctx.restore();
+      }
+
+      // Comic speedlines rushing radially outward
+      ctx.save();
+      ctx.translate(cx, cy);
+      const maxR = Math.hypot(W, H) * 0.65;
+      ctx.strokeStyle = `rgba(254, 240, 138, ${0.45 + p * 0.4})`;
+      ctx.lineWidth = 3 * dpr;
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2 + p * 0.25;
+        const inner = maxR * (0.2 + p * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+        ctx.lineTo(Math.cos(ang) * maxR, Math.sin(ang) * maxR);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (p > 0.72) {
+        ctx.fillStyle = `rgba(255, 253, 247, ${((p - 0.72) / 0.28) * 0.9})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      if (p < 1) {
+        rafId = requestAnimationFrame(diveFrame);
+      } else {
+        cleanup();
+        if (typeof onStartBoss === 'function') onStartBoss();
+      }
+    };
+
+    rafId = requestAnimationFrame(diveFrame);
+  };
+
+  lidBtn?.addEventListener('click', startAct2Vortex, { once: true });
+  topSkipBtn?.addEventListener('click', () => {
+    if (act === 'vortex') enterAct3Reveal();
+  });
   overlay.querySelector('#btn-boss-intro-close')?.addEventListener('click', () => {
     cleanup();
     if (typeof onClose === 'function') onClose();
@@ -813,10 +1311,8 @@ export function runBlackHoleIntro({ sourceCanvas = null, thermosImgUrl = '', sou
     cleanup();
     if (typeof onClose === 'function') onClose();
   });
-  overlay.querySelector('#btn-boss-launch-fight')?.addEventListener('click', () => {
-    cleanup();
-    if (typeof onStartBoss === 'function') onStartBoss();
-  });
+  launchBtn?.addEventListener('click', startAct4Dive, { once: true });
+
   return { close: cleanup };
 }
 

@@ -8,8 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 const OUT_DIR = path.join(PROJECT_ROOT, 'dist', 'pages');
 
-const BOOKS = ['herr-niemand-weltreise', 'herr-niemand', 'wo-steckt-leo'];
-const DEFAULT_BOOK = 'herr-niemand-weltreise';
+const BOOKS = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
+const DEFAULT_BOOK = 'herr-niemand-tutorial';
 
 async function exists(p) {
   try {
@@ -188,6 +188,9 @@ async function buildPages() {
     './index.html',
     './styles.css',
     './updates.js',
+    './progression.js',
+    './intro-comic.js',
+    './tutorial-coach.js',
     './nav-history.js',
     './boss-logic.js',
     './boss-mode.js',
@@ -198,6 +201,12 @@ async function buildPages() {
     './icons/icon-192.png',
     './icons/icon-512.png'
   ]);
+  for (let i = 1; i <= 4; i++) {
+    const rel = `assets/intro/panel-${i}.webp`;
+    if (await exists(path.join(OUT_DIR, rel))) {
+      precacheUrls.add(`./${rel}`);
+    }
+  }
 
   for (const bookId of BOOKS) {
     const bookSrc = path.join(PROJECT_ROOT, 'books', bookId);
@@ -238,6 +247,8 @@ async function buildPages() {
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     booksMeta.push({
       id: bookId,
+      order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
+      isTutorial: Boolean(cfg.meta?.isTutorial),
       title: cfg.meta?.title || bookId,
       subtitle: cfg.meta?.subtitle || '',
       badgeText: cfg.cover?.badgeText || '',
@@ -257,6 +268,9 @@ async function buildPages() {
     for (const sc of cfg.scenes || []) {
       if (sc.thumb && (await exists(path.join(bookDest, sc.thumb)))) {
         precacheUrls.add(`${basePrefix}/${sc.thumb}`);
+      }
+      if (sc.revealImage && (await exists(path.join(bookDest, sc.revealImage)))) {
+        precacheUrls.add(`${basePrefix}/${sc.revealImage}`);
       }
       if (sc.worldAvatars && typeof sc.worldAvatars === 'object') {
         const vals = Array.isArray(sc.worldAvatars)

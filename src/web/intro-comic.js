@@ -1,0 +1,275 @@
+import { escapeHtml } from './updates.js';
+
+const INTRO_PAGES = [
+  {
+    id: 'monday',
+    tag: 'MONTAG · 08:01 UHR',
+    title: 'Genug Bürokratie.',
+    copy: 'Aktenberge, Dauerregen und Wartemarke 4.712. Genau jetzt beschließt Herr Niemand: Das war’s.'
+  },
+  {
+    id: 'bathrobe',
+    tag: 'MONTAG · 08:03 UHR',
+    title: 'Dienstschluss für immer.',
+    copy: 'Krawatte weg, burgunderroter Bademantel an. Kaffee, leuchtender Alukoffer und eine seltsam brummende gelbe Thermoskanne – mehr braucht niemand.'
+  },
+  {
+    id: 'pigeon',
+    tag: 'MONTAG · 08:05 UHR',
+    title: 'Komplizin gefunden.',
+    copy: 'Vor der Haustür landet Taube 47 mit verspiegelter Sonnenbrille auf seiner Schulter. Kein Wort nötig – der Pakt steht.'
+  },
+  {
+    id: 'portal',
+    tag: 'ZEITRISS · JETZT',
+    title: 'Ab durch alle Epochen!',
+    copy: 'Plötzlich reißt ein wirbelnder Zeitriss das Trio mitten ins Wimmelbuch-Chaos. Schalte Buch für Buch frei – los geht’s mit dem Prolog!'
+  }
+];
+
+let introAudioCtx = null;
+
+function getIntroAudioCtx() {
+  if (!introAudioCtx) {
+    const Ctx = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+    if (Ctx) introAudioCtx = new Ctx();
+  }
+  if (introAudioCtx && introAudioCtx.state === 'suspended') {
+    introAudioCtx.resume().catch(() => {});
+  }
+  return introAudioCtx;
+}
+
+function playIntroSfx(kind, enabled = true) {
+  if (!enabled) return;
+  try {
+    const ctx = getIntroAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const tone = (f0, f1, start, dur, wave = 'triangle', vol = 0.1) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f0, start);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), start + dur);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.03);
+    };
+
+    if (kind === 'flip') {
+      tone(320, 620, now, 0.09, 'sine', 0.06);
+      tone(480, 260, now + 0.05, 0.08, 'triangle', 0.04);
+    } else if (kind === 'pigeon') {
+      tone(460, 580, now, 0.1, 'sine', 0.08);
+      tone(540, 420, now + 0.11, 0.13, 'sine', 0.08);
+      tone(880, 1174, now + 0.18, 0.16, 'triangle', 0.06);
+    } else if (kind === 'portal') {
+      tone(180, 660, now, 0.28, 'sawtooth', 0.055);
+      tone(280, 1100, now + 0.08, 0.32, 'triangle', 0.075);
+      tone(523.25, 783.99, now + 0.2, 0.26, 'sine', 0.07);
+    } else if (kind === 'start') {
+      tone(523.25, 523.25, now, 0.12, 'triangle', 0.11);
+      tone(659.25, 659.25, now + 0.1, 0.12, 'triangle', 0.11);
+      tone(783.99, 783.99, now + 0.2, 0.22, 'triangle', 0.13);
+    }
+  } catch {
+    // WebAudio optional
+  }
+}
+
+export function showIntroComic({
+  panelUrls = [],
+  soundEnabled = true,
+  isFirstLaunch = true,
+  onFinish = null,
+  onClose = null
+} = {}) {
+  document.getElementById('intro-comic-overlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'intro-comic-overlay';
+  overlay.className = 'intro-comic-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Intro-Comic: Herr Niemand');
+
+  let currentIdx = 0;
+  let closed = false;
+  let pointerStartX = null;
+
+  const getPanelSrc = (idx) => panelUrls[idx] || `./assets/intro/panel-${idx + 1}.webp`;
+
+  overlay.innerHTML = `
+    <div class="intro-comic-book">
+      <div class="intro-comic-topbar">
+        <span class="intro-comic-tag" id="intro-comic-tag"></span>
+        <button type="button" class="intro-comic-skip" id="btn-intro-skip">Überspringen ✕</button>
+      </div>
+      <div class="intro-comic-panel-wrap" id="intro-comic-panel-wrap">
+        <img class="intro-comic-img" id="intro-comic-img" src="" alt="">
+        <span class="intro-comic-page-badge" id="intro-comic-page-badge">1 / ${INTRO_PAGES.length}</span>
+      </div>
+      <div class="intro-comic-narration" id="intro-comic-narration">
+        <h2 id="intro-comic-title"></h2>
+        <p id="intro-comic-copy"></p>
+      </div>
+      <div class="intro-comic-nav">
+        <button type="button" class="intro-nav-btn is-back" id="btn-intro-prev">← Zurück</button>
+        <div class="intro-dots" id="intro-dots" role="tablist" aria-label="Comic-Seiten">
+          ${INTRO_PAGES.map((_, i) => `<button type="button" class="intro-dot" data-idx="${i}" role="tab" aria-label="Seite ${i + 1}"></button>`).join('')}
+        </div>
+        <button type="button" class="intro-nav-btn is-next" id="btn-intro-next">Weiter →</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Preload all 4 panels immediately
+  for (let i = 0; i < INTRO_PAGES.length; i++) {
+    const img = new Image();
+    img.src = getPanelSrc(i);
+  }
+
+  const tagEl = overlay.querySelector('#intro-comic-tag');
+  const imgEl = overlay.querySelector('#intro-comic-img');
+  const wrapEl = overlay.querySelector('#intro-comic-panel-wrap');
+  const badgeEl = overlay.querySelector('#intro-comic-page-badge');
+  const titleEl = overlay.querySelector('#intro-comic-title');
+  const copyEl = overlay.querySelector('#intro-comic-copy');
+  const prevBtn = overlay.querySelector('#btn-intro-prev');
+  const nextBtn = overlay.querySelector('#btn-intro-next');
+  const skipBtn = overlay.querySelector('#btn-intro-skip');
+  const dotBtns = [...overlay.querySelectorAll('.intro-dot')];
+
+  const renderPage = (idx, direction = 1, playSound = false) => {
+    currentIdx = Math.max(0, Math.min(INTRO_PAGES.length - 1, idx));
+    const page = INTRO_PAGES[currentIdx];
+
+    if (tagEl) tagEl.textContent = page.tag;
+    if (titleEl) titleEl.textContent = page.title;
+    if (copyEl) copyEl.textContent = page.copy;
+    if (badgeEl) badgeEl.textContent = `${currentIdx + 1} / ${INTRO_PAGES.length}`;
+
+    if (imgEl) {
+      imgEl.classList.remove('is-enter-next', 'is-enter-prev');
+      void imgEl.offsetWidth;
+      imgEl.src = getPanelSrc(currentIdx);
+      imgEl.alt = `${page.title} – Comic-Tafel ${currentIdx + 1}`;
+      imgEl.classList.add(direction >= 0 ? 'is-enter-next' : 'is-enter-prev');
+    }
+
+    if (prevBtn) {
+      prevBtn.disabled = currentIdx === 0;
+      prevBtn.style.visibility = currentIdx === 0 ? 'hidden' : 'visible';
+    }
+    if (nextBtn) {
+      const isLast = currentIdx === INTRO_PAGES.length - 1;
+      nextBtn.classList.toggle('is-final', isLast);
+      nextBtn.innerHTML = isLast
+        ? escapeHtml(isFirstLaunch ? '🔍 Prolog starten' : '✓ Fertig')
+        : 'Weiter →';
+    }
+    dotBtns.forEach((btn, i) => {
+      const active = i === currentIdx;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    if (playSound) {
+      if (currentIdx === 2) playIntroSfx('pigeon', soundEnabled);
+      else if (currentIdx === 3) playIntroSfx('portal', soundEnabled);
+      else playIntroSfx('flip', soundEnabled);
+    }
+  };
+
+  const onKeyDown = (e) => {
+    if (closed) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      if (currentIdx < INTRO_PAGES.length - 1) renderPage(currentIdx + 1, 1, true);
+      else finish();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (currentIdx > 0) renderPage(currentIdx - 1, -1, true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      skip();
+    }
+  };
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKeyDown);
+    overlay.classList.add('is-closing');
+    window.setTimeout(() => overlay.remove(), 180);
+  };
+
+  const finish = () => {
+    if (closed) return;
+    playIntroSfx('start', soundEnabled);
+    cleanup();
+    if (typeof onFinish === 'function') onFinish();
+  };
+
+  const skip = () => {
+    if (closed) return;
+    cleanup();
+    if (typeof onClose === 'function') onClose();
+  };
+
+  prevBtn?.addEventListener('click', () => {
+    if (currentIdx > 0) renderPage(currentIdx - 1, -1, true);
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    if (currentIdx < INTRO_PAGES.length - 1) {
+      renderPage(currentIdx + 1, 1, true);
+    } else {
+      finish();
+    }
+  });
+
+  skipBtn?.addEventListener('click', skip);
+
+  dotBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetIdx = Number(btn.dataset.idx);
+      if (Number.isFinite(targetIdx) && targetIdx !== currentIdx) {
+        renderPage(targetIdx, targetIdx > currentIdx ? 1 : -1, true);
+      }
+    });
+  });
+
+  wrapEl?.addEventListener('pointerdown', (e) => {
+    pointerStartX = e.clientX;
+  });
+  wrapEl?.addEventListener('pointerup', (e) => {
+    if (pointerStartX == null) return;
+    const dx = e.clientX - pointerStartX;
+    pointerStartX = null;
+    if (dx <= -44 && currentIdx < INTRO_PAGES.length - 1) {
+      renderPage(currentIdx + 1, 1, true);
+    } else if (dx >= 44 && currentIdx > 0) {
+      renderPage(currentIdx - 1, -1, true);
+    } else if (Math.abs(dx) < 12) {
+      // Tap advances nicely like a storybook!
+      if (currentIdx < INTRO_PAGES.length - 1) renderPage(currentIdx + 1, 1, true);
+      else finish();
+    }
+  });
+
+  document.addEventListener('keydown', onKeyDown);
+  renderPage(0, 1, false);
+
+  return {
+    close: cleanup,
+    goTo: (i) => renderPage(i, i >= currentIdx ? 1 : -1, false)
+  };
+}
