@@ -189,6 +189,7 @@ async function buildPages() {
     './progression.js',
     './intro-comic.js',
     './tutorial-coach.js',
+    './qa-mode.js',
     './nav-history.js',
     './boss-logic.js',
     './boss-mode.js',

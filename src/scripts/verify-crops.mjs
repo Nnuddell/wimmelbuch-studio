@@ -60,19 +60,24 @@ async function run() {
     const cy = t.y * H;
     const rx = (t.rx ?? t.radius) * H;
     const ry = (t.ry ?? t.radius) * H;
+    const rotDeg = Number(t.rot) || 0;
+    const rotRad = (rotDeg * Math.PI) / 180;
     const maxR = Math.max(rx, ry);
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const color = t.markerColor || ch?.markerColor || '#F97316';
     const num = idx + 1;
-    const shapeAttr = t.rx !== undefined || t.ry !== undefined
-      ? `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"`
+    const rotAttr = rotDeg !== 0 ? ` transform="rotate(${rotDeg} ${cx} ${cy})"` : '';
+    const shapeAttr = t.rx !== undefined || t.ry !== undefined || rotDeg !== 0
+      ? `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${rotAttr}`
       : `<circle cx="${cx}" cy="${cy}" r="${maxR}"`;
+    const bx = cx + Math.cos(rotRad) * rx * 0.72 - Math.sin(rotRad) * (-ry * 0.72);
+    const by = cy + Math.sin(rotRad) * rx * 0.72 + Math.cos(rotRad) * (-ry * 0.72);
 
     svgParts.push(`${shapeAttr} fill="none" stroke="#FFFFFF" stroke-width="${(4.5 * s).toFixed(1)}"/>`);
     svgParts.push(`${shapeAttr} fill="none" stroke="${color}" stroke-width="${(2.6 * s).toFixed(1)}"/>`);
-    svgParts.push(`<circle cx="${cx + rx * 0.72}" cy="${cy - ry * 0.72}" r="${Math.round(11 * s)}" fill="${color}" stroke="#FFFFFF" stroke-width="${(2 * s).toFixed(1)}"/>`);
-    svgParts.push(`<text x="${cx + rx * 0.72}" y="${cy - ry * 0.72 + 4 * s}" text-anchor="middle" fill="#FFFFFF" font-size="${Math.round(12 * s)}" font-family="Arial, sans-serif" font-weight="bold">${num}</text>`);
-    svgParts.push(`<text x="${cx}" y="${cy + ry + 16 * s}" text-anchor="middle" fill="#FFFFFF" stroke="#000000" stroke-width="${(3.5 * s).toFixed(1)}" paint-order="stroke" font-size="${Math.round(13 * s)}" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(t.label)}</text>`);
+    svgParts.push(`<circle cx="${bx}" cy="${by}" r="${Math.round(11 * s)}" fill="${color}" stroke="#FFFFFF" stroke-width="${(2 * s).toFixed(1)}"/>`);
+    svgParts.push(`<text x="${bx}" y="${by + 4 * s}" text-anchor="middle" fill="#FFFFFF" font-size="${Math.round(12 * s)}" font-family="Arial, sans-serif" font-weight="bold">${num}</text>`);
+    svgParts.push(`<text x="${cx}" y="${cy + maxR + 16 * s}" text-anchor="middle" fill="#FFFFFF" stroke="#000000" stroke-width="${(3.5 * s).toFixed(1)}" paint-order="stroke" font-size="${Math.round(13 * s)}" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(t.label)}</text>`);
   });
 
   const gridPath = path.join(args.out, `${scene.id}-grid-verify.png`);
@@ -106,13 +111,15 @@ async function run() {
     const ry = (ty - top) * scale;
     const erx = rxPx * scale;
     const ery = ryPx * scale;
+    const rotDeg = Number(t.rot) || 0;
+    const rotAttr = rotDeg !== 0 ? ` transform="rotate(${rotDeg} ${rx} ${ry})"` : '';
     const dimTag = t.rx !== undefined || t.ry !== undefined
-      ? `rx=${(t.rx ?? t.radius).toFixed(3)},ry=${(t.ry ?? t.radius).toFixed(3)}`
-      : `r=${t.radius.toFixed(3)}`;
+      ? `rx=${(t.rx ?? t.radius).toFixed(3)},ry=${(t.ry ?? t.radius).toFixed(3)}${rotDeg ? `,rot=${rotDeg}` : ''}`
+      : `r=${t.radius.toFixed(3)}${rotDeg ? `,rot=${rotDeg}` : ''}`;
 
     const cropSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outSize}" height="${outSize}">
-      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}" fill="none" stroke="#FFFFFF" stroke-width="3.2" opacity="0.9"/>
-      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6,4"/>
+      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="#FFFFFF" stroke-width="3.2" opacity="0.9"/>
+      <ellipse cx="${rx}" cy="${ry}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6,4"/>
       <line x1="${rx - 8}" y1="${ry}" x2="${rx + 8}" y2="${ry}" stroke="#FFFFFF" stroke-width="2.5"/>
       <line x1="${rx}" y1="${ry - 8}" x2="${rx}" y2="${ry + 8}" stroke="#FFFFFF" stroke-width="2.5"/>
       <line x1="${rx - 7}" y1="${ry}" x2="${rx + 7}" y2="${ry}" stroke="${color}" stroke-width="1.5"/>

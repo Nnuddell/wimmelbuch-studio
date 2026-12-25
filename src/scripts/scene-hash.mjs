@@ -43,6 +43,7 @@ export async function computeSceneContentHash(bookDir, scene) {
       };
       if (t?.rx !== undefined && t?.rx !== null) entry.rx = round4(t.rx);
       if (t?.ry !== undefined && t?.ry !== null) entry.ry = round4(t.ry);
+      if (t?.rot !== undefined && t?.rot !== null && Number(t.rot) !== 0) entry.rot = round4(t.rot);
       return entry;
     })
     .sort((a, b) => a.id.localeCompare(b.id));

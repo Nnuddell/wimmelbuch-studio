@@ -71,12 +71,17 @@
               <span class="settings-row-icon" aria-hidden="true">💾</span>
               <span class="settings-row-label">Spielstand sichern / laden</span>
             </button>
+            <button class="settings-row hidden" id="btn-toggle-qa" type="button" role="menuitem" aria-pressed="false">
+              <span class="settings-row-icon" aria-hidden="true">🛠️</span>
+              <span class="settings-row-label">Prüf-Modus</span>
+              <span class="settings-row-state" id="btn-qa-state">Aus</span>
+            </button>
             <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
               <span class="settings-row-icon" aria-hidden="true">🗑️</span>
               <span class="settings-row-label">Fortschritt zurücksetzen</span>
             </button>
           </div>
-          <p class="app-version-label hidden" id="app-version-label"></p>
+          <p class="app-version-label" id="app-version-label" role="button" tabindex="0">Wimmelbuch Studio · Info</p>
         </div>
       </div>
     </div>
@@ -218,6 +223,13 @@
                 <span class="sidebar-toggle-count" id="hud-found-count">0/0</span>
               </button>
             </div>
+            <div class="qa-toolbar hidden" id="qa-toolbar" role="toolbar" aria-label="Prüf-Modus Werkzeuge">
+              <button type="button" class="qa-tool-btn is-active" id="btn-qa-frames" title="Erkennungsrahmen &amp; Namen ein-/ausblenden">🎯 Rahmen</button>
+              <button type="button" class="qa-tool-btn" id="btn-qa-seams" title="Kachelnähte ein-/ausblenden"># Nähte</button>
+              <button type="button" class="qa-tool-btn" id="btn-qa-pin" title="Tippen zum Fehler pinnen">📌 Pinnen</button>
+              <button type="button" class="qa-tool-btn" id="btn-qa-reviewed" title="Welt als geprüft markieren">✅ Geprüft</button>
+              <button type="button" class="qa-tool-btn is-report" id="btn-qa-report" title="Gespeicherte Pins anzeigen">📋 <span id="qa-pin-count">0</span></button>
+            </div>
             <div class="floating-hint-chip hidden" id="floating-hint-chip" role="status" aria-live="polite">
               <div class="hint-chip-body">
                 <strong id="hint-chip-title">💡 Tipp</strong>
@@ -355,6 +367,49 @@
       <div class="book-unlock-actions">
         <button type="button" class="btn-primary btn-lg" id="btn-unlock-open-book">📚 Buch jetzt öffnen →</button>
         <button type="button" class="btn-ghost btn-sm" id="btn-unlock-stay">Noch kurz schauen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="qa-pin-modal" role="dialog" aria-modal="true" aria-labelledby="qa-pin-title">
+    <div class="modal-card qa-modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">📌 Fehler-Pin</span>
+          <h2 id="qa-pin-title">Stelle markieren</h2>
+        </div>
+        <button class="btn-ghost btn-xs" id="btn-close-qa-pin" type="button" aria-label="Abbrechen">✕</button>
+      </div>
+      <div class="qa-pin-preview-row">
+        <img id="qa-pin-thumb" class="qa-pin-thumb" src="" alt="Ausschnitt">
+        <div class="qa-pin-meta">
+          <div id="qa-pin-coords" class="qa-pin-coords">x=0.0000, y=0.0000</div>
+          <div id="qa-pin-target-info" class="qa-pin-target-info hidden"></div>
+        </div>
+      </div>
+      <div class="qa-cat-grid" id="qa-cat-grid"></div>
+      <input type="text" class="qa-note-input" id="qa-pin-note" maxlength="220" placeholder="Kurze Notiz (optional, z. B. halber Arm / Rahmen links)">
+      <div class="qa-modal-actions">
+        <button type="button" class="btn-primary btn-sm" id="btn-save-qa-pin">💾 Pin speichern</button>
+        <button type="button" class="btn-ghost btn-sm" id="btn-cancel-qa-pin">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="qa-report-modal" role="dialog" aria-modal="true" aria-labelledby="qa-report-title">
+    <div class="modal-card qa-modal-card qa-report-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">🛠️ QA-Prüfbericht</span>
+          <h2 id="qa-report-title">Gemerkte Fehler-Pins</h2>
+        </div>
+        <button class="btn-ghost btn-xs" id="btn-close-qa-report" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <div class="qa-pins-list" id="qa-pins-list"></div>
+      <div class="qa-report-actions">
+        <button type="button" class="btn-primary btn-sm" id="btn-qa-copy-report">📋 Für Chat kopieren</button>
+        <a class="btn-secondary btn-sm qa-issue-link" id="btn-qa-github-issue" href="#" target="_blank" rel="noopener">🐙 GitHub Issue öffnen</a>
+        <button type="button" class="btn-ghost btn-sm qa-clear-btn" id="btn-qa-clear-pins">🗑️ Alle löschen</button>
       </div>
     </div>
   </div>

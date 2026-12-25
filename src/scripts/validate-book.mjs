@@ -267,6 +267,9 @@ async function validateBook(bookId, { web = false } = {}) {
       if (t.ry !== undefined && (typeof t.ry !== 'number' || t.ry < 0.005 || t.ry > 0.25)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}": ry (${t.ry}) muss in [0.005, 0.25] liegen.`);
       }
+      if (t.rot !== undefined && (typeof t.rot !== 'number' || !Number.isFinite(t.rot) || t.rot < -180 || t.rot > 180)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": rot (${t.rot}) muss in [-180, 180] liegen.`);
+      }
       if (t.characterId && !charIds.has(t.characterId)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
       }

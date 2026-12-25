@@ -3,6 +3,18 @@ import { createNavStackController } from './nav-history.js';
 import { showIntroComic } from './intro-comic.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
+  QA_UNLOCKED_KEY,
+  QA_ENABLED_KEY,
+  QA_PINS_KEY,
+  QA_REVIEWED_KEY,
+  QA_CATEGORIES,
+  parseQaQueryFlag,
+  findNearestTargetForQa,
+  formatQaReportMarkdown,
+  buildGitHubIssueUrl,
+  getSceneReviewKey
+} from './qa-mode.js';
+import {
   TRILOGY_MIGRATION_KEY,
   UNLOCKED_BOOKS_KEY,
   FREEPLAY_ALL_KEY,
@@ -78,6 +90,18 @@ const state = {
   backupModalOpen: false,
   resetModalOpen: false,
   bookUnlockModalOpen: false,
+  qaUnlocked: false,
+  qaEnabled: false,
+  qaShowFrames: true,
+  qaShowSeams: false,
+  qaPinMode: false,
+  qaPins: [],
+  qaReviewed: {},
+  qaPinModalOpen: false,
+  qaReportModalOpen: false,
+  qaPendingPin: null,
+  qaTapCount: 0,
+  qaLastTapAt: 0,
   introComicHandle: null,
   tutorialCoach: null,
   bossIntroHandle: null,
@@ -209,6 +233,9 @@ function wakeSearchHud() {
     state.resetModalOpen ||
     state.backupModalOpen ||
     state.bookUnlockModalOpen ||
+    state.qaPinModalOpen ||
+    state.qaReportModalOpen ||
+    state.qaEnabled ||
     state.settingsOpen ||
     Boolean(state.introComicHandle) ||
     Boolean(state.bossIntroHandle) ||
@@ -223,6 +250,9 @@ function wakeSearchHud() {
       !state.resetModalOpen &&
       !state.backupModalOpen &&
       !state.bookUnlockModalOpen &&
+      !state.qaPinModalOpen &&
+      !state.qaReportModalOpen &&
+      !state.qaEnabled &&
       !state.introComicHandle &&
       !state.bossIntroHandle &&
       !state.bossVictoryHandle
@@ -340,6 +370,213 @@ function closeBackupModal({ fromHistory = false } = {}) {
   }
   state.backupModalOpen = false;
   modal.classList.add('hidden');
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
+function loadQaState() {
+  try {
+    state.qaUnlocked = localStorage.getItem(QA_UNLOCKED_KEY) === '1' || parseQaQueryFlag(window.location.search);
+    state.qaEnabled = parseQaQueryFlag(window.location.search) || (state.qaUnlocked && localStorage.getItem(QA_ENABLED_KEY) === '1');
+    if (parseQaQueryFlag(window.location.search)) {
+      localStorage.setItem(QA_UNLOCKED_KEY, '1');
+      localStorage.setItem(QA_ENABLED_KEY, '1');
+    }
+  } catch {
+    state.qaUnlocked = parseQaQueryFlag(window.location.search);
+    state.qaEnabled = state.qaUnlocked;
+  }
+  const pins = readJsonStorage(QA_PINS_KEY, []);
+  state.qaPins = Array.isArray(pins) ? pins : [];
+  const rev = readJsonStorage(QA_REVIEWED_KEY, {});
+  state.qaReviewed = rev && typeof rev === 'object' ? rev : {};
+}
+
+function saveQaPins() {
+  writeJsonStorage(QA_PINS_KEY, state.qaPins);
+}
+
+function saveQaReviewed() {
+  writeJsonStorage(QA_REVIEWED_KEY, state.qaReviewed);
+}
+
+function getCurrentSceneIdForQa() {
+  if (state.inBossMode && state.bossScene) return state.bossScene.id;
+  return getMainScenes()[state.currentSceneIdx]?.id || '';
+}
+
+function syncQaUi() {
+  const settingsBtn = document.getElementById('btn-toggle-qa');
+  const settingsState = document.getElementById('btn-qa-state');
+  const toolbar = document.getElementById('qa-toolbar');
+  const framesBtn = document.getElementById('btn-qa-frames');
+  const seamsBtn = document.getElementById('btn-qa-seams');
+  const pinBtn = document.getElementById('btn-qa-pin');
+  const revBtn = document.getElementById('btn-qa-reviewed');
+  const countEl = document.getElementById('qa-pin-count');
+
+  settingsBtn?.classList.toggle('hidden', !state.qaUnlocked);
+  if (settingsBtn) {
+    settingsBtn.classList.toggle('is-active', state.qaEnabled);
+    settingsBtn.setAttribute('aria-pressed', state.qaEnabled ? 'true' : 'false');
+  }
+  if (settingsState) settingsState.textContent = state.qaEnabled ? 'An' : 'Aus';
+
+  toolbar?.classList.toggle('hidden', !state.qaEnabled);
+  framesBtn?.classList.toggle('is-active', state.qaShowFrames);
+  seamsBtn?.classList.toggle('is-active', state.qaShowSeams);
+  pinBtn?.classList.toggle('is-active', state.qaPinMode);
+  const sceneId = getCurrentSceneIdForQa();
+  const revKey = sceneId ? getSceneReviewKey(state.bookId, sceneId) : '';
+  revBtn?.classList.toggle('is-active', Boolean(revKey && state.qaReviewed[revKey]));
+  if (countEl) countEl.textContent = String(state.qaPins.length);
+
+  const scenePins = sceneId
+    ? state.qaPins.filter((p) => p.bookId === state.bookId && p.sceneId === sceneId)
+    : [];
+  state.viewer?.setQaState?.({
+    active: state.qaEnabled,
+    showAllFrames: state.qaShowFrames,
+    showSeams: state.qaShowSeams,
+    pinMode: state.qaPinMode,
+    pins: scenePins
+  });
+}
+
+function openQaPinModal({ nx, ny }) {
+  const modal = document.getElementById('qa-pin-modal');
+  if (!modal) return;
+  const activeSc = state.inBossMode && state.bossScene
+    ? state.bossScene
+    : getMainScenes()[state.currentSceneIdx];
+  if (!activeSc) return;
+  const W = state.viewer?.naturalW || 1344;
+  const H = state.viewer?.naturalH || 756;
+  const nearest = findNearestTargetForQa(activeSc.targets || [], nx, ny, W, H);
+  const thumb = state.viewer?.captureRegionDataUrl?.(nx, ny, 88) || '';
+
+  state.qaPendingPin = {
+    bookId: state.bookId,
+    sceneId: activeSc.id,
+    x: Number(nx.toFixed(4)),
+    y: Number(ny.toFixed(4)),
+    targetId: nearest?.target?.id || '',
+    targetLabel: nearest?.target?.label || '',
+    category: nearest ? 'frame' : 'image',
+    thumb
+  };
+
+  const thumbEl = document.getElementById('qa-pin-thumb');
+  const coordsEl = document.getElementById('qa-pin-coords');
+  const targetInfoEl = document.getElementById('qa-pin-target-info');
+  const noteEl = document.getElementById('qa-pin-note');
+  const catGrid = document.getElementById('qa-cat-grid');
+
+  if (thumbEl) thumbEl.src = thumb;
+  if (coordsEl) coordsEl.textContent = `x=${nx.toFixed(4)}, y=${ny.toFixed(4)} · ${activeSc.id}`;
+  if (targetInfoEl) {
+    if (nearest) {
+      targetInfoEl.textContent = `🎯 Nahes Ziel: #${nearest.index} ${nearest.target.label}`;
+      targetInfoEl.classList.remove('hidden');
+    } else {
+      targetInfoEl.textContent = '';
+      targetInfoEl.classList.add('hidden');
+    }
+  }
+  if (noteEl) noteEl.value = '';
+  if (catGrid) {
+    catGrid.innerHTML = QA_CATEGORIES.map((c) => `
+      <button type="button" class="qa-cat-btn${c.id === state.qaPendingPin.category ? ' is-active' : ''}" data-qa-cat="${escapeHtml(c.id)}">
+        ${escapeHtml(c.icon)} ${escapeHtml(c.label)}
+      </button>
+    `).join('');
+    catGrid.querySelectorAll('.qa-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.qaPendingPin) return;
+        state.qaPendingPin.category = btn.dataset.qaCat || 'image';
+        catGrid.querySelectorAll('.qa-cat-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+      });
+    });
+  }
+
+  const wasOpen = state.qaPinModalOpen;
+  state.qaPinModalOpen = true;
+  modal.classList.remove('hidden');
+  if (!wasOpen) state.nav?.push('overlay', { id: 'qa-pin' });
+  wakeSearchHud();
+}
+
+function closeQaPinModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('qa-pin-modal');
+  modal?.classList.add('hidden');
+  state.qaPendingPin = null;
+  if (!state.qaPinModalOpen) return;
+  state.qaPinModalOpen = false;
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
+function openQaReportModal() {
+  const modal = document.getElementById('qa-report-modal');
+  const list = document.getElementById('qa-pins-list');
+  const issueLink = document.getElementById('btn-qa-github-issue');
+  if (!modal || !list) return;
+
+  const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
+  if (issueLink) issueLink.href = buildGitHubIssueUrl(state.qaPins, { appVersion });
+
+  if (!state.qaPins.length) {
+    list.innerHTML = '<div class="qa-empty-state">Noch keine Fehler-Pins gesetzt. Aktiviere oben <strong>📌 Pinnen</strong> und tippe direkt auf eine fehlerhafte Stelle im Bild.</div>';
+  } else {
+    const catMap = new Map(QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
+    list.innerHTML = '';
+    state.qaPins.forEach((p, idx) => {
+      const row = document.createElement('div');
+      row.className = 'qa-pin-row';
+      row.innerHTML = `
+        ${p.thumb ? `<img class="qa-pin-row-thumb" src="${escapeHtml(p.thumb)}" alt="Pin ${idx + 1}">` : '<div class="qa-pin-row-thumb"></div>'}
+        <button type="button" class="qa-pin-row-body">
+          <strong>#${idx + 1} ${escapeHtml(catMap.get(p.category) || p.category)}</strong>
+          <span>${escapeHtml(p.sceneId)} · (${Number(p.x).toFixed(3)}, ${Number(p.y).toFixed(3)})${p.targetId ? ` · ${escapeHtml(p.targetId)}` : ''}</span>
+          ${p.note ? `<span>„${escapeHtml(p.note)}“</span>` : ''}
+        </button>
+        <button type="button" class="btn-ghost btn-xs" data-del-pin="${escapeHtml(p.id)}" aria-label="Pin löschen">🗑️</button>
+      `;
+      row.querySelector('.qa-pin-row-body')?.addEventListener('click', async () => {
+        closeQaReportModal({ fromHistory: true });
+        if (p.bookId && p.bookId !== state.bookId) {
+          await loadBook(p.bookId);
+        }
+        const sIdx = getMainScenes().findIndex((s) => s.id === p.sceneId);
+        if (sIdx >= 0) {
+          state.currentSceneIdx = sIdx;
+          if (state.currentView !== 'search') switchView('search');
+          else await openScene(sIdx);
+          window.setTimeout(() => state.viewer?.flyTo(p.x, p.y, 4.0), 180);
+        }
+      });
+      row.querySelector('[data-del-pin]')?.addEventListener('click', () => {
+        state.qaPins = state.qaPins.filter((x) => x.id !== p.id);
+        saveQaPins();
+        syncQaUi();
+        openQaReportModal();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  const wasOpen = state.qaReportModalOpen;
+  state.qaReportModalOpen = true;
+  modal.classList.remove('hidden');
+  if (!wasOpen) state.nav?.push('overlay', { id: 'qa-report' });
+  wakeSearchHud();
+}
+
+function closeQaReportModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('qa-report-modal');
+  modal?.classList.add('hidden');
+  if (!state.qaReportModalOpen) return;
+  state.qaReportModalOpen = false;
   if (!fromHistory) state.nav?.popFromUi();
   wakeSearchHud();
 }
@@ -2029,6 +2266,8 @@ function renderOverview() {
       : badgeState === 'updated'
         ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>'
         : '';
+    const qaDone = state.qaEnabled && Boolean(state.qaReviewed[getSceneReviewKey(state.bookId, scene.id)]);
+    const qaBadgeHtml = qaDone ? '<span class="scene-qa-badge">✓ QA</span>' : '';
 
     const card = document.createElement('article');
     card.className = 'scene-card';
@@ -2039,6 +2278,7 @@ function renderOverview() {
         <span class="scene-num-badge">Szene ${mainIdx + 1}</span>
         ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
         ${updateBadgeHtml}
+        ${qaBadgeHtml}
       </div>
       <div class="scene-card-body">
         <div class="scene-card-tags">
@@ -2178,6 +2418,7 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
     startTimer();
   }
   ensureTutorialCoach(scene);
+  syncQaUi();
 }
 
 function renderTargetChecklist(scene, foundSet) {
@@ -2454,6 +2695,14 @@ async function init() {
           closeBookUnlockModal({ fromHistory: true });
           return;
         }
+        if (oid === 'qa-pin') {
+          closeQaPinModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'qa-report') {
+          closeQaReportModal({ fromHistory: true });
+          return;
+        }
         if (oid === 'intro-comic' && state.introComicHandle) {
           state.introComicHandle.close();
           state.introComicHandle = null;
@@ -2511,8 +2760,15 @@ async function init() {
       if (state.currentView === 'search') {
         state.nav?.triggerBackAction();
       }
+    },
+    onQaTap: ({ nx, ny }) => {
+      if (state.qaEnabled && state.qaPinMode) {
+        openQaPinModal({ nx, ny });
+      }
     }
   });
+  loadQaState();
+  syncQaUi();
   updateSoundUi();
   updateFoundMarkersButtonUi();
 
@@ -2872,6 +3128,116 @@ async function init() {
     state.tutorialCoach?.notifyMarkersToggled();
     wakeSearchHud();
     showToast(state.showFoundMarkers ? 'Fund-Markierungen eingeblendet.' : 'Fund-Markierungen ausgeblendet.');
+  });
+
+  // Geheimer 5×-Tippen-Entwickler-Unlock für QA-Prüf-Modus
+  const verLabel = document.getElementById('app-version-label');
+  if (verLabel) {
+    verLabel.addEventListener('click', () => {
+      if (state.qaUnlocked) return;
+      const now = Date.now();
+      if (now - state.qaLastTapAt > 3000) state.qaTapCount = 0;
+      state.qaLastTapAt = now;
+      state.qaTapCount += 1;
+      if (state.qaTapCount >= 5) {
+        state.qaTapCount = 0;
+        state.qaUnlocked = true;
+        state.qaEnabled = true;
+        try {
+          localStorage.setItem(QA_UNLOCKED_KEY, '1');
+          localStorage.setItem(QA_ENABLED_KEY, '1');
+        } catch {
+          // Storage optional
+        }
+        syncQaUi();
+        renderOverview();
+        showToast('🛠️ Entwickler-Prüf-Modus freigeschaltet!', 'success');
+      }
+    });
+  }
+
+  document.getElementById('btn-toggle-qa')?.addEventListener('click', () => {
+    state.qaEnabled = !state.qaEnabled;
+    if (!state.qaEnabled) state.qaPinMode = false;
+    try {
+      localStorage.setItem(QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
+    } catch {
+      // Storage optional
+    }
+    syncQaUi();
+    renderOverview();
+    wakeSearchHud();
+    showToast(state.qaEnabled ? '🛠️ Prüf-Modus aktiv' : 'Prüf-Modus deaktiviert.');
+  });
+
+  document.getElementById('btn-qa-frames')?.addEventListener('click', () => {
+    state.qaShowFrames = !state.qaShowFrames;
+    syncQaUi();
+  });
+  document.getElementById('btn-qa-seams')?.addEventListener('click', () => {
+    state.qaShowSeams = !state.qaShowSeams;
+    syncQaUi();
+  });
+  document.getElementById('btn-qa-pin')?.addEventListener('click', () => {
+    state.qaPinMode = !state.qaPinMode;
+    syncQaUi();
+    showToast(state.qaPinMode ? '📌 Tippe jetzt auf eine Stelle im Bild zum Pinnen.' : 'Pin-Modus aus.');
+  });
+  document.getElementById('btn-qa-reviewed')?.addEventListener('click', () => {
+    const scId = getCurrentSceneIdForQa();
+    if (!scId) return;
+    const key = getSceneReviewKey(state.bookId, scId);
+    if (state.qaReviewed[key]) delete state.qaReviewed[key];
+    else state.qaReviewed[key] = true;
+    saveQaReviewed();
+    syncQaUi();
+    renderOverview();
+    showToast(state.qaReviewed[key] ? '✅ Welt als geprüft markiert.' : 'QA-Haken entfernt.');
+  });
+  document.getElementById('btn-qa-report')?.addEventListener('click', () => openQaReportModal());
+
+  document.getElementById('btn-close-qa-pin')?.addEventListener('click', () => closeQaPinModal());
+  document.getElementById('btn-cancel-qa-pin')?.addEventListener('click', () => closeQaPinModal());
+  document.getElementById('qa-pin-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeQaPinModal();
+  });
+  document.getElementById('btn-save-qa-pin')?.addEventListener('click', () => {
+    if (!state.qaPendingPin) return;
+    const note = document.getElementById('qa-pin-note')?.value?.trim() || '';
+    state.qaPins.push({
+      ...state.qaPendingPin,
+      id: `pin-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      note,
+      createdAt: new Date().toISOString()
+    });
+    saveQaPins();
+    closeQaPinModal();
+    syncQaUi();
+    showToast(`📌 Pin #${state.qaPins.length} gespeichert!`, 'success');
+  });
+
+  document.getElementById('btn-close-qa-report')?.addEventListener('click', () => closeQaReportModal());
+  document.getElementById('qa-report-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeQaReportModal();
+  });
+  document.getElementById('btn-qa-copy-report')?.addEventListener('click', async () => {
+    const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
+    const md = formatQaReportMarkdown(state.qaPins, { appVersion });
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(md);
+      else throw new Error('no-clipboard');
+      showToast('📋 QA-Bericht für Chat kopiert!', 'success');
+    } catch {
+      window.prompt('QA-Bericht kopieren (Strg+C):', md);
+    }
+  });
+  document.getElementById('btn-qa-clear-pins')?.addEventListener('click', () => {
+    if (!state.qaPins.length) return;
+    if (!window.confirm(`Alle ${state.qaPins.length} Fehler-Pins wirklich löschen?`)) return;
+    state.qaPins = [];
+    saveQaPins();
+    syncQaUi();
+    openQaReportModal();
   });
 
   const fsBtn = document.getElementById('btn-fullscreen');

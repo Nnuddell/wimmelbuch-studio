@@ -55,11 +55,15 @@ Vor jedem Commit/PR alle **aktiven** Gates ausführen und echte Ausgaben prüfen
   - keine `*-sheet.png` (inkl. `leo-sheet.png`, `niemand-sheet.png`), keine `storyboard.json` und keine ungefragten Entwurfs-Previews im Produktiv-Artefakt bzw. PWA-Cache,
   - Einhaltung der Asset-Größenbudgets aus Abschnitt 4.
 
-### Gate 3 — Automatisierte Kernlogik-Tests `[ZIEL-GATE — noch aufzubauen]`
-- Leichtgewichtige, dependency-freie `node --test`-Suite für:
-  - Build-Artefakt-Integrität (`dist/pages/` & `sw.js`-Precache),
-  - `src/server.mjs`-API & Pfadsicherheit (`resolveInside()`),
-  - `SceneViewer`-Koordinaten- und Trefferlogik (`x, y, radius * H`).
+### Gate 3 — Automatisierte Kernlogik-Tests `[AKTIV]`
+- `npm run test:unit` (`node --test tests/*.test.mjs`) läuft fehlerfrei durch (inkl. Build-/Koordinaten-/Ellipsen-/Rotations-, Progression-, Update- und QA-Modus-Tests).
+
+### Gate 4 — Verbindliche 3-Stufen-Bild- & Rahmen-Kontrolle (Bestand & ab Buch 4) `[AKTIV]`
+- Vor jedem Release einer neuen oder geänderten Welt `npm run qa:audit -- --book <id> --scene <sceneId>` ausführen:
+  1. **Ziel-Kontaktblatt (`targets-sheet.png`):** Alle Erkennungsrahmen (inkl. `rx`, `ry`, optional `rot`), Fadenkreuze, Warn-Badges (`OVERLAP`, `EDGE-CLIP`, `BIG-CIRCLE`, `LOW-CONTRAST`) **und** den exakten deutschen `hint`-Text direkt unter jedem Crop visuell gegenprüfen.
+  2. **Naht-Anomalie-Scanner (`seams-top.png`):** Bei mehrteiligen Welten (`2×2`, `3×3`, `5×5`) die Top-8 Nahtstellen in 1:1-Vollauflösung prüfen; echte Übergänge per `patch-blend.mjs` chirurgisch heilen.
+  3. **100-%-Innenflächen-Raster (`interior-grid-1.jpg`, `interior-grid-2.jpg`):** Vollflächen-Prüfung auf KI-Bildfehler, Anatomie-Glitches, Geisterobjekte und unerwünschten Kauderwelsch-Text.
+- Nach dem Live-Deploy kann zusätzlich der geheime **In-App-Prüf-Modus** (5× Tippen auf die Versionszeile unten in `⚙️` oder `?qa=1`) genutzt werden, um Restpunkte punktgenau auf dem Handy zu pinnen und als Markdown/GitHub-Issue zu exportieren.
 
 ## 4. Verbindliche Produkt-, Asset- & Betriebsregeln (PO-abgestimmt)
 

@@ -1,7 +1,10 @@
 export function getTargetRadiiPx(target, naturalH) {
   const rx = (target?.rx !== undefined && target?.rx !== null ? target.rx : target?.radius) * naturalH;
   const ry = (target?.ry !== undefined && target?.ry !== null ? target.ry : target?.radius) * naturalH;
-  return { rx, ry };
+  const rawRot = Number(target?.rot);
+  const rotDeg = Number.isFinite(rawRot) ? rawRot : 0;
+  const rotRad = (rotDeg * Math.PI) / 180;
+  return { rx, ry, rotDeg, rotRad };
 }
 
 export function findBestTargetHit(targets, foundIds, px, py, naturalW, naturalH, scale = 1) {
@@ -23,7 +26,7 @@ export function findBestTargetHit(targets, foundIds, px, py, naturalW, naturalH,
     const dy = py - ty;
     const dist = Math.hypot(dx, dy);
 
-    const { rx, ry } = getTargetRadiiPx(t, naturalH);
+    const { rx, ry, rotRad } = getTargetRadiiPx(t, naturalH);
     let nearestDist = Infinity;
     for (let j = 0; j < unfound.length; j++) {
       if (i === j) continue;
@@ -43,7 +46,11 @@ export function findBestTargetHit(targets, foundIds, px, py, naturalW, naturalH,
     );
     if (hitRx <= 0 || hitRy <= 0) continue;
 
-    const normDist = Math.hypot(dx / hitRx, dy / hitRy);
+    const cosR = Math.cos(-rotRad);
+    const sinR = Math.sin(-rotRad);
+    const ldx = dx * cosR - dy * sinR;
+    const ldy = dx * sinR + dy * cosR;
+    const normDist = Math.hypot(ldx / hitRx, ldy / hitRy);
     if (normDist <= 1.0 && (normDist < bestNormDist || (Math.abs(normDist - bestNormDist) < 1e-6 && dist < bestPxDist))) {
       bestNormDist = normDist;
       bestPxDist = dist;
@@ -68,6 +75,7 @@ export class SceneViewer {
       onUserActivity: null,
       onEdgeSwipeProgress: null,
       onEdgeSwipeBack: null,
+      onQaTap: null,
       ...options
     };
 
@@ -123,6 +131,13 @@ export class SceneViewer {
     this.hasAnimatedOverlay = false;
     this.getColor = (t) => t.markerColor || '#F97316';
     this._foundFlashes = [];
+    this.qaState = {
+      active: false,
+      showAllFrames: false,
+      showSeams: false,
+      pinMode: false,
+      pins: []
+    };
 
     this._lastTapTime = 0;
     this._lastTapX = 0;
@@ -408,17 +423,64 @@ export class SceneViewer {
 
   triggerFoundFlash(target) {
     if (!target || !this.naturalW || !this.naturalH) return;
-    const { rx, ry } = getTargetRadiiPx(target, this.naturalH);
+    const { rx, ry, rotRad } = getTargetRadiiPx(target, this.naturalH);
     this._foundFlashes.push({
       x: target.x,
       y: target.y,
       rx,
       ry,
+      rotRad,
       label: target.label || '',
       startedAt: performance.now(),
       duration: 1250
     });
     this._scheduleRender();
+  }
+
+  setQaState(next = {}) {
+    this.qaState = {
+      active: Boolean(next.active),
+      showAllFrames: Boolean(next.showAllFrames),
+      showSeams: Boolean(next.showSeams),
+      pinMode: Boolean(next.pinMode),
+      pins: Array.isArray(next.pins) ? next.pins : []
+    };
+    this._scheduleRender();
+  }
+
+  captureRegionDataUrl(nx, ny, size = 88) {
+    try {
+      if (!this.canvas || !this.naturalW || !this.naturalH || this.scale <= 0) return '';
+      const dpr = this.dpr || 1;
+      const effScale = this.scale * dpr;
+      const cx = (nx * this.naturalW * this.scale + this.tx) * dpr;
+      const cy = (ny * this.naturalH * this.scale + this.ty) * dpr;
+      const srcSide = Math.max(40, Math.round(Math.min(this.canvas.width, this.canvas.height) * 0.28));
+      const sx = Math.max(0, Math.min(this.canvas.width - srcSide, Math.round(cx - srcSide / 2)));
+      const sy = Math.max(0, Math.min(this.canvas.height - srcSide, Math.round(cy - srcSide / 2)));
+      const out = document.createElement('canvas');
+      out.width = size;
+      out.height = size;
+      const octx = out.getContext('2d');
+      if (!octx) return '';
+      octx.drawImage(this.canvas, sx, sy, srcSide, srcSide, 0, 0, size, size);
+      // Small red crosshair at tapped coordinate inside the thumbnail
+      const rx = ((cx - sx) / srcSide) * size;
+      const ry = ((cy - sy) / srcSide) * size;
+      octx.strokeStyle = '#ffffff';
+      octx.lineWidth = 3;
+      octx.beginPath();
+      octx.moveTo(rx - 7, ry); octx.lineTo(rx + 7, ry);
+      octx.moveTo(rx, ry - 7); octx.lineTo(rx, ry + 7);
+      octx.stroke();
+      octx.strokeStyle = '#dc2626';
+      octx.lineWidth = 1.6;
+      octx.stroke();
+      void effScale;
+      return out.toDataURL('image/jpeg', 0.68);
+    } catch {
+      return '';
+    }
   }
 
   renderOverlays() {
@@ -803,7 +865,52 @@ export class SceneViewer {
   }
 
   _renderOverlaysOnCanvas(ctx, now, destSceneX, destSceneY, effScale) {
-    if (!this.targets.length) return;
+    const qaActive = Boolean(this.qaState?.active);
+    const qaShowFrames = qaActive && Boolean(this.qaState?.showAllFrames);
+    const qaShowSeams = qaActive && Boolean(this.qaState?.showSeams);
+    const qaPins = qaActive && Array.isArray(this.qaState?.pins) ? this.qaState.pins : [];
+
+    // Real stitch seam guide grid when QA seam overlay is enabled
+    if (qaShowSeams && this.naturalW > 0 && this.naturalH > 0) {
+      let xs = [];
+      let ys = [];
+      if (this.naturalW >= 5000) {
+        xs = [0.215, 0.405, 0.595, 0.785];
+        ys = [0.215, 0.405, 0.595, 0.785];
+      } else if (this.naturalW >= 3500) {
+        xs = [0.3452, 0.6548];
+        ys = [0.3452, 0.6548];
+      } else if (this.naturalW >= 2400) {
+        xs = [0.5];
+        ys = [0.5];
+      }
+      if (xs.length || ys.length) {
+        const sw = this.naturalW * effScale;
+        const sh = this.naturalH * effScale;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.78)';
+        ctx.lineWidth = Math.max(1.4 * this.dpr, 2 * this.dpr);
+        ctx.setLineDash([7 * this.dpr, 5 * this.dpr]);
+        for (const nx of xs) {
+          const x = destSceneX + nx * sw;
+          ctx.beginPath();
+          ctx.moveTo(x, destSceneY);
+          ctx.lineTo(x, destSceneY + sh);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.78)';
+        for (const ny of ys) {
+          const y = destSceneY + ny * sh;
+          ctx.beginPath();
+          ctx.moveTo(destSceneX, y);
+          ctx.lineTo(destSceneX + sw, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (!this.targets.length && !qaPins.length) return;
     const uiScale = Math.max(1, this.naturalH / 900);
     const minStroke = 1.4 * this.dpr;
     const strokeUnit = Math.max(effScale * uiScale, minStroke * 0.5);
@@ -813,17 +920,19 @@ export class SceneViewer {
       const t = this.targets[idx];
       const cx = t.x * this.naturalW * effScale + destSceneX;
       const cy = t.y * this.naturalH * effScale + destSceneY;
-      const { rx: rxNat, ry: ryNat } = getTargetRadiiPx(t, this.naturalH);
+      const { rx: rxNat, ry: ryNat, rotRad } = getTargetRadiiPx(t, this.naturalH);
       const rx = rxNat * effScale;
       const ry = ryNat * effScale;
       const color = this.getColor(t);
       const isFound = this.foundIds.has(t.id);
       const isHint = this.hintTargetId === t.id && !isFound;
       const isSelected = this.selectedTargetId === t.id;
+      const badgeX = cx + Math.cos(rotRad) * rx * 0.72 - Math.sin(rotRad) * (-ry * 0.72);
+      const badgeY = cy + Math.sin(rotRad) * rx * 0.72 + Math.cos(rotRad) * (-ry * 0.72);
 
       if (this.options.editMode) {
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.fillStyle = isSelected ? 'rgba(15, 118, 110, 0.22)' : 'rgba(255, 255, 255, 0.14)';
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
@@ -832,7 +941,7 @@ export class SceneViewer {
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.strokeStyle = color;
         ctx.lineWidth = Math.max(minStroke, (isSelected ? 3.5 : 2.5) * strokeUnit);
         if (!isSelected) ctx.setLineDash([Math.max(4, 8 * strokeUnit), Math.max(3, 5 * strokeUnit)]);
@@ -847,8 +956,6 @@ export class SceneViewer {
         ctx.lineWidth = Math.max(1.2 * this.dpr, 2 * strokeUnit);
         ctx.stroke();
 
-        const badgeX = cx + rx * 0.72;
-        const badgeY = cy - ry * 0.72;
         const badgeR = Math.max(9 * this.dpr, 13 * strokeUnit);
         const label = String(idx + 1);
         ctx.beginPath();
@@ -867,29 +974,27 @@ export class SceneViewer {
         continue;
       }
 
-      if (this.showAllSolutions) {
+      if (this.showAllSolutions || qaShowFrames) {
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.fillStyle = isFound ? 'rgba(22, 163, 74, 0.05)' : 'rgba(249, 115, 22, 0.08)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
         ctx.lineWidth = Math.max(3 * this.dpr, 3.8 * strokeUnit);
         ctx.setLineDash([]);
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.strokeStyle = isFound ? '#16A34A' : color;
         ctx.lineWidth = Math.max(1.8 * this.dpr, 2.2 * strokeUnit);
         ctx.stroke();
 
-        const badgeX = cx + rx * 0.72;
-        const badgeY = cy - ry * 0.72;
         const badgeR = Math.max(8 * this.dpr, Math.min(13 * this.dpr, 11 * strokeUnit));
-        const label = isFound ? '✓' : String(idx + 1);
+        const label = isFound && !qaShowFrames ? '✓' : String(idx + 1);
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = isFound ? '#16A34A' : color;
+        ctx.fillStyle = isFound && !qaShowFrames ? '#16A34A' : color;
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1.2 * this.dpr, 1.8 * strokeUnit);
@@ -900,10 +1005,28 @@ export class SceneViewer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, badgeX, badgeY + 0.5 * this.dpr);
+
+        if (qaShowFrames && this.minScale > 0 && this.scale / this.minScale >= 1.35) {
+          const tag = `#${idx + 1} ${t.label || t.id}`;
+          ctx.font = `700 ${Math.round(10.5 * this.dpr)}px "Segoe UI", Arial, sans-serif`;
+          const tw = ctx.measureText(tag).width + 10 * this.dpr;
+          const th = 18 * this.dpr;
+          const tx = cx - tw / 2;
+          const ty = cy + Math.max(rx, ry) + 4 * this.dpr;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.fillRect(tx, ty, tw, th);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2 * this.dpr;
+          ctx.strokeRect(tx, ty, tw, th);
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, cx, ty + th / 2 + 0.5 * this.dpr);
+        }
       } else if (isFound && this.showFoundMarkers) {
         // Ultra-slim non-obstructive contour + tiny checkmark pin
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(22, 163, 74, 0.03)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -912,13 +1035,11 @@ export class SceneViewer {
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
         ctx.strokeStyle = '#16A34A';
         ctx.lineWidth = Math.max(1.5 * this.dpr, 1.8 * strokeUnit);
         ctx.stroke();
 
-        const badgeX = cx + rx * 0.72;
-        const badgeY = cy - ry * 0.72;
         const badgeR = Math.max(6.5 * this.dpr, Math.min(11 * this.dpr, 8.5 * strokeUnit));
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
@@ -954,6 +1075,27 @@ export class SceneViewer {
         ctx.restore();
       }
     }
+
+    // Draw saved QA Pins for current scene
+    for (let i = 0; i < qaPins.length; i++) {
+      const pin = qaPins[i];
+      const px = pin.x * this.naturalW * effScale + destSceneX;
+      const py = pin.y * this.naturalH * effScale + destSceneY;
+      const r = 11 * this.dpr;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#dc2626';
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.4 * this.dpr;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.round(10.5 * this.dpr)}px "Segoe UI", Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), px, py + 0.5 * this.dpr);
+    }
+
     ctx.restore();
   }
 
@@ -977,7 +1119,7 @@ export class SceneViewer {
         ctx.save();
         ctx.globalAlpha = ringAlpha;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * expand, ry * expand, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx * expand, ry * expand, f.rotRad || 0, 0, Math.PI * 2);
         ctx.strokeStyle = p < 0.25 ? '#FEF08A' : '#FACC15';
         ctx.lineWidth = Math.max(2.2 * dpr, (4.2 - p * 2.5) * dpr);
         ctx.stroke();
@@ -1036,6 +1178,7 @@ export class SceneViewer {
         ctx.restore();
       }
     }
+
     ctx.restore();
   }
 
@@ -1129,6 +1272,11 @@ export class SceneViewer {
         this.options.onEditorClick(nx, ny);
       }
       return false;
+    }
+
+    if (this.qaState?.active && this.qaState?.pinMode && this.options.onQaTap) {
+      this.options.onQaTap({ nx, ny, clientX, clientY });
+      return true;
     }
 
     const px = nx * this.naturalW;

@@ -3864,6 +3864,248 @@ body {
   width: 100%;
 }
 
+/* GEHEIMER IN-APP QA-PRÜF-MODUS */
+.app-version-label {
+  cursor: pointer;
+  user-select: none;
+}
+
+.scene-qa-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.35);
+}
+
+.qa-toolbar {
+  position: absolute;
+  top: max(58px, calc(54px + env(safe-area-inset-top, 0px)));
+  left: 8px;
+  right: 8px;
+  z-index: 21;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+.qa-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.qa-tool-btn {
+  flex: 0 0 auto;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+
+.qa-tool-btn.is-active {
+  background: #0284c7;
+  border-color: #bae6fd;
+}
+
+.qa-tool-btn#btn-qa-pin.is-active {
+  background: #dc2626;
+  border-color: #fef08a;
+}
+
+.qa-tool-btn#btn-qa-reviewed.is-active {
+  background: #16a34a;
+  border-color: #bbf7d0;
+}
+
+.qa-tool-btn.is-report {
+  background: #d97706;
+  border-color: #fef08a;
+  color: #0f172a;
+}
+
+.qa-modal-card {
+  max-width: 440px;
+  width: 100%;
+}
+
+.qa-report-card {
+  max-width: 540px;
+}
+
+.qa-pin-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.qa-pin-thumb {
+  width: 80px;
+  height: 80px;
+  border-radius: 10px;
+  border: 2px solid #1e293b;
+  background: #e2e8f0;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.qa-pin-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qa-pin-coords {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.qa-pin-target-info {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.qa-cat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.qa-cat-btn {
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 8px 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.qa-cat-btn.is-active {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.qa-note-input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.qa-modal-actions,
+.qa-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.qa-issue-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.qa-clear-btn {
+  margin-left: auto;
+  color: var(--danger);
+}
+
+.qa-pins-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 48vh;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.qa-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.qa-pin-row-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  border: 1.5px solid #1e293b;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.qa-pin-row-body {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.qa-pin-row-body strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.qa-pin-row-body span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qa-empty-state {
+  text-align: center;
+  padding: 18px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 @media (max-width: 640px) {
   .scenes-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

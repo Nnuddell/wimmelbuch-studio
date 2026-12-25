@@ -9,7 +9,7 @@ import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
 
 test('getTargetRadiiPx supports circular radius and optional rx/ry ellipses scaled by height', () => {
   const circle = getTargetRadiiPx({ radius: 0.02 }, 3600);
-  assert.deepEqual(circle, { rx: 72, ry: 72 });
+  assert.deepEqual(circle, { rx: 72, ry: 72, rotDeg: 0, rotRad: 0 });
 
   const ellipse = getTargetRadiiPx({ radius: 0.02, rx: 0.014, ry: 0.028 }, 3600);
   assert.equal(Math.round(ellipse.rx), 50);
@@ -75,7 +75,32 @@ test('computeSceneContentHash changes when rx or ry ellipse dimensions change', 
       targets: [{ id: 'hero', x: 0.5, y: 0.5, radius: 0.02, rx: 0.014, ry: 0.028 }]
     });
     assert.notEqual(hEllipse, hBase);
+
+    // rot: 0 stays hash-compatible with omitted rot; non-zero rot changes hash
+    const hRot0 = await computeSceneContentHash(tmpDir, {
+      ...base,
+      targets: [{ id: 'hero', x: 0.5, y: 0.5, radius: 0.02, rot: 0 }]
+    });
+    assert.equal(hRot0, hBase);
+    const hRot45 = await computeSceneContentHash(tmpDir, {
+      ...base,
+      targets: [{ id: 'hero', x: 0.5, y: 0.5, radius: 0.02, rot: 45 }]
+    });
+    assert.notEqual(hRot45, hBase);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('findBestTargetHit supports rotated ellipses (rot degrees)', () => {
+  const W = 4000;
+  const H = 2000;
+  const targets = [
+    { id: 'broom', x: 0.5, y: 0.5, radius: 0.05, rx: 0.1, ry: 0.02, rot: 45 }
+  ];
+  // Along 45° diagonal (distance ~140px from center, well inside rx*1.25 = 250px)
+  const d = 100; // (d, d) has dist = 141px along major axis
+  assert.equal(findBestTargetHit(targets, new Set(), 0.5 * W + d, 0.5 * H + d, W, H, 1.0)?.id, 'broom');
+  // Perpendicular to 45° diagonal (d, -d) has minor offset = 141px >> ry*1.25 = 50px -> miss!
+  assert.equal(findBestTargetHit(targets, new Set(), 0.5 * W + d, 0.5 * H - d, W, H, 1.0), null);
 });

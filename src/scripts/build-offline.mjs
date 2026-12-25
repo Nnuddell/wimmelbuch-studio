@@ -117,6 +117,7 @@ export async function buildOffline(bookId) {
   const progressionJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'progression.js'), 'utf8'));
   const introComicJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'intro-comic.js'), 'utf8'));
   const tutorialCoachJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'tutorial-coach.js'), 'utf8'));
+  const qaModeJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'qa-mode.js'), 'utf8'));
   const navHistoryJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'nav-history.js'), 'utf8'));
   const bossLogicJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-logic.js'), 'utf8'));
   const bossModeJs = stripModuleSyntax(await fs.readFile(path.join(webDir, 'boss-mode.js'), 'utf8'));
@@ -148,6 +149,7 @@ ${updatesJs}
 ${progressionJs}
 ${introComicJs}
 ${tutorialCoachJs}
+${qaModeJs}
 ${navHistoryJs}
 ${bossLogicJs}
 ${bossModeJs}
