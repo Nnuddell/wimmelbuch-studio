@@ -277,23 +277,23 @@
             "role": "Forum-Aufsicht",
             "avatar": "assets/scenes/01-rom-streitwagen-stau/speaker-senator.png",
             "audio": "assets/scenes/01-rom-streitwagen-stau/intro-01.mp3",
-            "voice": "de-DE-ChristophNeural",
-            "rate": "-5%",
-            "pitch": "-8Hz",
+            "voice": "de-de-csagent-3",
             "fx": "none",
-            "text": "Ein Skandal! Der Streitwagen-Kreisel steht still, sechs Senatoren überwachen ein einziges Loch – und an der Latrine fliegen schon Zähne!"
+            "text": "Ein Skandal! Der Streitwagen-Kreisel steht still, sechs Senatoren überwachen ein einziges Loch – und an der Latrine fliegen schon Zähne!",
+            "style": "theatrical, outraged elderly Roman senator delivering a dramatic public speech, booming and indignant",
+            "ttsText": "Ein Skandal! <short pause> Der Streitwagen-Kreisel steht still, sechs Senatoren überwachen ein einziges Loch – und an der Latrine fliegen schon Zähne!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-niemand.png",
             "audio": "assets/scenes/01-rom-streitwagen-stau/intro-02.mp3",
-            "text": "Ich hab mir sicherheitshalber eine Toga über den Bademantel geworfen. Fällt gar nicht auf."
+            "text": "Ich hab mir sicherheitshalber eine Toga über den Bademantel geworfen. Fällt gar nicht auf.",
+            "style": "dry, smugly deadpan, casually understated German baritone",
+            "ttsText": "Ich hab mir sicherheitshalber eine Toga über den Bademantel geworfen. <short pause> Fällt gar nicht auf."
           }
         ]
       }
@@ -468,23 +468,23 @@
             "role": "Schrauben-Service",
             "avatar": "assets/scenes/02-wikinger-moebelhaus/speaker-wikinger.png",
             "audio": "assets/scenes/02-wikinger-moebelhaus/intro-01.mp3",
-            "voice": "de-AT-JonasNeural",
-            "rate": "-6%",
-            "pitch": "-16Hz",
+            "voice": "de-de-storyteller-5",
             "fx": "hall",
-            "text": "Bei Odin! Schon wieder fehlt genau eine Schraube, die Drachenboote parken quer und im Bällebad fließt Blut!"
+            "text": "Bei Odin! Schon wieder fehlt genau eine Schraube, die Drachenboote parken quer und im Bällebad fließt Blut!",
+            "style": "booming, exasperated rugged Viking furniture-store employee shouting dramatically over chaos",
+            "ttsText": "Bei Odin! <short pause> Schon wieder fehlt genau eine Schraube, die Drachenboote parken quer und im Bällebad fließt Blut!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-niemand.png",
             "audio": "assets/scenes/02-wikinger-moebelhaus/intro-02.mp3",
-            "text": "Immer mit der Ruhe – ich such nur kurz mein Regal und zwei Köttbullar."
+            "text": "Immer mit der Ruhe – ich such nur kurz mein Regal und zwei Köttbullar.",
+            "style": "calm, unbothered, dryly practical German baritone",
+            "ttsText": "Immer mit der Ruhe – <short pause> ich such nur kurz mein Regal und zwei Köttbullar."
           }
         ]
       }
@@ -668,23 +668,23 @@
             "role": "Beckenrand-Chef",
             "avatar": "assets/scenes/03-80er-freibad/speaker-bademeister.png",
             "audio": "assets/scenes/03-80er-freibad/intro-01.mp3",
-            "voice": "de-DE-KillianNeural",
-            "rate": "+7%",
-            "pitch": "+4Hz",
+            "voice": "de-de-tutor-11",
             "fx": "megaphone",
-            "text": "Vom Beckenrand wird nicht gesprungen! Und wer hier noch einmal Wespen in die Pommes lockt, kriegt Freibad-Verbot!"
+            "text": "Vom Beckenrand wird nicht gesprungen! Und wer hier noch einmal Wespen in die Pommes lockt, kriegt Freibad-Verbot!",
+            "style": "stern, loud, no-nonsense 1980s German swimming pool lifeguard scolding guests sharply",
+            "ttsText": "Vom Beckenrand wird nicht gesprungen! <short pause> Und wer hier noch einmal Wespen in die Pommes lockt, kriegt Freibad-Verbot!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/03-80er-freibad/avatar-niemand.png",
             "audio": "assets/scenes/03-80er-freibad/intro-02.mp3",
-            "text": "Keine Angst – ich hab meine Neon-Schwimmflügel an. Sicherheit geht vor."
+            "text": "Keine Angst – ich hab meine Neon-Schwimmflügel an. Sicherheit geht vor.",
+            "style": "dry, solemnly deadpan, wryly serious German baritone",
+            "ttsText": "Keine Angst – ich hab meine Neon-Schwimmflügel an. <short pause> Sicherheit geht vor."
           },
           {
             "speakerId": "taube",
@@ -884,23 +884,23 @@
             "role": "Dampf-Ansage",
             "avatar": "assets/scenes/04-steampunk-bahnhof/speaker-steampunk.png",
             "audio": "assets/scenes/04-steampunk-bahnhof/intro-01.mp3",
-            "voice": "de-DE-FlorianMultilingualNeural",
-            "rate": "-3%",
-            "pitch": "-8Hz",
+            "voice": "de-de-advisor-11",
             "fx": "pa-intercom",
-            "text": "Achtung, neunzig Minuten Dampf-Verspätung! Ein Luftschiff klemmt im Gleis und die Koffer beißen wieder Finger ab!"
+            "text": "Achtung, neunzig Minuten Dampf-Verspätung! Ein Luftschiff klemmt im Gleis und die Koffer beißen wieder Finger ab!",
+            "style": "clipped, overly formal, brisk Victorian brass automaton making an urgent railway station announcement",
+            "ttsText": "Achtung, neunzig Minuten Dampf-Verspätung! <short pause> Ein Luftschiff klemmt im Gleis und die Koffer beißen wieder Finger ab!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-niemand.png",
             "audio": "assets/scenes/04-steampunk-bahnhof/intro-02.mp3",
-            "text": "Na immerhin – fünfzig Minuten schneller als im Hauptbahnhof."
+            "text": "Na immerhin – fünfundfünfzig Minuten schneller als im Hauptbahnhof.",
+            "style": "dry, sardonic, mildly impressed deadpan German baritone",
+            "ttsText": "Na immerhin – <short pause> fünfundfünfzig Minuten schneller als im Hauptbahnhof."
           }
         ]
       }
@@ -1100,23 +1100,23 @@
             "role": "Prüfungsamt",
             "avatar": "assets/scenes/05-zauberschule-pruefung/speaker-zauberin.png",
             "audio": "assets/scenes/05-zauberschule-pruefung/intro-01.mp3",
-            "voice": "de-DE-SeraphinaMultilingualNeural",
-            "rate": "+4%",
-            "pitch": "+4Hz",
+            "voice": "de-de-concierge-8",
             "fx": "magic-reverb",
-            "text": "Drei Abschlussklassen durchgefallen! Die Bücher fressen Hände, der Liebestrank eskaliert und mein Kollege ist schon wieder ein Frosch!"
+            "text": "Drei Abschlussklassen durchgefallen! Die Bücher fressen Hände, der Liebestrank eskaliert und mein Kollege ist schon wieder ein Frosch!",
+            "style": "frantic, exhausted, theatrical magic academy examiner near a nervous breakdown, expressive and dramatic",
+            "ttsText": "Drei Abschlussklassen durchgefallen! <sigh> Die Bücher fressen Hände, der Liebestrank eskaliert und mein Kollege ist schon wieder ein Frosch!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-niemand.png",
             "audio": "assets/scenes/05-zauberschule-pruefung/intro-02.mp3",
-            "text": "Guter Klebe-Bart und ein Becher Kaffee – hier fragt mich keiner nach dem Zeugnis."
+            "text": "Guter Klebe-Bart und ein Becher Kaffee – hier fragt mich keiner nach dem Zeugnis.",
+            "style": "dry, quietly satisfied, wry deadpan German baritone",
+            "ttsText": "Guter Klebe-Bart und ein Becher Kaffee – <short pause> hier fragt mich keiner nach dem Zeugnis."
           }
         ]
       }
@@ -1324,23 +1324,23 @@
             "role": "Sektor 4",
             "avatar": "assets/scenes/06-dino-freizeitpark/speaker-ranger.png",
             "audio": "assets/scenes/06-dino-freizeitpark/intro-01.mp3",
-            "voice": "de-DE-AmalaNeural",
-            "rate": "+10%",
-            "pitch": "+5Hz",
+            "voice": "de-de-assistant-6",
             "fx": "walkie-talkie",
-            "text": "Zentrale, wir haben ein Problem! Der TÜV ist abgelaufen, der T-Rex frisst den Prüfer und ein Flugsaurier klaut gerade die Gondel!"
+            "text": "Zentrale, wir haben ein Problem! Der TÜV ist abgelaufen, der T-Rex frisst den Prüfer und ein Flugsaurier klaut gerade die Gondel!",
+            "style": "panicked, out of breath, urgent park ranger yelling into a radio while running from dinosaurs",
+            "ttsText": "<breath> Zentrale, wir haben ein Problem! Der TÜV ist abgelaufen, der T-Rex frisst den Prüfer und ein Flugsaurier klaut gerade die Gondel!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/06-dino-freizeitpark/avatar-niemand.png",
             "audio": "assets/scenes/06-dino-freizeitpark/intro-02.mp3",
-            "text": "Klingt ungemütlich. Ich bleib dann einfach mal hinter der Glasscheibe."
+            "text": "Klingt ungemütlich. Ich bleib dann einfach mal hinter der Glasscheibe.",
+            "style": "dry, utterly unfazed, calmly pragmatic German baritone",
+            "ttsText": "Klingt ungemütlich. <short pause> Ich bleib dann einfach mal hinter der Glasscheibe."
           },
           {
             "speakerId": "taube",
@@ -1559,23 +1559,23 @@
             "role": "Krater 4",
             "avatar": "assets/scenes/07-mondbasis-urlaub/speaker-mond.png",
             "audio": "assets/scenes/07-mondbasis-urlaub/intro-01.mp3",
-            "voice": "de-CH-LeniNeural",
-            "rate": "+3%",
-            "pitch": "+4Hz",
+            "voice": "de-de-csagent-7",
             "fx": "space-comms",
-            "text": "Willkommen auf Krater Vier! Bitte ignorieren Sie den Meteoriteneinschlag, das explodierende Vakuum-Klo und den Handtuchkrieg am Pool."
+            "text": "Willkommen auf Krater Vier! Bitte ignorieren Sie den Meteoriteneinschlag, das explodierende Vakuum-Klo und den Handtuchkrieg am Pool.",
+            "style": "artificially cheerful, bubbly luxury-resort receptionist smiling brightly while announcing absurd disasters",
+            "ttsText": "Willkommen auf Krater Vier! <short pause> Bitte ignorieren Sie den Meteoriteneinschlag, das explodierende Vakuum-Klo und den Handtuchkrieg am Pool."
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-niemand.png",
             "audio": "assets/scenes/07-mondbasis-urlaub/intro-02.mp3",
-            "text": "Kein Problem. Im Glashelm riecht man das Vakuum-Klo zum Glück nicht."
+            "text": "Kein Problem. Im Glashelm riecht man das Vakuum-Klo zum Glück nicht.",
+            "style": "dry, deadpan, darkly amused German baritone",
+            "ttsText": "Kein Problem. <short pause> Im Glashelm riecht man das Vakuum-Klo zum Glück nicht."
           }
         ]
       }
@@ -1795,23 +1795,23 @@
             "role": "Wartemarke ∞",
             "avatar": "assets/scenes/08-cyberpunk-amt/speaker-cyberamt.png",
             "audio": "assets/scenes/08-cyberpunk-amt/intro-01.mp3",
-            "voice": "de-AT-IngridNeural",
-            "rate": "-4%",
-            "pitch": "-6Hz",
+            "voice": "de-de-advisor-8",
             "fx": "cyber-intercom",
-            "text": "Wartemarke Unendlich. Ohne gestempeltes Papier-Formular existiert Ihr Antrag nicht – und im Keller frisst eine Ratte das Hauptkabel."
+            "text": "Wartemarke Unendlich. Ohne gestempeltes Papier-Formular existiert Ihr Antrag nicht – und im Keller frisst eine Ratte das Hauptkabel.",
+            "style": "cold, detached, eerily polite dystopian bureaucracy AI speaking with crisp monotone indifference",
+            "ttsText": "Wartemarke Unendlich. <short pause> Ohne gestempeltes Papier-Formular existiert Ihr Antrag nicht – und im Keller frisst eine Ratte das Hauptkabel."
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/scenes/08-cyberpunk-amt/avatar-niemand.png",
             "audio": "assets/scenes/08-cyberpunk-amt/intro-02.mp3",
-            "text": "Ich hab Zeit. Aber meine Thermoskanne vibriert langsam bedenklich…"
+            "text": "Ich hab Zeit. Aber meine Thermoskanne vibriert langsam bedenklich…",
+            "style": "dry, calm at first, then mildly uneasy and suspicious German baritone",
+            "ttsText": "Ich hab Zeit. <short pause> Aber meine Thermoskanne vibriert langsam bedenklich…"
           },
           {
             "speakerId": "taube",
@@ -2084,23 +2084,23 @@
             "role": "Geheimer Endboss",
             "avatar": "assets/scenes/09-mecha-taube-bosskampf/speaker-mecha-taube.png",
             "audio": "assets/scenes/09-mecha-taube-bosskampf/intro-01.mp3",
-            "voice": "de-DE-ChristophNeural",
-            "rate": "-12%",
-            "pitch": "-24Hz",
+            "voice": "de-de-storyteller-3",
             "fx": "mecha-robot",
-            "text": "Gurr-Systeme online! Acht Epochen beobachtet, alles in deiner Thermoskanne verschweißt – Antrag auf Überleben: ABGELEHNT!"
+            "text": "Gurr-Systeme online! Acht Epochen beobachtet, alles in deiner Thermoskanne verschweißt – Antrag auf Überleben: ABGELEHNT!",
+            "style": "menacing, booming, dramatic supervillain boss monologuing darkly, slow triumphant emphasis on the final word",
+            "ttsText": "Gurr-Systeme online! <short pause> Acht Epochen beobachtet, alles in deiner Thermoskanne verschweißt – <short pause> Antrag auf Überleben: <short pause> ABGELEHNT!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/09-mecha-taube-bosskampf/intro-02.mp3",
-            "text": "Na toll. Dann muss ich wohl doch mal den Kaffee abstellen."
+            "text": "Na toll. Dann muss ich wohl doch mal den Kaffee abstellen.",
+            "style": "dry, deadpan, mildly annoyed yet quietly determined action-hero German baritone",
+            "ttsText": "Na toll. <sigh> Dann muss ich wohl doch mal den Kaffee abstellen."
           }
         ]
       }

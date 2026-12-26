@@ -180,23 +180,23 @@
             "role": "Erster Stock",
             "avatar": "assets/scenes/01-tag-1-treppenhaus/speaker-kehrwoche.png",
             "audio": "assets/scenes/01-tag-1-treppenhaus/intro-01.mp3",
-            "voice": "de-DE-TanjaNeural",
-            "rate": "+8%",
-            "pitch": "+6Hz",
+            "voice": "de-de-advisor-1",
             "fx": "none",
-            "text": "Halt! Schon wieder Matsch im Treppenhaus – und unten fackelt der Toaster ab!"
+            "text": "Halt! Schon wieder Matsch im Treppenhaus – und unten fackelt der Toaster ab!",
+            "style": "scolding, exasperated strict German neighbor complaining loudly in a stairwell, fast and indignant",
+            "ttsText": "Halt! <short pause> Schon wieder Matsch im Treppenhaus – und unten fackelt der Toaster ab!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/01-tag-1-treppenhaus/intro-02.mp3",
-            "text": "Keine Sorge, ich bin nur kurz im Bademantel unterwegs."
+            "text": "Keine Sorge, ich bin nur kurz im Bademantel unterwegs.",
+            "style": "dry, unbothered, calm deadpan German baritone, casually reassuring",
+            "ttsText": "Keine Sorge, <short pause> ich bin nur kurz im Bademantel unterwegs."
           },
           {
             "speakerId": "taube",

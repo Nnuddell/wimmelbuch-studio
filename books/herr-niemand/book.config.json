@@ -203,23 +203,23 @@
             "role": "Revierkämpfer",
             "avatar": "assets/scenes/01-flohmarkt/speaker-flohmarkt.png",
             "audio": "assets/scenes/01-flohmarkt/intro-01.mp3",
-            "voice": "de-DE-KillianNeural",
-            "rate": "+6%",
-            "pitch": "+4Hz",
+            "voice": "de-de-podcaster-3",
             "fx": "none",
-            "text": "Finger weg von der Vintage-Stehlampe, die hab ich zuerst gesehen – vor der Hafermilch-Schlange!"
+            "text": "Finger weg von der Vintage-Stehlampe, die hab ich zuerst gesehen – vor der Hafermilch-Schlange!",
+            "style": "indignant, territorial young hipster arguing passionately over a flea market find, fast and snappy",
+            "ttsText": "Finger weg von der Vintage-Stehlampe, die hab ich zuerst gesehen – <short pause> vor der Hafermilch-Schlange!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/01-flohmarkt/intro-02.mp3",
-            "text": "Entspann dich. Ich wollte eigentlich nur Brötchen holen."
+            "text": "Entspann dich. Ich wollte eigentlich nur Brötchen holen.",
+            "style": "dry, unhurried, calmly amused deadpan German baritone",
+            "ttsText": "Entspann dich. <sigh> Ich wollte eigentlich nur Brötchen holen."
           }
         ]
       }
@@ -341,23 +341,23 @@
             "role": "Gleis-Ansage",
             "avatar": "assets/scenes/02-bahnhof-delay/speaker-schaffner.png",
             "audio": "assets/scenes/02-bahnhof-delay/intro-01.mp3",
-            "voice": "de-DE-ChristophNeural",
-            "rate": "-2%",
-            "pitch": "+2Hz",
+            "voice": "de-de-concierge-1",
             "fx": "pa-intercom",
-            "text": "Meine Damen und Herren, wegen einer Signalstörung im Paralleluniversum fallen heute leider alle Züge aus!"
+            "text": "Meine Damen und Herren, wegen einer Signalstörung im Paralleluniversum fallen heute leider alle Züge aus!",
+            "style": "overly polite, flustered German railway station announcer, absurdly official and slightly apologetic",
+            "ttsText": "<throat-clearing> Meine Damen und Herren, wegen einer Signalstörung im Paralleluniversum fallen heute leider alle Züge aus!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/02-bahnhof-delay/intro-02.mp3",
-            "text": "Perfekt. Mein Kaffee ist ohnehin noch zu heiß."
+            "text": "Perfekt. Mein Kaffee ist ohnehin noch zu heiß.",
+            "style": "dry, sardonic, completely unfazed deadpan German baritone",
+            "ttsText": "Perfekt. <short pause> Mein Kaffee ist ohnehin noch zu heiß."
           }
         ]
       }
@@ -480,23 +480,23 @@
             "role": "Liegen-Wächter",
             "avatar": "assets/scenes/03-all-inclusive-strand/speaker-urlauber.png",
             "audio": "assets/scenes/03-all-inclusive-strand/intro-01.mp3",
-            "voice": "de-DE-FlorianMultilingualNeural",
-            "rate": "+6%",
-            "pitch": "+2Hz",
+            "voice": "de-de-concierge-10",
             "fx": "none",
-            "text": "Seit fünf Uhr fünfundvierzig liegt mein Handtuch hier! Wer die Liege anfasst, fliegt ins Becken!"
+            "text": "Seit fünf Uhr fünfundvierzig liegt mein Handtuch hier! Wer die Liege anfasst, fliegt ins Becken!",
+            "style": "angry, territorial, loud German vacationer fiercely defending his sun lounger, emphatic and gruff",
+            "ttsText": "Seit fünf Uhr fünfundvierzig liegt mein Handtuch hier! <short pause> Wer die Liege anfasst, fliegt ins Becken!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/03-all-inclusive-strand/intro-02.mp3",
-            "text": "Keine Panik – im Frottee-Bademantel hab ich meine Liege praktisch an."
+            "text": "Keine Panik – im Frottee-Bademantel hab ich meine Liege praktisch an.",
+            "style": "dry, wryly amused, laid-back deadpan German baritone",
+            "ttsText": "Keine Panik – <chuckle> im Frottee-Bademantel hab ich meine Liege praktisch an."
           },
           {
             "speakerId": "taube",
@@ -624,23 +624,23 @@
             "role": "Zeltplatz C",
             "avatar": "assets/scenes/04-openair-festival/speaker-festival.png",
             "audio": "assets/scenes/04-openair-festival/intro-01.mp3",
-            "voice": "de-AT-JonasNeural",
-            "rate": "+5%",
-            "pitch": "-2Hz",
+            "voice": "de-de-csagent-11",
             "fx": "outdoor-stage",
-            "text": "Drei Tage Dauerregen, knöcheltiefer Matsch und zwei Stunden Dixi-Schlange – beste Stimmung, Oida!"
+            "text": "Drei Tage Dauerregen, knöcheltiefer Matsch und zwei Stunden Dixi-Schlange – beste Stimmung, Oida!",
+            "style": "ecstatic, slightly hoarse, carefree music festival bro cheering excitedly through the rain, upbeat and loud",
+            "ttsText": "Drei Tage Dauerregen, knöcheltiefer Matsch und zwei Stunden Dixi-Schlange – <chuckle> beste Stimmung, Oida!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/04-openair-festival/intro-02.mp3",
-            "text": "Rückblickend war der Bademantel hier die vernünftigste Kleiderwahl."
+            "text": "Rückblickend war der Bademantel hier die vernünftigste Kleiderwahl.",
+            "style": "dry, matter-of-fact, deadpan ironic German baritone",
+            "ttsText": "Rückblickend <short pause> war der Bademantel hier die vernünftigste Kleiderwahl."
           }
         ]
       }
@@ -766,23 +766,23 @@
             "role": "Sponsoren-Zelt",
             "avatar": "assets/scenes/05-mittelalter-messe/speaker-tuersteher.png",
             "audio": "assets/scenes/05-mittelalter-messe/intro-01.mp3",
-            "voice": "de-DE-ChristophNeural",
-            "rate": "-8%",
-            "pitch": "-14Hz",
+            "voice": "de-de-csagent-8",
             "fx": "helmet",
-            "text": "Halt, Sterblicher! Ins Sponsoren-Zelt kommt nur, wer auf der Pergament-Gästeliste steht!"
+            "text": "Halt, Sterblicher! Ins Sponsoren-Zelt kommt nur, wer auf der Pergament-Gästeliste steht!",
+            "style": "pompous, booming, dramatic medieval knight bouncer guarding an exclusive VIP tent, gruff and authoritative",
+            "ttsText": "Halt, Sterblicher! <short pause> Ins Sponsoren-Zelt kommt nur, wer auf der Pergament-Gästeliste steht!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/05-mittelalter-messe/intro-02.mp3",
-            "text": "Schreib mich einfach unter „Niemand“ ein. Steht meistens eh schon drauf."
+            "text": "Schreib mich einfach unter „Niemand“ ein. Steht meistens eh schon drauf.",
+            "style": "dry, deadpan, wryly confident German baritone, unhurried",
+            "ttsText": "Schreib mich einfach unter „Niemand“ ein. <short pause> Steht meistens eh schon drauf."
           }
         ]
       }
@@ -930,23 +930,23 @@
             "role": "Auktionator",
             "avatar": "assets/scenes/06-piraten-steueroase/speaker-hai.png",
             "audio": "assets/scenes/06-piraten-steueroase/intro-01.mp3",
-            "voice": "de-CH-JanNeural",
-            "rate": "-4%",
-            "pitch": "-6Hz",
+            "voice": "de-de-podcaster-1",
             "fx": "none",
-            "text": "Grüezi in der Steueroase! Briefkasten-Festung, Schaum-Geldwäsche und null Prozent Reue – wer bietet mit?"
+            "text": "Grüezi in der Steueroase! Briefkasten-Festung, Schaum-Geldwäsche und null Prozent Reue – wer bietet mit?",
+            "style": "slick, charming, fast-talking shady auctioneer pitching offshore tax havens with a smug grin",
+            "ttsText": "Grüezi in der Steueroase! <short pause> Briefkasten-Festung, Schaum-Geldwäsche und null Prozent Reue – wer bietet mit?"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/06-piraten-steueroase/intro-02.mp3",
-            "text": "Ich stell mich einfach ganz hinten an. Die Schlange bewegt sich ja angenehm langsam."
+            "text": "Ich stell mich einfach ganz hinten an. Die Schlange bewegt sich ja angenehm langsam.",
+            "style": "dry, relaxed, sarcastically content German baritone",
+            "ttsText": "Ich stell mich einfach ganz hinten an. <sigh> Die Schlange bewegt sich ja angenehm langsam."
           },
           {
             "speakerId": "taube",
@@ -1107,23 +1107,23 @@
             "role": "Abgasmessung",
             "avatar": "assets/scenes/07-drachen-schwarzmarkt/speaker-tuev.png",
             "audio": "assets/scenes/07-drachen-schwarzmarkt/intro-01.mp3",
-            "voice": "de-DE-KatjaNeural",
-            "rate": "+2%",
-            "pitch": "0Hz",
+            "voice": "de-de-concierge-2",
             "fx": "none",
-            "text": "Also wirklich: Einhorn mit Glitzer-Abgaswert im roten Bereich, und der Drache auf der Waage spuckt schon wieder!"
+            "text": "Also wirklich: Einhorn mit Glitzer-Abgaswert im roten Bereich, und der Drache auf der Waage spuckt schon wieder!",
+            "style": "exasperated, strict German vehicle inspector sighing over absurd violations, clipped and official",
+            "ttsText": "<sigh> Also wirklich: Einhorn mit Glitzer-Abgaswert im roten Bereich, und der Drache auf der Waage spuckt schon wieder!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
-            "voice": "de-DE-ConradNeural",
-            "rate": "-6%",
-            "pitch": "-10Hz",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
             "avatar": "assets/characters/niemand-avatar.png",
             "audio": "assets/scenes/07-drachen-schwarzmarkt/intro-02.mp3",
-            "text": "Klingt nach einem ganz normalen Montag beim Amt."
+            "text": "Klingt nach einem ganz normalen Montag beim Amt.",
+            "style": "dry, world-weary, deadpan resigned German baritone",
+            "ttsText": "Klingt nach einem ganz normalen Montag beim Amt."
           }
         ]
       }

@@ -19,6 +19,7 @@ import {
   isBackupStorageKey
 } from '../src/web/updates.js';
 import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
+import { INTRO_PAGES } from '../src/web/intro-comic.js';
 import { INTRO_COMIC_VOICE_LINES } from '../src/scripts/generate-story-audio.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -49,12 +50,39 @@ test('backup codec preserves seen world intros key backwards-compatibly', () => 
   assert.equal(decoded.entries[SEEN_INTROS_STORAGE_KEY], JSON.stringify(['herr-niemand:01-flohmarkt']));
 });
 
-test('all 4 intro-comic voice MP3s exist and are valid (> 1 KB)', async () => {
+test('all 4 intro-comic voice MP3s exist and are valid (> 5 KB)', async () => {
   assert.equal(INTRO_COMIC_VOICE_LINES.length, 4);
   for (const line of INTRO_COMIC_VOICE_LINES) {
     const abs = path.join(PROJECT_ROOT, line.audio);
     const st = await fs.stat(abs);
-    assert.ok(st.size > 1024, `Intro-Audio zu klein oder fehlt: ${line.audio}`);
+    assert.ok(st.size > 5120, `Intro-Audio zu klein oder fehlt: ${line.audio}`);
+  }
+});
+
+test('intro-comic captions and scene ttsText match displayed text verbatim', async () => {
+  assert.equal(INTRO_PAGES.length, 4);
+  assert.equal(INTRO_COMIC_VOICE_LINES.length, 4);
+  for (let i = 0; i < INTRO_PAGES.length; i++) {
+    assert.equal(INTRO_PAGES[i].id, INTRO_COMIC_VOICE_LINES[i].id);
+    assert.equal(INTRO_PAGES[i].copy, INTRO_COMIC_VOICE_LINES[i].text);
+  }
+
+  const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const books = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
+  for (const bookId of books) {
+    const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
+    const cfg = JSON.parse(await fs.readFile(path.join(bookDir, 'book.config.json'), 'utf8'));
+    for (const sc of cfg.scenes) {
+      for (const line of sc.storyIntro?.lines || []) {
+        if (line.ttsText) {
+          assert.equal(
+            norm(line.ttsText.replace(/<[^>]+>/g, '')),
+            norm(line.text),
+            `ttsText weicht von text ab in ${bookId}/${sc.id}/${line.speakerId}`
+          );
+        }
+      }
+    }
   }
 });
 
@@ -75,7 +103,7 @@ test('all 17 real scenes across all 3 books have valid storyIntro entries and MP
         assert.ok(validFx.has(line.fx || 'none'), `Ungültiges FX "${line.fx}" in ${bookId}/${sc.id}`);
         if (line.audio) {
           const st = await fs.stat(path.join(bookDir, line.audio));
-          assert.ok(st.size > 1024, `Audio zu klein: ${bookId}/${line.audio}`);
+          assert.ok(st.size > 5120, `Audio zu klein: ${bookId}/${line.audio}`);
           audioCount++;
         } else {
           assert.equal(line.sfx, 'pigeon-coo', `Zeile ohne audio braucht sfx pigeon-coo (${bookId}/${sc.id})`);
