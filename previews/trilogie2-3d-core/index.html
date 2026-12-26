@@ -267,13 +267,14 @@
         <canvas id="canvas-3d"></canvas>
         <div class="loader-overlay" id="loader">
           <div class="spinner"></div>
-          <span id="loader-text">Lade Blender-3D-Szene (2 MB) …</span>
+          <span id="loader-text">Lade Blender-3D-Szene (Pixar-PBR) …</span>
         </div>
         <div class="hud-top">
           <span class="hud-pill" id="selected-pill">🌐 Alle 6 Stamm-Assets</span>
           <span class="hud-pill" id="stats-pill">Echtes 3D · 60 FPS</span>
         </div>
         <div class="hud-bottom">
+          <button type="button" class="hud-btn" id="btn-light-mode" title="Licht wechseln (Studio / Dramatisch)" aria-label="Lichtmodus">☀️</button>
           <button type="button" class="hud-btn" id="btn-auto-spin" title="Auto-Drehung an/aus" aria-label="Auto-Drehung">⟳</button>
           <button type="button" class="hud-btn" id="btn-reset" title="Alle zeigen" aria-label="Zurücksetzen">↺</button>
           <button type="button" class="hud-btn" id="btn-fs" title="Vollbild" aria-label="Vollbild">⛶</button>
@@ -308,8 +309,8 @@
         id: 'all',
         node: null,
         label: '🌐 Alle 6',
-        title: 'Komplette 3D-Stamm-Bibliothek (2,0 MB)',
-        desc: 'Alle 6 Kern-Assets werden 1× sauber gebaut und dann in sämtlichen 24 Welten von Staffel 2 wiederverwendet.',
+        title: 'Komplette 3D-Stamm-Bibliothek (Pixar-PBR-Edition)',
+        desc: 'Alle 6 Kern-Assets mit echten Normal- & Roughness-Maps (Frottee, Strick, Kratzer-Metall, Hammerschlag-Gold, Rauten-Stufen) — bereit für alle 24 Welten.',
         camPos: [0, 2.55, 6.6],
         target: [0, 0.85, -0.15]
       },
@@ -416,7 +417,7 @@
     const key = new THREE.DirectionalLight('#fff2df', 2.1);
     key.position.set(4.5, 6.8, 5.2);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 20;
     key.shadow.camera.left = -4.5;
@@ -429,6 +430,52 @@
     const rim = new THREE.DirectionalLight('#9ec5ff', 1.15);
     rim.position.set(-4.2, 4.4, -5.0);
     scene.add(rim);
+
+    // Local colored accent lights (boosted in Dramatic mode so glow props pop!)
+    const ptNavi = new THREE.PointLight('#38e8ff', 0.45, 3.2, 1.8);
+    ptNavi.position.set(-0.82, 1.25, 0.80);
+    scene.add(ptNavi);
+    const ptThermos = new THREE.PointLight('#b44cff', 0.55, 3.0, 1.8);
+    ptThermos.position.set(0.02, 0.72, 0.35);
+    scene.add(ptThermos);
+    const ptLoot = new THREE.PointLight('#ffbf3f', 0.65, 3.4, 1.8);
+    ptLoot.position.set(1.58, 0.55, 0.35);
+    scene.add(ptLoot);
+
+    let dramaticMode = false;
+    function applyLightMode() {
+      const btn = document.getElementById('btn-light-mode');
+      if (dramaticMode) {
+        scene.background = new THREE.Color('#090b12');
+        scene.fog.color.set('#090b12');
+        scene.environmentIntensity = 0.28;
+        hemi.intensity = 0.24;
+        key.intensity = 1.05;
+        rim.intensity = 1.55;
+        ptNavi.intensity = 2.8;
+        ptThermos.intensity = 3.2;
+        ptLoot.intensity = 3.6;
+        renderer.toneMappingExposure = 1.18;
+        if (btn) { btn.textContent = '🌙'; btn.classList.add('btn-active'); }
+      } else {
+        scene.background = new THREE.Color('#181d29');
+        scene.fog.color.set('#181d29');
+        scene.environmentIntensity = 0.74;
+        hemi.intensity = 0.65;
+        key.intensity = 2.15;
+        rim.intensity = 1.15;
+        ptNavi.intensity = 0.45;
+        ptThermos.intensity = 0.55;
+        ptLoot.intensity = 0.65;
+        renderer.toneMappingExposure = 1.08;
+        if (btn) { btn.textContent = '☀️'; btn.classList.remove('btn-active'); }
+      }
+    }
+    document.getElementById('btn-light-mode').addEventListener('click', () => {
+      dramaticMode = !dramaticMode;
+      applyLightMode();
+      showToast(dramaticMode ? '🌙 Dramatischer Modus – Glow-Effekte verstärkt!' : '☀️ Studio-Licht aktiv.');
+    });
 
     // Subtle ground fog for depth
     scene.fog = new THREE.Fog('#181d29', 14, 28);
@@ -533,7 +580,8 @@
       },
       (ev) => {
         if (ev.total > 0) {
-          loaderText.textContent = `Lade Blender-3D-Szene … ${Math.round((ev.loaded / ev.total) * 100)} %`;
+          const mb = (ev.total / (1024 * 1024)).toFixed(1).replace('.', ',');
+          loaderText.textContent = `Lade Pixar-3D-Szene (${mb} MB) … ${Math.round((ev.loaded / ev.total) * 100)} %`;
         }
       },
       (err) => {
