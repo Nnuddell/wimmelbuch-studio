@@ -163,17 +163,13 @@ def build_pbr_w01():
         lib["terry"][2],
     )
 
-    # 10) Crisp Black-and-White Kart Finish-Flag Cuff & Pocket Trim (with thin Mario-red edge stripes!)
+    # 10) Pure crisp Black-and-White Kart Finish-Flag Cuff & Pocket Trim (matches niemand-3d-w01-mario.webp!)
     cx_k = np.floor(xx * 16.0).astype(np.int32)
-    cy_k = np.floor(yy * 4.0).astype(np.int32)
+    cy_k = np.floor(yy * 3.0).astype(np.int32)
     is_wk = ((cx_k + cy_k) % 2 == 0).astype(np.float32)
-    kr = is_wk * 0.96 + (1.0 - is_wk) * 0.07
-    kg = is_wk * 0.96 + (1.0 - is_wk) * 0.07
-    kb = is_wk * 0.95 + (1.0 - is_wk) * 0.08
-    edge_r = ((yy < 0.09) | (yy > 0.91)).astype(np.float32)
-    kr = kr * (1.0 - edge_r) + 0.88 * edge_r
-    kg = kg * (1.0 - edge_r) + 0.07 * edge_r
-    kb = kb * (1.0 - edge_r) + 0.06 * edge_r
+    kr = is_wk * 0.97 + (1.0 - is_wk) * 0.06
+    kg = is_wk * 0.97 + (1.0 - is_wk) * 0.06
+    kb = is_wk * 0.96 + (1.0 - is_wk) * 0.07
     lib["kart_cuff_check"] = (
         ca._np_to_image("PBR_w01_kart_cuff_col", ca._rgb_to_rgba(np.stack([kr, kg, kb], axis=-1)), "sRGB"),
         lib["terry"][1],

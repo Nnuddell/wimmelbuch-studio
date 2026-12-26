@@ -55,6 +55,7 @@ def main():
         _render_cam(ctx_def["cams"]["niemand_full"], "core-niemand-full.png"),
         _render_cam(ctx_def["cams"]["niemand_side"], "core-niemand-side.png"),
         _render_cam(ctx_def["cams"]["closeup_hand_r"], "core-hand-r.png"),
+        _render_cam(ctx_def["cams"]["closeup_feet"], "core-feet.png"),
     ]
     summary["default"] = {
         "blend": blend_def,

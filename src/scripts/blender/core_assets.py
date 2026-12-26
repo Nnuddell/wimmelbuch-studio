@@ -355,8 +355,8 @@ def build_pbr_library(theme_id="default"):
     ], axis=-1)
     lib["terry"] = (
         _np_to_image(f"PBR_{theme_id}_terry_col", _rgb_to_rgba(base_terry), "sRGB"),
-        _np_to_image(f"PBR_{theme_id}_terry_nrm", _height_to_normal_rgba(h_terry, 2.0), "Non-Color"),
-        _np_to_image(f"PBR_{theme_id}_terry_rgh", _gray_to_rgba(0.84 + (1.0 - h_terry) * 0.12), "Non-Color"),
+        _np_to_image(f"PBR_{theme_id}_terry_nrm", _height_to_normal_rgba(h_terry, 2.4), "Non-Color"),
+        _np_to_image(f"PBR_{theme_id}_terry_rgh", _gray_to_rgba(0.80 + (1.0 - h_terry) * 0.14), "Non-Color"),
     )
 
     # 1b) Darker Plush Trim Terrycloth (deep wine lapels/belt/pockets/cuffs)
@@ -369,6 +369,36 @@ def build_pbr_library(theme_id="default"):
         _np_to_image(f"PBR_{theme_id}_terry_d_col", _rgb_to_rgba(base_terry_d), "sRGB"),
         lib["terry"][1],
         lib["terry"][2],
+    )
+
+    # 1c) Ribbed Kraft Cardboard Coffee Sleeve (exact corrugated paper look from perspective sheet!)
+    n_kr = _tileable_noise(S, [(16, 0.45), (64, 0.35), (192, 0.20)], seed=15)
+    kr_rib = 0.5 + 0.5 * np.sin(xx * 2.0 * math.pi * 72.0)
+    h_kr = 0.72 * (kr_rib ** 0.8) + 0.28 * n_kr
+    base_kr = np.stack([
+        0.54 + (h_kr - 0.5) * 0.10,
+        0.37 + (h_kr - 0.5) * 0.08,
+        0.22 + (h_kr - 0.5) * 0.06,
+    ], axis=-1)
+    lib["kraft_ribbed"] = (
+        _np_to_image(f"PBR_{theme_id}_kraft_col", _rgb_to_rgba(base_kr), "sRGB"),
+        _np_to_image(f"PBR_{theme_id}_kraft_nrm", _height_to_normal_rgba(h_kr, 2.2), "Non-Color"),
+        _np_to_image(f"PBR_{theme_id}_kraft_rgh", _gray_to_rgba(0.84 + (1.0 - h_kr) * 0.10), "Non-Color"),
+    )
+
+    # 1d) Ribbed White Tennis Crew Socks (fine vertical knit ribs!)
+    n_sk = _tileable_noise(S, [(24, 0.45), (96, 0.35), (224, 0.20)], seed=19)
+    sk_rib = 0.5 + 0.5 * np.sin(xx * 2.0 * math.pi * 56.0)
+    h_sk = 0.68 * (sk_rib ** 0.82) + 0.32 * n_sk
+    base_sk = np.stack([
+        0.93 + (h_sk - 0.5) * 0.045,
+        0.92 + (h_sk - 0.5) * 0.045,
+        0.90 + (h_sk - 0.5) * 0.048,
+    ], axis=-1)
+    lib["sock_rib"] = (
+        _np_to_image(f"PBR_{theme_id}_sock_col", _rgb_to_rgba(base_sk), "sRGB"),
+        _np_to_image(f"PBR_{theme_id}_sock_nrm", _height_to_normal_rgba(h_sk, 1.6), "Non-Color"),
+        _np_to_image(f"PBR_{theme_id}_sock_rgh", _gray_to_rgba(0.85 + (1.0 - h_sk) * 0.09), "Non-Color"),
     )
 
     # 2) Fine Vertical Ribbed Black Turtleneck Knit (freq=44 + soft yarn fuzz)
@@ -932,24 +962,25 @@ def build_niemand_skin_maps(prefix="TEX_niemand_skin", style_mode="book_comic"):
     g -= contour * 0.62
     b -= contour * 0.58
 
-    # Prominent, groomed Book-1–3 3-day beard & mustache stubble across jaw, chin & upper lip!
+    # Prominent, crisp groomed Pixar 3-day beard & mustache stubble (matches niemand-3d-perspektive.webp!)
     rng = np.random.default_rng(78)
     stipple = rng.random((S, S)).astype(np.float32)
     n_beard = _tileable_noise(S, [(32, 0.45), (96, 0.55)], seed=83)
-    # Side-to-side wrap around jaw & lower cheeks (matches side profile in niemand-sheet.png!)
-    jaw_band = np.clip((232.0 - yy) / 30.0, 0.0, 1.0) * np.clip((yy - 56.0) / 36.0, 0.0, 1.0)
-    jaw_w = np.clip(1.0 - (np.abs(xx - 256.0) / 146.0) ** 2.6, 0.0, 1.0)
+    # Sharper yet softly feathered upper cheek beard contour line around yy ≈ 224
+    jaw_band = np.clip((224.0 - yy) / 26.0, 0.0, 1.0) * np.clip((yy - 52.0) / 30.0, 0.0, 1.0)
+    jaw_w = np.clip(1.0 - (np.abs(xx - 256.0) / 148.0) ** 2.8, 0.0, 1.0)
     jaw_mask = jaw_band * jaw_w
-    # Upper-lip mustache stubble bridge connecting neatly around mouth corners
-    lip_mask = np.clip(1.0 - np.hypot((xx - 256.0) / 56.0, (yy - 218.0) / 19.0), 0.0, 1.0) ** 1.1
-    # Clean narrow gap right over lips themselves so deadpan mouth reads sharply!
-    mouth_clear = 1.0 - 0.88 * np.exp(-(((xx - 256.0) / 36.0) ** 2 + ((yy - 196.0) / 13.0) ** 2))
-    beard_env = np.clip(np.maximum(jaw_mask, lip_mask * 0.88) * mouth_clear, 0.0, 1.0)
-    hair_dots = np.clip((stipple * 0.62 + n_beard * 0.38 - 0.28) / 0.56, 0.0, 1.0)
-    stubble = beard_env * (0.48 + 0.52 * hair_dots) * 0.46
-    r = r * (1.0 - stubble) + 0.23 * stubble
-    g = g * (1.0 - stubble) + 0.155 * stubble
-    b = b * (1.0 - stubble) + 0.118 * stubble
+    # Upper-lip mustache stubble + small under-lip soul-patch shadow
+    lip_mask = np.clip(1.0 - np.hypot((xx - 256.0) / 58.0, (yy - 216.0) / 18.0), 0.0, 1.0) ** 1.05
+    soul_patch = np.exp(-(((xx - 256.0) / 18.0) ** 2 + ((yy - 168.0) / 16.0) ** 2)) * 0.55
+    # Clean narrow gap right over lips so sculpted lips read cleanly!
+    mouth_clear = 1.0 - 0.90 * np.exp(-(((xx - 256.0) / 38.0) ** 2 + ((yy - 196.0) / 14.0) ** 2))
+    beard_env = np.clip(np.maximum(np.maximum(jaw_mask, lip_mask * 0.90), soul_patch) * mouth_clear, 0.0, 1.0)
+    hair_dots = np.clip((stipple * 0.64 + n_beard * 0.36 - 0.24) / 0.52, 0.0, 1.0)
+    stubble = beard_env * (0.48 + 0.52 * hair_dots) * 0.48
+    r = r * (1.0 - stubble) + 0.20 * stubble
+    g = g * (1.0 - stubble) + 0.135 * stubble
+    b = b * (1.0 - stubble) + 0.102 * stubble
 
     col_img = _np_to_image(f"{prefix}_col", _rgb_to_rgba(np.stack([r, g, b], axis=-1)), "sRGB")
     rgh = 0.50 + (1.0 - n_pore) * 0.08 + beard_env * 0.10
@@ -1669,42 +1700,46 @@ def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book
     mat_glass_frame = make_mat("MAT_sunglass_frame", (0.020, 0.022, 0.026), roughness=0.22 if is_w01 else 0.32, coat=0.80 if is_w01 else 0.45)
     mat_glass_lens = make_mat("MAT_sunglass_lens", (0.012, 0.015, 0.020), roughness=0.05, metallic=0.45, coat=1.0)
     mat_chrome = make_mat("MAT_niemand_rivet", pbr_set=pbr["brushed_steel"], metallic=0.95, roughness=0.18, normal_strength=0.06)
-    mat_mouth = make_mat("MAT_niemand_mouth", (0.28, 0.13, 0.10), roughness=0.72)
+    mat_lip = make_mat("MAT_niemand_lip", (0.36, 0.21, 0.17), roughness=0.72, coat=0.02, subsurface=0.05)
+    mat_mouth = make_mat("MAT_niemand_mouth", (0.20, 0.10, 0.08), roughness=0.78)
 
-    # Angular lean adult male cranium & jaw (7.4-head proportions at 1.86m!)
+    # High-res Pixar angular lean adult male cranium & jaw (matches niemand-3d-perspektive.webp!)
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=30, radius=0.108)
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=36, radius=0.108)
     uv_layer = bm.loops.layers.uv.verify()
 
     for v in bm.verts:
         x, y, z = v.co.x, v.co.y, v.co.z
-        x *= 0.87   # Slimmer adult male face (~0.188m wide)
-        y *= 1.03   # Natural adult depth
+        x *= 0.88   # Slim masculine width
+        y *= 1.04   # Natural adult depth
         z *= 1.18   # ~0.255m crown-to-chin height
         front = max(0.0, -y / 0.11)
+        side_mask = math.exp(-(((z + 0.015) / 0.055) ** 2)) * (abs(x) / 0.095)
         # Flat slightly squared forehead above brow
         if z > 0.035 and y < 0:
-            y += 0.008 * front * min(1.0, (z - 0.035) / 0.07)
-        # Strong cheekbones
-        cheek = math.exp(-(((abs(x) - 0.058) / 0.024) ** 2)) * math.exp(-(((z + 0.010) / 0.028) ** 2))
-        y -= 0.010 * front * cheek
-        x += (1.0 if x > 0 else -1.0) * 0.004 * cheek
-        # Distinct brow ridge
-        brow = math.exp(-(((z - 0.038) / 0.015) ** 2)) * math.exp(-((x / 0.074) ** 2))
-        y -= 0.011 * front * brow
-        # Angular lean masculine jawline flowing smoothly into a squared adult chin (matches niemand-sheet.png!)
-        if z < -0.015:
-            t = min(1.0, (-z - 0.015) / 0.112)
-            # Subtle jaw corner (no puffy jowls!), clean lean taper to a squared masculine chin
-            jaw_corner = math.exp(-(((t - 0.36) / 0.24) ** 2)) * 0.004
-            x = x * (1.0 - 0.18 * (t ** 1.12)) + (1.0 if x > 0 else -1.0) * jaw_corner * (abs(x) / 0.06 if abs(x) > 0.001 else 0.0)
+            y += 0.009 * front * min(1.0, (z - 0.035) / 0.07)
+        # Defined cheek planes & cheekbones
+        cheek = math.exp(-(((abs(x) - 0.058) / 0.022) ** 2)) * math.exp(-(((z + 0.008) / 0.026) ** 2))
+        y -= 0.012 * front * cheek
+        x += (1.0 if x > 0 else -1.0) * 0.0045 * cheek
+        # Flatten side cheeks slightly for sculpted Pixar planes
+        if z < 0.010 and z > -0.068:
+            x *= 1.0 - 0.05 * min(1.0, side_mask)
+        # Soft distinct brow ridge
+        brow = math.exp(-(((z - 0.038) / 0.015) ** 2)) * math.exp(-((x / 0.076) ** 2))
+        y -= 0.012 * front * brow
+        # Angular masculine jawline with distinct jaw corner & squared chin!
+        if z < -0.014:
+            t = min(1.0, (-z - 0.014) / 0.112)
+            jaw_corner = math.exp(-(((t - 0.38) / 0.20) ** 2)) * 0.0075
+            x = x * (1.0 - 0.20 * (t ** 1.15)) + (1.0 if x > 0 else -1.0) * jaw_corner * (abs(x) / 0.06 if abs(x) > 0.001 else 0.0)
             if y < 0:
-                chin_bump = math.exp(-((x / 0.046) ** 2)) * math.exp(-(((t - 0.84) / 0.26) ** 2))
-                y -= 0.014 * front * chin_bump
+                chin_bump = math.exp(-((x / 0.042) ** 2)) * math.exp(-(((t - 0.86) / 0.24) ** 2))
+                y -= 0.017 * front * chin_bump
             else:
-                y -= 0.010 * t * (1.0 - front)
+                y -= 0.011 * t * (1.0 - front)
             if z < -0.112:
-                z = -0.112 + (z + 0.112) * 0.32
+                z = -0.112 + (z + 0.112) * 0.30
         v.co = Vector((x, y - 0.006, z + head_z))
 
     # Front-centered cylindrical/spherical UVs so 3-day stubble wraps around cheeks & jaw!
@@ -1731,28 +1766,53 @@ def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book
     set_smooth(head)
     parent_keep_local(head, root)
 
-    # Slim straight adult nose bridge + subtle nostrils
+    # Straight sculpted Pixar nose bridge + defined tip + subtle nostrils
     add_tapered_tube(
         "HN_nose_bridge",
-        [(0, -0.104, head_z + 0.022), (0, -0.123, head_z - 0.004), (0, -0.126, head_z - 0.019)],
-        0.0125,
-        [0.68, 0.94, 1.12],
+        [(0, -0.104, head_z + 0.024), (0, -0.125, head_z - 0.003), (0, -0.130, head_z - 0.020)],
+        0.0128,
+        [0.64, 0.92, 1.16],
         mat_skin_plain,
+        col,
+        root,
+        bevel_res=12,
+        samples_per_seg=4,
+        uv_scale=(1.0, 1.0),
+    )
+    add_uv_sphere("HN_nose_tip", 0.0125, (0.0, -0.129, head_z - 0.021), (1.05, 0.95, 0.82), mat_skin_plain, col, root, segs=14, rings=10, uv_mode=None, uv_scale=None)
+    for sx in (-0.011, 0.011):
+        add_uv_sphere(f"HN_nostril_{sx:.3f}", 0.0088, (sx, -0.121, head_z - 0.023), (1.05, 0.88, 0.62), mat_skin_plain, col, root, segs=12, rings=8, uv_mode=None, uv_scale=None)
+
+    # Subtle natural masculine lips (understated warm tan-brown, zero pouty lipstick look!)
+    add_tapered_tube(
+        "HN_upper_lip",
+        [(-0.026, -0.104, head_z - 0.056), (-0.010, -0.114, head_z - 0.051), (0.0, -0.115, head_z - 0.053), (0.010, -0.114, head_z - 0.051), (0.026, -0.104, head_z - 0.056)],
+        0.0038,
+        [0.45, 0.90, 0.84, 0.90, 0.45],
+        mat_lip,
+        col,
+        root,
+        bevel_res=10,
+        samples_per_seg=3,
+        uv_scale=(1.0, 1.0),
+    )
+    add_tapered_tube(
+        "HN_lower_lip",
+        [(-0.021, -0.105, head_z - 0.059), (0.0, -0.116, head_z - 0.061), (0.021, -0.105, head_z - 0.059)],
+        0.0046,
+        [0.48, 1.05, 0.48],
+        mat_lip,
         col,
         root,
         bevel_res=10,
         samples_per_seg=4,
         uv_scale=(1.0, 1.0),
     )
-    for sx in (-0.010, 0.010):
-        add_uv_sphere(f"HN_nostril_{sx:.3f}", 0.0085, (sx, -0.119, head_z - 0.022), (1.0, 0.85, 0.65), mat_skin_plain, col, root, segs=12, rings=8, uv_mode=None, uv_scale=None)
-
-    # Understated deadpan adult mouth (thin horizontal crease + subtle lower shadow — NO pink sausage lips!)
     add_tapered_tube(
         "HN_mouth_line",
-        [(-0.028, -0.106, head_z - 0.056), (0.0, -0.118, head_z - 0.052), (0.028, -0.106, head_z - 0.056)],
-        0.0029,
-        [0.55, 1.0, 0.55],
+        [(-0.028, -0.103, head_z - 0.056), (0.0, -0.117, head_z - 0.055), (0.028, -0.103, head_z - 0.056)],
+        0.0020,
+        [0.45, 1.0, 0.45],
         mat_mouth,
         col,
         root,
@@ -1760,25 +1820,13 @@ def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book
         samples_per_seg=4,
         uv_scale=(1.0, 1.0),
     )
-    add_tapered_tube(
-        "HN_mouth_shadow",
-        [(-0.012, -0.111, head_z - 0.066), (0.0, -0.115, head_z - 0.068), (0.012, -0.111, head_z - 0.066)],
-        0.0022,
-        [0.4, 1.0, 0.4],
-        mat_mouth,
-        col,
-        root,
-        bevel_res=8,
-        samples_per_seg=3,
-        uv_scale=(1.0, 1.0),
-    )
 
-    # Slightly serious dark-brown adult eyebrows peeking cleanly over Wayfarer top brow bar!
+    # Expressive darker Pixar eyebrows — left brow slightly skeptically arched!
     for side, pts in (
-        ("R", [(-0.072, -0.102, head_z + 0.044), (-0.044, -0.115, head_z + 0.050), (-0.017, -0.115, head_z + 0.046)]),
-        ("L", [(0.017, -0.115, head_z + 0.046), (0.044, -0.115, head_z + 0.051), (0.072, -0.102, head_z + 0.044)]),
+        ("R", [(-0.074, -0.102, head_z + 0.046), (-0.045, -0.116, head_z + 0.051), (-0.017, -0.117, head_z + 0.047)]),
+        ("L", [(0.017, -0.117, head_z + 0.049), (0.046, -0.116, head_z + 0.058), (0.075, -0.101, head_z + 0.050)]),
     ):
-        add_tapered_tube(f"HN_brow_{side}", pts, 0.0056, [0.55, 1.08, 0.72], mat_hair, col, root, bevel_res=8, samples_per_seg=4, uv_scale=(1.0, 1.0))
+        add_tapered_tube(f"HN_brow_{side}", pts, 0.0068, [0.58, 1.15, 0.72], mat_hair, col, root, bevel_res=10, samples_per_seg=4, uv_scale=(1.0, 1.0))
 
     # Well-proportioned ears tucked cleanly behind temples
     for side, sx in (("L", 0.095), ("R", -0.095)):
@@ -1788,54 +1836,60 @@ def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book
     # Short, well-proportioned masculine adult neck (matches niemand-sheet.png!)
     add_cyl("HN_neck", 0.052, 0.054, 0.085, (0.0, 0.0, head_z - 0.116), (0, 0, 0), mat_skin_plain, col, root, 22, uv_scale=None)
 
-    # Authentic Trapezoidal Black Wayfarer Sunglasses (matches niemand-sheet.png!)
-    for side, sx in (("L", 0.039), ("R", -0.039)):
-        tilt = 0.025 if sx > 0 else -0.025
-        _add_trapezoid_lens(f"HN_frame_{side}", 0.035, 0.028, 0.0235, 0.011, (sx, -0.118, head_z + 0.016), (0.04, tilt, 0.0), mat_glass_frame, col, root, bevel=0.0025)
-        _add_trapezoid_lens(f"HN_lens_{side}", 0.029, 0.0225, 0.0185, 0.011, (sx, -0.121, head_z + 0.015), (0.04, tilt, 0.0), mat_glass_lens, col, root, bevel=0.0020)
-        add_uv_sphere(f"HN_rivet_{side}", 0.0032, (sx + (0.029 if sx > 0 else -0.029), -0.124, head_z + 0.032), (1.0, 0.55, 0.8), mat_chrome, col, root, segs=10, rings=8, uv_scale=None)
-    # Chunky straight top brow bar + nose bridge
-    add_box("HN_brow_bar", (0.146, 0.012, 0.009), (0.0, -0.119, head_z + 0.035), (0, 0, 0), mat_glass_frame, col, root, bevel=0.0025, uv_scale=None)
-    add_box("HN_bridge", (0.020, 0.012, 0.010), (0.0, -0.120, head_z + 0.024), (0, 0, 0), mat_glass_frame, col, root, bevel=0.0025, uv_scale=None)
-    for side, sx in (("L", 0.073), ("R", -0.073)):
-        add_tapered_tube(f"HN_temple_{side}", [(sx, -0.116, head_z + 0.028), (sx * 1.32, -0.048, head_z + 0.025), (sx * 1.32, 0.018, head_z + 0.008)], 0.0046, [1.0, 0.9, 0.65], mat_glass_frame, col, root, bevel_res=8, uv_scale=(1.0, 1.0))
+    # Larger subtly curved Trapezoidal Black Wayfarer Sunglasses seated snugly on nose bridge!
+    for side, sx, yaw in (("L", 0.041, -0.10), ("R", -0.041, 0.10)):
+        tilt = 0.022 if sx > 0 else -0.022
+        _add_trapezoid_lens(f"HN_frame_{side}", 0.038, 0.030, 0.0255, 0.0115, (sx, -0.117, head_z + 0.016), (0.04, tilt, yaw), mat_glass_frame, col, root, bevel=0.0028)
+        _add_trapezoid_lens(f"HN_lens_{side}", 0.032, 0.0245, 0.0205, 0.0115, (sx, -0.120, head_z + 0.015), (0.04, tilt, yaw), mat_glass_lens, col, root, bevel=0.0022)
+        add_uv_sphere(f"HN_rivet_{side}", 0.0034, (sx + (0.031 if sx > 0 else -0.031), -0.122, head_z + 0.034), (1.0, 0.55, 0.8), mat_chrome, col, root, segs=10, rings=8, uv_scale=None)
+    # Chunky straight brow bar + snug bridge resting over nose bridge
+    add_box("HN_brow_bar", (0.156, 0.012, 0.0095), (0.0, -0.118, head_z + 0.037), (0, 0, 0), mat_glass_frame, col, root, bevel=0.0026, uv_scale=None)
+    add_box("HN_bridge", (0.022, 0.013, 0.011), (0.0, -0.121, head_z + 0.025), (0, 0, 0), mat_glass_frame, col, root, bevel=0.0026, uv_scale=None)
+    for side, sx in (("L", 0.078), ("R", -0.078)):
+        add_tapered_tube(f"HN_temple_{side}", [(sx, -0.112, head_z + 0.030), (sx * 1.24, -0.046, head_z + 0.026), (sx * 1.24, 0.018, head_z + 0.008)], 0.0046, [1.0, 0.9, 0.65], mat_glass_frame, col, root, bevel_res=8, uv_scale=(1.0, 1.0))
 
-    # Fitted Layered Adult Dark-Brown Haircut (cranium cap + neat nape + sharp ribbon-locks!)
-    hair_base = add_uv_sphere("HN_hair_base", 0.105, (0.0, 0.016, head_z + 0.044), (0.93, 1.02, 0.86), mat_hair, col, root, segs=28, rings=20, uv_mode="spherical")
-    add_uv_sphere("HN_hair_nape", 0.094, (0.0, 0.044, head_z - 0.008), (0.92, 0.78, 0.88), mat_hair, col, root, segs=24, rings=16, uv_mode="spherical")
-    # Clean flattened ribbon-locks (scale_flat=(1.0, 0.48, 1.0) — crisp swept hair, ZERO sausage tubes!)
+    # Multi-layered Pixar Haircut: fitted cap + nape + sideburns + 20 thin flattened ribbon locks!
+    hair_base = add_uv_sphere("HN_hair_base", 0.104, (0.0, 0.015, head_z + 0.044), (0.93, 1.02, 0.86), mat_hair, col, root, segs=32, rings=22, uv_mode="spherical")
+    add_uv_sphere("HN_hair_nape", 0.093, (0.0, 0.045, head_z - 0.008), (0.91, 0.78, 0.86), mat_hair, col, root, segs=26, rings=18, uv_mode="spherical")
     ribbon_locks = [
-        # Swept front bangs curving naturally across right forehead (exact niemand-sheet.png front!)
-        [(-0.068, -0.036, head_z + 0.106), (-0.088, -0.088, head_z + 0.078), (-0.076, -0.104, head_z + 0.056)],
-        [(-0.032, -0.048, head_z + 0.118), (-0.058, -0.098, head_z + 0.092), (-0.050, -0.112, head_z + 0.066)],
-        [(0.006, -0.052, head_z + 0.122), (-0.022, -0.102, head_z + 0.098), (-0.018, -0.116, head_z + 0.074)],
-        [(0.032, -0.048, head_z + 0.120), (0.062, -0.094, head_z + 0.096), (0.082, -0.088, head_z + 0.064)],
-        # Layered crown sweeps toward side-part + subtle messy cowlick tufts
-        [(-0.048, 0.008, head_z + 0.130), (0.002, -0.038, head_z + 0.146), (0.062, -0.052, head_z + 0.112)],
-        [(-0.008, 0.026, head_z + 0.132), (-0.056, -0.016, head_z + 0.140), (-0.092, -0.046, head_z + 0.102)],
-        [(0.026, 0.032, head_z + 0.128), (0.076, -0.002, head_z + 0.122), (0.102, -0.028, head_z + 0.072)],
-        # Subtle calm adult side-part crest (no pointy peak!)
-        [(-0.016, 0.010, head_z + 0.132), (0.016, -0.022, head_z + 0.143), (0.056, -0.042, head_z + 0.122)],
-        # Clean tapered sides & sideburns tucked right in front of ears
-        [(-0.088, 0.018, head_z + 0.068), (-0.098, -0.018, head_z + 0.032), (-0.094, -0.026, head_z - 0.014)],
-        [(0.088, 0.018, head_z + 0.068), (0.098, -0.018, head_z + 0.032), (0.094, -0.026, head_z - 0.014)],
-        # Tapered neat adult nape hair (matches niemand-sheet.png back view!)
-        [(-0.058, 0.068, head_z + 0.068), (-0.068, 0.096, head_z + 0.012), (-0.054, 0.082, head_z - 0.052)],
-        [(0.0, 0.078, head_z + 0.072), (0.0, 0.104, head_z + 0.010), (0.0, 0.088, head_z - 0.058)],
-        [(0.058, 0.068, head_z + 0.068), (0.068, 0.096, head_z + 0.012), (0.054, 0.082, head_z - 0.052)],
+        # Swept front bangs fanning organically from left side-part across right forehead (6 thin layers)
+        [(-0.072, -0.030, head_z + 0.100), (-0.090, -0.084, head_z + 0.074), (-0.082, -0.102, head_z + 0.052)],
+        [(-0.050, -0.040, head_z + 0.112), (-0.072, -0.092, head_z + 0.086), (-0.064, -0.110, head_z + 0.062)],
+        [(-0.022, -0.048, head_z + 0.120), (-0.046, -0.100, head_z + 0.094), (-0.038, -0.114, head_z + 0.070)],
+        [(0.008, -0.052, head_z + 0.122), (-0.016, -0.102, head_z + 0.098), (-0.010, -0.116, head_z + 0.074)],
+        [(0.028, -0.048, head_z + 0.120), (0.056, -0.096, head_z + 0.095), (0.074, -0.092, head_z + 0.068)],
+        [(0.048, -0.034, head_z + 0.112), (0.078, -0.074, head_z + 0.086), (0.094, -0.064, head_z + 0.054)],
+        # Layered crown sweeps toward side-part (5 sleek flattened sweeps)
+        [(-0.052, 0.010, head_z + 0.128), (-0.004, -0.036, head_z + 0.144), (0.058, -0.054, head_z + 0.112)],
+        [(-0.020, 0.022, head_z + 0.132), (-0.058, -0.014, head_z + 0.138), (-0.092, -0.044, head_z + 0.100)],
+        [(0.008, 0.016, head_z + 0.132), (0.038, -0.022, head_z + 0.140), (0.078, -0.042, head_z + 0.108)],
+        [(0.028, 0.036, head_z + 0.126), (0.076, 0.002, head_z + 0.120), (0.100, -0.026, head_z + 0.074)],
+        [(-0.034, 0.044, head_z + 0.124), (-0.078, 0.014, head_z + 0.116), (-0.100, -0.016, head_z + 0.072)],
+        # Tapered sides & clean sideburns tucked right in front of both ears (4 locks)
+        [(-0.088, 0.014, head_z + 0.068), (-0.096, -0.016, head_z + 0.030), (-0.092, -0.024, head_z - 0.018)],
+        [(0.088, 0.014, head_z + 0.068), (0.096, -0.016, head_z + 0.030), (0.092, -0.024, head_z - 0.018)],
+        [(-0.084, 0.038, head_z + 0.072), (-0.098, 0.032, head_z + 0.026), (-0.088, 0.026, head_z - 0.022)],
+        [(0.084, 0.038, head_z + 0.072), (0.098, 0.032, head_z + 0.026), (0.088, 0.026, head_z - 0.022)],
+        # Layered tapered back/nape strands matching niemand-3d-turnaround.webp back view! (5 locks)
+        [(-0.064, 0.066, head_z + 0.072), (-0.074, 0.094, head_z + 0.016), (-0.058, 0.082, head_z - 0.048)],
+        [(-0.032, 0.076, head_z + 0.076), (-0.036, 0.102, head_z + 0.014), (-0.028, 0.088, head_z - 0.056)],
+        [(0.0, 0.078, head_z + 0.078), (0.0, 0.106, head_z + 0.012), (0.0, 0.090, head_z - 0.060)],
+        [(0.032, 0.076, head_z + 0.076), (0.036, 0.102, head_z + 0.014), (0.028, 0.088, head_z - 0.056)],
+        [(0.064, 0.066, head_z + 0.072), (0.074, 0.094, head_z + 0.016), (0.058, 0.082, head_z - 0.048)],
     ]
     for i, pts in enumerate(ribbon_locks):
+        is_crown = i < 11
         add_tapered_tube(
             f"HN_hair_{i}",
             pts,
-            0.022 if i < 8 else 0.019,
-            [1.08, 0.88, 0.16],
+            0.0195 if is_crown else 0.0165,
+            [1.06, 0.86, 0.14],
             mat_hair,
             col,
             root,
             bevel_res=10,
             samples_per_seg=4,
-            scale_flat=(1.0, 0.62, 1.0) if i < 8 else (0.95, 0.72, 1.0),
+            scale_flat=(1.0, 0.38, 1.0) if is_crown else (0.85, 0.42, 1.0),
             uv_scale=(0.8, 1.0),
         )
     return head, hair_base, mat_skin_plain, mat_hair, mat_glass_frame
@@ -2064,29 +2118,32 @@ def _robe_r_at(z):
 
 
 def _build_open_robe_shell(name, mat, col, parent, scale_xy=(1.02, 0.76)):
-    """TRUE OPEN wrap-front bathrobe shell with natural sloped shoulders & open front!"""
+    """TRUE OPEN wrap-front bathrobe shell with deeper Pixar drapery folds & natural sloped shoulders!"""
     bm = bmesh.new()
     uv_l = bm.loops.layers.uv.verify()
-    zs = [0.44, 0.52, 0.62, 0.72, 0.84, 0.96, 1.08, 1.20, 1.30, 1.375, 1.425, 1.458]
-    n_ang = 40
+    zs = [0.44, 0.50, 0.58, 0.66, 0.74, 0.82, 0.90, 0.96, 1.04, 1.13, 1.22, 1.31, 1.39, 1.458]
+    n_ang = 48
     grid = []
     for iz, z in enumerate(zs):
         r_base = _robe_r_at(z)
+        # Slightly fuller flared bottom hem for natural draped bathrobe weight
+        if z < 0.74:
+            r_base += (0.74 - z) * 0.035
         gap = _open_robe_half_angle(z)
-        # Sweep from right front edge (-pi/2 + gap) counter-clockwise around back to left front edge (1.5*pi - gap)
         a_start = -math.pi * 0.5 + gap
         a_end = math.pi * 1.5 - gap
         skirt_w = max(0.0, min(1.0, (0.96 - z) / 0.52))
-        waist_w = math.exp(-(((z - 0.96) / 0.11) ** 2))
+        upper_w = max(0.0, min(1.0, (z - 0.96) / 0.42)) * (1.0 - max(0.0, (z - 1.30) / 0.16))
+        waist_w = math.exp(-(((z - 0.96) / 0.10) ** 2))
         shoulder_t = max(0.0, min(1.0, (z - 1.30) / 0.158))
         row = []
         for ia in range(n_ang + 1):
             ta = ia / n_ang
             ang = a_start + (a_end - a_start) * ta
-            folds = 1.0 + skirt_w * (0.042 * math.cos(ang * 7.0 + 0.3) + 0.025 * math.cos(ang * 13.0 - 0.6))
-            folds += waist_w * 0.026 * math.cos(ang * 9.0)
+            folds = 1.0 + skirt_w * (0.068 * math.cos(ang * 7.0 + 0.35) + 0.036 * math.cos(ang * 13.0 - 0.6))
+            folds += upper_w * (0.034 * math.cos(ang * 8.0 - 0.25))
+            folds += waist_w * 0.040 * math.cos(ang * 10.0 + 0.2)
             rr = r_base * folds
-            # Subtle natural shoulder slope (covers turtleneck completely, NO flat box shelf!)
             z_drop = 0.018 * shoulder_t * (math.cos(ang) ** 2)
             row.append(bm.verts.new((rr * math.cos(ang) * scale_xy[0], rr * math.sin(ang) * scale_xy[1], z - z_drop)))
         grid.append(row)
@@ -2117,54 +2174,75 @@ def _build_open_robe_shell(name, mat, col, parent, scale_xy=(1.02, 0.76)):
     return obj
 
 
-def _add_adilette_slide(side, sx, rot_z, mat_sole, mat_sock, mat_stripe, col, root):
-    """Iconic Book-1–3 white ribbed crew sock + black 3-stripe Adilette slide grounded at z = 0!"""
+def _build_adilette_strap_image(name="TEX_adilette_strap"):
+    """Crisp black Adilette strap with EXACTLY 3 parallel white stripes (zero floating tubes!)."""
+    w, h = 256, 256
+    img, buf = make_rgba_image(name, w, h, fill=(0.024, 0.027, 0.032, 1.0))
+    for y in range(h):
+        v = y / (h - 1)
+        # 3 crisp balanced white stripes across the middle of the black strap
+        is_w = (0.17 <= v <= 0.31) or (0.43 <= v <= 0.57) or (0.69 <= v <= 0.83)
+        if is_w:
+            buf[y, :, 0] = 0.96
+            buf[y, :, 1] = 0.96
+            buf[y, :, 2] = 0.95
+    return finalize_image(img, buf)
+
+
+def _add_adilette_slide(side, sx, rot_z, mat_sole, mat_sock, mat_strap, col, root):
+    """Iconic white ribbed crew sock + contoured black 3-stripe Adilette slide grounded at z = 0!"""
     foot = bpy.data.objects.new(f"HN_foot_{side}", None)
     foot.location = (sx, 0.0, 0.0)
     foot.rotation_euler = (0.0, 0.0, rot_z)
     link_to_col(foot, col)
     parent_keep_local(foot, root)
 
-    # Black contoured Adilette footbed grounded cleanly at z = 0.0!
-    add_uv_sphere(f"HN_slide_sole_{side}", 0.056, (0.0, -0.052, 0.013), (0.86, 2.02, 0.24), mat_sole, col, foot, segs=24, rings=12, uv_scale=None)
-    add_cyl(f"HN_slide_flat_{side}", 0.044, 0.048, 0.018, (0.0, -0.052, 0.009), (0, 0, 0), mat_sole, col, foot, 24, bevel=0.004, uv_scale=None)
+    # Contoured black Adilette footbed grounded cleanly at z = 0.0 with subtle raised outer rim!
+    add_uv_sphere(f"HN_slide_sole_{side}", 0.056, (0.0, -0.052, 0.013), (0.88, 2.04, 0.25), mat_sole, col, foot, segs=28, rings=14, uv_scale=None)
+    add_cyl(f"HN_slide_flat_{side}", 0.046, 0.050, 0.018, (0.0, -0.052, 0.009), (0, 0, 0), mat_sole, col, foot, 28, bevel=0.004, uv_scale=None)
+    add_torus(f"HN_slide_rim_{side}", 0.051, 0.0065, (0.0, -0.052, 0.018), (0, 0, 0), mat_sole, col, foot, major_seg=32, minor_seg=8, scale=(0.89, 2.04, 1.0), uv_scale=None)
 
-    # White ribbed tennis sock (peeking cleanly out front of open-toe slide + tall crew shaft!)
-    add_uv_sphere(f"HN_sock_foot_{side}", 0.046, (0.0, -0.054, 0.042), (0.86, 2.00, 0.56), mat_sock, col, foot, segs=24, rings=14, uv_scale=None)
-    add_cyl(f"HN_sock_shaft_{side}", 0.042, 0.045, 0.145, (0.0, 0.006, 0.118), (0, 0, 0), mat_sock, col, foot, 24, uv_scale=None)
+    # Ribbed white tennis sock (lower natural forefoot curve flowing smoothly into ankle shaft!)
+    add_uv_sphere(f"HN_sock_foot_{side}", 0.046, (0.0, -0.054, 0.036), (0.88, 2.02, 0.46), mat_sock, col, foot, segs=24, rings=14, uv_mode="cyl_z", uv_scale=1.0)
+    add_cyl(f"HN_sock_shaft_{side}", 0.042, 0.045, 0.148, (0.0, 0.006, 0.116), (0, 0, 0), mat_sock, col, foot, 28, uv_mode="cyl_z", uv_scale=1.0)
 
-    # Curved black Adilette instep strap arching over the white sock + 3 crisp parallel white stripes!
+    # Wide smooth black Adilette instep strap with exact flush-mapped 3 white stripes!
     bm = bmesh.new()
-    segs = 14
-    y0, y1 = -0.098, -0.026
-    r_arch = 0.0485
+    uv_l = bm.loops.layers.uv.verify()
+    segs = 24
+    y0, y1 = -0.108, -0.018
+    rx_s, rz_s = 0.0475, 0.0435
+    z_base = 0.017
     row_f, row_b = [], []
     for i in range(segs + 1):
-        ang = math.pi * (i / segs)  # 0 (+X) -> pi (-X)
-        px = r_arch * 0.96 * math.cos(ang)
-        pz = 0.022 + r_arch * 1.02 * math.sin(ang)
+        ang = math.pi * (i / segs)
+        px = rx_s * math.cos(ang)
+        pz = z_base + rz_s * math.sin(ang)
         row_f.append(bm.verts.new((px, y0, pz)))
         row_b.append(bm.verts.new((px, y1, pz)))
     for i in range(segs):
-        bm.faces.new((row_f[i], row_f[i + 1], row_b[i + 1], row_b[i]))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.009)
+        u0, u1 = i / segs, (i + 1) / segs
+        f = bm.faces.new((row_f[i], row_f[i + 1], row_b[i + 1], row_b[i]))
+        f.loops[0][uv_l].uv = (u0, 0.0)
+        f.loops[1][uv_l].uv = (u1, 0.0)
+        f.loops[2][uv_l].uv = (u1, 1.0)
+        f.loops[3][uv_l].uv = (u0, 1.0)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.010)
+    # Assign exact (u, v) by y coordinate across all solidified faces (outer & inner clean!)
+    for f in bm.faces:
+        for lp in f.loops:
+            v_uv = max(0.0, min(1.0, (lp.vert.co.y - y0) / (y1 - y0)))
+            ang_uv = max(0.0, min(1.0, math.atan2(max(0.0, lp.vert.co.z - z_base), lp.vert.co.x) / math.pi))
+            lp[uv_l].uv = (ang_uv, v_uv)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     m = bpy.data.meshes.new(f"HN_slide_strap_{side}")
     bm.to_mesh(m)
     bm.free()
     strap = bpy.data.objects.new(f"HN_slide_strap_{side}", m)
     link_to_col(strap, col)
-    assign_mat(strap, mat_sole, uv_mode=None, uv_scale=None)
+    assign_mat(strap, mat_strap, uv_mode=None, uv_scale=None)
     set_smooth(strap)
     parent_keep_local(strap, foot)
-
-    # 3 crisp parallel white Adidas-style stripes across the black strap!
-    for si, sy in enumerate((-0.082, -0.062, -0.042)):
-        pts = [
-            (r_arch * 0.99 * math.cos(math.pi * (k / 10.0)), sy, 0.026 + r_arch * 1.06 * math.sin(math.pi * (k / 10.0)))
-            for k in range(1, 10)
-        ]
-        add_tapered_tube(f"HN_slide_st_{side}_{si}", pts, 0.0052, [1.0] * len(pts), mat_stripe, col, foot, bevel_res=8, samples_per_seg=2, scale_flat=(1.0, 0.85, 0.72), uv_scale=(1.0, 1.0))
 
 
 def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
@@ -2174,24 +2252,24 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     link_to_col(root, col)
 
     is_w01 = style_mode == "w01_nintendo"
-    # Soft plush terrycloth shader (NO shiny vinyl clearcoat even in Nintendo world!)
+    # Rich plush terrycloth shader (lineless Pixar Style A — NO shiny vinyl clearcoat!)
     mat_robe = make_mat(
         "MAT_niemand_robe",
         pbr_set=pbr["terry"],
-        normal_strength=0.22 if is_w01 else 0.28,
-        sheen=0.26 if is_w01 else 0.22,
-        sheen_roughness=0.68,
-        sheen_tint=(0.68, 0.16, 0.22) if is_w01 else (0.60, 0.14, 0.20),
-        coat=0.04 if is_w01 else 0.0,
+        normal_strength=0.26 if is_w01 else 0.30,
+        sheen=0.42,
+        sheen_roughness=0.62,
+        sheen_tint=(0.72, 0.18, 0.24) if is_w01 else (0.64, 0.15, 0.21),
+        coat=0.0,
     )
     mat_robe_dark = make_mat(
         "MAT_niemand_robe_dark",
         pbr_set=pbr["terry_dark"],
-        normal_strength=0.22 if is_w01 else 0.28,
-        sheen=0.18 if is_w01 else 0.18,
-        sheen_roughness=0.72,
-        sheen_tint=(0.54, 0.12, 0.18) if is_w01 else (0.48, 0.10, 0.16),
-        coat=0.02 if is_w01 else 0.0,
+        normal_strength=0.26 if is_w01 else 0.30,
+        sheen=0.34,
+        sheen_roughness=0.68,
+        sheen_tint=(0.56, 0.13, 0.19) if is_w01 else (0.50, 0.11, 0.17),
+        coat=0.0,
     )
     mat_w01_check = (
         make_mat("MAT_niemand_w01_check", pbr_set=pbr["kart_cuff_check"], normal_strength=0.14, sheen=0.18)
@@ -2202,52 +2280,53 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
         "MAT_niemand_turtleneck",
         pbr_set=pbr["knit"],
         normal_strength=0.34,
-        sheen=0.14,
-        sheen_roughness=0.70,
+        sheen=0.18,
+        sheen_roughness=0.68,
         sheen_tint=(0.35, 0.37, 0.42),
     )
     mat_pants = make_mat(
         "MAT_niemand_pants",
         pbr_set=pbr["fleece"],
-        normal_strength=0.20,
-        sheen=0.16,
-        sheen_roughness=0.68,
+        normal_strength=0.22,
+        sheen=0.20,
+        sheen_roughness=0.66,
         sheen_tint=(0.45, 0.47, 0.52),
     )
-    mat_sock = make_mat("MAT_niemand_sock", (0.93, 0.92, 0.89), roughness=0.88, sheen=0.15)
-    mat_slide = make_mat("MAT_niemand_slide", (0.025, 0.028, 0.034), roughness=0.45 if is_w01 else 0.62, coat=0.28 if is_w01 else 0.08)
-    mat_cup = make_mat("MAT_coffee_cup", (0.95, 0.94, 0.90), roughness=0.36 if is_w01 else 0.50, coat=0.24 if is_w01 else 0.05)
+    mat_sock = make_mat("MAT_niemand_sock", pbr_set=pbr["sock_rib"], normal_strength=0.28, sheen=0.22) if "sock_rib" in pbr else make_mat("MAT_niemand_sock", (0.93, 0.92, 0.89), roughness=0.88, sheen=0.18)
+    mat_slide = make_mat("MAT_niemand_slide", (0.025, 0.028, 0.034), roughness=0.42 if is_w01 else 0.54, coat=0.28 if is_w01 else 0.12)
+    mat_strap = make_mat("MAT_niemand_strap", (1.0, 1.0, 1.0), roughness=0.44 if is_w01 else 0.56, coat=0.22 if is_w01 else 0.10, image=_build_adilette_strap_image(f"TEX_{theme['id']}_adilette_strap"))
+    mat_cup = make_mat("MAT_coffee_cup", (0.95, 0.94, 0.90), roughness=0.34 if is_w01 else 0.46, coat=0.26 if is_w01 else 0.08)
     if theme.get("niemand_sleeve_dots") and "coffee_sleeve_w01" in pbr:
         mat_cup_sleeve = make_mat("MAT_coffee_sleeve_w01", pbr_set=pbr["coffee_sleeve_w01"], normal_strength=0.14)
+    elif "kraft_ribbed" in pbr:
+        mat_cup_sleeve = make_mat("MAT_coffee_sleeve_kraft", pbr_set=pbr["kraft_ribbed"], normal_strength=0.34)
     else:
-        mat_cup_sleeve = make_mat("MAT_coffee_sleeve", (0.44, 0.27, 0.14), roughness=0.88)
-    mat_cup_lid = make_mat("MAT_coffee_lid", (0.97, 0.97, 0.96), roughness=0.24 if is_w01 else 0.34, coat=0.38 if is_w01 else 0.15)
+        mat_cup_sleeve = make_mat("MAT_coffee_sleeve", (0.50, 0.34, 0.20), roughness=0.88)
+    mat_cup_lid = make_mat("MAT_coffee_lid", (0.97, 0.97, 0.96), roughness=0.24 if is_w01 else 0.32, coat=0.38 if is_w01 else 0.16)
     mat_cord = make_mat("MAT_niemand_cord", (0.14, 0.15, 0.17), roughness=0.82)
 
-    # Backface-culled ink outline material (clean comic silhouette in Blender & Three.js!)
-    ink_col = (0.09, 0.045, 0.040) if is_w01 else (0.032, 0.024, 0.024)
-    mat_ink = make_mat("MAT_niemand_ink", ink_col, roughness=1.0)
-    mat_ink.use_backface_culling = True
-    bsdf_ink = next(n for n in mat_ink.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    if "Specular IOR Level" in bsdf_ink.inputs:
-        bsdf_ink.inputs["Specular IOR Level"].default_value = 0.0
-    outline_t = 0.0024
-
-    # 1) Authentic Book-1–3 Angular Head + Clear Stubble + Wayfarer Shades + Swept Hair!
+    # 1) Authentic Pixar Style-A Head + Sculpted Lips + Layered Hair + Wayfarer Shades!
     head_obj, hair_base, mat_skin_plain, _, mat_glass_frame = build_niemand_book_head(
         col, root, pbr, theme_id=theme["id"], style_mode=style_mode, head_z=1.630
     )
 
-    # 2) White Tennis Crew Socks + Black 3-Stripe Adiletten Slides!
-    _add_adilette_slide("L", 0.102, -0.15, mat_slide, mat_sock, mat_sock, col, root)
-    _add_adilette_slide("R", -0.102, 0.15, mat_slide, mat_sock, mat_sock, col, root)
+    # 2) Ribbed White Tennis Crew Socks + Contoured Black 3-Stripe Adiletten Slides!
+    _add_adilette_slide("L", 0.102, -0.14, mat_slide, mat_sock, mat_strap, col, root)
+    _add_adilette_slide("R", -0.102, 0.14, mat_slide, mat_sock, mat_strap, col, root)
 
-    # 3) Dark-Gray Sweatpants + Drawstring Cords + Gathered Ankle Cuffs!
-    leg_objs = []
+    # 3) Organically Folded Dark-Gray Sweatpants + Ribbed Ankle Cuffs + Drawstring Cords!
+    leg_prof = [
+        (0.056, 0.180), (0.062, 0.220), (0.066, 0.340),
+        (0.072, 0.490), (0.070, 0.560), (0.078, 0.720), (0.084, 0.900),
+    ]
     for side, sx in (("L", 0.098), ("R", -0.098)):
-        add_torus(f"HN_jog_cuff_{side}", 0.048, 0.014, (sx, 0.004, 0.180), (0, 0, 0), mat_pants, col, root, uv_scale=3.8)
-        leg = add_cyl(f"HN_leg_{side}", 0.060, 0.080, 0.72, (sx, 0.002, 0.54), (0, 0, 0), mat_pants, col, root, 26, uv_mode="cyl_z", uv_scale=2.0)
-        leg_objs.append(leg)
+        def _pant_fold(ang, z, ph=(0.4 if side == "L" else -0.4)):
+            knee = math.exp(-(((z - 0.51) / 0.09) ** 2))
+            ankle = math.exp(-(((z - 0.23) / 0.05) ** 2))
+            return 1.0 + knee * 0.048 * math.cos(ang * 3.0 + ph) + ankle * 0.055 * math.cos(ang * 6.0 - ph)
+        leg_obj = create_folded_lathe(f"HN_leg_{side}", leg_prof, 30, mat_pants, col, root, fold_fn=_pant_fold, scale_xy=(0.98, 1.04), uv_repeat=(2.2, 2.0))
+        leg_obj.location = (sx, 0.002, 0.0)
+        add_cyl(f"HN_jog_cuff_{side}", 0.050, 0.054, 0.048, (sx, 0.004, 0.194), (0, 0, 0), mat_pants, col, root, 26, bevel=0.008, uv_mode="cyl_z", uv_scale=1.6)
     add_uv_sphere("HN_pants_pelvis", 0.165, (0.0, 0.004, 0.90), (1.02, 0.72, 0.58), mat_pants, col, root, uv_scale=2.2)
     # Two dangling sweatpants drawstring cords clearly visible in the open robe gap!
     for sx, x_bot, z_bot in ((-0.014, -0.020, 0.74), (0.014, 0.022, 0.76)):
@@ -2272,10 +2351,10 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     add_cyl("HN_turtleneck_collar", 0.060, 0.058, 0.064, (0.0, 0.0, 1.476), (0, 0, 0), mat_turtle, col, root, 28, uv_mode="cyl_z", uv_scale=1.0)
     add_torus("HN_turtleneck_fold", 0.059, 0.012, (0.0, 0.0, 1.496), (0, 0, 0), mat_turtle, col, root, uv_scale=2.2)
 
-    # 5) TRUE OPEN Burgundy Bathrobe Shell + Flat Tailored Shawl Lapels + Tie Belt + Pockets!
+    # 5) TRUE OPEN Burgundy Bathrobe Shell + Flat Wide Shawl Lapels + Flat Fabric Belt + Pockets!
     robe_shell = _build_open_robe_shell("HN_robe_shell", mat_robe, col, root, scale_xy=(1.04, 0.76))
 
-    # Sleek flat-tailored burgundy shawl lapels hugging BOTH open front edges cleanly!
+    # Wide, flat tailored shawl lapels resting cleanly against chest (NO pool noodles!)
     for side, sgn in (("R", -1.0), ("L", 1.0)):
         lapel_pts = []
         for z in (0.96, 1.08, 1.22, 1.34, 1.415, 1.454):
@@ -2283,115 +2362,134 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
             g = _open_robe_half_angle(z)
             ang = -math.pi * 0.5 + (g if sgn > 0 else -g)
             sh_t = max(0.0, min(1.0, (z - 1.30) / 0.158))
-            z_adj = z - 0.030 * sh_t * (math.cos(ang) ** 2)
-            lapel_pts.append((r * 1.04 * math.cos(ang) + 0.002 * sgn, r * 0.77 * math.sin(ang), z_adj))
-        # Wrap gracefully behind the black turtleneck collar
+            z_adj = z - 0.028 * sh_t * (math.cos(ang) ** 2)
+            lapel_pts.append((r * 1.04 * math.cos(ang) + 0.002 * sgn, r * 0.76 * math.sin(ang), z_adj))
         lapel_pts.extend([(0.088 * sgn, 0.022, 1.466), (0.044 * sgn, 0.090, 1.472), (0.0, 0.104, 1.474)])
         add_tapered_tube(
             f"HN_shawl_{side}",
             lapel_pts,
-            0.027,
-            [0.95, 1.06, 1.12, 1.10, 1.02, 0.94, 0.88, 0.82, 0.80],
+            0.032,
+            [0.96, 1.06, 1.12, 1.04, 0.88, 0.72, 0.62, 0.56, 0.52],
             mat_robe_dark,
             col,
             root,
-            bevel_res=12,
+            bevel_res=14,
             samples_per_seg=4,
-            scale_flat=(1.32, 0.44, 1.0),
+            scale_flat=(1.62, 0.25, 1.0),
             uv_scale=(1.4, 2.8),
         )
-        # Clean hemmed facing strips along lower open robe edges (z=0.44..0.96)
+        # Flat hemmed facing strips along lower open robe edges (z=0.44..0.96)
         low_pts = []
         for z in (0.44, 0.58, 0.72, 0.85, 0.96):
             r = _robe_r_at(z)
+            if z < 0.74:
+                r += (0.74 - z) * 0.035
             g = _open_robe_half_angle(z)
             ang = -math.pi * 0.5 + (g if sgn > 0 else -g)
-            low_pts.append((r * 1.05 * math.cos(ang), r * 0.78 * math.sin(ang), z))
+            low_pts.append((r * 1.05 * math.cos(ang), r * 0.77 * math.sin(ang), z))
         add_tapered_tube(
             f"HN_hem_edge_{side}",
             low_pts,
-            0.022,
+            0.026,
             [1.0] * len(low_pts),
             mat_robe_dark,
             col,
             root,
-            bevel_res=10,
+            bevel_res=12,
             samples_per_seg=3,
-            scale_flat=(1.05, 0.45, 1.0),
+            scale_flat=(1.35, 0.28, 1.0),
             uv_scale=(1.0, 1.8),
         )
 
-    # Tied waist sash belt + soft center knot + flat ribbon tails draping over lower flaps
-    add_torus("HN_belt", 0.194, 0.026, (0.0, 0.0, 0.965), (0, 0, 0), mat_robe_dark, col, root, major_seg=42, minor_seg=12, scale=(1.04, 0.78, 1.08), uv_scale=2.8)
-    add_uv_sphere("HN_belt_knot", 0.036, (0.0, -0.158, 0.962), (1.18, 0.65, 0.95), mat_robe, col, root, uv_scale=2.8)
-    add_tapered_tube("HN_belt_tail_R", [(-0.018, -0.158, 0.946), (-0.056, -0.180, 0.80), (-0.072, -0.182, 0.64)], 0.026, [0.88, 1.02, 0.92], mat_robe_dark, col, root, bevel_res=10, scale_flat=(1.0, 0.32, 1.0), uv_scale=(1.0, 1.4))
-    add_tapered_tube("HN_belt_tail_L", [(0.018, -0.158, 0.946), (0.054, -0.178, 0.78), (0.068, -0.180, 0.60)], 0.026, [0.88, 1.02, 0.92], mat_robe_dark, col, root, bevel_res=10, scale_flat=(1.0, 0.32, 1.0), uv_scale=(1.0, 1.4))
+    # True flat folded fabric waist sash belt (NO round donut!) + soft knot + flat wavy tails!
+    belt_prof = [
+        (0.194, 0.935), (0.211, 0.946), (0.214, 0.964), (0.211, 0.982), (0.194, 0.992),
+    ]
+    create_folded_lathe(
+        "HN_belt",
+        belt_prof,
+        48,
+        mat_robe_dark,
+        col,
+        root,
+        fold_fn=lambda ang, z: 1.0 + 0.022 * math.cos(ang * 9.0 + 0.3) + 0.015 * math.sin((z - 0.964) * 90.0),
+        scale_xy=(1.04, 0.78),
+        uv_repeat=(3.2, 0.45),
+    )
+    add_uv_sphere("HN_belt_knot", 0.040, (0.0, -0.166, 0.962), (1.28, 0.50, 0.88), mat_robe, col, root, segs=22, rings=14, uv_scale=2.8)
+    add_tapered_tube(
+        "HN_belt_tail_R",
+        [(-0.018, -0.164, 0.946), (-0.056, -0.186, 0.81), (-0.068, -0.180, 0.69), (-0.078, -0.188, 0.61)],
+        0.030,
+        [0.86, 1.04, 0.98, 0.88],
+        mat_robe_dark,
+        col,
+        root,
+        bevel_res=12,
+        scale_flat=(1.15, 0.22, 1.0),
+        uv_scale=(1.0, 1.6),
+    )
+    add_tapered_tube(
+        "HN_belt_tail_L",
+        [(0.018, -0.164, 0.946), (0.052, -0.184, 0.79), (0.062, -0.178, 0.66), (0.072, -0.185, 0.57)],
+        0.030,
+        [0.86, 1.04, 0.98, 0.88],
+        mat_robe_dark,
+        col,
+        root,
+        bevel_res=12,
+        scale_flat=(1.15, 0.22, 1.0),
+        uv_scale=(1.0, 1.6),
+    )
 
     # Flat patch pockets on the lower open front robe panels
     for side, sx, rz in (("L", 0.132, -0.28), ("R", -0.132, 0.28)):
         add_box(f"HN_pocket_{side}", (0.102, 0.028, 0.135), (sx, -0.146, 0.74), (0, 0, rz), mat_robe_dark, col, root, bevel=0.012, uv_scale=2.8)
         lip_mat = mat_w01_check if mat_w01_check is not None else mat_robe
         lip_uv = None if mat_w01_check is not None else 2.8
-        lip_obj = add_box(f"HN_pocket_lip_{side}", (0.106, 0.034, 0.026), (sx, -0.149, 0.805), (0, 0, rz), lip_mat, col, root, bevel=0.006, uv_scale=lip_uv)
+        lip_obj = add_box(f"HN_pocket_lip_{side}", (0.108, 0.036, 0.030), (sx, -0.149, 0.805), (0, 0, rz), lip_mat, col, root, bevel=0.006, uv_scale=lip_uv)
         if mat_w01_check is not None:
-            # Map crisp Kart finish-flag checks horizontally across the pocket lip face (red trims top/bottom!)
+            # Continuous perimeter unwrap around front, sides & back so NO gray side edge ever appears!
             bm_lp = bmesh.new()
             bm_lp.from_mesh(lip_obj.data)
             uv_lp = bm_lp.loops.layers.uv.verify()
             for f in bm_lp.faces:
-                for lp in f.loops:
-                    lp[uv_lp].uv = ((lp.vert.co.x + 0.053) / 0.106 * 0.5, (lp.vert.co.z + 0.013) / 0.026)
+                us_p = [0.5 + math.atan2(lp.vert.co.y, lp.vert.co.x) / (2.0 * math.pi) for lp in f.loops]
+                if max(us_p) - min(us_p) > 0.5:
+                    us_p = [u + 1.0 if u < 0.5 else u for u in us_p]
+                for lp, u_p in zip(f.loops, us_p):
+                    v_p = (lp.vert.co.z + 0.015) / 0.030
+                    lp[uv_lp].uv = (u_p * 1.4, v_p)
             bm_lp.to_mesh(lip_obj.data)
             bm_lp.free()
 
-    # 6) Natural Sloped Shoulders & Lean Draped Sleeves + Peeking Black Turtleneck Cuffs!
+    # 6) Natural Sloped Shoulders, Fuller Sleeves & True Folded-Back Bathrobe Cuffs!
     for side, sx in (("R", -0.172), ("L", 0.172)):
-        add_uv_sphere(f"HN_shoulder_{side}", 0.056, (sx, 0.002, 1.366), (1.02, 0.98, 0.90), mat_robe, col, root, segs=22, rings=16, uv_scale=2.8)
+        add_uv_sphere(f"HN_shoulder_{side}", 0.058, (sx, 0.002, 1.366), (1.02, 0.98, 0.90), mat_robe, col, root, segs=22, rings=16, uv_scale=2.8)
 
     cuff_mat = mat_w01_check if mat_w01_check is not None else mat_robe_dark
-    cuff_uv = None if mat_w01_check is not None else 2.8
+    cuff_uv = 1.0 if mat_w01_check is not None else 2.2
 
-    def _apply_cuff_ring_uv(cuff_obj):
-        # Wrap black-and-white checkered Kart band cleanly 360 deg around outer cuff wall (red trims top/bottom!)
-        bm_cf = bmesh.new()
-        bm_cf.from_mesh(cuff_obj.data)
-        uv_cf = bm_cf.loops.layers.uv.verify()
-        zs_c = [v.co.z for v in bm_cf.verts]
-        zmin_c, zspan_c = min(zs_c), max(max(zs_c) - min(zs_c), 1e-4)
-        for f in bm_cf.faces:
-            us_c = [0.5 + math.atan2(lp.vert.co.y, lp.vert.co.x) / (2.0 * math.pi) for lp in f.loops]
-            if max(us_c) - min(us_c) > 0.5:
-                us_c = [u + 1.0 if u < 0.5 else u for u in us_c]
-            for lp, u_c in zip(f.loops, us_c):
-                v_c = (lp.vert.co.z - zmin_c) / zspan_c
-                lp[uv_cf].uv = (u_c, v_c)
-        bm_cf.to_mesh(cuff_obj.data)
-        bm_cf.free()
-
-    # Right arm relaxed downward
-    arm_r_pts = [(-0.174, 0.002, 1.368), (-0.236, -0.012, 1.155), (-0.228, -0.038, 0.935)]
-    arm_r = add_tapered_tube("HN_arm_R", arm_r_pts, 0.056, [1.10, 0.96, 0.80], mat_robe, col, root, bevel_res=14, samples_per_seg=5, uv_scale=(2.0, 2.0))
+    # Right arm relaxed downward with wide folded-back bathrobe cuff
+    arm_r_pts = [(-0.174, 0.002, 1.368), (-0.236, -0.012, 1.155), (-0.228, -0.038, 0.944)]
+    add_tapered_tube("HN_arm_R", arm_r_pts, 0.060, [1.08, 0.95, 0.80], mat_robe, col, root, bevel_res=16, samples_per_seg=5, uv_scale=(2.0, 2.0))
     dir_r = (Vector(arm_r_pts[-1]) - Vector(arm_r_pts[-2])).normalized()
     rot_cuff_r = dir_r.to_track_quat("Z", "Y").to_euler()
-    cuff_r = add_torus("HN_cuff_R", 0.044, 0.013, arm_r_pts[-1], rot_cuff_r, cuff_mat, col, root, uv_scale=cuff_uv)
-    if mat_w01_check is not None:
-        _apply_cuff_ring_uv(cuff_r)
-    add_cyl("HN_inner_cuff_R", 0.034, 0.036, 0.030, (-0.227, -0.041, 0.920), rot_cuff_r, mat_turtle, col, root, 20, uv_scale=None)
-    # Slender wrist connecting seamlessly inside the cuff down to the right hand (ZERO air gap!)
+    cuff_r_pos = Vector(arm_r_pts[-1]) + dir_r * 0.008
+    add_cyl("HN_cuff_R", 0.056, 0.053, 0.068, cuff_r_pos, rot_cuff_r, cuff_mat, col, root, 32, bevel=0.008, uv_mode="cyl_z", uv_scale=cuff_uv)
+    add_cyl("HN_inner_cuff_R", 0.034, 0.036, 0.030, (-0.227, -0.041, 0.920), rot_cuff_r, mat_turtle, col, root, 22, uv_scale=None)
     add_cyl("HN_wrist_R", 0.022, 0.024, 0.044, (-0.226, -0.041, 0.908), rot_cuff_r, mat_skin_plain, col, root, 16, uv_scale=None)
-    # Anatomically correct right hand: palm faces inward (+X), back outward (-X), thumb forward (-Y)!
     add_sculpted_hand("HN_hand_R", (-0.226, -0.042, 0.904), (0.04, 0.0, 1.32), 0.22, mat_skin_plain, col, root, finger_scale=0.88, side="R")
 
     # Left arm bent forward holding sleek coffee cup cleanly at upper-chest height!
     cup_loc = (0.165, -0.238, 1.212)
-    arm_l_pts = [(0.174, 0.002, 1.368), (0.256, -0.025, 1.170), (0.230, -0.166, 1.190)]
-    arm_l = add_tapered_tube("HN_arm_L", arm_l_pts, 0.056, [1.10, 0.96, 0.76], mat_robe, col, root, bevel_res=14, samples_per_seg=5, uv_scale=(2.0, 2.0))
+    arm_l_pts = [(0.174, 0.002, 1.368), (0.256, -0.025, 1.170), (0.230, -0.156, 1.188)]
+    add_tapered_tube("HN_arm_L", arm_l_pts, 0.060, [1.08, 0.95, 0.78], mat_robe, col, root, bevel_res=16, samples_per_seg=5, uv_scale=(2.0, 2.0))
     dir_l = (Vector(arm_l_pts[-1]) - Vector(arm_l_pts[-2])).normalized()
     rot_cuff_l = dir_l.to_track_quat("Z", "Y").to_euler()
-    cuff_l = add_torus("HN_cuff_L", 0.039, 0.012, arm_l_pts[-1], rot_cuff_l, cuff_mat, col, root, uv_scale=cuff_uv)
-    if mat_w01_check is not None:
-        _apply_cuff_ring_uv(cuff_l)
-    add_cyl("HN_inner_cuff_L", 0.030, 0.033, 0.028, (0.227, -0.174, 1.192), rot_cuff_l, mat_turtle, col, root, 20, uv_scale=None)
+    cuff_l_pos = Vector(arm_l_pts[-1]) + dir_l * 0.004
+    add_cyl("HN_cuff_L", 0.052, 0.050, 0.064, cuff_l_pos, rot_cuff_l, cuff_mat, col, root, 32, bevel=0.008, uv_mode="cyl_z", uv_scale=cuff_uv)
+    add_cyl("HN_inner_cuff_L", 0.030, 0.033, 0.028, (0.227, -0.174, 1.192), rot_cuff_l, mat_turtle, col, root, 22, uv_scale=None)
     add_tapered_tube(
         "HN_wrist_L",
         [(0.228, -0.174, 1.192), (0.221, -0.205, 1.200), (0.214, -0.234, 1.206)],
@@ -2405,11 +2503,11 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
         uv_scale=(1.0, 1.0),
     )
 
-    cup_obj = add_coffee_cup(col, root, cup_loc, mat_cup, mat_cup_sleeve, mat_cup_lid, mat_glass_frame, scale_r=1.0, height=0.135)
+    add_coffee_cup(col, root, cup_loc, mat_cup, mat_cup_sleeve, mat_cup_lid, mat_glass_frame, scale_r=1.0, height=0.135)
     add_cup_gripping_hand("HN_hand_L", cup_loc, mat_skin_plain, col, root, finger_scale=0.88, cup_r=0.040)
 
     # 7) World-1 Pilzkönigreich Integration (Super-Star lapel pin + cheeky pocket mushroom)
-    #    OR classic Book-1–3 single-sided comic silhouette ink outlines in default!
+    #    (Lineless Pixar Style-A rendering in BOTH default and w01_mario!)
     if is_w01:
         mat_w01_star = make_mat(
             "MAT_niemand_w01_star",
@@ -2421,17 +2519,17 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
             normal_strength=0.14,
         )
         mat_w01_eye = make_mat("MAT_niemand_w01_eye", (0.03, 0.025, 0.02), roughness=0.20)
-        # Golden 3D Super-Star pin resting proud on front of right shawl lapel
-        add_star_3d("HN_w01_star_pin", 0.032, 0.015, 0.011, (-0.096, -0.166, 1.290), (0.14, 0.0, 0.28), mat_w01_star, col, root)
-        for ex, ey in ((-0.101, -0.176), (-0.091, -0.178)):
+        # Golden 3D Super-Star pin resting cleanly on front of wide flat right shawl lapel
+        add_star_3d("HN_w01_star_pin", 0.032, 0.015, 0.011, (-0.096, -0.165, 1.290), (0.14, 0.0, 0.28), mat_w01_star, col, root)
+        for ex, ey in ((-0.101, -0.175), (-0.091, -0.177)):
             add_uv_sphere(f"HN_w01_star_eye_{ex:.3f}", 0.0024, (ex, ey, 1.292), (0.8, 0.6, 1.8), mat_w01_eye, col, root, segs=8, rings=6, uv_scale=None)
 
-        # Cheeky red-and-white Super Mushroom peeking out of the right bathrobe pocket!
+        # Cheeky red-and-white Super Mushroom peeking cleanly over checkered right pocket lip!
         mat_sh_red = make_mat("MAT_niemand_w01_shroom_red", (0.88, 0.065, 0.055), roughness=0.20, coat=0.92)
         mat_sh_wht = make_mat("MAT_niemand_w01_shroom_wht", (0.97, 0.96, 0.93), roughness=0.25, coat=0.60)
         mat_sh_stem = make_mat("MAT_niemand_w01_shroom_stem", (0.96, 0.84, 0.68), roughness=0.45, coat=0.15)
         shroom = bpy.data.objects.new("HN_w01_pocket_shroom", None)
-        shroom.location = (-0.134, -0.142, 0.822)
+        shroom.location = (-0.134, -0.142, 0.825)
         shroom.rotation_euler = (0.14, -0.20, 0.28)
         link_to_col(shroom, col)
         parent_keep_local(shroom, root)
@@ -2449,9 +2547,6 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
         for dn, dloc, dr, dsc, drot in shroom_dots:
             d_obj = add_uv_sphere(f"HN_shroom_dot_{dn}", dr, dloc, dsc, mat_sh_wht, col, shroom, segs=12, rings=8, uv_scale=None)
             d_obj.rotation_euler = drot
-    else:
-        for shell_obj in (head_obj, hair_base, robe_shell, tn_body, arm_r, arm_l, leg_objs[0], leg_objs[1], cup_obj):
-            add_inverted_hull_outline(shell_obj, outline_t, mat_ink, col, root)
 
     return root
 
@@ -2903,6 +2998,8 @@ def setup_studio_cameras(col, theme):
         "closeup_niemand": aim_camera("CAM_close_hn", (-1.82, -1.78, 1.52), (-2.10, -0.06, 1.43), lens=44),
         # Close-up of right hand, right pocket & World-1 pocket mushroom
         "closeup_hand_r": aim_camera("CAM_hand_r", (-2.68, -0.68, 0.92), (-2.37, -0.09, 0.87), lens=50),
+        # Close-up of ribbed tennis socks & 3-stripe Adiletten slides
+        "closeup_feet": aim_camera("CAM_feet", (-1.85, -0.95, 0.24), (-2.15, -0.05, 0.14), lens=50),
         # Full-body Book-1–3 sheet comparisons (showing white socks & 3-stripe Adiletten clearly!)
         "niemand_full": aim_camera("CAM_hn_full", (-2.15, -4.45, 1.00), (-2.15, -0.05, 0.92), lens=40),
         "niemand_side": aim_camera("CAM_hn_side", (-6.15, -0.05, 1.00), (-2.15, -0.05, 0.92), lens=40),
