@@ -3948,6 +3948,31 @@ body {
   max-width: 540px;
 }
 
+.qa-scope-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.qa-scope-btn {
+  flex: 1;
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qa-scope-btn.is-active {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+
 .qa-pin-preview-row {
   display: flex;
   align-items: center;

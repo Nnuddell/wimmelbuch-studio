@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  QA_GITHUB_MAX_BODY_CHARS,
   parseQaQueryFlag,
   findNearestTargetForQa,
+  groupQaPinsByScene,
   formatQaReportMarkdown,
+  isQaIssueUrlTruncated,
   buildGitHubIssueUrl,
   getSceneReviewKey
 } from '../src/web/qa-mode.js';
@@ -64,4 +67,29 @@ test('formatQaReportMarkdown and buildGitHubIssueUrl produce valid copy/issue ou
   const url = buildGitHubIssueUrl(pins, { repo: 'Nnuddell/wimmelbuch-studio', appVersion: '20261225-test' });
   assert.ok(url.startsWith('https://github.com/Nnuddell/wimmelbuch-studio/issues/new?title='));
   assert.ok(decodeURIComponent(url).includes('0.4088'));
+  assert.equal(isQaIssueUrlTruncated(pins, { appVersion: '20261225-test' }), false);
+
+  const grouped = groupQaPinsByScene([
+    ...pins,
+    { id: 'p3', bookId: 'herr-niemand', sceneId: '01-flohmarkt', x: 0.2, y: 0.3, category: 'image', targetId: '', note: '' }
+  ]);
+  assert.equal(grouped.length, 2);
+  assert.equal(grouped[0].pins.length, 2);
+  assert.equal(grouped[1].sceneId, '01-flohmarkt');
+
+  const manyPins = Array.from({ length: 180 }, (_, i) => ({
+    id: `m${i}`,
+    bookId: 'herr-niemand',
+    sceneId: i < 90 ? '05-mittelalter-messe' : '06-piraten-steueroase',
+    x: 0.1 + (i % 10) * 0.05,
+    y: 0.2 + Math.floor((i % 50) / 10) * 0.1,
+    category: 'image',
+    targetId: '',
+    note: 'Prüfen'
+  }));
+  assert.equal(isQaIssueUrlTruncated(manyPins, { appVersion: '20261226-test' }), true);
+  const longUrl = buildGitHubIssueUrl(manyPins, { repo: 'Nnuddell/wimmelbuch-studio', appVersion: '20261226-test' });
+  const decodedBody = new URL(longUrl).searchParams.get('body') || '';
+  assert.ok(decodedBody.length <= QA_GITHUB_MAX_BODY_CHARS + 200);
+  assert.match(decodedBody, /Gekürzt/);
 });

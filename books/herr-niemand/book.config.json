@@ -754,12 +754,12 @@
           "label": "Pelikan mit Perücke",
           "hint": "Direkt über der Hafen-Promenade fliegt ein riesiger Vogel mit fremder Kopfbedeckung davon.",
           "markerColor": "#7C3AED",
-          "x": 0.508,
-          "y": 0.708,
+          "x": 0.514,
+          "y": 0.715,
           "radius": 0.028,
-          "rx": 0.046,
-          "ry": 0.032,
-          "rot": 12
+          "rx": 0.052,
+          "ry": 0.042,
+          "rot": 18
         },
         {
           "id": "krake-jongleur",
@@ -810,20 +810,22 @@
           "characterId": "niemand",
           "label": "Herr Niemand",
           "hint": "Er steht völlig entspannt direkt neben der hölzernen Drachen-TÜV-Rampe beim Dackel-Drachen.",
-          "x": 0.45,
-          "y": 0.561,
+          "x": 0.452,
+          "y": 0.558,
           "radius": 0.026,
-          "rx": 0.016,
-          "ry": 0.03
+          "rx": 0.017,
+          "ry": 0.036
         },
         {
           "id": "taube",
           "characterId": "taube",
           "label": "Taube 47",
           "hint": "Sie hat die perfekte Aussicht direkt auf der sonnigen Brüstung der Steinbrücke.",
-          "x": 0.564,
-          "y": 0.615,
-          "radius": 0.014
+          "x": 0.565,
+          "y": 0.617,
+          "radius": 0.014,
+          "rx": 0.016,
+          "ry": 0.018
         },
         {
           "id": "thermos",
@@ -841,9 +843,11 @@
           "label": "Abschlepp-Greif mit Teppich",
           "hint": "Ganz oben links wird ein falsch geparkter Flugteppich gnadenlos an die Kette gelegt.",
           "markerColor": "#EA580C",
-          "x": 0.14,
+          "x": 0.135,
           "y": 0.068,
-          "radius": 0.027
+          "radius": 0.027,
+          "rx": 0.034,
+          "ry": 0.038
         },
         {
           "id": "drachen-waage",
@@ -859,38 +863,45 @@
           "label": "Einhorn-Abgastest",
           "hint": "Links in der umzäunten Koppel pustet ein stolzes Tier Regenbogen-Glitzer ins Messrohr.",
           "markerColor": "#DB2777",
-          "x": 0.095,
+          "x": 0.092,
           "y": 0.485,
-          "radius": 0.028
+          "radius": 0.028,
+          "rx": 0.044,
+          "ry": 0.032
         },
         {
           "id": "tuev-drache",
           "label": "Blauer TÜV-Drache",
           "hint": "Mitten auf der großen Holzrampe wird eine grüne Haken-Plakette geklebt.",
           "markerColor": "#0284C7",
-          "x": 0.514,
-          "y": 0.436,
+          "x": 0.52,
+          "y": 0.44,
           "radius": 0.036,
-          "rx": 0.042,
-          "ry": 0.036
+          "rx": 0.052,
+          "ry": 0.04,
+          "rot": 8
         },
         {
           "id": "liebestrank-ritter",
           "label": "Liebestrank-Ritter",
           "hint": "Links über dem Vogelkäfig-Platz ist ein lila Fass ausgelaufen – plötzlich mögen sich zwei sehr!",
           "markerColor": "#9333EA",
-          "x": 0.155,
+          "x": 0.154,
           "y": 0.664,
-          "radius": 0.026
+          "radius": 0.026,
+          "rx": 0.025,
+          "ry": 0.034
         },
         {
           "id": "ork-gaensebluemchen",
           "label": "Errötender Ork",
           "hint": "Unten in der Mitte vor dem Brunnen posiert jemand Großes und Grünes schüchtern mit Blümchen.",
           "markerColor": "#15803D",
-          "x": 0.567,
-          "y": 0.938,
-          "radius": 0.028
+          "x": 0.569,
+          "y": 0.942,
+          "radius": 0.028,
+          "rx": 0.028,
+          "ry": 0.042
         },
         {
           "id": "schlafanzug-portal",

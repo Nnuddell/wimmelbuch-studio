@@ -106,11 +106,11 @@
           "characterId": "niemand",
           "label": "Herr Niemand",
           "markerColor": "#9F1239",
-          "x": 0.391,
-          "y": 0.748,
+          "x": 0.393,
+          "y": 0.772,
           "radius": 0.082,
-          "rx": 0.044,
-          "ry": 0.125,
+          "rx": 0.046,
+          "ry": 0.145,
           "hint": "Er spaziert völlig entspannt im burgunderroten Bademantel durch den Hausflur Richtung Briefkästen."
         },
         {
@@ -141,11 +141,11 @@
           "id": "kehrwoche",
           "label": "Wütende Kehrwoche-Nachbarin",
           "markerColor": "#DC2626",
-          "x": 0.296,
-          "y": 0.455,
+          "x": 0.292,
+          "y": 0.482,
           "radius": 0.078,
-          "rx": 0.056,
-          "ry": 0.105,
+          "rx": 0.072,
+          "ry": 0.118,
           "hint": "Im ersten Stock tobt jemand mit Lockenwicklern und Besen über schmutzige Fußabdrücke."
         },
         {
@@ -164,11 +164,11 @@
           "id": "toaster-nachbar",
           "label": "Nachbar am brennenden Toaster",
           "markerColor": "#EA580C",
-          "x": 0.246,
-          "y": 0.165,
+          "x": 0.25,
+          "y": 0.188,
           "radius": 0.092,
-          "rx": 0.088,
-          "ry": 0.102,
+          "rx": 0.095,
+          "ry": 0.118,
           "hint": "Ganz oben links in der Küche schlagen Flammen und Rauch aus einem Haushaltsgerät – der Koch trägt nur Boxershorts!"
         }
       ]

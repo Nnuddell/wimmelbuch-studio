@@ -11,6 +11,7 @@ import {
   parseQaQueryFlag,
   findNearestTargetForQa,
   formatQaReportMarkdown,
+  isQaIssueUrlTruncated,
   buildGitHubIssueUrl,
   getSceneReviewKey
 } from './qa-mode.js';
@@ -99,6 +100,7 @@ const state = {
   qaReviewed: {},
   qaPinModalOpen: false,
   qaReportModalOpen: false,
+  qaReportScope: 'all',
   qaPendingPin: null,
   qaTapCount: 0,
   qaLastTapAt: 0,
@@ -516,21 +518,54 @@ function closeQaPinModal({ fromHistory = false } = {}) {
   wakeSearchHud();
 }
 
+function getActiveQaReportPins() {
+  if (state.qaReportScope === 'scene') {
+    const activeScene = getActiveSceneForHints();
+    if (activeScene?.id) {
+      return state.qaPins.filter((p) => p.bookId === state.bookId && p.sceneId === activeScene.id);
+    }
+  }
+  return state.qaPins;
+}
+
 function openQaReportModal() {
   const modal = document.getElementById('qa-report-modal');
   const list = document.getElementById('qa-pins-list');
   const issueLink = document.getElementById('btn-qa-github-issue');
+  const scopeAllBtn = document.getElementById('btn-qa-scope-all');
+  const scopeSceneBtn = document.getElementById('btn-qa-scope-scene');
   if (!modal || !list) return;
 
-  const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-  if (issueLink) issueLink.href = buildGitHubIssueUrl(state.qaPins, { appVersion });
+  const activeScene = getActiveSceneForHints();
+  const scenePins = activeScene?.id
+    ? state.qaPins.filter((p) => p.bookId === state.bookId && p.sceneId === activeScene.id)
+    : [];
+  if (state.qaReportScope === 'scene' && !activeScene?.id) state.qaReportScope = 'all';
 
-  if (!state.qaPins.length) {
-    list.innerHTML = '<div class="qa-empty-state">Noch keine Fehler-Pins gesetzt. Aktiviere oben <strong>📌 Pinnen</strong> und tippe direkt auf eine fehlerhafte Stelle im Bild.</div>';
+  if (scopeAllBtn) {
+    scopeAllBtn.textContent = `Alle (${state.qaPins.length})`;
+    scopeAllBtn.classList.toggle('is-active', state.qaReportScope === 'all');
+    scopeAllBtn.setAttribute('aria-selected', state.qaReportScope === 'all' ? 'true' : 'false');
+  }
+  if (scopeSceneBtn) {
+    scopeSceneBtn.textContent = `Aktuelle Welt (${scenePins.length})`;
+    scopeSceneBtn.disabled = !activeScene?.id;
+    scopeSceneBtn.classList.toggle('is-active', state.qaReportScope === 'scene');
+    scopeSceneBtn.setAttribute('aria-selected', state.qaReportScope === 'scene' ? 'true' : 'false');
+  }
+
+  const visiblePins = getActiveQaReportPins();
+  const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
+  if (issueLink) issueLink.href = buildGitHubIssueUrl(visiblePins, { appVersion });
+
+  if (!visiblePins.length) {
+    list.innerHTML = state.qaReportScope === 'scene' && state.qaPins.length
+      ? '<div class="qa-empty-state">In dieser Welt gibt es noch keine Pins. Wechsle auf <strong>Alle</strong>, um alle gespeicherten Pins zu sehen.</div>'
+      : '<div class="qa-empty-state">Noch keine Fehler-Pins gesetzt. Aktiviere oben <strong>📌 Pinnen</strong> und tippe direkt auf eine fehlerhafte Stelle im Bild.</div>';
   } else {
     const catMap = new Map(QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
     list.innerHTML = '';
-    state.qaPins.forEach((p, idx) => {
+    visiblePins.forEach((p, idx) => {
       const row = document.createElement('div');
       row.className = 'qa-pin-row';
       row.innerHTML = `
@@ -3220,15 +3255,35 @@ async function init() {
   document.getElementById('qa-report-modal')?.addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeQaReportModal();
   });
+  document.getElementById('btn-qa-scope-all')?.addEventListener('click', () => {
+    state.qaReportScope = 'all';
+    openQaReportModal();
+  });
+  document.getElementById('btn-qa-scope-scene')?.addEventListener('click', () => {
+    state.qaReportScope = 'scene';
+    openQaReportModal();
+  });
   document.getElementById('btn-qa-copy-report')?.addEventListener('click', async () => {
+    const activePins = getActiveQaReportPins();
     const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-    const md = formatQaReportMarkdown(state.qaPins, { appVersion });
+    const md = formatQaReportMarkdown(activePins, { appVersion });
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(md);
       else throw new Error('no-clipboard');
       showToast('📋 QA-Bericht für Chat kopiert!', 'success');
     } catch {
       window.prompt('QA-Bericht kopieren (Strg+C):', md);
+    }
+  });
+  document.getElementById('btn-qa-github-issue')?.addEventListener('click', () => {
+    const activePins = getActiveQaReportPins();
+    const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
+    if (isQaIssueUrlTruncated(activePins, { appVersion })) {
+      const md = formatQaReportMarkdown(activePins, { appVersion });
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(md).catch(() => {});
+      }
+      showToast('Bericht ist lang – komplette Pin-Liste in die Zwischenablage kopiert! Im Issue einfach einfügen.', 'info');
     }
   });
   document.getElementById('btn-qa-clear-pins')?.addEventListener('click', () => {

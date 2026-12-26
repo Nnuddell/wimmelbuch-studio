@@ -193,10 +193,13 @@
           "label": "Radkralle am Gold-Wagen",
           "tier": "gag",
           "markerColor": "#CA8A04",
-          "x": 0.525,
-          "y": 0.596,
+          "x": 0.528,
+          "y": 0.593,
           "radius": 0.018,
-          "hint": "Mitten im zentralen Streitwagen-Kreisverkehr klemmt ein römischer Ordnungshüter das gelbe Metallschloss ans Rad."
+          "hint": "Mitten im zentralen Streitwagen-Kreisverkehr klemmt ein römischer Ordnungshüter das gelbe Metallschloss ans Rad.",
+          "rx": 0.021,
+          "ry": 0.02,
+          "rot": -15
         },
         {
           "id": "mosaik-leger",
@@ -224,31 +227,36 @@
           "tier": "gag",
           "markerColor": "#7C2D12",
           "x": 0.656,
-          "y": 0.312,
+          "y": 0.314,
           "radius": 0.038,
           "hint": "Auf dem hellen Forum-Platz rechts neben dem Tempel starren sechs Wichtigtuer in eine einzige kleine Baugrube.",
-          "rx": 0.044,
-          "ry": 0.032
+          "rx": 0.056,
+          "ry": 0.04
         },
         {
           "id": "holzpferd",
           "label": "Holzpferd auf Rädern",
           "tier": "gag",
           "markerColor": "#92400E",
-          "x": 0.903,
-          "y": 0.911,
+          "x": 0.898,
+          "y": 0.909,
           "radius": 0.029,
-          "hint": "Ganz unten rechts an der Via-Appia-Schranke schiebt ein Kapuzenmann ein hölzernes Mini-Pferd mit Handabdruck auf Rollen vorbei – ein Hund schnüffelt misstrauisch daran."
+          "hint": "Ganz unten rechts an der Via-Appia-Schranke schiebt ein Kapuzenmann ein hölzernes Mini-Pferd mit Handabdruck auf Rollen vorbei – ein Hund schnüffelt misstrauisch daran.",
+          "rx": 0.035,
+          "ry": 0.031,
+          "rot": -8
         },
         {
           "id": "mini-toga",
           "label": "Eingelaufene Mini-Toga",
           "tier": "micro",
           "markerColor": "#0284C7",
-          "x": 0.096,
-          "y": 0.143,
-          "radius": 0.016,
-          "hint": "Oben links auf der mittleren Aquädukt-Galerie halten zwei lachende Römer das winzig eingelaufene Stoffteil hoch."
+          "x": 0.135,
+          "y": 0.125,
+          "radius": 0.01,
+          "hint": "Oben links auf der mittleren Aquädukt-Galerie hängt das winzig eingelaufene Stoffteil auf der Wäscheleine zwischen zwei normalen Togen.",
+          "rx": 0.007,
+          "ry": 0.009
         },
         {
           "id": "rote-socke",

@@ -45,18 +45,28 @@ export function findNearestTargetForQa(targets, nx, ny, naturalW, naturalH) {
   return best;
 }
 
+export const QA_GITHUB_MAX_BODY_CHARS = 6100;
+
+export function groupQaPinsByScene(pins) {
+  const list = Array.isArray(pins) ? pins : [];
+  const groups = new Map();
+  for (const p of list) {
+    const bookId = String(p?.bookId || '');
+    const sceneId = String(p?.sceneId || '');
+    const key = `${bookId} / ${sceneId}`;
+    if (!groups.has(key)) groups.set(key, { key, bookId, sceneId, pins: [] });
+    groups.get(key).pins.push(p);
+  }
+  return [...groups.values()];
+}
+
 export function formatQaReportMarkdown(pins, { appVersion = '' } = {}) {
   const list = Array.isArray(pins) ? pins : [];
   if (!list.length) {
     return '# QA-Bericht\n\nKeine Fehler-Pins vorhanden.';
   }
   const catMap = new Map(QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
-  const groups = new Map();
-  for (const p of list) {
-    const key = `${p.bookId} / ${p.sceneId}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(p);
-  }
+  const groups = groupQaPinsByScene(list);
 
   const lines = [
     `# QA-Fehlerbericht (${list.length} ${list.length === 1 ? 'Pin' : 'Pins'})`,
@@ -64,11 +74,11 @@ export function formatQaReportMarkdown(pins, { appVersion = '' } = {}) {
     ''
   ].filter((l) => l !== '');
 
-  for (const [key, items] of groups.entries()) {
-    lines.push(`## ${key}`);
+  for (const group of groups) {
+    lines.push(`## ${group.key}`);
     lines.push('| # | Koordinaten (x, y) | Typ | Ziel | Notiz |');
     lines.push('| --- | --- | --- | --- | --- |');
-    items.forEach((p, idx) => {
+    group.pins.forEach((p, idx) => {
       const coords = `(${Number(p.x).toFixed(4)}, ${Number(p.y).toFixed(4)})`;
       const cat = catMap.get(p.category) || p.category || 'Sonstiges';
       const targetTxt = p.targetId ? `\`${p.targetId}\`` : '–';
@@ -80,12 +90,16 @@ export function formatQaReportMarkdown(pins, { appVersion = '' } = {}) {
   return lines.join('\n').trim();
 }
 
+export function isQaIssueUrlTruncated(pins, { appVersion = '' } = {}) {
+  return formatQaReportMarkdown(pins, { appVersion }).length > QA_GITHUB_MAX_BODY_CHARS + 100;
+}
+
 export function buildGitHubIssueUrl(pins, { repo = 'Nnuddell/wimmelbuch-studio', appVersion = '' } = {}) {
   const count = Array.isArray(pins) ? pins.length : 0;
   const title = `QA-Bericht: ${count} ${count === 1 ? 'Stelle' : 'Stellen'} prüfen`;
   let body = formatQaReportMarkdown(pins, { appVersion });
-  if (body.length > 6200) {
-    body = `${body.slice(0, 6100)}\n\n_(Gekürzt – vollständige Liste per „Für Chat kopieren“ einfügen.)_`;
+  if (body.length > QA_GITHUB_MAX_BODY_CHARS + 100) {
+    body = `${body.slice(0, QA_GITHUB_MAX_BODY_CHARS)}\n\n_(Gekürzt – vollständige Liste per „Für Chat kopieren“ einfügen.)_`;
   }
   return `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 }
