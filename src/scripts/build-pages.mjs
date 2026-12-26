@@ -401,7 +401,7 @@ async function buildPages() {
   await fs.writeFile(
     path.join(OUT_DIR, 'manifest.webmanifest'),
     JSON.stringify({
-      id: './',
+      id: isDev ? '/wimmelbuch-studio-dev/' : '/wimmelbuch-studio/',
       name: isDev ? 'Herr Niemand – DEV Vorschau' : 'Herr Niemand – Wimmelbücher',
       short_name: isDev ? 'Niemand DEV' : 'Herr Niemand',
       description: 'Interaktive Wimmelbücher – auch offline im Vollbild spielbar.',

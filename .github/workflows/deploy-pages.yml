@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('pages-{0}', github.ref_name) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -45,60 +45,34 @@ jobs:
       - name: Run unit tests
         run: npm run test:unit
 
-      - name: Build PR verification bundle
-        if: github.event_name == 'pull_request'
-        run: npm run build
-
-      - name: Check whether dev branch exists
-        id: check_dev
-        if: github.event_name != 'pull_request'
+      - name: Build PWA bundle
         run: |
-          if git ls-remote --exit-code --heads origin dev >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.ref }}" = "refs/heads/dev" ]; then
+            node src/scripts/build-pages.mjs --channel dev --out ./dist/pages
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            node src/scripts/build-pages.mjs --channel prod --out ./dist/pages
           fi
 
-      - name: Checkout main for production deploy
-        if: github.event_name != 'pull_request'
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: .deploy-main
-
-      - name: Build production PWA (main -> /)
-        if: github.event_name != 'pull_request'
-        working-directory: .deploy-main
-        run: |
-          npm ci
-          node src/scripts/build-pages.mjs --channel prod --out "$GITHUB_WORKSPACE/dist/site"
-
-      - name: Checkout dev for preview deploy
-        if: github.event_name != 'pull_request' && steps.check_dev.outputs.exists == 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: dev
-          path: .deploy-dev
-
-      - name: Build dev preview PWA (dev -> /dev/)
-        if: github.event_name != 'pull_request' && steps.check_dev.outputs.exists == 'true'
-        working-directory: .deploy-dev
-        run: |
-          npm ci
-          node src/scripts/build-pages.mjs --channel dev --out "$GITHUB_WORKSPACE/dist/site/dev"
-
-      - name: Setup Pages
-        if: github.event_name != 'pull_request'
+      - name: Setup Pages (prod)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
-      - name: Upload GitHub Pages artifact
-        if: github.event_name != 'pull_request'
+      - name: Upload GitHub Pages artifact (prod)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist/site
+          path: ./dist/pages
 
-  deploy:
-    if: github.event_name != 'pull_request'
+      - name: Upload DEV bundle artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-pages-bundle
+          path: ./dist/pages
+          include-hidden-files: true
+
+  deploy-prod:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pages: write
@@ -109,6 +83,39 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages (prod)
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-dev:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download DEV bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dev-pages-bundle
+          path: ./dist/pages
+
+      - name: Push DEV PWA to wimmelbuch-studio-dev (gh-pages)
+        env:
+          DEPLOY_KEY: ${{ secrets.DEV_PAGES_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/dev_deploy_key
+          chmod 600 ~/.ssh/dev_deploy_key
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+          cd ./dist/pages
+          touch .nojekyll
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy(dev): ${GITHUB_SHA::7}"
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/dev_deploy_key -o IdentitiesOnly=yes" \
+            git push --force "git@github.com:Nnuddell/wimmelbuch-studio-dev.git" gh-pages:gh-pages
