@@ -127,6 +127,8 @@ async function listBooks() {
       const totalTargets = mainScenes.reduce((sum, s) => sum + (Array.isArray(s.targets) ? s.targets.length : 0), 0);
       books.push({
         id: entry.name,
+        season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
+        seasonTitle: cfg.meta?.seasonTitle || '',
         order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
         isTutorial: Boolean(cfg.meta?.isTutorial),
         hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),

@@ -231,6 +231,7 @@ async function buildPages() {
     './progression.js',
     './intro-comic.js',
     './story-intro.js',
+    './season2-mechanics.js',
     './tutorial-coach.js',
     './qa-mode.js',
     './nav-history.js',
@@ -296,6 +297,8 @@ async function buildPages() {
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     booksMeta.push({
       id: bookId,
+      season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
+      seasonTitle: cfg.meta?.seasonTitle || '',
       order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
       isTutorial: Boolean(cfg.meta?.isTutorial),
       hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),

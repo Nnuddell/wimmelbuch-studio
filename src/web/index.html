@@ -71,6 +71,11 @@
               <span class="settings-row-label">Alle Bücher freischalten</span>
               <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
             </button>
+            <button class="settings-row hidden" id="btn-loot-inventory" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">🎁</span>
+              <span class="settings-row-label">Loot-Inventar</span>
+              <span class="settings-row-state" id="btn-loot-inventory-count">0</span>
+            </button>
             <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
               <span class="settings-row-icon" aria-hidden="true">💾</span>
               <span class="settings-row-label">Spielstand sichern / laden</span>
@@ -108,6 +113,7 @@
             <span class="shelf-eyebrow">📚 Deine Wimmelbücher</span>
             <span class="shelf-hint" id="books-shelf-count"></span>
           </div>
+          <div class="season-switcher hidden" id="season-switcher" role="tablist" aria-label="Staffel wechseln"></div>
           <div class="books-shelf" id="books-shelf" role="tablist" aria-label="Buch wechseln"></div>
         </section>
 
@@ -423,6 +429,20 @@
         <a class="btn-secondary btn-sm qa-issue-link" id="btn-qa-github-issue" href="#" target="_blank" rel="noopener">🐙 GitHub Issue öffnen</a>
         <button type="button" class="btn-ghost btn-sm qa-clear-btn" id="btn-qa-clear-pins">🗑️ Alle löschen</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="loot-inventory-modal" role="dialog" aria-modal="true" aria-labelledby="loot-inventory-title">
+    <div class="modal-card loot-inventory-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">🎁 Staffel 2 · Sammler-Schrott</span>
+          <h2 id="loot-inventory-title">Loot-Inventar</h2>
+        </div>
+        <button class="btn-ghost btn-xs" id="btn-close-loot-modal" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <p class="modal-intro" id="loot-inventory-summary">Sammle versteckte Legendäre Lootboxen in den 3D-Welten, um absurde Müll-Trophäen freizuschalten.</p>
+      <div class="loot-inventory-grid" id="loot-inventory-list"></div>
     </div>
   </div>
 

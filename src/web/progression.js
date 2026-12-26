@@ -4,6 +4,16 @@ export const TRILOGY_ORDER = [
   'herr-niemand-weltreise'
 ];
 
+export const DEFAULT_SEASON_TITLES = {
+  1: 'Staffel 1: Epochen (2D)',
+  2: 'Staffel 2: Gaming (3D)'
+};
+
+export function getBookSeason(book) {
+  const n = Number(book?.season ?? book?.meta?.season);
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+}
+
 export const TRILOGY_MIGRATION_KEY = 'wimmelbuch_trilogy_v2_migrated';
 export const UNLOCKED_BOOKS_KEY = 'wimmelbuch_unlocked_books';
 export const FREEPLAY_ALL_KEY = 'wimmelbuch_freeplay_all';
@@ -78,6 +88,10 @@ export function runTrilogyFreshStartMigration(storage, { search = '', studioMode
 export function sortBooksInCampaignOrder(books) {
   if (!Array.isArray(books)) return [];
   return [...books].sort((a, b) => {
+    const seasonA = getBookSeason(a);
+    const seasonB = getBookSeason(b);
+    if (seasonA !== seasonB) return seasonA - seasonB;
+
     const orderA = Number.isFinite(Number(a?.order)) ? Number(a.order) : 999;
     const orderB = Number.isFinite(Number(b?.order)) ? Number(b.order) : 999;
     if (orderA !== orderB) return orderA - orderB;
@@ -90,6 +104,25 @@ export function sortBooksInCampaignOrder(books) {
 
     return String(a?.id || '').localeCompare(String(b?.id || ''), 'de');
   });
+}
+
+export function getSeasonGroups(books) {
+  const ordered = sortBooksInCampaignOrder(books);
+  const bySeason = new Map();
+  for (const book of ordered) {
+    const season = getBookSeason(book);
+    if (!bySeason.has(season)) {
+      bySeason.set(season, {
+        season,
+        title: book?.seasonTitle || DEFAULT_SEASON_TITLES[season] || `Staffel ${season}`,
+        books: []
+      });
+    } else if (book?.seasonTitle && !bySeason.get(season).books.some((b) => b?.seasonTitle)) {
+      bySeason.get(season).title = book.seasonTitle;
+    }
+    bySeason.get(season).books.push(book);
+  }
+  return [...bySeason.values()].sort((a, b) => a.season - b.season);
 }
 
 export function computeBookCompletion(bookMeta, progressByScene) {
@@ -127,69 +160,72 @@ export function computeBookUnlockMap(
     search = ''
   } = {}
 ) {
-  const ordered = sortBooksInCampaignOrder(books);
+  const seasonGroups = getSeasonGroups(books);
   const flags = parseProgressionQueryFlags(search);
   const persistedSet = new Set(Array.isArray(persistedUnlocked) ? persistedUnlocked : []);
   const map = {};
 
-  for (let i = 0; i < ordered.length; i++) {
-    const book = ordered[i];
-    if (i === 0) {
+  for (const group of seasonGroups) {
+    const ordered = group.books;
+    for (let i = 0; i < ordered.length; i++) {
+      const book = ordered[i];
+      if (i === 0) {
+        map[book.id] = {
+          unlocked: true,
+          reason: 'starter',
+          requiresBookId: null,
+          requiresBookTitle: '',
+          requiresFound: 0,
+          requiresTotal: 0,
+          requiresBoss: false,
+          newlyEarned: false
+        };
+        continue;
+      }
+
+      const prev = ordered[i - 1];
+      const prevComp = computeBookCompletion(prev, progressByBook?.[prev.id] || {});
+      const prevNeedsBoss = Boolean(prev?.hasBoss);
+      const prevBossCleared = Boolean(bossVictoryByBook?.[prev.id]);
+      const prevEarned = prevComp.isComplete && (!prevNeedsBoss || prevBossCleared);
+      const isBossDeepLink = (flags.unlockBoss || flags.testBlackHole) && book.id === 'herr-niemand-weltreise';
+
+      let unlocked = false;
+      let reason = 'locked';
+      let newlyEarned = false;
+
+      if (studioMode) {
+        unlocked = true;
+        reason = 'studio';
+      } else if (freeplayAll) {
+        unlocked = true;
+        reason = 'freeplay';
+      } else if (flags.unlockAll) {
+        unlocked = true;
+        reason = 'query';
+      } else if (isBossDeepLink) {
+        unlocked = true;
+        reason = 'boss-deeplink';
+      } else if (prevEarned) {
+        unlocked = true;
+        reason = 'earned';
+        newlyEarned = !persistedSet.has(book.id);
+      } else if (persistedSet.has(book.id)) {
+        unlocked = true;
+        reason = 'persisted';
+      }
+
       map[book.id] = {
-        unlocked: true,
-        reason: 'starter',
-        requiresBookId: null,
-        requiresBookTitle: '',
-        requiresFound: 0,
-        requiresTotal: 0,
-        requiresBoss: false,
-        newlyEarned: false
+        unlocked,
+        reason,
+        requiresBookId: prev.id,
+        requiresBookTitle: prev.title || prev.id,
+        requiresFound: prevComp.found,
+        requiresTotal: prevComp.total,
+        requiresBoss: Boolean(!unlocked && prevNeedsBoss && prevComp.isComplete && !prevBossCleared),
+        newlyEarned
       };
-      continue;
     }
-
-    const prev = ordered[i - 1];
-    const prevComp = computeBookCompletion(prev, progressByBook?.[prev.id] || {});
-    const prevNeedsBoss = Boolean(prev?.hasBoss);
-    const prevBossCleared = Boolean(bossVictoryByBook?.[prev.id]);
-    const prevEarned = prevComp.isComplete && (!prevNeedsBoss || prevBossCleared);
-    const isBossDeepLink = (flags.unlockBoss || flags.testBlackHole) && book.id === 'herr-niemand-weltreise';
-
-    let unlocked = false;
-    let reason = 'locked';
-    let newlyEarned = false;
-
-    if (studioMode) {
-      unlocked = true;
-      reason = 'studio';
-    } else if (freeplayAll) {
-      unlocked = true;
-      reason = 'freeplay';
-    } else if (flags.unlockAll) {
-      unlocked = true;
-      reason = 'query';
-    } else if (isBossDeepLink) {
-      unlocked = true;
-      reason = 'boss-deeplink';
-    } else if (prevEarned) {
-      unlocked = true;
-      reason = 'earned';
-      newlyEarned = !persistedSet.has(book.id);
-    } else if (persistedSet.has(book.id)) {
-      unlocked = true;
-      reason = 'persisted';
-    }
-
-    map[book.id] = {
-      unlocked,
-      reason,
-      requiresBookId: prev.id,
-      requiresBookTitle: prev.title || prev.id,
-      requiresFound: prevComp.found,
-      requiresTotal: prevComp.total,
-      requiresBoss: Boolean(!unlocked && prevNeedsBoss && prevComp.isComplete && !prevBossCleared),
-      newlyEarned
-    };
   }
 
   return map;

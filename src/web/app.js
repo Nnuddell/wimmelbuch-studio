@@ -29,6 +29,8 @@ import {
   LAST_BOOK_KEY,
   INTRO_SEEN_KEY,
   TUTORIAL_COACH_DONE_KEY,
+  getBookSeason,
+  getSeasonGroups,
   parseProgressionQueryFlags,
   runTrilogyFreshStartMigration,
   sortBooksInCampaignOrder,
@@ -37,6 +39,15 @@ import {
   pickInitialBookId,
   shouldAutoShowIntro
 } from './progression.js';
+import {
+  LOOT_INVENTORY_STORAGE_KEY,
+  isTargetChainUnlocked,
+  getUnlockedSceneTargets,
+  getNewlyUnlockedChainTargets,
+  collectLootTrophy,
+  listCollectedLootTrophies,
+  showLootboxRevealOverlay
+} from './season2-mechanics.js';
 import {
   SEEN_SNAPSHOT_KEY,
   NOTIFY_OPTIN_KEY,
@@ -96,6 +107,8 @@ const state = {
   showFoundMarkers: true,
   settingsOpen: false,
   backupModalOpen: false,
+  lootModalOpen: false,
+  lootInventory: {},
   resetModalOpen: false,
   bookUnlockModalOpen: false,
   qaUnlocked: false,
@@ -243,6 +256,7 @@ function wakeSearchHud() {
     sidebarOpen ||
     state.resetModalOpen ||
     state.backupModalOpen ||
+    state.lootModalOpen ||
     state.bookUnlockModalOpen ||
     state.qaPinModalOpen ||
     state.qaReportModalOpen ||
@@ -260,6 +274,7 @@ function wakeSearchHud() {
       !openNow &&
       !state.resetModalOpen &&
       !state.backupModalOpen &&
+      !state.lootModalOpen &&
       !state.bookUnlockModalOpen &&
       !state.qaPinModalOpen &&
       !state.qaReportModalOpen &&
@@ -445,6 +460,13 @@ function syncQaUi() {
   const scenePins = sceneId
     ? state.qaPins.filter((p) => p.bookId === state.bookId && p.sceneId === sceneId)
     : [];
+  const activeSc = !state.inBossMode ? getMainScenes()[state.currentSceneIdx] : null;
+  if (activeSc && !state.inBossMode) {
+    const foundSet = new Set(state.foundByScene[activeSc.id] || []);
+    state.viewer?.updateState?.({
+      targets: getEffectiveSceneTargets(activeSc, foundSet)
+    });
+  }
   state.viewer?.setQaState?.({
     active: state.qaEnabled,
     showAllFrames: state.qaShowFrames,
@@ -2185,27 +2207,125 @@ function computeBookStoredProgress(bookMeta) {
   return computeBookCompletion(bookMeta, stored);
 }
 
+function getEffectiveSceneTargets(scene, foundSet) {
+  if (!scene) return [];
+  if (state.showSolutions || (state.qaEnabled && state.qaShowFrames)) {
+    return scene.targets || [];
+  }
+  return getUnlockedSceneTargets(scene, foundSet);
+}
+
+function updateLootInventoryUi() {
+  const btn = document.getElementById('btn-loot-inventory');
+  const countEl = document.getElementById('btn-loot-inventory-count');
+  const trophies = listCollectedLootTrophies(state.lootInventory);
+  const inSeason2 = getBookSeason(state.config) >= 2 || getBookSeason(state.books?.find((b) => b.id === state.bookId)) >= 2;
+  if (btn) btn.classList.toggle('hidden', !inSeason2 && trophies.length === 0);
+  if (countEl) countEl.textContent = String(trophies.length);
+}
+
+function openLootInventoryModal() {
+  setSettingsOpen(false, { fromHistory: true });
+  const modal = document.getElementById('loot-inventory-modal');
+  const list = document.getElementById('loot-inventory-list');
+  const summary = document.getElementById('loot-inventory-summary');
+  if (!modal || !list) return;
+  const trophies = listCollectedLootTrophies(state.lootInventory);
+  if (summary) {
+    summary.textContent = trophies.length
+      ? `${trophies.length} ${trophies.length === 1 ? 'Müll-Trophäe' : 'Müll-Trophäen'} gesammelt · Gesamtwert: 0,00 €.`
+      : 'Sammle versteckte Legendäre Lootboxen in den 3D-Welten, um absurde Müll-Trophäen freizuschalten.';
+  }
+  if (!trophies.length) {
+    list.innerHTML = '<div class="loot-inventory-empty">Noch keine Lootbox geöffnet. Halt in Staffel 2 die Augen offen! 🎁</div>';
+  } else {
+    list.innerHTML = trophies.map((t) => `
+      <div class="loot-trophy-card">
+        <span class="loot-trophy-emoji" aria-hidden="true">${escapeHtml(t.emoji || '🎁')}</span>
+        <strong class="loot-trophy-name">${escapeHtml(t.name)}</strong>
+        <span class="loot-trophy-rarity">${escapeHtml(t.rarity || 'Legendär (wertlos)')}</span>
+        <p class="loot-trophy-flavor">${escapeHtml(t.flavor || '')}</p>
+        ${t.worldTitle ? `<span class="loot-trophy-world">${escapeHtml(t.worldTitle)}</span>` : ''}
+      </div>
+    `).join('');
+  }
+  modal.classList.remove('hidden');
+  state.lootModalOpen = true;
+  state.nav?.push('overlay', { id: 'loot-modal' });
+}
+
+function closeLootInventoryModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('loot-inventory-modal');
+  if (!modal || !state.lootModalOpen) return;
+  modal.classList.add('hidden');
+  state.lootModalOpen = false;
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
 function renderBooksShelf() {
   const section = document.getElementById('books-shelf-section');
+  const switcher = document.getElementById('season-switcher');
   const shelf = document.getElementById('books-shelf');
   const countEl = document.getElementById('books-shelf-count');
   if (!section || !shelf) return;
 
   if (!Array.isArray(state.books) || state.books.length <= 1) {
     section.classList.add('hidden');
+    switcher?.classList.add('hidden');
     shelf.innerHTML = '';
     return;
   }
 
   recomputeBookUnlocks({ persistNewlyEarned: false });
 
+  const seasonGroups = getSeasonGroups(state.books);
+  const activeBookMeta = state.books.find((b) => b.id === state.bookId);
+  const activeSeason = getBookSeason(activeBookMeta || state.books[0]);
+  const activeGroup = seasonGroups.find((g) => g.season === activeSeason) || seasonGroups[0];
+  const shelfBooks = activeGroup ? activeGroup.books : state.books;
+
+  if (switcher) {
+    if (seasonGroups.length >= 2) {
+      switcher.classList.remove('hidden');
+      switcher.innerHTML = '';
+      for (const group of seasonGroups) {
+        const isCurrent = group.season === activeGroup.season;
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = `season-tab-btn${isCurrent ? ' is-active' : ''}`;
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        tab.textContent = group.title;
+        tab.addEventListener('click', () => {
+          if (isCurrent) return;
+          const targetBookId = pickInitialBookId(group.books, state.bookUnlockMap, {
+            defaultBookId: group.books[0]?.id
+          });
+          if (targetBookId) {
+            try {
+              localStorage.setItem(LAST_BOOK_KEY, targetBookId);
+            } catch {
+              // Storage optional
+            }
+            loadBook(targetBookId);
+          }
+        });
+        switcher.appendChild(tab);
+      }
+    } else {
+      switcher.classList.add('hidden');
+      switcher.innerHTML = '';
+    }
+  }
+
   section.classList.remove('hidden');
-  const unlockedCount = state.books.filter((b) => state.bookUnlockMap[b.id]?.unlocked !== false).length;
-  if (countEl) countEl.textContent = `${unlockedCount} / ${state.books.length} freigeschaltet`;
+  const unlockedCount = shelfBooks.filter((b) => state.bookUnlockMap[b.id]?.unlocked !== false).length;
+  if (countEl) countEl.textContent = `${unlockedCount} / ${shelfBooks.length} freigeschaltet`;
   shelf.innerHTML = '';
 
   let activeCard = null;
-  state.books.forEach((b, idx) => {
+  shelfBooks.forEach((b, idx) => {
     const isActive = b.id === state.bookId;
     const unlockInfo = state.bookUnlockMap[b.id] || { unlocked: true };
     const isLocked = unlockInfo.unlocked === false;
@@ -2272,8 +2392,8 @@ function renderBooksShelf() {
     if (isActive) activeCard = card;
     shelf.appendChild(card);
 
-    if (idx < state.books.length - 1) {
-      const nextBook = state.books[idx + 1];
+    if (idx < shelfBooks.length - 1) {
+      const nextBook = shelfBooks[idx + 1];
       const nextUnlocked = state.bookUnlockMap[nextBook.id]?.unlocked !== false;
       const arrow = document.createElement('span');
       arrow.className = `shelf-arrow${nextUnlocked ? ' is-unlocked' : ' is-locked'}`;
@@ -2545,7 +2665,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
     : null;
 
   try {
-    await state.viewer.setScene(assetUrl(scene.thumb || scene.image), scene.targets || [], {
+    await state.viewer.setScene(assetUrl(scene.thumb || scene.image), getEffectiveSceneTargets(scene, foundSet), {
       foundIds: foundSet,
       showAllSolutions: false,
       getColor: getColorForTarget,
@@ -2623,10 +2743,27 @@ function renderTargetChecklist(scene, foundSet) {
 
   for (const t of ordered) {
     const isFound = foundSet.has(t.id);
+    const isLockedChain = !isFound && !isTargetChainUnlocked(t, foundSet);
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const avatarRel = t.avatar || ch?.avatar;
     const color = getColorForTarget(t);
     const stage = state.hintStages[t.id] || 0;
+
+    if (isLockedChain) {
+      const reqTarget = targets.find((x) => x.id === t.requiresTargetId);
+      const lockedItem = document.createElement('div');
+      lockedItem.className = 'target-item is-chain-locked';
+      lockedItem.dataset.targetId = t.id;
+      lockedItem.innerHTML = `
+        <div class="target-icon" style="border-color:rgba(168,85,247,0.55)">🔒</div>
+        <div class="target-info">
+          <span class="target-name">${escapeHtml(t.lockedLabel || 'Bonus-Suchkette')}</span>
+          <span class="target-status">Finde zuerst „${escapeHtml(reqTarget?.label || 'Hinweis')}“</span>
+        </div>
+      `;
+      list.appendChild(lockedItem);
+      continue;
+    }
 
     const item = document.createElement('div');
     item.className = `target-item ${isFound ? 'found' : ''}`;
@@ -2729,7 +2866,8 @@ function handleTargetHit(target) {
   if (!scene) return;
 
   if (!Array.isArray(state.foundByScene[scene.id])) state.foundByScene[scene.id] = [];
-  if (!state.foundByScene[scene.id].includes(target.id)) {
+  const prevFoundSet = new Set(state.foundByScene[scene.id]);
+  if (!prevFoundSet.has(target.id)) {
     state.foundByScene[scene.id].push(target.id);
     saveProgress();
   }
@@ -2744,12 +2882,31 @@ function handleTargetHit(target) {
   }
 
   const foundSet = new Set(state.foundByScene[scene.id]);
-  state.viewer.updateState({ foundIds: foundSet, hintTargetId: state.activeHintTargetId });
+  const newlyUnlockedChain = getNewlyUnlockedChainTargets(scene, prevFoundSet, foundSet);
+  state.viewer.updateState({
+    targets: getEffectiveSceneTargets(scene, foundSet),
+    foundIds: foundSet,
+    hintTargetId: state.activeHintTargetId
+  });
   state.viewer.triggerFoundFlash?.(target);
   renderTargetChecklist(scene, foundSet);
   playChime();
   vibrateFeedback(25);
   showToast(`Gefunden: ${target.label}!`, 'success');
+  for (const unlocked of newlyUnlockedChain) {
+    showToast(`🔗 Bonus-Kette freigeschaltet: ${unlocked.label}!`, 'info');
+  }
+  if (target.lootTrophy) {
+    const lootRes = collectLootTrophy(state.lootInventory, state.bookId, scene.id, target.lootTrophy, {
+      worldTitle: scene.title
+    });
+    if (lootRes.isNew) {
+      state.lootInventory = lootRes.inventory;
+      writeJsonStorage(LOOT_INVENTORY_STORAGE_KEY, state.lootInventory);
+      updateLootInventoryUi();
+      window.setTimeout(() => showLootboxRevealOverlay(lootRes.entry), 280);
+    }
+  }
   state.tutorialCoach?.notifyFound(target);
   wakeSearchHud();
 
@@ -2815,6 +2972,7 @@ async function loadBook(bookId) {
   loadProgress();
   state.bossScene = resolveBossScene(state.bookId, state.config?.scenes);
   state.selectedCharId = null;
+  updateLootInventoryUi();
   renderOverview();
   initBossStateForCurrentBook();
   if (!window.__OFFLINE_BUNDLE__ && state.currentView === 'overview') {
@@ -2849,6 +3007,10 @@ async function init() {
         }
         if (oid === 'backup-modal') {
           closeBackupModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'loot-modal') {
+          closeLootInventoryModal({ fromHistory: true });
           return;
         }
         if (oid === 'reset-modal') {
@@ -2904,6 +3066,8 @@ async function init() {
     }
   });
   state.seenIntros = loadSeenIntros();
+  state.lootInventory = readJsonStorage(LOOT_INVENTORY_STORAGE_KEY, {});
+  updateLootInventoryUi();
   state.nav.init('overview', null);
   window.addEventListener('popstate', (e) => {
     state.nav?.handlePopState(e.state);
@@ -3153,6 +3317,12 @@ async function init() {
   document.getElementById('btn-unlock-stay')?.addEventListener('click', () => closeBookUnlockModal());
   document.getElementById('book-unlock-modal')?.addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeBookUnlockModal();
+  });
+
+  document.getElementById('btn-loot-inventory')?.addEventListener('click', () => openLootInventoryModal());
+  document.getElementById('btn-close-loot-modal')?.addEventListener('click', () => closeLootInventoryModal());
+  document.getElementById('loot-inventory-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeLootInventoryModal();
   });
 
   document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
@@ -3480,7 +3650,12 @@ async function init() {
   document.getElementById('btn-toggle-solutions').addEventListener('click', (e) => {
     state.showSolutions = !state.showSolutions;
     e.currentTarget.textContent = state.showSolutions ? '🙈 Lösungen ausblenden' : '👁 Alle Lösungen zeigen';
-    state.viewer.updateState({ showAllSolutions: state.showSolutions });
+    const sc = !state.inBossMode ? getMainScenes()[state.currentSceneIdx] : null;
+    const foundSet = sc ? new Set(state.foundByScene[sc.id] || []) : new Set();
+    state.viewer.updateState({
+      ...(sc ? { targets: getEffectiveSceneTargets(sc, foundSet) } : {}),
+      showAllSolutions: state.showSolutions
+    });
     if (isCompactViewport()) setSidebarCollapsed(true);
     wakeSearchHud();
   });

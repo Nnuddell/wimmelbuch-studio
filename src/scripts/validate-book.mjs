@@ -52,6 +52,12 @@ async function validateBook(bookId, { web = false } = {}) {
   if (!config.id || typeof config.id !== 'string') errors.push('Feld "id" fehlt oder ist kein String.');
   if (!config.meta?.title) errors.push('Feld "meta.title" fehlt.');
   if (!config.meta?.subtitle) errors.push('Feld "meta.subtitle" fehlt.');
+  if (config.meta?.season !== undefined) {
+    const sn = Number(config.meta.season);
+    if (!Number.isInteger(sn) || sn < 1) {
+      errors.push(`Ungültige meta.season: "${config.meta.season}" (erlaubt: positive Ganzzahl >= 1).`);
+    }
+  }
   if (!config.cover?.image) errors.push('Feld "cover.image" fehlt.');
   if (!Array.isArray(config.characters) || config.characters.length === 0) {
     errors.push('Feld "characters" fehlt oder ist leer.');
@@ -340,6 +346,11 @@ async function validateBook(bookId, { web = false } = {}) {
       if (t.phase !== undefined && ![1, 2, 3].includes(Number(t.phase))) {
         errors.push(`Ungültiges target.phase "${t.phase}" in Szene "${scene.id}" (erlaubt: 1, 2, 3).`);
       }
+      if (t.lootTrophy !== undefined) {
+        if (!t.lootTrophy || typeof t.lootTrophy !== 'object' || !String(t.lootTrophy.id || '').trim() || !String(t.lootTrophy.name || '').trim()) {
+          errors.push(`Ziel "${t.id}" in "${scene.id}": lootTrophy braucht nicht-leeres "id" und "name".`);
+        }
+      }
       if (t.avatar) {
         const targetAvatarPath = path.join(bookDir, t.avatar);
         if (!(await exists(targetAvatarPath))) {
@@ -354,6 +365,30 @@ async function validateBook(bookId, { web = false } = {}) {
             errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${err.message}`);
           }
         }
+      }
+    }
+
+    // Bonus-Suchketten (requiresTargetId) prüfen: Ziel existiert, keine Selbstreferenz, kein Zyklus
+    const targetById = new Map(scene.targets.filter((t) => t?.id).map((t) => [t.id, t]));
+    for (const t of scene.targets) {
+      if (!t?.id || t.requiresTargetId === undefined || t.requiresTargetId === '') continue;
+      if (t.requiresTargetId === t.id) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": requiresTargetId darf nicht auf sich selbst zeigen.`);
+        continue;
+      }
+      if (!targetById.has(t.requiresTargetId)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": requiresTargetId "${t.requiresTargetId}" existiert nicht in dieser Szene.`);
+        continue;
+      }
+      const seen = new Set([t.id]);
+      let cur = t.requiresTargetId;
+      while (cur) {
+        if (seen.has(cur)) {
+          errors.push(`Zyklische requiresTargetId-Kette bei Ziel "${t.id}" in "${scene.id}".`);
+          break;
+        }
+        seen.add(cur);
+        cur = targetById.get(cur)?.requiresTargetId || '';
       }
     }
   }

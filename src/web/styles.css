@@ -4678,3 +4678,192 @@ body {
   border: 1px solid rgba(251, 191, 36, 0.65);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
+
+/* Staffel-Umschalter (Staffel 1 vs. Staffel 2) */
+.season-switcher {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.season-tab-btn {
+  flex: 1 1 auto;
+  min-width: fit-content;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(226, 232, 240, 0.85);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.season-tab-btn.is-active {
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  border-color: rgba(196, 181, 253, 0.75);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32);
+}
+
+/* Gesperrte Bonus-Suchkette */
+.target-item.is-chain-locked {
+  opacity: 0.74;
+  border-style: dashed;
+  cursor: default;
+}
+
+.target-item.is-chain-locked .target-icon {
+  background: rgba(124, 58, 237, 0.18);
+}
+
+/* Legendäre Lootbox Reveal-Overlay */
+.lootbox-reveal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 10, 22, 0.76);
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s ease;
+}
+
+.lootbox-reveal-overlay.is-closing {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.lootbox-reveal-card {
+  width: 100%;
+  max-width: 390px;
+  text-align: center;
+  padding: 24px 22px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #2e1065 0%, #17152e 55%, #0f172a 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.45), 0 22px 54px rgba(0, 0, 0, 0.65);
+  color: #f8fafc;
+}
+
+.lootbox-reveal-eyebrow {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde047;
+}
+
+.lootbox-reveal-subvalue {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.72);
+  margin-top: 2px;
+}
+
+.lootbox-reveal-emoji {
+  font-size: 56px;
+  line-height: 1.15;
+  margin: 14px 0 8px;
+  filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.5));
+}
+
+.lootbox-rarity-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef3c7;
+  background: rgba(168, 85, 247, 0.35);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+}
+
+.lootbox-reveal-title {
+  margin: 10px 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.lootbox-reveal-flavor {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: rgba(241, 245, 249, 0.88);
+  line-height: 1.45;
+}
+
+.lootbox-reveal-world {
+  font-size: 12px;
+  color: #c4b5fd;
+  margin-bottom: 14px;
+}
+
+.lootbox-reveal-btn {
+  width: 100%;
+}
+
+/* Loot-Inventar Modal */
+.loot-inventory-card {
+  max-width: 560px;
+}
+
+.loot-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-top: 4px;
+}
+
+.loot-trophy-card {
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(30, 27, 75, 0.72);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loot-trophy-emoji {
+  font-size: 28px;
+}
+
+.loot-trophy-name {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.loot-trophy-rarity {
+  font-size: 11px;
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+.loot-trophy-flavor {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.82);
+  line-height: 1.35;
+}
+
+.loot-trophy-world {
+  font-size: 11px;
+  color: rgba(196, 181, 253, 0.8);
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.loot-inventory-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.75);
+}
