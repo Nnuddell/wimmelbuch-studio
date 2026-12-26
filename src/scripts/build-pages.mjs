@@ -62,6 +62,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
   const entries = await fs.readdir(src, { withFileTypes: true });
   const copied = [];
   const hasTilesDir = entries.some((e) => e.isDirectory() && e.name === 'tiles');
+  const hasGlb = entries.some((e) => !e.isDirectory() && e.name.toLowerCase().endsWith('.glb'));
 
   for (const entry of entries) {
     const srcPath = path.join(src, entry.name);
@@ -75,7 +76,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
       if (entry.name === 'base.png' || entry.name.endsWith('-sheet.png') || entry.name.endsWith('.tmp.png')) {
         continue;
       }
-      if (entry.name === 'scene.png' && hasTilesDir) {
+      if (entry.name === 'scene.png' && (hasTilesDir || hasGlb)) {
         continue;
       }
       await fs.copyFile(srcPath, destPath);
@@ -205,19 +206,28 @@ async function buildPages() {
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
   let rawIndexHtml = '';
   const copiedWebJs = [];
+  const copiedVendorJs = [];
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === 'preview' || entry.name === 'previews') continue;
+      if (entry.name === 'vendor') {
+        if (!isDev) continue;
+        const copied = await copyDirFiltered(s, d, entry.name);
+        for (const rel of copied) {
+          if (rel.endsWith('.js')) copiedVendorJs.push(rel);
+        }
+        continue;
+      }
       await copyDirFiltered(s, d);
     } else if (entry.name === 'index.html') {
       rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
       continue;
-    } else if (entry.name === 'qa-mode.js' && !isDev) {
-      // Prüf-Modus wird im PROD-Kanal strikt nicht ausgeliefert
+    } else if ((entry.name === 'qa-mode.js' || entry.name === 'viewer-3d.js') && !isDev) {
+      // Prüf-Modus & 3D-Viewer werden im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
       await fs.copyFile(s, d);
@@ -253,7 +263,7 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    ...(isDev ? ['./qa-mode.js'] : []),
+    ...(isDev ? ['./qa-mode.js', './viewer-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
     './boss-logic.js',
     './boss-mode.js',
@@ -275,7 +285,7 @@ async function buildPages() {
     }
   }
 
-  const discoveredBooks = await discoverBooks(PROJECT_ROOT);
+  const discoveredBooks = (await discoverBooks(PROJECT_ROOT)).filter((b) => isDev || !b.config?.meta?.devOnly);
   const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';
 
   for (const bookEntry of discoveredBooks) {
@@ -443,7 +453,7 @@ async function buildPages() {
   );
 
   // 5b) Sicherstellen, dass jeder statische relative ESM-Import der PWA-Laufzeit existiert und in PRECACHE_URLS steht
-  for (const jsFile of copiedWebJs) {
+  for (const jsFile of [...copiedWebJs, ...copiedVendorJs]) {
     const jsPath = path.join(OUT_DIR, jsFile);
     const code = await fs.readFile(jsPath, 'utf8');
     for (const relImport of extractStaticRelativeImports(code)) {

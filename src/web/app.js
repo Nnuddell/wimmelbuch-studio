@@ -143,6 +143,9 @@ const state = {
   timerInterval: null,
   elapsedSeconds: 0,
   viewer: null,
+  viewer2d: null,
+  viewer3d: null,
+  is3dScene: false,
   editor: null,
   bossScene: null,
   bossUnlocked: false,
@@ -464,7 +467,7 @@ function syncQaUi() {
   }
   if (settingsState) settingsState.textContent = state.qaEnabled ? 'An' : 'Aus';
 
-  toolbar?.classList.toggle('hidden', !state.qaEnabled);
+  toolbar?.classList.toggle('hidden', !state.qaEnabled || state.is3dScene);
   framesBtn?.classList.toggle('is-active', state.qaShowFrames);
   seamsBtn?.classList.toggle('is-active', state.qaShowSeams);
   pinBtn?.classList.toggle('is-active', state.qaPinMode);
@@ -483,13 +486,15 @@ function syncQaUi() {
       targets: getEffectiveSceneTargets(activeSc, foundSet)
     });
   }
-  state.viewer?.setQaState?.({
-    active: state.qaEnabled,
-    showAllFrames: state.qaShowFrames,
-    showSeams: state.qaShowSeams,
-    pinMode: state.qaPinMode,
-    pins: scenePins
-  });
+  if (!state.is3dScene) {
+    state.viewer?.setQaState?.({
+      active: state.qaEnabled,
+      showAllFrames: state.qaShowFrames,
+      showSeams: state.qaShowSeams,
+      pinMode: state.qaPinMode,
+      pins: scenePins
+    });
+  }
 }
 
 function openQaPinModal({ nx, ny }) {
@@ -1401,6 +1406,7 @@ function teardownBossMode() {
   document.getElementById('boss-hud')?.classList.add('hidden');
   document.getElementById('boss-phase-banner')?.classList.add('hidden');
   document.getElementById('search-viewer-shell')?.classList.remove('boss-shake');
+  state.viewer3d?.pause();
   state.viewer?.setOverlayDrawer?.(null, { animated: false });
 }
 
@@ -1722,6 +1728,7 @@ async function startBossBattle() {
   document.getElementById('btn-prev-scene').disabled = true;
   document.getElementById('btn-next-scene').disabled = true;
 
+  activateViewerMode(false);
   state.viewer?.handleResize();
   const hasRealArt = !state.bossScene.isPrototype && Boolean(state.bossScene.tiles?.items?.length || state.bossScene.image);
   let bossSrc = '';
@@ -2182,6 +2189,7 @@ function switchView(viewName, { fromHistory = false } = {}) {
   if (viewName === 'overview') {
     stopTimer();
     teardownBossMode();
+    state.viewer3d?.pause();
     state.tutorialCoach?.destroy();
     clearHudIdleTimer();
     clearActiveHint();
@@ -2201,7 +2209,8 @@ function switchView(viewName, { fromHistory = false } = {}) {
     state.storyExpanded = false;
     applyStoryDrawerUi();
     requestAnimationFrame(() => {
-      state.viewer?.handleResize();
+      activateViewerMode(false);
+  state.viewer?.handleResize();
       syncFullscreenButtonVisibility();
     });
     openScene(state.currentSceneIdx);
@@ -2209,6 +2218,7 @@ function switchView(viewName, { fromHistory = false } = {}) {
   } else if (viewName === 'editor' && state.studioMode) {
     stopTimer();
     teardownBossMode();
+    state.viewer3d?.pause();
     clearHudIdleTimer();
     exitSearchFullscreen();
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
@@ -2619,6 +2629,37 @@ function stopTimer() {
   }
 }
 
+async function ensureViewer3D() {
+  if (state.viewer3d) return state.viewer3d;
+  const host = document.getElementById('search-viewer-3d');
+  if (!host) return null;
+  const { SceneViewer3D } = await import('./viewer-3d.js');
+  state.viewer3d = new SceneViewer3D(host, {
+    onTargetHit: handleTargetHit,
+    onZoomChange: (pct) => {
+      const readout = document.getElementById('zoom-readout');
+      if (readout) readout.textContent = `${pct}%`;
+    },
+    onUserActivity: () => wakeSearchHud()
+  });
+  return state.viewer3d;
+}
+
+function activateViewerMode(is3d) {
+  state.is3dScene = Boolean(is3d);
+  document.getElementById('search-viewer')?.classList.toggle('hidden', state.is3dScene);
+  document.getElementById('search-viewer-3d')?.classList.toggle('hidden', !state.is3dScene);
+  document.getElementById('viewer-3d-zones')?.classList.toggle('hidden', !state.is3dScene);
+  document.getElementById('search-viewer-shell')?.classList.toggle('is-3d-scene', state.is3dScene);
+  if (state.is3dScene && state.viewer3d) {
+    state.viewer = state.viewer3d;
+    state.viewer3d.resume();
+  } else {
+    state.viewer3d?.pause();
+    if (state.viewer2d) state.viewer = state.viewer2d;
+  }
+}
+
 async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {}) {
   unlockStoryAudio();
   const scenes = getMainScenes();
@@ -2681,20 +2722,43 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
     checkAndPromptChangedScenes(scene.id);
   }
 
-  const resolvedTiles = scene.tiles?.items?.length
-    ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
-    : null;
+  const is3d = scene.type === '3d-glb' && Boolean(scene.glb);
+  if (is3d) {
+    try {
+      const viewer3d = await ensureViewer3D();
+      if (!viewer3d) throw new Error('3D-Container fehlt.');
+      activateViewerMode(true);
+      await viewer3d.setScene(assetUrl(scene.glb), getEffectiveSceneTargets(scene, foundSet), {
+        foundIds: foundSet,
+        showAllSolutions: false,
+        getColor: getColorForTarget,
+        zones: scene.cameraZones || [],
+        zonesEl: document.getElementById('viewer-3d-zones'),
+        isDev: isQaAllowed()
+      });
+      viewer3d.setShowFoundMarkers?.(state.showFoundMarkers);
+    } catch (err) {
+      console.error('3D-Viewer-Fehler:', err);
+      activateViewerMode(false);
+      showToast('3D-Welt konnte nicht geladen werden.', 'error');
+    }
+  } else {
+    activateViewerMode(false);
+    const resolvedTiles = scene.tiles?.items?.length
+      ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
+      : null;
 
-  try {
-    await state.viewer.setScene(assetUrl(scene.thumb || scene.image), getEffectiveSceneTargets(scene, foundSet), {
-      foundIds: foundSet,
-      showAllSolutions: false,
-      getColor: getColorForTarget,
-      tiles: resolvedTiles
-    });
-    state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
-  } catch {
-    showToast('Szenenbild konnte nicht geladen werden.', 'error');
+    try {
+      await state.viewer.setScene(assetUrl(scene.thumb || scene.image), getEffectiveSceneTargets(scene, foundSet), {
+        foundIds: foundSet,
+        showAllSolutions: false,
+        getColor: getColorForTarget,
+        tiles: resolvedTiles
+      });
+      state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
+    } catch {
+      showToast('Szenenbild konnte nicht geladen werden.', 'error');
+    }
   }
 
   const allDone = scene.targets.length > 0 && scene.targets.every((t) => foundSet.has(t.id));
@@ -2811,7 +2875,11 @@ function renderTargetChecklist(scene, foundSet) {
           state.viewer.setShowFoundMarkers?.(true);
           updateFoundMarkersButtonUi();
         }
-        state.viewer.flyTo(t.x, t.y, 3.0);
+        if (state.is3dScene) {
+          state.viewer.flyToTarget?.(t);
+        } else {
+          state.viewer.flyTo(t.x, t.y, 3.0);
+        }
         state.viewer.triggerFoundFlash?.(t);
         wakeSearchHud();
       };
@@ -2855,16 +2923,23 @@ function triggerHint(scene, target) {
   if (next === 1) {
     title.textContent = `Tipp 1/3 · ${target.label}`;
     text.textContent = target.hint || 'Halte die Augen offen!';
-    state.viewer.updateState({ hintTargetId: null });
+    state.viewer.updateState({ hintTargetId: null, hintStage: 1 });
   } else if (next === 2) {
     title.textContent = `Tipp 2/3 · Suchbereich für ${target.label}`;
     text.textContent = `${target.hint || ''} Der pulsierende Kreis zeigt dir den ungefähren Bereich!`;
-    state.viewer.updateState({ hintTargetId: target.id });
+    state.viewer.updateState({ hintTargetId: target.id, hintStage: 2 });
+    if (state.is3dScene && target.zoneId) {
+      state.viewer.flyToZone?.(target.zoneId);
+    }
   } else {
     title.textContent = `Tipp 3/3 · Direkt-Zoom auf ${target.label}`;
     text.textContent = 'Die Kamera zoomt dich direkt heran – schau in den Kreis!';
-    state.viewer.updateState({ hintTargetId: target.id });
-    state.viewer.flyTo(target.x, target.y, 3.2);
+    state.viewer.updateState({ hintTargetId: target.id, hintStage: 3 });
+    if (state.is3dScene) {
+      state.viewer.flyToTarget?.(target);
+    } else {
+      state.viewer.flyTo(target.x, target.y, 3.2);
+    }
   }
 
   renderFloatingHintChip(scene, target);
@@ -3094,7 +3169,7 @@ async function init() {
     state.nav?.handlePopState(e.state);
   });
 
-  state.viewer = new SceneViewer(document.getElementById('search-viewer'), {
+  state.viewer2d = new SceneViewer(document.getElementById('search-viewer'), {
     editMode: false,
     onTargetHit: handleTargetHit,
     onZoomChange: (pct) => {
@@ -3123,6 +3198,7 @@ async function init() {
       }
     }
   });
+  state.viewer = state.viewer2d;
   updateSoundUi();
   updateFoundMarkersButtonUi();
 
@@ -3468,7 +3544,7 @@ async function init() {
     }
   });
 
-  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .floating-hint-chip, .boss-hud').forEach((el) => {
+  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .viewer-3d-zones, .floating-hint-chip, .boss-hud').forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       wakeSearchHud();
@@ -3654,7 +3730,8 @@ async function init() {
     });
     document.addEventListener('fullscreenchange', () => {
       syncFullscreenButtonVisibility();
-      state.viewer?.handleResize();
+      activateViewerMode(false);
+  state.viewer?.handleResize();
       requestAnimationFrame(() => state.viewer?.handleResize());
     });
   }

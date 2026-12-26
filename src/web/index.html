@@ -11,6 +11,15 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Wimmelbuch Studio</title>
   <link rel="stylesheet" href="./styles.css">
+  <!-- DEV-ONLY:START:three-importmap -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js"
+    }
+  }
+  </script>
+  <!-- DEV-ONLY:END:three-importmap -->
 </head>
 <body>
   <header class="topbar">
@@ -273,6 +282,8 @@
             <div class="boss-phase-banner hidden" id="boss-phase-banner" aria-live="assertive"></div>
             <div class="boss-splat-layer hidden" id="boss-splat-layer"></div>
             <div class="viewer-canvas" id="search-viewer"></div>
+            <div class="viewer-canvas viewer-3d-canvas hidden" id="search-viewer-3d"></div>
+            <div class="viewer-3d-zones hidden" id="viewer-3d-zones" role="toolbar" aria-label="3D Kamera-Zonen"></div>
             <div class="tutorial-coach-slot hidden" id="tutorial-coach-slot"></div>
             <div class="viewer-controls">
               <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)" aria-label="Vergrößern">+</button>

@@ -4867,3 +4867,189 @@ body {
   font-size: 13px;
   color: rgba(226, 232, 240, 0.75);
 }
+
+/* === 3D Interactive Scene Viewer (DEV Staffel 2) === */
+.viewer-3d-canvas {
+  background: linear-gradient(180deg, #5f9cd6 0%, #8bc2ed 58%, #67a757 100%);
+}
+
+.viewer-3d-surface {
+  cursor: grab;
+}
+
+.viewer-3d-surface:active {
+  cursor: grabbing;
+}
+
+.viewer-3d-zones {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 260px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.35s ease;
+  touch-action: pan-x;
+}
+
+.viewer-3d-zones::-webkit-scrollbar {
+  display: none;
+}
+
+.zone-pill-btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.72);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.zone-pill-btn:hover {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.zone-pill-btn.is-active {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border-color: rgba(254, 243, 199, 0.8);
+  color: #0f172a;
+}
+
+.viewer-3d-hud {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.35s ease;
+}
+
+.viewer-3d-stats {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.viewer-3d-eco-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.viewer-3d-eco-btn.is-active {
+  background: rgba(22, 163, 74, 0.92);
+  border-color: rgba(187, 247, 208, 0.8);
+}
+
+.viewer-3d-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+}
+
+.viewer-3d-loader-card {
+  width: min(290px, calc(100% - 40px));
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  color: #f8fafc;
+  text-align: center;
+}
+
+.viewer-3d-loader-title {
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.viewer-3d-loader-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+}
+
+.viewer-3d-loader-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%);
+  transition: width 0.18s ease;
+}
+
+.viewer-3d-loader-meta {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-shell.hud-idle .viewer-3d-zones,
+.viewer-shell.hud-idle .viewer-3d-hud {
+  opacity: 0.32;
+}
+
+.viewer-shell.hud-idle .viewer-3d-zones:hover,
+.viewer-shell.hud-idle .viewer-3d-hud:hover {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  body.in-search-view .viewer-3d-zones {
+    position: fixed;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    z-index: 25;
+  }
+
+  body.in-search-view .viewer-3d-hud {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 25;
+  }
+}
