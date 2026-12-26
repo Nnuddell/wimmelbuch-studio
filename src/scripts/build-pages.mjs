@@ -7,7 +7,46 @@ import { discoverBooks } from './discover-books.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-const OUT_DIR = path.join(PROJECT_ROOT, 'dist', 'pages');
+
+function parseBuildArgs(argv) {
+  let channel = 'prod';
+  let outDir = path.join(PROJECT_ROOT, 'dist', 'pages');
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--channel' && argv[i + 1]) {
+      const val = String(argv[++i]).trim().toLowerCase();
+      if (val !== 'prod' && val !== 'dev') {
+        throw new Error(`Ungültiger --channel "${val}" (erlaubt: prod, dev).`);
+      }
+      channel = val;
+    } else if (argv[i] === '--out' && argv[i + 1]) {
+      outDir = path.resolve(PROJECT_ROOT, argv[++i]);
+    }
+  }
+  return { channel, outDir, isDev: channel === 'dev' };
+}
+
+const BUILD_OPTS = parseBuildArgs(process.argv.slice(2));
+const OUT_DIR = BUILD_OPTS.outDir;
+
+async function writePwaIcon(iconSrc, destPath, size, isDev) {
+  const base = sharp(iconSrc).resize(size, size, { fit: 'cover' });
+  if (!isDev) {
+    await base.png().toFile(destPath);
+    return;
+  }
+  const badgeW = Math.round(size * 0.62);
+  const badgeH = Math.round(size * 0.28);
+  const fontSize = Math.round(size * 0.175);
+  const radius = Math.round(size * 0.055);
+  const pad = Math.round(size * 0.05);
+  const svgOverlay = Buffer.from(
+    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">` +
+      `<rect x="${size - badgeW - pad}" y="${size - badgeH - pad}" width="${badgeW}" height="${badgeH}" rx="${radius}" fill="#d97706" stroke="#ffffff" stroke-width="${Math.max(2, Math.round(size * 0.016))}"/>` +
+      `<text x="${size - pad - badgeW / 2}" y="${size - pad - badgeH / 2 + fontSize * 0.35}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="${fontSize}" fill="#ffffff" letter-spacing="1">DEV</text>` +
+    `</svg>`
+  );
+  await base.composite([{ input: svgOverlay, top: 0, left: 0 }]).png().toFile(destPath);
+}
 
 async function exists(p) {
   try {
@@ -310,14 +349,16 @@ async function buildPages() {
   }
 
   // 3) Versionierung, index.html, static-mode.json & version.json
+  const { channel, isDev } = BUILD_OPTS;
   const now = new Date();
   const builtAt = now.toISOString();
   const pad = (n) => String(n).padStart(2, '0');
-  const appVersion = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}-${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}-s${totalScenes}`;
+  const rawVersion = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}-${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}-s${totalScenes}`;
+  const appVersion = isDev ? `dev-${rawVersion}` : rawVersion;
 
   const taggedIndexHtml = rawIndexHtml.replace(
     '</head>',
-    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n</head>`
+    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n</head>`
   );
   await fs.writeFile(path.join(OUT_DIR, 'index.html'), taggedIndexHtml, 'utf8');
 
@@ -325,6 +366,7 @@ async function buildPages() {
     path.join(OUT_DIR, 'static-mode.json'),
     JSON.stringify({
       static: true,
+      channel,
       multiBook: true,
       defaultBook: DEFAULT_BOOK,
       books: booksMeta,
@@ -338,6 +380,7 @@ async function buildPages() {
   await fs.writeFile(
     path.join(OUT_DIR, 'version.json'),
     JSON.stringify({
+      channel,
       version: appVersion,
       builtAt,
       defaultBook: DEFAULT_BOOK,
@@ -351,22 +394,23 @@ async function buildPages() {
   const iconSrc = path.join(PROJECT_ROOT, 'books', DEFAULT_BOOK, 'assets', 'characters', 'niemand-avatar.png');
   const iconsDir = path.join(OUT_DIR, 'icons');
   await fs.mkdir(iconsDir, { recursive: true });
-  await sharp(iconSrc).resize(192, 192, { fit: 'cover' }).png().toFile(path.join(iconsDir, 'icon-192.png'));
-  await sharp(iconSrc).resize(512, 512, { fit: 'cover' }).png().toFile(path.join(iconsDir, 'icon-512.png'));
+  await writePwaIcon(iconSrc, path.join(iconsDir, 'icon-192.png'), 192, isDev);
+  await writePwaIcon(iconSrc, path.join(iconsDir, 'icon-512.png'), 512, isDev);
 
   // 5) Web-App-Manifest
   await fs.writeFile(
     path.join(OUT_DIR, 'manifest.webmanifest'),
     JSON.stringify({
-      name: 'Herr Niemand – Wimmelbücher',
-      short_name: 'Herr Niemand',
+      id: './',
+      name: isDev ? 'Herr Niemand – DEV Vorschau' : 'Herr Niemand – Wimmelbücher',
+      short_name: isDev ? 'Niemand DEV' : 'Herr Niemand',
       description: 'Interaktive Wimmelbücher – auch offline im Vollbild spielbar.',
       lang: 'de',
       display: 'standalone',
       orientation: 'any',
       start_url: './',
       scope: './',
-      theme_color: '#7F1D1D',
+      theme_color: isDev ? '#b45309' : '#7F1D1D',
       background_color: '#0f172a',
       icons: [
         { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
@@ -396,9 +440,20 @@ async function buildPages() {
   }
 
   // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder + Periodic Background Sync)
-  const swSource = `const APP_VERSION = ${JSON.stringify(appVersion)};
-const CACHE_NAME = 'wimmelbuch-pwa-' + APP_VERSION;
-const NOTIFY_STATE_CACHE = 'wimmelbuch-notify-state-v1';
+  const cachePrefix = isDev ? 'wimmelbuch-pwa-dev-' : 'wimmelbuch-pwa-';
+  const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
+  const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
+  const notifyTag = isDev ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
+  const devBypassLine = isDev ? '' : "\n  if (url.pathname.includes('/dev/')) return;";
+  const activateFilterExpr = isDev
+    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`
+    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`;
+
+  const swSource = `const CHANNEL = ${JSON.stringify(channel)};
+const APP_VERSION = ${JSON.stringify(appVersion)};
+const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
+const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
+const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
 
@@ -430,11 +485,11 @@ async function checkRemoteUpdateInBackground() {
     await stateCache.put(LAST_NOTIFIED_KEY, new Response(remote.version));
 
     const total = Number(remote.totalScenes) > 0 ? ' (' + remote.totalScenes + ' Welten)' : '';
-    await self.registration.showNotification('Wimmelbuch Studio · Update' + total, {
+    await self.registration.showNotification(${JSON.stringify(notifyTitlePrefix)} + total, {
       body: 'Neue Inhalte im Wimmelbuch verfügbar – jetzt entdecken!',
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',
-      tag: 'wimmelbuch-update',
+      tag: ${JSON.stringify(notifyTag)},
       data: { url: './', version: remote.version }
     });
     if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
@@ -465,7 +520,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== NOTIFY_STATE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ${activateFilterExpr}).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -508,7 +563,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/preview/')) return;
+  if (url.pathname.includes('/preview/')) return;${devBypassLine}
 
   if (url.pathname.endsWith('/version.json')) {
     event.respondWith(fetch(req, { cache: 'no-store' }));

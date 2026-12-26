@@ -2,9 +2,9 @@ name: Deploy Wimmelbuch Studio to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'dev']
   pull_request:
-    branches: ['main']
+    branches: ['main', 'dev']
   workflow_dispatch:
 
 permissions:
@@ -45,8 +45,47 @@ jobs:
       - name: Run unit tests
         run: npm run test:unit
 
-      - name: Build GitHub Pages PWA
+      - name: Build PR verification bundle
+        if: github.event_name == 'pull_request'
         run: npm run build
+
+      - name: Check whether dev branch exists
+        id: check_dev
+        if: github.event_name != 'pull_request'
+        run: |
+          if git ls-remote --exit-code --heads origin dev >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main for production deploy
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: .deploy-main
+
+      - name: Build production PWA (main -> /)
+        if: github.event_name != 'pull_request'
+        working-directory: .deploy-main
+        run: |
+          npm ci
+          node src/scripts/build-pages.mjs --channel prod --out "$GITHUB_WORKSPACE/dist/site"
+
+      - name: Checkout dev for preview deploy
+        if: github.event_name != 'pull_request' && steps.check_dev.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: .deploy-dev
+
+      - name: Build dev preview PWA (dev -> /dev/)
+        if: github.event_name != 'pull_request' && steps.check_dev.outputs.exists == 'true'
+        working-directory: .deploy-dev
+        run: |
+          npm ci
+          node src/scripts/build-pages.mjs --channel dev --out "$GITHUB_WORKSPACE/dist/site/dev"
 
       - name: Setup Pages
         if: github.event_name != 'pull_request'
@@ -56,7 +95,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist/pages
+          path: ./dist/site
 
   deploy:
     if: github.event_name != 'pull_request'

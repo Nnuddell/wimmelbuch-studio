@@ -739,6 +739,11 @@ function formatBuiltAt(iso) {
 }
 
 function initPwaUpdater(initialMeta) {
+  const appChannel =
+    document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') ||
+    initialMeta?.channel ||
+    'prod';
+  const isDevChannel = appChannel === 'dev';
   const currentVersion =
     document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') ||
     initialMeta?.version ||
@@ -747,6 +752,18 @@ function initPwaUpdater(initialMeta) {
     document.querySelector('meta[name="wimmelbuch-built-at"]')?.getAttribute('content') ||
     initialMeta?.builtAt ||
     '';
+
+  if (isDevChannel) {
+    document.body.classList.add('is-dev-channel');
+    if (!document.getElementById('dev-channel-pill')) {
+      const pill = document.createElement('div');
+      pill.id = 'dev-channel-pill';
+      pill.className = 'dev-channel-pill';
+      pill.setAttribute('aria-label', 'Entwicklerversion');
+      pill.textContent = 'DEV';
+      document.body.appendChild(pill);
+    }
+  }
 
   const checkBtn = document.getElementById('btn-check-update');
   const notifyBtn = document.getElementById('btn-notifications');
@@ -759,12 +776,13 @@ function initPwaUpdater(initialMeta) {
   checkBtn?.classList.remove('hidden');
   notifyBtn?.classList.remove('hidden');
   if (versionLabel) {
+    const devPrefix = isDevChannel ? 'DEV · ' : '';
     const formattedDate = formatBuiltAt(builtAt);
     if (formattedDate) {
-      versionLabel.textContent = `Installierter Stand: ${formattedDate}`;
+      versionLabel.textContent = `${devPrefix}Installierter Stand: ${formattedDate}`;
       versionLabel.classList.remove('hidden');
     } else if (currentVersion) {
-      versionLabel.textContent = `Installierte Version: ${currentVersion}`;
+      versionLabel.textContent = `${devPrefix}Installierte Version: ${currentVersion}`;
       versionLabel.classList.remove('hidden');
     }
   }
@@ -929,7 +947,12 @@ function initPwaUpdater(initialMeta) {
       }
       if (forceClear && 'caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((k) => k.startsWith('wimmelbuch-pwa-')).map((k) => caches.delete(k)));
+        const channelKeys = keys.filter((k) =>
+          isDevChannel
+            ? k.startsWith('wimmelbuch-pwa-dev-')
+            : k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')
+        );
+        await Promise.all(channelKeys.map((k) => caches.delete(k)));
       }
       await swRegistration?.update().catch(() => {});
     } catch {
