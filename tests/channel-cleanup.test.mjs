@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player settings on prod', async () => {
+  const raw = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  const prod = stripChannelOnlyHtml(raw, { isDev: false, includeStudio: false });
+
+  for (const forbidden of [
+    'btn-toggle-qa',
+    'btn-toggle-freeplay',
+    'btn-toggle-solutions',
+    'btn-replay-tutorial',
+    'btn-reset-intros',
+    'qa-toolbar',
+    'qa-pin-modal',
+    'qa-report-modal',
+    'view-editor',
+    'nav-editor',
+    'btn-quick-pdf',
+    'DEV-ONLY:',
+    'STUDIO-ONLY:'
+  ]) {
+    assert.equal(prod.includes(forbidden), false, `prod HTML must not include "${forbidden}"`);
+  }
+
+  for (const required of [
+    'btn-sound',
+    'btn-notifications',
+    'btn-check-update',
+    'btn-replay-intro',
+    'btn-backup-open',
+    'btn-reset-progress'
+  ]) {
+    assert.equal(prod.includes(required), true, `prod HTML must keep "${required}"`);
+  }
+});
+
+test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev', async () => {
+  const raw = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  const dev = stripChannelOnlyHtml(raw, { isDev: true, includeStudio: false });
+
+  for (const required of [
+    'btn-toggle-qa',
+    'btn-toggle-freeplay',
+    'btn-toggle-solutions',
+    'qa-toolbar',
+    'qa-pin-modal',
+    'qa-report-modal'
+  ]) {
+    assert.equal(dev.includes(required), true, `dev HTML must keep "${required}"`);
+  }
+
+  for (const forbidden of [
+    'view-editor',
+    'nav-editor',
+    'btn-quick-pdf',
+    'btn-replay-tutorial',
+    'btn-reset-intros',
+    'DEV-ONLY:',
+    'STUDIO-ONLY:'
+  ]) {
+    assert.equal(dev.includes(forbidden), false, `dev HTML must not include "${forbidden}"`);
+  }
+});
+
+test('app.js does not statically import qa-mode.js so prod builds stay isolated', async () => {
+  const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
+  assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/qa-mode\.js['"]/m);
+  assert.match(appCode, /import\(['"]\.\/qa-mode\.js['"]\)/);
+});

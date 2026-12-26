@@ -9,19 +9,24 @@ import {
   showWorldIntroBriefing
 } from './story-intro.js';
 import { createTutorialCoach } from './tutorial-coach.js';
-import {
-  QA_UNLOCKED_KEY,
-  QA_ENABLED_KEY,
-  QA_PINS_KEY,
-  QA_REVIEWED_KEY,
-  QA_CATEGORIES,
-  parseQaQueryFlag,
-  findNearestTargetForQa,
-  formatQaReportMarkdown,
-  isQaIssueUrlTruncated,
-  buildGitHubIssueUrl,
-  getSceneReviewKey
-} from './qa-mode.js';
+let qaMod = null;
+
+function getAppChannel() {
+  if (state.studioMode) return 'studio';
+  return document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') || 'prod';
+}
+
+function isQaAllowed() {
+  return state.studioMode || getAppChannel() === 'dev';
+}
+
+async function ensureQaModule() {
+  if (!isQaAllowed()) return null;
+  if (!qaMod) {
+    qaMod = await import('./qa-mode.js');
+  }
+  return qaMod;
+}
 import {
   TRILOGY_MIGRATION_KEY,
   UNLOCKED_BOOKS_KEY,
@@ -401,29 +406,40 @@ function closeBackupModal({ fromHistory = false } = {}) {
 }
 
 function loadQaState() {
+  if (!isQaAllowed() || !qaMod) {
+    state.qaUnlocked = false;
+    state.qaEnabled = false;
+    state.qaPinMode = false;
+    state.qaPins = [];
+    state.qaReviewed = {};
+    return;
+  }
+  const hasFlag = qaMod.parseQaQueryFlag(window.location.search);
   try {
-    state.qaUnlocked = localStorage.getItem(QA_UNLOCKED_KEY) === '1' || parseQaQueryFlag(window.location.search);
-    state.qaEnabled = parseQaQueryFlag(window.location.search) || (state.qaUnlocked && localStorage.getItem(QA_ENABLED_KEY) === '1');
-    if (parseQaQueryFlag(window.location.search)) {
-      localStorage.setItem(QA_UNLOCKED_KEY, '1');
-      localStorage.setItem(QA_ENABLED_KEY, '1');
+    state.qaUnlocked = localStorage.getItem(qaMod.QA_UNLOCKED_KEY) === '1' || hasFlag;
+    state.qaEnabled = hasFlag || (state.qaUnlocked && localStorage.getItem(qaMod.QA_ENABLED_KEY) === '1');
+    if (hasFlag) {
+      localStorage.setItem(qaMod.QA_UNLOCKED_KEY, '1');
+      localStorage.setItem(qaMod.QA_ENABLED_KEY, '1');
     }
   } catch {
-    state.qaUnlocked = parseQaQueryFlag(window.location.search);
+    state.qaUnlocked = hasFlag;
     state.qaEnabled = state.qaUnlocked;
   }
-  const pins = readJsonStorage(QA_PINS_KEY, []);
+  const pins = readJsonStorage(qaMod.QA_PINS_KEY, []);
   state.qaPins = Array.isArray(pins) ? pins : [];
-  const rev = readJsonStorage(QA_REVIEWED_KEY, {});
+  const rev = readJsonStorage(qaMod.QA_REVIEWED_KEY, {});
   state.qaReviewed = rev && typeof rev === 'object' ? rev : {};
 }
 
 function saveQaPins() {
-  writeJsonStorage(QA_PINS_KEY, state.qaPins);
+  if (!isQaAllowed() || !qaMod) return;
+  writeJsonStorage(qaMod.QA_PINS_KEY, state.qaPins);
 }
 
 function saveQaReviewed() {
-  writeJsonStorage(QA_REVIEWED_KEY, state.qaReviewed);
+  if (!isQaAllowed() || !qaMod) return;
+  writeJsonStorage(qaMod.QA_REVIEWED_KEY, state.qaReviewed);
 }
 
 function getCurrentSceneIdForQa() {
@@ -453,7 +469,7 @@ function syncQaUi() {
   seamsBtn?.classList.toggle('is-active', state.qaShowSeams);
   pinBtn?.classList.toggle('is-active', state.qaPinMode);
   const sceneId = getCurrentSceneIdForQa();
-  const revKey = sceneId ? getSceneReviewKey(state.bookId, sceneId) : '';
+  const revKey = (sceneId && qaMod) ? qaMod.getSceneReviewKey(state.bookId, sceneId) : '';
   revBtn?.classList.toggle('is-active', Boolean(revKey && state.qaReviewed[revKey]));
   if (countEl) countEl.textContent = String(state.qaPins.length);
 
@@ -477,6 +493,7 @@ function syncQaUi() {
 }
 
 function openQaPinModal({ nx, ny }) {
+  if (!isQaAllowed() || !qaMod) return;
   const modal = document.getElementById('qa-pin-modal');
   if (!modal) return;
   const activeSc = state.inBossMode && state.bossScene
@@ -485,7 +502,7 @@ function openQaPinModal({ nx, ny }) {
   if (!activeSc) return;
   const W = state.viewer?.naturalW || 1344;
   const H = state.viewer?.naturalH || 756;
-  const nearest = findNearestTargetForQa(activeSc.targets || [], nx, ny, W, H);
+  const nearest = qaMod.findNearestTargetForQa(activeSc.targets || [], nx, ny, W, H);
   const thumb = state.viewer?.captureRegionDataUrl?.(nx, ny, 88) || '';
 
   state.qaPendingPin = {
@@ -518,7 +535,7 @@ function openQaPinModal({ nx, ny }) {
   }
   if (noteEl) noteEl.value = '';
   if (catGrid) {
-    catGrid.innerHTML = QA_CATEGORIES.map((c) => `
+    catGrid.innerHTML = qaMod.QA_CATEGORIES.map((c) => `
       <button type="button" class="qa-cat-btn${c.id === state.qaPendingPin.category ? ' is-active' : ''}" data-qa-cat="${escapeHtml(c.id)}">
         ${escapeHtml(c.icon)} ${escapeHtml(c.label)}
       </button>
@@ -560,6 +577,7 @@ function getActiveQaReportPins() {
 }
 
 function openQaReportModal() {
+  if (!isQaAllowed() || !qaMod) return;
   const modal = document.getElementById('qa-report-modal');
   const list = document.getElementById('qa-pins-list');
   const issueLink = document.getElementById('btn-qa-github-issue');
@@ -587,14 +605,14 @@ function openQaReportModal() {
 
   const visiblePins = getActiveQaReportPins();
   const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-  if (issueLink) issueLink.href = buildGitHubIssueUrl(visiblePins, { appVersion });
+  if (issueLink) issueLink.href = qaMod.buildGitHubIssueUrl(visiblePins, { appVersion });
 
   if (!visiblePins.length) {
     list.innerHTML = state.qaReportScope === 'scene' && state.qaPins.length
       ? '<div class="qa-empty-state">In dieser Welt gibt es noch keine Pins. Wechsle auf <strong>Alle</strong>, um alle gespeicherten Pins zu sehen.</div>'
       : '<div class="qa-empty-state">Noch keine Fehler-Pins gesetzt. Aktiviere oben <strong>📌 Pinnen</strong> und tippe direkt auf eine fehlerhafte Stelle im Bild.</div>';
   } else {
-    const catMap = new Map(QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
+    const catMap = new Map(qaMod.QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
     list.innerHTML = '';
     visiblePins.forEach((p, idx) => {
       const row = document.createElement('div');
@@ -1681,7 +1699,8 @@ async function startBossBattle() {
   clearActiveHint();
   state.bossBattle = createBossBattleState(state.bossScene);
 
-  document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
+  const solBtn = document.getElementById('btn-toggle-solutions');
+  if (solBtn) solBtn.textContent = '👁 Alle Lösungen zeigen';
   document.getElementById('scene-complete-banner').classList.add('hidden');
   wakeSearchHud();
 
@@ -1880,6 +1899,7 @@ function savePersistedUnlockedBooks(ids) {
 }
 
 function readFreeplayAll() {
+  if (!isQaAllowed()) return false;
   try {
     return localStorage.getItem(FREEPLAY_ALL_KEY) === '1';
   } catch {
@@ -1930,9 +1950,9 @@ function recomputeBookUnlocks({ persistNewlyEarned = false } = {}) {
     progressByBook: collectProgressByBook(),
     bossVictoryByBook: collectBossVictoryByBook(),
     persistedUnlocked: persisted,
-    freeplayAll: state.freeplayAll,
+    freeplayAll: isQaAllowed() ? state.freeplayAll : false,
     studioMode: state.studioMode,
-    search: window.location.search
+    search: isQaAllowed() ? window.location.search : ''
   });
   state.bookUnlockMap = unlockMap;
 
@@ -2527,7 +2547,7 @@ function renderOverview() {
       : badgeState === 'updated'
         ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>'
         : '';
-    const qaDone = state.qaEnabled && Boolean(state.qaReviewed[getSceneReviewKey(state.bookId, scene.id)]);
+    const qaDone = state.qaEnabled && qaMod && Boolean(state.qaReviewed[qaMod.getSceneReviewKey(state.bookId, scene.id)]);
     const qaBadgeHtml = qaDone ? '<span class="scene-qa-badge">✓ QA</span>' : '';
 
     const card = document.createElement('article');
@@ -2630,7 +2650,8 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
   clearActiveHint();
   state.storyExpanded = false;
   applyStoryDrawerUi();
-  document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
+  const solBtn = document.getElementById('btn-toggle-solutions');
+  if (solBtn) solBtn.textContent = '👁 Alle Lösungen zeigen';
   document.getElementById('scene-complete-banner').classList.add('hidden');
   wakeSearchHud();
 
@@ -3097,13 +3118,11 @@ async function init() {
       }
     },
     onQaTap: ({ nx, ny }) => {
-      if (state.qaEnabled && state.qaPinMode) {
+      if (isQaAllowed() && qaMod && state.qaEnabled && state.qaPinMode) {
         openQaPinModal({ nx, ny });
       }
     }
   });
-  loadQaState();
-  syncQaUi();
   updateSoundUi();
   updateFoundMarkersButtonUi();
 
@@ -3135,8 +3154,11 @@ async function init() {
 
     if (state.studioMode) {
       const { StudioEditor } = await import('./editor.js');
-      document.getElementById('nav-editor').classList.remove('hidden');
-      document.getElementById('btn-quick-pdf').classList.remove('hidden');
+      document.getElementById('nav-editor')?.classList.remove('hidden');
+      document.getElementById('btn-quick-pdf')?.classList.remove('hidden');
+      await ensureQaModule();
+      loadQaState();
+      syncQaUi();
       state.editor = new StudioEditor({
         assetUrl,
         toast: showToast,
@@ -3168,8 +3190,13 @@ async function init() {
         typeof localStorage !== 'undefined' ? localStorage : null,
         { search: window.location.search, studioMode: false }
       );
-      state.freeplayAll = readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll;
+      state.freeplayAll = isQaAllowed() && (readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll);
       updateFreeplayUi();
+      if (isQaAllowed()) {
+        await ensureQaModule();
+        loadQaState();
+        syncQaUi();
+      }
 
       let initialId = 'herr-niemand-tutorial';
       let staticMeta = null;
@@ -3265,25 +3292,8 @@ async function init() {
     openIntroComicOverlay({ isFirstLaunch: false });
   });
 
-  document.getElementById('btn-replay-tutorial')?.addEventListener('click', async () => {
-    setSettingsOpen(false, { fromHistory: true });
-    try {
-      localStorage.removeItem(TUTORIAL_COACH_DONE_KEY);
-    } catch {
-      // Storage optional
-    }
-    const tutId = state.books.some((b) => b.id === 'herr-niemand-tutorial')
-      ? 'herr-niemand-tutorial'
-      : state.bookId;
-    if (state.bookId !== tutId) await loadBook(tutId);
-    enterSearchFullscreen();
-    state.currentSceneIdx = 0;
-    switchView('search');
-    const sc = getMainScenes()[0];
-    if (sc) ensureTutorialCoach(sc, { force: true });
-  });
-
   document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
+    if (!isQaAllowed()) return;
     state.freeplayAll = !state.freeplayAll;
     try {
       localStorage.setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
@@ -3372,7 +3382,7 @@ async function init() {
     showToast(`Spielstand geladen (${res.stats.totalFound} Funde wiederhergestellt)!`, 'success');
   });
 
-  document.getElementById('btn-quick-pdf').addEventListener('click', triggerBuildPdf);
+  document.getElementById('btn-quick-pdf')?.addEventListener('click', triggerBuildPdf);
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
     if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen? (Bereits freigeschaltete Bücher bleiben offen.)')) return;
@@ -3417,13 +3427,6 @@ async function init() {
       startY = null;
     });
   }
-
-  document.getElementById('btn-reset-intros')?.addEventListener('click', () => {
-    setSettingsOpen(false);
-    state.seenIntros = new Set();
-    saveSeenIntros();
-    showToast('🎙️ Welt-Intros zurückgesetzt – spielen beim nächsten Besuch erneut!', 'success');
-  });
 
   document.getElementById('btn-replay-story-intro')?.addEventListener('click', () => {
     const activeScene = state.inBossMode ? state.bossScene : getMainScenes()[state.currentSceneIdx];
@@ -3493,37 +3496,46 @@ async function init() {
     showToast(state.showFoundMarkers ? 'Fund-Markierungen eingeblendet.' : 'Fund-Markierungen ausgeblendet.');
   });
 
-  // Geheimer 5×-Tippen-Entwickler-Unlock für QA-Prüf-Modus
+  // Geheimer 5×-Tippen-Entwickler-Unlock für QA-Prüf-Modus (strikt nur dev / lokales Studio)
   const verLabel = document.getElementById('app-version-label');
   if (verLabel) {
-    verLabel.addEventListener('click', () => {
-      if (state.qaUnlocked) return;
-      const now = Date.now();
-      if (now - state.qaLastTapAt > 3000) state.qaTapCount = 0;
-      state.qaLastTapAt = now;
-      state.qaTapCount += 1;
-      if (state.qaTapCount >= 5) {
-        state.qaTapCount = 0;
-        state.qaUnlocked = true;
-        state.qaEnabled = true;
-        try {
-          localStorage.setItem(QA_UNLOCKED_KEY, '1');
-          localStorage.setItem(QA_ENABLED_KEY, '1');
-        } catch {
-          // Storage optional
+    if (!isQaAllowed()) {
+      verLabel.removeAttribute('role');
+      verLabel.removeAttribute('tabindex');
+    } else {
+      verLabel.addEventListener('click', async () => {
+        if (state.qaUnlocked) return;
+        const now = Date.now();
+        if (now - state.qaLastTapAt > 3000) state.qaTapCount = 0;
+        state.qaLastTapAt = now;
+        state.qaTapCount += 1;
+        if (state.qaTapCount >= 5) {
+          state.qaTapCount = 0;
+          const mod = await ensureQaModule();
+          if (!mod) return;
+          state.qaUnlocked = true;
+          state.qaEnabled = true;
+          try {
+            localStorage.setItem(mod.QA_UNLOCKED_KEY, '1');
+            localStorage.setItem(mod.QA_ENABLED_KEY, '1');
+          } catch {
+            // Storage optional
+          }
+          syncQaUi();
+          renderOverview();
+          showToast('🛠️ Entwickler-Prüf-Modus freigeschaltet!', 'success');
         }
-        syncQaUi();
-        renderOverview();
-        showToast('🛠️ Entwickler-Prüf-Modus freigeschaltet!', 'success');
-      }
-    });
+      });
+    }
   }
 
-  document.getElementById('btn-toggle-qa')?.addEventListener('click', () => {
+  document.getElementById('btn-toggle-qa')?.addEventListener('click', async () => {
+    const mod = await ensureQaModule();
+    if (!mod) return;
     state.qaEnabled = !state.qaEnabled;
     if (!state.qaEnabled) state.qaPinMode = false;
     try {
-      localStorage.setItem(QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
+      localStorage.setItem(mod.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
     } catch {
       // Storage optional
     }
@@ -3547,9 +3559,10 @@ async function init() {
     showToast(state.qaPinMode ? '📌 Tippe jetzt auf eine Stelle im Bild zum Pinnen.' : 'Pin-Modus aus.');
   });
   document.getElementById('btn-qa-reviewed')?.addEventListener('click', () => {
+    if (!isQaAllowed() || !qaMod) return;
     const scId = getCurrentSceneIdForQa();
     if (!scId) return;
-    const key = getSceneReviewKey(state.bookId, scId);
+    const key = qaMod.getSceneReviewKey(state.bookId, scId);
     if (state.qaReviewed[key]) delete state.qaReviewed[key];
     else state.qaReviewed[key] = true;
     saveQaReviewed();
@@ -3592,9 +3605,10 @@ async function init() {
     openQaReportModal();
   });
   document.getElementById('btn-qa-copy-report')?.addEventListener('click', async () => {
+    if (!isQaAllowed() || !qaMod) return;
     const activePins = getActiveQaReportPins();
     const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-    const md = formatQaReportMarkdown(activePins, { appVersion });
+    const md = qaMod.formatQaReportMarkdown(activePins, { appVersion });
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(md);
       else throw new Error('no-clipboard');
@@ -3604,10 +3618,11 @@ async function init() {
     }
   });
   document.getElementById('btn-qa-github-issue')?.addEventListener('click', () => {
+    if (!isQaAllowed() || !qaMod) return;
     const activePins = getActiveQaReportPins();
     const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-    if (isQaIssueUrlTruncated(activePins, { appVersion })) {
-      const md = formatQaReportMarkdown(activePins, { appVersion });
+    if (qaMod.isQaIssueUrlTruncated(activePins, { appVersion })) {
+      const md = qaMod.formatQaReportMarkdown(activePins, { appVersion });
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(md).catch(() => {});
       }
@@ -3647,7 +3662,7 @@ async function init() {
 
   window.addEventListener('resize', () => applyStoryDrawerUi());
 
-  document.getElementById('btn-toggle-solutions').addEventListener('click', (e) => {
+  document.getElementById('btn-toggle-solutions')?.addEventListener('click', (e) => {
     state.showSolutions = !state.showSolutions;
     e.currentTarget.textContent = state.showSolutions ? '🙈 Lösungen ausblenden' : '👁 Alle Lösungen zeigen';
     const sc = !state.inBossMode ? getMainScenes()[state.currentSceneIdx] : null;

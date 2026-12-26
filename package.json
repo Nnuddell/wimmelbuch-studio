@@ -16,16 +16,13 @@
     "verify:crops": "node src/scripts/verify-crops.mjs",
     "qa:audit": "node src/scripts/qa-audit.mjs",
     "generate:audio": "node src/scripts/generate-story-audio.mjs",
-    "build:pdf": "node src/pdf/build-pdf.mjs",
-    "build:web": "node src/scripts/build-web.mjs",
-    "build:offline": "node src/scripts/build-offline.mjs"
+    "build:pdf": "node src/pdf/build-pdf.mjs"
   },
   "dependencies": {
     "puppeteer-core": "^24.0.0",
     "sharp": "^0.33.5"
   },
   "devDependencies": {
-    "ffmpeg-static": "^5.3.0",
-    "msedge-tts": "^2.1.1"
+    "ffmpeg-static": "^5.3.0"
   }
 }

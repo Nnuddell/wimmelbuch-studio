@@ -181,7 +181,23 @@ function extractStaticRelativeImports(code) {
   return [...imports];
 }
 
+export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = false } = {}) {
+  let out = String(html || '');
+  const processGroup = (group, keep) => {
+    const blockRe = new RegExp(
+      `[ \\t]*<!--\\s*${group}:START:([\\w-]+)\\s*-->([\\s\\S]*?)<!--\\s*${group}:END:\\1\\s*-->[ \\t]*\\r?\\n?`,
+      'g'
+    );
+    out = out.replace(blockRe, (_, _name, inner) => (keep ? inner : ''));
+  };
+  processGroup('STUDIO-ONLY', includeStudio);
+  processGroup('DEV-ONLY', isDev);
+  out = out.replace(/\n{3,}/g, '\n\n');
+  return out;
+}
+
 async function buildPages() {
+  const { channel, isDev } = BUILD_OPTS;
   await fs.rm(OUT_DIR, { recursive: true, force: true });
   await fs.mkdir(OUT_DIR, { recursive: true });
 
@@ -196,9 +212,12 @@ async function buildPages() {
       if (entry.name === 'preview' || entry.name === 'previews') continue;
       await copyDirFiltered(s, d);
     } else if (entry.name === 'index.html') {
-      rawIndexHtml = await fs.readFile(s, 'utf8');
+      rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
+      continue;
+    } else if (entry.name === 'qa-mode.js' && !isDev) {
+      // Prüf-Modus wird im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
       await fs.copyFile(s, d);
@@ -206,12 +225,13 @@ async function buildPages() {
     }
   }
 
-  // 1b) Optionale Entwurfs-Vorschauen (previews/<slug>/ nur bei explizitem Opt-in, nie im SW-Precache)
+  // 1b) Optionale Entwurfs-Vorschauen (strikt NUR im DEV-Kanal & bei explizitem Opt-in, nie im SW-Precache)
   const previewsDir = path.join(PROJECT_ROOT, 'previews');
   const includePreviews =
-    process.argv.includes('--include-previews') ||
-    process.env.INCLUDE_PREVIEWS === '1' ||
-    (await exists(path.join(previewsDir, 'PUBLISH')));
+    isDev &&
+    (process.argv.includes('--include-previews') ||
+      process.env.INCLUDE_PREVIEWS === '1' ||
+      (await exists(path.join(previewsDir, 'PUBLISH'))));
   if (includePreviews && (await exists(previewsDir))) {
     for (const entry of await fs.readdir(previewsDir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
@@ -233,7 +253,7 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    './qa-mode.js',
+    ...(isDev ? ['./qa-mode.js'] : []),
     './nav-history.js',
     './boss-logic.js',
     './boss-mode.js',
@@ -352,7 +372,6 @@ async function buildPages() {
   }
 
   // 3) Versionierung, index.html, static-mode.json & version.json
-  const { channel, isDev } = BUILD_OPTS;
   const now = new Date();
   const builtAt = now.toISOString();
   const pad = (n) => String(n).padStart(2, '0');
@@ -615,7 +634,9 @@ self.addEventListener('fetch', (event) => {
   console.log(`  ${OUT_DIR}`);
 }
 
-buildPages().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  buildPages().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

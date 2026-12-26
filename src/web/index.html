@@ -24,14 +24,18 @@
     <nav class="topbar-nav" aria-label="Hauptnavigation">
       <button class="nav-btn active" data-view="overview" id="nav-overview">Übersicht</button>
       <button class="nav-btn" data-view="search" id="nav-search">Suchen</button>
+      <!-- STUDIO-ONLY:START:editor-nav -->
       <button class="nav-btn hidden" data-view="editor" id="nav-editor">Bearbeiten</button>
+      <!-- STUDIO-ONLY:END:editor-nav -->
     </nav>
 
     <div class="topbar-right">
       <span class="progress-pill" id="global-progress">0 / 0 gefunden</span>
+      <!-- STUDIO-ONLY:START:quick-pdf -->
       <button class="btn-accent btn-sm hidden" id="btn-quick-pdf" title="Druckfertiges PDF erstellen">
         📄 Druck-PDF erstellen
       </button>
+      <!-- STUDIO-ONLY:END:quick-pdf -->
       <div class="settings-menu-wrap">
         <button class="icon-btn" id="btn-settings-menu" type="button" title="Einstellungen" aria-label="Einstellungen öffnen" aria-expanded="false" aria-controls="settings-popover">⚙️</button>
         <div class="settings-popover hidden" id="settings-popover" role="menu">
@@ -58,19 +62,13 @@
               <span class="settings-row-icon" aria-hidden="true">🎬</span>
               <span class="settings-row-label">Intro-Comic abspielen</span>
             </button>
-            <button class="settings-row" id="btn-replay-tutorial" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">🎓</span>
-              <span class="settings-row-label">Tutorial-Hilfe starten</span>
-            </button>
-            <button class="settings-row" id="btn-reset-intros" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">🎙️</span>
-              <span class="settings-row-label">Welt-Intros zurücksetzen</span>
-            </button>
+            <!-- DEV-ONLY:START:freeplay -->
             <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
               <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
               <span class="settings-row-label">Alle Bücher freischalten</span>
               <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
             </button>
+            <!-- DEV-ONLY:END:freeplay -->
             <button class="settings-row hidden" id="btn-loot-inventory" type="button" role="menuitem">
               <span class="settings-row-icon" aria-hidden="true">🎁</span>
               <span class="settings-row-label">Loot-Inventar</span>
@@ -80,11 +78,13 @@
               <span class="settings-row-icon" aria-hidden="true">💾</span>
               <span class="settings-row-label">Spielstand sichern / laden</span>
             </button>
+            <!-- DEV-ONLY:START:qa-settings -->
             <button class="settings-row hidden" id="btn-toggle-qa" type="button" role="menuitem" aria-pressed="false">
               <span class="settings-row-icon" aria-hidden="true">🛠️</span>
               <span class="settings-row-label">Prüf-Modus</span>
               <span class="settings-row-state" id="btn-qa-state">Aus</span>
             </button>
+            <!-- DEV-ONLY:END:qa-settings -->
             <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
               <span class="settings-row-icon" aria-hidden="true">🗑️</span>
               <span class="settings-row-label">Fortschritt zurücksetzen</span>
@@ -218,7 +218,9 @@
           </div>
 
           <div class="sidebar-footer">
+            <!-- DEV-ONLY:START:solutions -->
             <button class="btn-secondary btn-sm w-full" id="btn-toggle-solutions">👁 Alle Lösungen zeigen</button>
+            <!-- DEV-ONLY:END:solutions -->
             <div class="nav-pair">
               <button class="btn-ghost btn-sm" id="btn-prev-scene">← Vorherige</button>
               <button class="btn-ghost btn-sm" id="btn-next-scene">Nächste →</button>
@@ -237,6 +239,7 @@
                 <span class="sidebar-toggle-count" id="hud-found-count">0/0</span>
               </button>
             </div>
+            <!-- DEV-ONLY:START:qa-toolbar -->
             <div class="qa-toolbar hidden" id="qa-toolbar" role="toolbar" aria-label="Prüf-Modus Werkzeuge">
               <button type="button" class="qa-tool-btn is-active" id="btn-qa-frames" title="Erkennungsrahmen &amp; Namen ein-/ausblenden">🎯 Rahmen</button>
               <button type="button" class="qa-tool-btn" id="btn-qa-seams" title="Kachelnähte ein-/ausblenden"># Nähte</button>
@@ -244,6 +247,7 @@
               <button type="button" class="qa-tool-btn" id="btn-qa-reviewed" title="Welt als geprüft markieren">✅ Geprüft</button>
               <button type="button" class="qa-tool-btn is-report" id="btn-qa-report" title="Gespeicherte Pins anzeigen">📋 <span id="qa-pin-count">0</span></button>
             </div>
+            <!-- DEV-ONLY:END:qa-toolbar -->
             <div class="floating-hint-chip hidden" id="floating-hint-chip" role="status" aria-live="polite">
               <div class="hint-chip-body">
                 <strong id="hint-chip-title">💡 Tipp</strong>
@@ -293,6 +297,7 @@
       </div>
     </section>
 
+    <!-- STUDIO-ONLY:START:view-editor -->
     <!-- STUDIO / EDITOR -->
     <section id="view-editor" class="view">
       <div class="editor-layout">
@@ -330,6 +335,7 @@
         </div>
       </div>
     </section>
+    <!-- STUDIO-ONLY:END:view-editor -->
   </main>
 
   <div class="modal-backdrop hidden" id="scene-reset-modal" role="dialog" aria-modal="true" aria-labelledby="scene-reset-title">
@@ -385,6 +391,7 @@
     </div>
   </div>
 
+  <!-- DEV-ONLY:START:qa-modals -->
   <div class="modal-backdrop hidden" id="qa-pin-modal" role="dialog" aria-modal="true" aria-labelledby="qa-pin-title">
     <div class="modal-card qa-modal-card">
       <div class="modal-head">
@@ -431,6 +438,7 @@
       </div>
     </div>
   </div>
+  <!-- DEV-ONLY:END:qa-modals -->
 
   <div class="modal-backdrop hidden" id="loot-inventory-modal" role="dialog" aria-modal="true" aria-labelledby="loot-inventory-title">
     <div class="modal-card loot-inventory-card">
