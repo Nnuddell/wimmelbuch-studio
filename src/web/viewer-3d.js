@@ -145,6 +145,7 @@ export class SceneViewer3D {
     this.ecoMode = readEcoPref();
     this.isDev = false;
     this.paused = true;
+    this.wasRunningBeforeHide = false;
     this.destroyed = false;
     this.loadToken = 0;
 
@@ -284,12 +285,38 @@ export class SceneViewer3D {
     this._onPointerUp = this._handlePointerUp.bind(this);
     this._onPointerCancel = this._handlePointerCancel.bind(this);
     this._onWindowResize = () => this.handleResize();
+    this._onVisibilityChange = () => {
+      if (document.hidden) {
+        this.wasRunningBeforeHide = !this.paused;
+        if (!this.paused) this.pause();
+      } else if (this.wasRunningBeforeHide && !this.destroyed) {
+        this.wasRunningBeforeHide = false;
+        this.resume();
+      }
+    };
+    this._onContextLost = (e) => {
+      e.preventDefault();
+      this.wasRunningBeforeHide = !this.paused;
+      this.pause();
+      this._setLoader(true, 100, '3D-Kontext pausiert — tippe zum Fortfahren…');
+    };
+    this._onContextRestored = () => {
+      this._setLoader(false);
+      this.handleResize();
+      if (this.wasRunningBeforeHide && !this.destroyed) {
+        this.wasRunningBeforeHide = false;
+        this.resume();
+      }
+    };
 
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this._onPointerDown);
     dom.addEventListener('pointermove', this._onPointerMove);
     dom.addEventListener('pointerup', this._onPointerUp);
     dom.addEventListener('pointercancel', this._onPointerCancel);
+    dom.addEventListener('webglcontextlost', this._onContextLost, false);
+    dom.addEventListener('webglcontextrestored', this._onContextRestored, false);
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
     window.addEventListener('resize', this._onWindowResize);
 
     this.loader = new GLTFLoader();
@@ -1042,7 +1069,10 @@ export class SceneViewer3D {
       dom.removeEventListener('pointermove', this._onPointerMove);
       dom.removeEventListener('pointerup', this._onPointerUp);
       dom.removeEventListener('pointercancel', this._onPointerCancel);
+      dom.removeEventListener('webglcontextlost', this._onContextLost, false);
+      dom.removeEventListener('webglcontextrestored', this._onContextRestored, false);
     }
+    document.removeEventListener('visibilitychange', this._onVisibilityChange);
     window.removeEventListener('resize', this._onWindowResize);
     this.controls?.removeEventListener('start', this._onControlsStart);
     this.controls?.dispose();

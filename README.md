@@ -3,16 +3,23 @@
 Modulares Wimmelbuch-Studio für hochauflösende Suchbilder, druckfertige A4-Querformat-PDFs und eine installierbare **GitHub-Pages-PWA** für Handy & Desktop.
 
 ## Enthaltene Bücher
-- **Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie** (`herr-niemand-weltreise`, Standard auf GitHub Pages)
-- **Wo ist Herr Niemand?** (`herr-niemand`)
-- **Wo steckt Leo?** (`wo-steckt-leo`)
+- **Herr Niemand: Tag 1 (Tutorial)** (`herr-niemand-tutorial`, Staffel 1 · Buch 1)
+- **Wo ist Herr Niemand?** (`herr-niemand`, Staffel 1 · Buch 2)
+- **Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie** (`herr-niemand-weltreise`, Staffel 1 · Buch 3 inkl. geheimem Endboss)
+- **Herr Niemand 3D: Spieler Eins** (`herr-niemand-gaming-1`, nur `dev`-Vorschau, 3D-Prototyp)
 
 ## Wichtige Befehle
 - `npm run dev` – Lokales Studio inkl. Editor (`http://localhost:3000/?book=herr-niemand-weltreise`)
-- `npm test` – Web-Validierung aller 3 Bücher (läuft auch in GitHub Actions)
+- `npm test` – Web-Validierung aller Bücher (läuft auch in GitHub Actions)
+- `npm run test:unit` – Unit-Tests für App-Logik, Build-Isolierung & Sicherheitsregeln
 - `npm run validate:all` – Vollständige lokale Prüfung inkl. Druck-Rohdateien
 - `npm run build` – Schlanker Multi-Book-PWA-Build nach `dist/pages/`
-- `npm run build:pdf -- --book herr-niemand-weltreise --preview` – Druckfertiges PDF erstellen
-- `npm run build:offline -- --book herr-niemand-weltreise` – Einzeldatei-Offline-HTML bauen
+- `node src/scripts/build-pages.mjs --channel dev` – DEV-Vorschau-Build (mit `devOnly`-Büchern & QA-Tools)
+- `npm run build:pdf -- --book herr-niemand-weltreise --preview` – Druckfertiges A4-PDF (nur reguläre Hauptwelten, ohne `secretBonus`)
 
-Anleitung fürs Handy: siehe [ANLEITUNG-HANDY.md](./ANLEITUNG-HANDY.md).
+## Sicherung großer Arbeitsdateien (Druck-Originale & Blender)
+Folgende Dateien werden bewusst nicht in Git gespeichert (`.gitignore`), sollten aber regelmäßig extern gesichert werden (z. B. Google Drive oder externe Festplatte):
+- `books/*/assets/scenes/*/scene.png` und `base.png` (hochauflösende Druck-Originale)
+- `books/*/prompts.json` (interne Bildbeschreibungen / Prompt-Archive)
+- `books/*/storyboard.json` (interne Storyboards)
+- `assets-3d/**/*.blend` (editierbare Blender-Arbeitsdateien; `*.blend1` Backups sind verzichtbar)

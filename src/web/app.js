@@ -3,6 +3,7 @@ import { createNavStackController } from './nav-history.js';
 import { showIntroComic } from './intro-comic.js';
 import {
   SEEN_INTROS_STORAGE_KEY,
+  getSharedAudioCtx,
   hasSeenWorldIntro,
   markWorldIntroSeen,
   unlockStoryAudio,
@@ -113,9 +114,11 @@ const state = {
   settingsOpen: false,
   backupModalOpen: false,
   lootModalOpen: false,
+  lootRevealHandle: null,
   lootInventory: {},
   resetModalOpen: false,
   bookUnlockModalOpen: false,
+  sceneLoadSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
   qaShowFrames: true,
@@ -160,23 +163,22 @@ const state = {
   didAutoTestBlackHole: false
 };
 
-let audioCtx = null;
-
 function playChime() {
   if (!state.soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const now = audioCtx.currentTime;
+    const ctx = unlockStoryAudio() || getSharedAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
     const playTone = (freq, start, dur) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(start);
       osc.stop(start + dur);
     };
@@ -265,6 +267,7 @@ function wakeSearchHud() {
     state.resetModalOpen ||
     state.backupModalOpen ||
     state.lootModalOpen ||
+    Boolean(state.lootRevealHandle) ||
     state.bookUnlockModalOpen ||
     state.qaPinModalOpen ||
     state.qaReportModalOpen ||
@@ -283,6 +286,7 @@ function wakeSearchHud() {
       !state.resetModalOpen &&
       !state.backupModalOpen &&
       !state.lootModalOpen &&
+      !state.lootRevealHandle &&
       !state.bookUnlockModalOpen &&
       !state.qaPinModalOpen &&
       !state.qaReportModalOpen &&
@@ -1577,6 +1581,7 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
 
 async function triggerBossIntro() {
   if (!state.bossScene) return;
+  stopTimer();
   const mod = await loadBossModule();
   const thermosChar = (state.config?.characters || []).find((c) => c.id === 'thermos');
   const thermosImgUrl = thermosChar?.avatar ? assetUrl(thermosChar.avatar) : '';
@@ -2293,6 +2298,45 @@ function closeLootInventoryModal({ fromHistory = false } = {}) {
   wakeSearchHud();
 }
 
+function openLootboxReveal(entry, { onAfterClose = null } = {}) {
+  if (!entry) {
+    if (typeof onAfterClose === 'function') onAfterClose();
+    return;
+  }
+  closeLootboxReveal({ fromHistory: true });
+  let closedByNav = false;
+  let afterCalled = false;
+  const handle = showLootboxRevealOverlay(entry, {
+    onClose: () => {
+      if (state.lootRevealHandle === handle) state.lootRevealHandle = null;
+      if (!closedByNav) state.nav?.popFromUi();
+      wakeSearchHud();
+      if (!afterCalled) {
+        afterCalled = true;
+        if (typeof onAfterClose === 'function') onAfterClose();
+      }
+    }
+  });
+  state.lootRevealHandle = {
+    closeFromHistory: () => {
+      closedByNav = true;
+      handle.close();
+    }
+  };
+  state.nav?.push('overlay', { id: 'loot-reveal' });
+  wakeSearchHud();
+}
+
+function closeLootboxReveal({ fromHistory = false } = {}) {
+  if (!state.lootRevealHandle) return;
+  const h = state.lootRevealHandle;
+  state.lootRevealHandle = null;
+  if (fromHistory) {
+    h.closeFromHistory();
+  }
+  wakeSearchHud();
+}
+
 function renderBooksShelf() {
   const section = document.getElementById('books-shelf-section');
   const switcher = document.getElementById('season-switcher');
@@ -2402,10 +2446,11 @@ function renderBooksShelf() {
         void card.offsetWidth;
         card.classList.add('is-shake');
         vibrateFeedback([30, 40, 30]);
+        const freeplayHint = isQaAllowed() ? ' – oder aktiviere den Freispiel-Modus unter ⚙️.' : '.';
         showToast(
           unlockInfo.requiresBoss
-            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“ – oder aktiviere den Freispiel-Modus unter ⚙️.`
-            : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}). Oder aktiviere den Freispiel-Modus unter ⚙️.`,
+            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“${freeplayHint}`
+            : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal})${freeplayHint}`,
           'info'
         );
         return;
@@ -2661,6 +2706,7 @@ function activateViewerMode(is3d) {
 }
 
 async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {}) {
+  const mySeq = ++state.sceneLoadSeq;
   unlockStoryAudio();
   const scenes = getMainScenes();
   if (!scenes.length) return;
@@ -2760,6 +2806,8 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
       showToast('Szenenbild konnte nicht geladen werden.', 'error');
     }
   }
+
+  if (mySeq !== state.sceneLoadSeq || state.currentView !== 'search' || state.inBossMode) return;
 
   const allDone = scene.targets.length > 0 && scene.targets.every((t) => foundSet.has(t.id));
   const afterSceneReady = () => {
@@ -2963,6 +3011,10 @@ function handleTargetHit(target) {
 
   if (!Array.isArray(state.foundByScene[scene.id])) state.foundByScene[scene.id] = [];
   const prevFoundSet = new Set(state.foundByScene[scene.id]);
+  if (!isTargetChainUnlocked(target, prevFoundSet)) {
+    showToast('🔒 Finde zuerst den zugehörigen Hinweis dieser Bonus-Kette!', 'info');
+    return;
+  }
   if (!prevFoundSet.has(target.id)) {
     state.foundByScene[scene.id].push(target.id);
     saveProgress();
@@ -2992,6 +3044,8 @@ function handleTargetHit(target) {
   for (const unlocked of newlyUnlockedChain) {
     showToast(`🔗 Bonus-Kette freigeschaltet: ${unlocked.label}!`, 'info');
   }
+  let openedLootReveal = false;
+  let lootAfterClose = null;
   if (target.lootTrophy) {
     const lootRes = collectLootTrophy(state.lootInventory, state.bookId, scene.id, target.lootTrophy, {
       worldTitle: scene.title
@@ -3000,7 +3054,14 @@ function handleTargetHit(target) {
       state.lootInventory = lootRes.inventory;
       writeJsonStorage(LOOT_INVENTORY_STORAGE_KEY, state.lootInventory);
       updateLootInventoryUi();
-      window.setTimeout(() => showLootboxRevealOverlay(lootRes.entry), 280);
+      openedLootReveal = true;
+      window.setTimeout(() => {
+        openLootboxReveal(lootRes.entry, {
+          onAfterClose: () => {
+            if (typeof lootAfterClose === 'function') lootAfterClose();
+          }
+        });
+      }, 280);
     }
   }
   state.tutorialCoach?.notifyFound(target);
@@ -3012,7 +3073,11 @@ function handleTargetHit(target) {
   if (state.bossScene && !state.bossUnlocked && computeMainProgress(state.config?.scenes, state.foundByScene).allFound) {
     unlockBossAndPersist();
     showToast('⚡ Geheime Bonus-Welt 9 freigeschaltet!', 'success');
-    window.setTimeout(() => triggerBossIntro(), 500);
+    if (openedLootReveal) {
+      lootAfterClose = () => triggerBossIntro();
+    } else {
+      window.setTimeout(() => triggerBossIntro(), 500);
+    }
     return;
   }
 
@@ -3030,9 +3095,13 @@ function handleTargetHit(target) {
 
   if (newlyUnlockedIds.length > 0) {
     const nextBookId = newlyUnlockedIds[0];
-    window.setTimeout(() => {
-      openBookUnlockModal(nextBookId);
-    }, 600);
+    if (openedLootReveal) {
+      lootAfterClose = () => openBookUnlockModal(nextBookId);
+    } else {
+      window.setTimeout(() => {
+        openBookUnlockModal(nextBookId);
+      }, 600);
+    }
   }
 }
 
@@ -3107,6 +3176,10 @@ async function init() {
         }
         if (oid === 'loot-modal') {
           closeLootInventoryModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'loot-reveal') {
+          closeLootboxReveal({ fromHistory: true });
           return;
         }
         if (oid === 'reset-modal') {
@@ -3451,6 +3524,9 @@ async function init() {
     state.freeplayAll = readFreeplayAll();
     updateFreeplayUi();
     loadProgress();
+    state.lootInventory = readJsonStorage(LOOT_INVENTORY_STORAGE_KEY, {});
+    updateLootInventoryUi();
+    state.seenIntros = loadSeenIntros();
     recomputeBookUnlocks({ persistNewlyEarned: false });
     initBossStateForCurrentBook();
     renderOverview();

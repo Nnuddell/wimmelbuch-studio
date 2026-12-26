@@ -182,6 +182,18 @@ function extractStaticRelativeImports(code) {
   return [...imports];
 }
 
+export function parsePublishedPreviewNames(content) {
+  const names = new Set();
+  for (const rawLine of String(content || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!line.includes('..') && !line.includes('/') && !line.includes('\\')) {
+      names.add(line);
+    }
+  }
+  return names;
+}
+
 export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = false } = {}) {
   let out = String(html || '');
   const processGroup = (group, keep) => {
@@ -235,18 +247,20 @@ async function buildPages() {
     }
   }
 
-  // 1b) Optionale Entwurfs-Vorschauen (strikt NUR im DEV-Kanal & bei explizitem Opt-in, nie im SW-Precache)
+  // 1b) Optionale Entwurfs-Vorschauen (strikt NUR im DEV-Kanal & explizite Allow-List in previews/PUBLISH, nie im SW-Precache)
   const previewsDir = path.join(PROJECT_ROOT, 'previews');
-  const includePreviews =
-    isDev &&
-    (process.argv.includes('--include-previews') ||
-      process.env.INCLUDE_PREVIEWS === '1' ||
-      (await exists(path.join(previewsDir, 'PUBLISH'))));
-  if (includePreviews && (await exists(previewsDir))) {
+  const includeAllPreviews =
+    isDev && (process.argv.includes('--include-previews') || process.env.INCLUDE_PREVIEWS === '1');
+  const publishListPath = path.join(previewsDir, 'PUBLISH');
+  const allowedPreviewNames =
+    isDev && !includeAllPreviews && (await exists(publishListPath))
+      ? parsePublishedPreviewNames(await fs.readFile(publishListPath, 'utf8'))
+      : null;
+  if (isDev && (includeAllPreviews || (allowedPreviewNames && allowedPreviewNames.size > 0)) && (await exists(previewsDir))) {
     for (const entry of await fs.readdir(previewsDir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
-      }
+      if (!entry.isDirectory()) continue;
+      if (!includeAllPreviews && !allowedPreviewNames.has(entry.name)) continue;
+      await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
     }
   }
 
@@ -374,9 +388,6 @@ async function buildPages() {
         if (line.avatar && (await exists(path.join(bookDest, line.avatar)))) {
           precacheUrls.add(`${basePrefix}/${line.avatar}`);
         }
-        if (line.audio && (await exists(path.join(bookDest, line.audio)))) {
-          precacheUrls.add(`${basePrefix}/${line.audio}`);
-        }
       }
     }
   }
@@ -471,23 +482,26 @@ async function buildPages() {
     }
   }
 
-  // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder + Periodic Background Sync)
+  // 6) Service Worker (Zweistufiger Cache: SHELL_CACHE wird bei Updates erneuert, MEDIA_CACHE für Kacheln/MP3/GLB bleibt erhalten)
   const cachePrefix = isDev ? 'wimmelbuch-pwa-dev-' : 'wimmelbuch-pwa-';
+  const mediaCacheName = isDev ? 'wimmelbuch-media-dev-v1' : 'wimmelbuch-media-v1';
   const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
   const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
   const notifyTag = isDev ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
   const devBypassLine = isDev ? '' : "\n  if (url.pathname.includes('/dev/')) return;";
   const activateFilterExpr = isDev
-    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`
-    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`;
+    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`
+    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`;
 
   const swSource = `const CHANNEL = ${JSON.stringify(channel)};
 const APP_VERSION = ${JSON.stringify(appVersion)};
 const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
-const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
+const SHELL_CACHE = CACHE_PREFIX + APP_VERSION;
+const MEDIA_CACHE = ${JSON.stringify(mediaCacheName)};
 const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
+const INSTALL_BATCH_SIZE = 8;
 
 function isNetworkFirstRequest(req, url) {
   if (req.mode === 'navigate') return true;
@@ -500,6 +514,32 @@ function isNetworkFirstRequest(req, url) {
     p.endsWith('/book.config.json') ||
     p.endsWith('/manifest.webmanifest')
   );
+}
+
+async function fetchWithRetry(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(new Request(url, { cache: 'reload' }));
+      if (res && res.ok) return res;
+    } catch {
+      // Kurz warten und 1× wiederholen
+    }
+  }
+  return null;
+}
+
+async function precacheInBatches(cache, urls) {
+  for (let i = 0; i < urls.length; i += INSTALL_BATCH_SIZE) {
+    const batch = urls.slice(i, i + INSTALL_BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (url) => {
+        const res = await fetchWithRetry(url);
+        if (res) {
+          await cache.put(url, res);
+        }
+      })
+    );
+  }
 }
 
 async function checkRemoteUpdateInBackground() {
@@ -534,17 +574,8 @@ async function checkRemoteUpdateInBackground() {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) =>
-        Promise.all(
-          PRECACHE_URLS.map(async (url) => {
-            const res = await fetch(new Request(url, { cache: 'reload' }));
-            if (res && res.ok) {
-              await cache.put(url, res);
-            }
-          })
-        )
-      )
+    caches.open(SHELL_CACHE)
+      .then((cache) => precacheInBatches(cache, PRECACHE_URLS))
       .then(() => self.skipWaiting())
   );
 });
@@ -609,12 +640,12 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, copy));
+            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
           }
           return res;
         })
         .catch(() =>
-          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+          caches.open(SHELL_CACHE).then((c) => c.match(req)).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
         )
     );
     return;
@@ -626,7 +657,7 @@ self.addEventListener('fetch', (event) => {
       return fetch(req).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          caches.open(MEDIA_CACHE).then((c) => c.put(req, copy));
         }
         return res;
       });

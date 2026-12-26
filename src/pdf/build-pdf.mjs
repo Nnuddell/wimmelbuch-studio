@@ -34,10 +34,21 @@ function renderStars(difficulty) {
 async function findBrowserExecutable() {
   const candidates = [
     process.env.CHROME_PATH,
+    // Windows
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    // macOS
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    // Linux
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/microsoft-edge'
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -48,7 +59,11 @@ async function findBrowserExecutable() {
       // Nächsten Pfad prüfen
     }
   }
-  throw new Error('Weder Google Chrome noch Microsoft Edge wurde gefunden.');
+  throw new Error('Kein Chromium-Browser (Chrome / Edge / Chromium) gefunden. Setze ggf. CHROME_PATH.');
+}
+
+export function getPrintableScenes(config) {
+  return (Array.isArray(config?.scenes) ? config.scenes : []).filter((s) => !s?.secretBonus);
 }
 
 async function createLoupeCrop(scenePath, target, color, idx, outPath, zoomFactor = 4.0) {
@@ -154,7 +169,7 @@ function buildBarcodeSvg(seedText = '978-3-00-000047-2') {
 }
 
 export function buildCoverPageHtml(config, { assetPrefix = '/book/' } = {}) {
-  const scenes = config.scenes || [];
+  const scenes = getPrintableScenes(config);
   const isSpreadWrap = config.cover?.layout === 'spread-wrap';
   if (!isSpreadWrap) {
     return `
@@ -382,10 +397,11 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
   const charMap = new Map((config.characters || []).map((c) => [c.id, c]));
   const zoomFactor = Number(config.pdf?.solutionZoomFactor || 4.0);
 
-  // Dimensionen & Zoom-Lupen für alle Szenen vorbereiten
+  // Dimensionen & Zoom-Lupen für alle druckbaren Hauptwelten (ohne geheime Bonus-/Boss-Szenen)
+  const printableScenes = getPrintableScenes(config);
   const sceneMeta = [];
-  for (let sIdx = 0; sIdx < config.scenes.length; sIdx++) {
-    const scene = config.scenes[sIdx];
+  for (let sIdx = 0; sIdx < printableScenes.length; sIdx++) {
+    const scene = printableScenes[sIdx];
     const scenePath = path.join(bookDir, scene.image);
     const meta = await sharp(scenePath).metadata();
     const loupes = [];
@@ -497,10 +513,10 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
     const backTip = backCfg.tip || '<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.';
     const backWorlds = Array.isArray(backCfg.worlds) && backCfg.worlds.length > 0
       ? backCfg.worlds
-      : [...new Set((config.scenes || []).map((s) => s.world).filter(Boolean))].slice(0, 4).map((w) => ({
+      : [...new Set(printableScenes.map((s) => s.world).filter(Boolean))].slice(0, 4).map((w) => ({
           icon: '📍',
           title: w,
-          subtitle: (config.scenes || []).filter((s) => s.world === w).map((s) => s.title).join(' · ')
+          subtitle: printableScenes.filter((s) => s.world === w).map((s) => s.title).join(' · ')
         }));
     const backWorldsHtml = backWorlds.map((w) => `
       <div class="world-box"><strong>${escapeHtml(w.icon ? `${w.icon} ${w.title}` : w.title)}</strong><span>${escapeHtml(w.subtitle || '')}</span></div>

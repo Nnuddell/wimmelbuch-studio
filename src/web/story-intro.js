@@ -46,7 +46,7 @@ export function estimateReadingDurationMs(text) {
 
 let sharedAudioCtx = null;
 
-function getSharedAudioCtx() {
+export function getSharedAudioCtx() {
   if (typeof window === 'undefined') return null;
   if (!sharedAudioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -87,18 +87,20 @@ function playShortTone(ctx, f0, f1, start, dur, wave = 'sine', vol = 0.08) {
 }
 
 export function playPigeonCooSfx(enabled = true) {
-  if (!enabled) return;
+  if (!enabled) return [];
   try {
     const ctx = unlockStoryAudio();
-    if (!ctx) return;
+    if (!ctx) return [];
     const now = ctx.currentTime;
     // Two-syllable playful pigeon "Gurr-guuu!"
-    playShortTone(ctx, 410, 560, now, 0.14, 'sine', 0.11);
-    playShortTone(ctx, 510, 390, now + 0.15, 0.18, 'sine', 0.10);
-    playShortTone(ctx, 430, 520, now + 0.37, 0.13, 'triangle', 0.07);
-    playShortTone(ctx, 490, 340, now + 0.49, 0.30, 'sine', 0.09);
+    return [
+      playShortTone(ctx, 410, 560, now, 0.14, 'sine', 0.11),
+      playShortTone(ctx, 510, 390, now + 0.15, 0.18, 'sine', 0.10),
+      playShortTone(ctx, 430, 520, now + 0.37, 0.13, 'triangle', 0.07),
+      playShortTone(ctx, 490, 340, now + 0.49, 0.30, 'sine', 0.09)
+    ];
   } catch {
-    // WebAudio optional
+    return [];
   }
 }
 
@@ -106,21 +108,31 @@ function playPreCue(ctx, fx) {
   const now = ctx.currentTime;
   if (fx === 'pa-intercom') {
     // Classic German rail ding-dong-ding pre-chime
-    playShortTone(ctx, 587.33, 587.33, now, 0.22, 'triangle', 0.07);
-    playShortTone(ctx, 493.88, 493.88, now + 0.20, 0.24, 'triangle', 0.065);
-    playShortTone(ctx, 392.0, 392.0, now + 0.41, 0.34, 'sine', 0.06);
-    return 0.62;
+    return {
+      delaySec: 0.62,
+      oscs: [
+        playShortTone(ctx, 587.33, 587.33, now, 0.22, 'triangle', 0.07),
+        playShortTone(ctx, 493.88, 493.88, now + 0.20, 0.24, 'triangle', 0.065),
+        playShortTone(ctx, 392.0, 392.0, now + 0.41, 0.34, 'sine', 0.06)
+      ]
+    };
   }
   if (fx === 'walkie-talkie') {
-    playShortTone(ctx, 1320, 980, now, 0.06, 'square', 0.045);
-    playShortTone(ctx, 980, 1480, now + 0.06, 0.05, 'square', 0.035);
-    return 0.14;
+    return {
+      delaySec: 0.14,
+      oscs: [
+        playShortTone(ctx, 1320, 980, now, 0.06, 'square', 0.045),
+        playShortTone(ctx, 980, 1480, now + 0.06, 0.05, 'square', 0.035)
+      ]
+    };
   }
   if (fx === 'cyber-intercom') {
-    playShortTone(ctx, 660, 1320, now, 0.09, 'sine', 0.045);
-    return 0.12;
+    return {
+      delaySec: 0.12,
+      oscs: [playShortTone(ctx, 660, 1320, now, 0.09, 'sine', 0.045)]
+    };
   }
-  return 0;
+  return { delaySec: 0, oscs: [] };
 }
 
 const reverbBufferCache = new Map();
@@ -345,6 +357,7 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     let timerId = 0;
     let sourceNode = null;
     let cleanupFx = null;
+    let activeOscs = [];
 
     let resolveDone;
     const done = new Promise((resolve) => {
@@ -358,6 +371,13 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
         window.clearTimeout(timerId);
         timerId = 0;
       }
+      for (const osc of activeOscs) {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {}
+      }
+      activeOscs = [];
       if (sourceNode) {
         try {
           sourceNode.onended = null;
@@ -388,7 +408,12 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     }
 
     if (line?.sfx === 'pigeon-coo') {
-      playPigeonCooSfx(true);
+      const ctxCoo = unlockStoryAudio();
+      if (!ctxCoo) {
+        fallbackTimer(estimateReadingDurationMs(line?.text));
+        return { done, stop: () => finish('stopped') };
+      }
+      activeOscs = playPigeonCooSfx(true);
       if (typeof onStart === 'function') onStart(true);
       timerId = window.setTimeout(() => finish('ended'), 1750);
       return { done, stop: () => finish('stopped') };
@@ -407,26 +432,41 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     }
 
     loadBuffer(audioUrl)
-      .then((audioBuf) => {
+      .then(async (audioBuf) => {
         if (settled || activeToken !== myToken) return;
         if (!audioBuf) {
           fallbackTimer(estimateReadingDurationMs(line?.text));
           return;
         }
+        if (ctx.state === 'suspended') {
+          await Promise.race([
+            ctx.resume().catch(() => {}),
+            new Promise((r) => window.setTimeout(r, 250))
+          ]);
+        }
+        if (settled || activeToken !== myToken) return;
+        if (ctx.state !== 'running') {
+          fallbackTimer(estimateReadingDurationMs(line?.text));
+          return;
+        }
         const fx = line?.fx || 'none';
-        const delaySec = playPreCue(ctx, fx);
+        const preCue = playPreCue(ctx, fx);
+        const delaySec = preCue.delaySec;
+        activeOscs.push(...preCue.oscs);
         sourceNode = ctx.createBufferSource();
         sourceNode.buffer = audioBuf;
         cleanupFx = buildVoiceFxChain(ctx, sourceNode, fx);
         sourceNode.onended = () => {
           if (settled || activeToken !== myToken) return;
           if (fx === 'walkie-talkie') {
-            playShortTone(ctx, 1180, 620, ctx.currentTime, 0.06, 'square', 0.035);
+            activeOscs.push(playShortTone(ctx, 1180, 620, ctx.currentTime, 0.06, 'square', 0.035));
           }
           finish('ended');
         };
         if (typeof onStart === 'function') onStart(true);
         sourceNode.start(ctx.currentTime + delaySec);
+        const watchdogMs = Math.ceil((audioBuf.duration + delaySec + 1.5) * 1000);
+        timerId = window.setTimeout(() => finish('ended'), watchdogMs);
       })
       .catch(() => {
         if (settled || activeToken !== myToken) return;
@@ -685,12 +725,7 @@ export function showWorldIntroBriefing({
     }
     soundBtn.textContent = curSound ? '🔊' : '🔇';
     soundBtn.setAttribute('aria-pressed', curSound ? 'true' : 'false');
-    if (!curSound) {
-      player.stop();
-      setSpeaking(false);
-    } else {
-      showLine(curIdx, true);
-    }
+    showLine(curIdx, true);
   });
 
   skipBtn?.addEventListener('click', (e) => {

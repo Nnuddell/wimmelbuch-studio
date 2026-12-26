@@ -3,7 +3,12 @@ import os
 import sys
 import bpy
 
-SCRIPT_DIR = r"c:\Users\Jannik Haupt\Downloads\Bücher\wimmelbuch-studio\src\scripts\blender"
+SCRIPT_DIR = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.environ.get("WIMMELBUCH_BLENDER_DIR")
+    or os.path.join(os.getcwd(), "src", "scripts", "blender")
+)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
