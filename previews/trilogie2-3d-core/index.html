@@ -287,9 +287,9 @@
     <header class="panel">
       <div class="top-row">
         <div>
-          <span class="eyebrow">DEV · Staffel 2 · Echtes Blender-3D (v3)</span>
-          <h1>🧱 3D-Stamm-Set (6 Kern-Assets · Welt-Themes)</h1>
-          <p class="sub">Feinschliff v3: klar sichtbare Kaffee-Hand, 512px Pixar-PBR-Texturen (WebP, ~3 MB), nahtlose UVs &amp; Live-Umschalter zwischen Standard und Welt 1!</p>
+          <span class="eyebrow">DEV · Staffel 2 · Voll-Stil-Welt-Sets (Blender 5.3)</span>
+          <h1>🧱 3D-Stamm-Set &amp; Welt-1-Voll-Stil</h1>
+          <p class="sub">Kompletter Welt-Stil statt nur Mütze: Alle 6 Kern-Assets wechseln Outfit &amp; 3D-Grafikstil passend zur Welt (Sonnenbrille, Haare &amp; Kaffee bleiben immer!). Tippe ein Objekt an oder schalte oben um.</p>
         </div>
         <div class="btn-row">
           <a class="btn" href="../../">← Zur DEV-App</a>
@@ -302,15 +302,15 @@
 
     <section class="panel">
       <div class="theme-bar" id="theme-bar" role="group" aria-label="Welt-Look umschalten">
-        <span class="theme-label">Welt-Look:</span>
-        <button type="button" class="theme-btn active" data-theme="default">🧥 Standard-Look</button>
-        <button type="button" class="theme-btn" data-theme="w01_mario">🍄 Welt 1: Pilzkönigreich</button>
+        <span class="theme-label">Welt-Stil:</span>
+        <button type="button" class="theme-btn active" data-theme="w01_mario">🍄 Welt 1: Pilzkönigreich (Voll-Stil)</button>
+        <button type="button" class="theme-btn" data-theme="default">🧥 Basis-Stamm-Set</button>
       </div>
       <div class="stage-shell" id="stage-shell">
         <canvas id="canvas-3d"></canvas>
         <div class="loader-overlay" id="loader">
           <div class="spinner"></div>
-          <span id="loader-text">Lade Blender-3D-Szene (512px Pixar-PBR · WebP) …</span>
+          <span id="loader-text">Lade Welt 1: Pilzkönigreich (Voll-Stil · WebP) …</span>
         </div>
         <div class="hud-top">
           <span class="hud-pill" id="selected-pill">🌐 Alle 6 Stamm-Assets</span>
@@ -348,74 +348,66 @@
     import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
 
     const THEMES = {
-      default: {
-        id: 'default',
-        label: '🧥 Standard-Look',
-        glb: './assets/core-parade.glb',
-        studioBg: '#181d29',
-        summary: 'Standard-Stamm-Set mit tiefem Frottee-Burgunder, 512px Pixar-PBR-Maps, WebP-Kompression & sichtbar greifender Kaffee-Hand.'
-      },
       w01_mario: {
         id: 'w01_mario',
-        label: '🍄 Welt 1: Pilzkönigreich',
+        label: '🍄 Welt 1: Pilzkönigreich (Voll-Stil)',
         glb: './assets/core-parade-w01.glb',
-        studioBg: '#1d2b44',
-        summary: 'Pilzkönigreich-Variante: Herr Niemand mit roter Pilz-Kappe & Punkte-Sleeve, Navi-Bot mit Rennflagge & Stern, Thermos im Kart-Look, goldene ?-Block-Lootbox, T-Pose-Mini-Kappe & Rot-Weiß-Curbs.'
+        studioBg: '#274978',
+        pillTag: '🍄 W1 Voll-Stil',
+        summary: 'Komplettes Pilzkönigreich-Set im Nintendo-/Illumination-Glossy-Stil: Kart-Rennfahrer-Niemand, Lakitu-Wolken-Navi-Bot, Warp-Pipe-Thermos, echter ?-Block-Lootbox, T-Pose-Klempner & Kart-Rennstrecke!',
+        assetTitles: {
+          all: 'Welt 1: Pilzkönigreich-Kart-Stau (Voll-Stil)',
+          niemand: 'Kart-Rennfahrer-Niemand (Welt 1)',
+          navibot: 'Lakitu-Wolken-Kart-Drohne (Navi-Bot 404)',
+          thermos: 'Pilzkönigreich-Turbo-Thermos',
+          lootbox: 'Echter Super-Mario-?-Block als Lootbox',
+          tpose: 'Unbemalter T-Pose-Klempner-Dummy',
+          ladder: 'Warp-Pipe- & Kart-Curb-Poolleiter'
+        },
+        assetDescs: {
+          niemand: 'Burgunderrot-weißer Kart-Rennanzug mit Brust-Yoke, silbernem Reißverschluss, Gold-Schnalle, „N“-Brustpatch, roter „N“-Rennkappe, weißen Renn-Handschuhen (greifen sichtbar um den Punkte-Kaffeebecher!), Knie-Schonern & Sneakern — Sonnenbrille & Haare bleiben.',
+          navibot: 'Schwebt auf einer flauschigen 3D-Lakitu-Wolke in glänzendem Rot-Weiß mit Rennflaggen-Stirnband, roten Spoilern & goldenem Super-Stern über der cyanfarbenen 404-Anzeige.',
+          thermos: 'Bauchigere gelbe Emaille mit Kart-Zielflaggen-Band, gestuftem grünem Warp-Pipe-Kragen, rotem Renn-Griff, !-Warndreieck & 10 schwebenden Glitch-Pixeln.',
+          lootbox: 'Glänzend goldener ?-Block mit plastischen weißen 3D-Fragezeichen und braunem Schlagschatten rundherum, Ecknieten, ?-Schloss & 99,99-€-Preisschild am Münzring.',
+          tpose: 'Weiterhin 100 % unbemaltes Tabletop-Primer-Grau — aber komplett als knubbeliger Klempner in starrer T-Pose: Latzhose mit Knöpfen, Rundbauch, Riesen-Handschuhe, Knollennase, 3D-Schnauzer & Kappe!',
+          ladder: 'Dicke glänzend grüne Mario-Warp-Pipes mit Kragen, 4 rot-weiße Kart-Curb-Stufen & goldene Münz-Schraubenköpfe.'
+        }
+      },
+      default: {
+        id: 'default',
+        label: '🧥 Basis-Stamm-Set',
+        glb: './assets/core-parade.glb',
+        studioBg: '#181d29',
+        pillTag: 'Basis-Set',
+        summary: 'Neutrales Basis-Stamm-Set (Vorlage für neue Welten): tiefer Frottee-Burgunder, 512px Pixar-PBR-Maps, WebP-Kompression & sichtbar greifende Kaffee-Hand.',
+        assetTitles: {
+          all: 'Neutrales 3D-Stamm-Set (Vorlage)',
+          niemand: 'Herr Niemand 3D (Basis-Bademantel)',
+          navibot: 'Navi-Bot 404 (Basis-Drohne)',
+          thermos: 'Gelbe Glitch-Thermoskanne',
+          lootbox: 'Legendäre Lootbox (Violett-Gold)',
+          tpose: 'Grauer T-Pose-Soldat (Running-Gag)',
+          ladder: 'Geklaute Sims-Poolleiter (Chrom)'
+        },
+        assetDescs: {
+          niemand: 'Burgunderroter Frottee-Bademantel, Schalkragen, nahtloser Rollkragen-Ausschnitt, Sonnenbrille, 512px Haut mit Bartstoppeln, gekämmte Haare & klar sichtbar um den Becher greifende linke Hand.',
+          navibot: 'Schwebende cyanfarbene Drohne mit Auf-und-Ab-Animation, LED-Grinsegesicht („404“), Flügelchen & leuchtender !-Antenne.',
+          thermos: 'Glatte gelbe Emaille mit gebürstetem Edelstahl-Deckel, !-Warndreieck, violett-cyan Glitch-Riss & 10 Pixel-Würfeln.',
+          lootbox: 'Hammerschlag-Gold & satinierte königsviolette Lackflächen, Runen-Rahmen, 3D-?-Schloss & 99,99-€-Preisschild.',
+          tpose: 'Unbemalte fein-matte Tabletop-Soldatenfigur in starrer T-Pose — versteckt sich in jeder Spielwelt im jeweiligen Welt-Look!',
+          ladder: 'Seidiges Chrom & präzise Rauten-Stufen — verschwindet in Welt 3 und taucht überall absurd wieder auf.'
+        }
       }
     };
 
     const ASSETS = [
-      {
-        id: 'all',
-        node: null,
-        label: '🌐 Alle 6',
-        title: 'Komplette 3D-Stamm-Bibliothek (Pixar-PBR v3)',
-        desc: 'Sichtbare Kaffee-Hand, 512×512 Normal/Roughness/Sheen-PBR (WebP), nahtlose Zylinder-UVs & umschaltbare Welt-Outfits.',
-        camPos: [0, 2.55, 6.6],
-        target: [0, 0.85, -0.15]
-      },
-      {
-        id: 'niemand',
-        node: 'ASSET_herr_niemand',
-        label: '🧥 Herr Niemand',
-        title: 'Herr Niemand 3D (burgunderroter Bademantel)',
-        desc: 'Schalkragen, nahtloser Rollkragen-Ausschnitt, Sonnenbrille, 512px Haut mit Bartstoppeln, gekämmte Haare & klar sichtbar um den Becher greifende linke Hand!'
-      },
-      {
-        id: 'navibot',
-        node: 'ASSET_navibot_404',
-        label: '🤖 Navi-Bot 404',
-        title: 'Navi-Bot 404 (Tutorial-Drohne & späterer Endboss)',
-        desc: 'Schwebende cyanfarbene Drohne mit animierter Auf-und-Ab-Bewegung, LED-Grinsegesicht („404“), Flügelchen & leuchtender !-Antenne (Welt 1: Rennflaggen-Band & Stern).'
-      },
-      {
-        id: 'thermos',
-        node: 'ASSET_glitch_thermos',
-        label: '⚡ Thermoskanne',
-        title: 'Gelbe Glitch-Thermoskanne',
-        desc: 'Glatte gelbe Emaille mit gebürstetem Edelstahl-Deckel, !-Warndreieck, leuchtendem violett-cyan Riss & 10 Pixel-Würfeln (Welt 1: Kart-Band & grüner Röhrenring).'
-      },
-      {
-        id: 'lootbox',
-        node: 'ASSET_legendary_lootbox',
-        label: '🎁 Lootbox',
-        title: 'Legendäre Lootbox (3. Stamm-Suchziel)',
-        desc: 'Hammerschlag-Gold & satinierte Lackflächen, Runen-Rahmen, 3D-?-Schloss & 99,99-€-Preisschild (Welt 1: sonnengoldener ?-Block-Look).'
-      },
-      {
-        id: 'tpose',
-        node: 'ASSET_tpose_npc',
-        label: '🧍 T-Pose-NPC',
-        title: 'Grauer T-Pose-Dummy (Running-Gag)',
-        desc: 'Unbemalte fein-matte Tabletop-Soldatenfigur in starrer T-Pose (Welt 1: graue Mini-Rennkappe auf dem Helm).'
-      },
-      {
-        id: 'ladder',
-        node: 'ASSET_sims_pool_ladder',
-        label: '🪜 Poolleiter',
-        title: 'Geklaute Sims-Poolleiter (Running-Gag)',
-        desc: 'Seidiges Chrom & präzise Rauten-Stufen (Welt 1: rot-weiße Kart-Curb-Streifen auf Stufen & Füßen).'
-      }
+      { id: 'all', node: null, label: '🌐 Alle 6', camPos: [0, 2.55, 6.6], target: [0, 0.85, -0.15] },
+      { id: 'niemand', node: 'ASSET_herr_niemand', label: '🧥 Herr Niemand' },
+      { id: 'navibot', node: 'ASSET_navibot_404', label: '🤖 Navi-Bot 404' },
+      { id: 'thermos', node: 'ASSET_glitch_thermos', label: '⚡ Thermoskanne' },
+      { id: 'lootbox', node: 'ASSET_legendary_lootbox', label: '🎁 Lootbox' },
+      { id: 'tpose', node: 'ASSET_tpose_npc', label: '🧍 T-Pose-NPC' },
+      { id: 'ladder', node: 'ASSET_sims_pool_ladder', label: '🪜 Poolleiter' }
     ];
 
     const VOTES = [
@@ -503,7 +495,7 @@
     scene.add(ptLoot);
 
     let dramaticMode = false;
-    let activeThemeId = 'default';
+    let activeThemeId = 'w01_mario';
     function applyLightMode() {
       const btn = document.getElementById('btn-light-mode');
       const theme = THEMES[activeThemeId] || THEMES.default;
@@ -551,10 +543,12 @@
 
     function updateInfoCard() {
       const meta = ASSETS.find((a) => a.id === activeAssetId) || ASSETS[0];
-      const theme = THEMES[activeThemeId] || THEMES.default;
-      selectedPill.textContent = `${meta.label} · ${activeThemeId === 'w01_mario' ? '🍄 W1' : 'Standard'}`;
-      document.getElementById('info-title').textContent = `${meta.label} — ${meta.title}`;
-      document.getElementById('info-desc').textContent = activeAssetId === 'all' ? theme.summary : meta.desc;
+      const theme = THEMES[activeThemeId] || THEMES.w01_mario;
+      selectedPill.textContent = `${meta.label} · ${theme.pillTag}`;
+      const title = (theme.assetTitles && theme.assetTitles[meta.id]) || meta.label;
+      const desc = meta.id === 'all' ? theme.summary : ((theme.assetDescs && theme.assetDescs[meta.id]) || theme.summary);
+      document.getElementById('info-title').textContent = `${meta.label} — ${title}`;
+      document.getElementById('info-desc').textContent = desc;
     }
 
     function disposeObjectTree(obj) {
@@ -721,7 +715,7 @@
       });
     });
 
-    loadTheme('default', true);
+    loadTheme('w01_mario', true);
 
     // Raycast tap selection (distinguish click/tap from orbit drag)
     const raycaster = new THREE.Raycaster();
@@ -824,9 +818,9 @@
     async function copyFeedback() {
       const v = VOTES.find((x) => x.id === vote);
       const note = document.getElementById('vote-note').value.trim();
-      const theme = THEMES[activeThemeId] || THEMES.default;
+      const theme = THEMES[activeThemeId] || THEMES.w01_mario;
       const text = [
-        `3D-Stamm-Set v3 Feedback (${theme.label}): **${v ? v.label : vote}**`,
+        `3D-Welt-Stil Feedback (${theme.label}): **${v ? v.label : vote}**`,
         note ? `Wünsche: ${note}` : ''
       ].filter(Boolean).join('\n');
       try {

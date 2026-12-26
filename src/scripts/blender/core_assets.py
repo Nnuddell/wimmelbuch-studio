@@ -16,8 +16,16 @@ os.makedirs(SCRATCH_DIR, exist_ok=True)
 
 
 # ---------------------------------------------------------------------------
-# Modular World-Theme Registry (extensible for all 24 Trilogie-2 worlds)
+# Modular World-Theme & Style Plugin Registry (extensible for all 24 worlds)
 # ---------------------------------------------------------------------------
+WORLD_STYLE_BUILDERS = {}
+
+
+def register_world_style(theme_id, config):
+    """Register a full per-world 3D style plugin (custom PBR + all 6 asset builders + stage)."""
+    WORLD_STYLE_BUILDERS[theme_id] = dict(config)
+
+
 WORLD_THEMES = {
     "default": {
         "id": "default",
@@ -855,6 +863,37 @@ def build_lootbox_tag_image(name="TEX_lootbox_tag"):
     return finalize_image(img, buf)
 
 
+def build_cap_n_badge_image(name="TEX_w01_cap_n"):
+    """256×256 crisp circular transparent-edge white emblem with burgundy ring & bold bright-red 'N'."""
+    S = 256
+    img, buf = make_rgba_image(name, S, S, fill=(0.0, 0.0, 0.0, 0.0))
+    # Circular white badge mask + burgundy inner border ring (ZERO square corners!)
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 128.0, y - 128.0)
+            if d <= 122.0:
+                a_bg = 1.0 if d <= 120.0 else max(0.0, (122.0 - d) / 2.0)
+                blend_px(buf, S, S, x, y, 0.98, 0.96, 0.93, a_bg)
+            if 102.0 <= d <= 116.0:
+                a = 1.0 if 104.0 <= d <= 114.0 else max(0.0, 1.0 - min(abs(d - 104.0), abs(d - 114.0)) / 2.0)
+                blend_px(buf, S, S, x, y, 0.72, 0.06, 0.08, a)
+    # Bold Nintendo-style red 'N' drawn via anti-aliased thick segments
+    red = (0.88, 0.06, 0.06, 1.0)
+    dark = (0.45, 0.02, 0.03, 0.45)
+    for (x0, y0, x1, y1, th) in (
+        (82, 68, 82, 188, 17),
+        (174, 68, 174, 188, 17),
+        (84, 184, 172, 72, 15.5),
+    ):
+        draw_segment(buf, S, S, x0 + 4, y0 - 4, x1 + 4, y1 - 4, th, dark)
+    draw_segment(buf, S, S, 82, 68, 82, 188, 16.5, red)
+    draw_segment(buf, S, S, 174, 68, 174, 188, 16.5, red)
+    draw_segment(buf, S, S, 84, 184, 172, 72, 15.0, red)
+    draw_segment(buf, S, S, 68, 66, 98, 66, 6.5, red)
+    draw_segment(buf, S, S, 158, 190, 188, 190, 6.5, red)
+    return finalize_image(img, buf)
+
+
 def build_niemand_skin_maps(prefix="TEX_niemand_skin"):
     """512×512 warm peach-apricot Pixar skin + soft rosy cheeks + finely blended 3-day stubble + pore roughness."""
     S = 512
@@ -1438,37 +1477,38 @@ def add_sculpted_hand(name, wrist_pos, palm_rot, curl, mat_skin, col, parent, fi
     return hand
 
 
-def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root):
-    """Sculpted left hand in exact cup-centered cylindrical coordinates — 4 fingers clearly wrap FRONT (-Y)!"""
+def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root, knuckle_mat=None, finger_scale=1.0):
+    """Sculpted left hand (bare skin OR racing glove!) wrapping 4 fingers cleanly across FRONT (-Y)!"""
     cx, cy, cz = cup_loc
     hand = bpy.data.objects.new(name, None)
     link_to_col(hand, col)
     parent_keep_local(hand, root)
+    kmat = knuckle_mat if knuckle_mat is not None else mat_skin
 
     # Outer palm hugging the +X side of the sleeve (cleanly outside sleeve radius 0.048)
     add_box(
         f"{name}_palm",
-        (0.028, 0.062, 0.072),
+        (0.028 * finger_scale, 0.062 * finger_scale, 0.072 * finger_scale),
         (cx + 0.056, cy + 0.002, cz - 0.003),
         (0.04, 0.0, -0.08),
         mat_skin,
         col,
         hand,
-        bevel=0.012,
+        bevel=0.012 * finger_scale,
         uv_scale=None,
     )
-    # Soft knuckle ridge along front-outer edge
+    # Soft knuckle ridge (burgundy padded knuckle bar for racing gloves!)
     add_tapered_tube(
         f"{name}_knuckles",
         [
-            (cx + 0.054, cy - 0.009, cz + 0.026),
-            (cx + 0.056, cy - 0.008, cz + 0.008),
-            (cx + 0.055, cy - 0.007, cz - 0.010),
-            (cx + 0.053, cy - 0.005, cz - 0.026),
+            (cx + 0.056, cy - 0.009, cz + 0.026),
+            (cx + 0.058, cy - 0.008, cz + 0.008),
+            (cx + 0.057, cy - 0.007, cz - 0.010),
+            (cx + 0.055, cy - 0.005, cz - 0.026),
         ],
-        0.0115,
+        0.0122 * finger_scale,
         [0.95, 1.05, 1.02, 0.88],
-        mat_skin,
+        kmat,
         col,
         hand,
         bevel_res=10,
@@ -1478,18 +1518,16 @@ def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root):
 
     # 4 distinct curved fingers wrapping horizontally around FRONT (-Y = -pi/2) of the coffee sleeve!
     finger_specs = [
-        ("index",  cz + 0.024, -1.94, 0.0090),
-        ("middle", cz + 0.007, -1.98, 0.0092),
-        ("ring",   cz - 0.010, -1.85, 0.0086),
-        ("pinky",  cz - 0.026, -1.64, 0.0078),
+        ("index",  cz + 0.024, -1.94, 0.0092 * finger_scale),
+        ("middle", cz + 0.007, -1.98, 0.0094 * finger_scale),
+        ("ring",   cz - 0.010, -1.85, 0.0088 * finger_scale),
+        ("pinky",  cz - 0.026, -1.64, 0.0080 * finger_scale),
     ]
     for fname, fz, th_end, base_r in finger_specs:
-        # 6 angles from outer-left (+X, -0.08) across front (-Y, -1.57) past center
         thetas = np.linspace(-0.08, th_end, 6)
         radii_cyl = [0.0555, 0.0550, 0.0540, 0.0534, 0.0528, 0.0520]
         pts = []
         for idx, (th, rc) in enumerate(zip(thetas, radii_cyl)):
-            # Slight downward relax toward fingertips
             pts.append((cx + rc * math.cos(th), cy + rc * math.sin(th), fz - idx * 0.0008))
         add_tapered_tube(
             f"{name}_{fname}",
@@ -1503,7 +1541,6 @@ def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root):
             samples_per_seg=4,
             uv_scale=(1.0, 1.0),
         )
-        # Tiny lighter knuckle crease hint via slight tip rounding (already capped!)
 
     # Opposable thumb wrapping smoothly around upper-back/inner side (+Y)
     thumb_pts = [
@@ -1516,7 +1553,7 @@ def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root):
     add_tapered_tube(
         f"{name}_thumb",
         thumb_pts,
-        0.0108,
+        0.0110 * finger_scale,
         [1.15, 1.02, 0.96, 0.88, 0.72],
         mat_skin,
         col,
@@ -1526,6 +1563,62 @@ def add_cup_gripping_hand(name, cup_loc, mat_skin, col, root):
         uv_scale=(1.0, 1.0),
     )
     return hand
+
+
+def add_coffee_cup(col, root, cup_loc, mat_cup, mat_sleeve, mat_lid, mat_sip, tilt=(0.03, -0.02, 0.0)):
+    """Reusable white to-go coffee cup + sleeve + lid + sipping hole."""
+    add_cyl("HN_coffee_cup", 0.036, 0.050, 0.145, cup_loc, tilt, mat_cup, col, root, 32, bevel=0.003, uv_mode="cyl_z", uv_scale=1.0)
+    add_cyl("HN_coffee_sleeve", 0.042, 0.048, 0.066, (cup_loc[0], cup_loc[1], cup_loc[2] - 0.002), tilt, mat_sleeve, col, root, 32, bevel=0.002, uv_mode="cyl_z", uv_scale=1.0)
+    add_cyl("HN_coffee_lid_rim", 0.054, 0.054, 0.018, (cup_loc[0] + 0.001, cup_loc[1] - 0.002, cup_loc[2] + 0.077), tilt, mat_lid, col, root, 32, bevel=0.004, uv_scale=None)
+    add_cyl("HN_coffee_lid_top", 0.048, 0.044, 0.018, (cup_loc[0] + 0.002, cup_loc[1] - 0.002, cup_loc[2] + 0.091), tilt, mat_lid, col, root, 32, bevel=0.004, uv_scale=None)
+    add_box("HN_coffee_sip", (0.016, 0.009, 0.006), (cup_loc[0] + 0.002, cup_loc[1] - 0.033, cup_loc[2] + 0.100), tilt, mat_sip, col, root, bevel=0.001, uv_scale=None)
+
+
+def add_niemand_trademark_head(col, root, pbr, theme_id="default", skin_coat=0.06):
+    """Herr Niemand's permanent trademark: sculpted face, stubble, Wayfarer sunglasses & tousled hair."""
+    skin_maps = build_niemand_skin_maps(f"TEX_{theme_id}_niemand_skin")
+    mat_skin = make_mat("MAT_niemand_skin", pbr_set=skin_maps, normal_strength=0.16, coat=skin_coat, subsurface=0.18)
+    mat_hair = make_mat("MAT_niemand_hair", pbr_set=pbr["niemand_hair"], normal_strength=0.24, coat=0.24)
+    mat_glass_frame = make_mat("MAT_sunglass_frame", (0.022, 0.024, 0.028), roughness=0.16, coat=0.92)
+    mat_glass_lens = make_mat("MAT_sunglass_lens", (0.015, 0.020, 0.028), roughness=0.04, metallic=0.48, coat=1.0)
+    mat_chrome = make_mat("MAT_niemand_rivet", pbr_set=pbr["brushed_steel"], metallic=0.95, roughness=0.18, normal_strength=0.08)
+
+    head, mat_skin_plain = add_sculpted_niemand_head(mat_skin, mat_hair, col, root)
+    add_cyl("HN_neck", 0.056, 0.060, 0.095, (0.0, -0.005, 1.54), (0, 0, 0), mat_skin_plain, col, root, 22, uv_scale=None)
+
+    for side, sx in (("L", 0.050), ("R", -0.050)):
+        tilt = 0.04 if sx > 0 else -0.04
+        add_box(f"HN_lens_{side}", (0.072, 0.012, 0.048), (sx, -0.145, 1.668), (0.06, tilt, 0), mat_glass_lens, col, root, bevel=0.006, uv_scale=None)
+        add_box(f"HN_frame_{side}", (0.082, 0.012, 0.057), (sx, -0.140, 1.669), (0.06, tilt, 0), mat_glass_frame, col, root, bevel=0.006, uv_scale=None)
+        add_uv_sphere(f"HN_rivet_{side}", 0.0045, (sx + (0.034 if sx > 0 else -0.034), -0.148, 1.686), (1.0, 0.6, 0.8), mat_chrome, col, root, segs=10, rings=8, uv_scale=None)
+    add_box("HN_bridge", (0.028, 0.013, 0.013), (0.0, -0.146, 1.678), (0, 0, 0), mat_glass_frame, col, root, bevel=0.003, uv_scale=None)
+    for side, sx in (("L", 0.090), ("R", -0.090)):
+        add_tapered_tube(f"HN_temple_{side}", [(sx, -0.138, 1.680), (sx * 1.28, -0.058, 1.676), (sx * 1.32, 0.024, 1.656)], 0.0065, [1.0, 0.9, 0.7], mat_glass_frame, col, root, bevel_res=8, uv_scale=(1.0, 1.0))
+
+    add_uv_sphere("HN_hair_cap", 0.130, (0.0, 0.024, 1.716), (0.93, 0.98, 0.82), mat_hair, col, root, segs=26, rings=18, uv_mode="spherical")
+    add_uv_sphere("HN_hair_back", 0.120, (0.0, 0.058, 1.646), (0.95, 0.80, 0.94), mat_hair, col, root, segs=24, rings=16, uv_mode="spherical")
+    locks = [
+        [(-0.088, -0.055, 1.768), (-0.118, -0.108, 1.735), (-0.100, -0.135, 1.705)],
+        [(-0.045, -0.065, 1.795), (-0.072, -0.118, 1.770), (-0.062, -0.144, 1.728)],
+        [(-0.005, -0.075, 1.815), (-0.020, -0.128, 1.795), (-0.015, -0.148, 1.750)],
+        [(0.022, -0.078, 1.820), (0.048, -0.128, 1.792), (0.082, -0.125, 1.745)],
+        [(0.065, -0.058, 1.802), (0.105, -0.102, 1.765), (0.122, -0.082, 1.716)],
+        [(-0.065, 0.010, 1.835), (-0.015, -0.045, 1.862), (0.068, -0.065, 1.822)],
+        [(-0.005, 0.025, 1.842), (-0.068, -0.022, 1.855), (-0.118, -0.052, 1.802)],
+        [(0.035, 0.035, 1.835), (0.095, -0.008, 1.822), (0.128, -0.038, 1.752)],
+        [(0.000, 0.062, 1.825), (0.048, 0.025, 1.840), (0.108, -0.002, 1.795)],
+        [(-0.095, 0.042, 1.775), (-0.130, 0.012, 1.730), (-0.126, -0.032, 1.665)],
+        [(0.095, 0.042, 1.775), (0.130, 0.012, 1.730), (0.126, -0.032, 1.665)],
+        [(-0.112, 0.005, 1.700), (-0.126, -0.025, 1.655), (-0.116, -0.042, 1.615)],
+        [(0.112, 0.005, 1.700), (0.126, -0.025, 1.655), (0.116, -0.042, 1.615)],
+        [(-0.082, 0.078, 1.762), (-0.102, 0.125, 1.675), (-0.086, 0.115, 1.568)],
+        [(-0.032, 0.098, 1.770), (-0.038, 0.140, 1.670), (-0.028, 0.120, 1.552)],
+        [(0.022, 0.098, 1.770), (0.028, 0.140, 1.670), (0.022, 0.120, 1.552)],
+        [(0.078, 0.078, 1.760), (0.098, 0.122, 1.672), (0.082, 0.112, 1.566)],
+    ]
+    for i, pts in enumerate(locks):
+        add_tapered_tube(f"HN_hair_{i}", pts, 0.031 if i < 9 else 0.027, [1.05, 0.86, 0.20], mat_hair, col, root, bevel_res=10, samples_per_seg=4, uv_scale=(0.8, 1.0))
+    return head, mat_skin_plain, mat_hair, mat_glass_frame
 
 
 def add_mario_racing_cap(name, loc, rot, scale_val, mat_red, mat_white, col, parent):
@@ -2389,12 +2482,14 @@ def export_glb(filepath, use_selection=True):
     return filepath
 
 
-def export_single_asset(root, filename):
+def export_single_asset(root, filename, out_dir=None):
+    target_dir = out_dir if out_dir is not None else LIB_DIR
+    os.makedirs(target_dir, exist_ok=True)
     orig = root.location.copy()
     root.location = (0.0, 0.0, 0.0)
     bpy.context.view_layer.update()
     select_hierarchy(root)
-    out_path = os.path.join(LIB_DIR, filename)
+    out_path = os.path.join(target_dir, filename)
     export_glb(out_path, use_selection=True)
     root.location = orig
     bpy.context.view_layer.update()
@@ -2456,26 +2551,41 @@ def setup_studio_cameras(col, theme):
 
 
 def build_core_parade(theme_id="default"):
-    theme = WORLD_THEMES.get(theme_id, WORLD_THEMES["default"])
+    base_theme = dict(WORLD_THEMES.get(theme_id, WORLD_THEMES["default"]))
+    plugin = WORLD_STYLE_BUILDERS.get(theme_id) or {}
+    if "world_bg" in plugin:
+        base_theme["world_bg"] = plugin["world_bg"]
+    if "label" in plugin:
+        base_theme["label"] = plugin["label"]
+
     clear_scene()
-    pbr = build_pbr_library(theme_id)
+    pbr = plugin["build_pbr"]() if "build_pbr" in plugin else build_pbr_library(theme_id)
     col_assets = ensure_collection("CORE_ASSETS")
     col_stage = ensure_collection("STAGE")
     col_studio = ensure_collection("STUDIO")
 
-    build_stage_pedestal(col_stage, pbr, theme)
+    stage_fn = plugin.get("build_stage_pedestal", build_stage_pedestal)
+    hn_fn = plugin.get("build_herr_niemand", build_herr_niemand)
+    nb_fn = plugin.get("build_navibot_404", build_navibot_404)
+    th_fn = plugin.get("build_glitch_thermos", build_glitch_thermos)
+    lb_fn = plugin.get("build_legendary_lootbox", build_legendary_lootbox)
+    tp_fn = plugin.get("build_tpose_npc", build_tpose_npc)
+    pl_fn = plugin.get("build_sims_pool_ladder", build_sims_pool_ladder)
+
+    suffix = f"-{plugin['file_suffix']}" if plugin.get("file_suffix") else ""
+    stage_fn(col_stage, pbr, base_theme)
     assets = [
-        (build_herr_niemand(col_assets, pbr, theme, (-2.15, -0.05, 0.0)), "herr-niemand.glb"),
-        (build_navibot_404(col_assets, pbr, theme, (-0.82, -0.35, 0.88)), "navibot-404.glb"),
-        (build_glitch_thermos(col_assets, pbr, theme, (0.35, -0.10, 0.42)), "glitch-thermos.glb"),
-        (build_legendary_lootbox(col_assets, pbr, theme, (1.58, -0.05, 0.0)), "legendary-lootbox.glb"),
-        (build_tpose_npc(col_assets, pbr, theme, (-1.18, 1.72, 0.0)), "tpose-npc.glb"),
-        (build_sims_pool_ladder(col_assets, pbr, theme, (1.05, 1.48, 0.0)), "sims-pool-ladder.glb"),
+        (hn_fn(col_assets, pbr, base_theme, (-2.15, -0.05, 0.0)), f"herr-niemand{suffix}.glb"),
+        (nb_fn(col_assets, pbr, base_theme, (-0.82, -0.35, 0.88)), f"navibot-404{suffix}.glb"),
+        (th_fn(col_assets, pbr, base_theme, (0.35, -0.10, 0.42)), f"glitch-thermos{suffix}.glb"),
+        (lb_fn(col_assets, pbr, base_theme, (1.58, -0.05, 0.0)), f"legendary-lootbox{suffix}.glb"),
+        (tp_fn(col_assets, pbr, base_theme, (-1.18, 1.72, 0.0)), f"tpose-npc{suffix}.glb"),
+        (pl_fn(col_assets, pbr, base_theme, (1.05, 1.48, 0.0)), f"sims-pool-ladder{suffix}.glb"),
     ]
-    cams = setup_studio_cameras(col_studio, theme)
+    cams = setup_studio_cameras(col_studio, base_theme)
     bpy.context.view_layer.update()
     return {
-        "theme": theme,
+        "theme": base_theme,
         "col_assets": col_assets,
         "col_stage": col_stage,
         "assets": assets,

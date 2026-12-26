@@ -8,8 +8,13 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 import core_assets
-
 importlib.reload(core_assets)
+
+import styles.style_w01_mario as style_w01_mario
+importlib.reload(style_w01_mario)
+
+W01_LIB_DIR = os.path.join(core_assets.PROJECT_ROOT, "assets-3d", "library", "w01-pilzkoenigreich")
+os.makedirs(W01_LIB_DIR, exist_ok=True)
 
 
 def _render_cam(cam, filename):
@@ -32,46 +37,45 @@ def _export_parade(col_assets, col_stage, out_glb):
 def main():
     summary = {"default": {}, "w01_mario": {}}
 
-    # --- PASS 1: Standard Core Set ---
+    # --- PASS 1: Basis-Stamm-Set (Regression Check!) ---
     ctx_def = core_assets.build_core_parade("default")
     blend_def = os.path.join(core_assets.LIB_DIR, "core-parade.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_def)
 
-    indiv = []
+    indiv_def = []
     for root, fname in ctx_def["assets"]:
-        p = core_assets.export_single_asset(root, fname)
-        indiv.append({"asset": root.name, "file": fname, "bytes": os.path.getsize(p)})
+        p = core_assets.export_single_asset(root, fname, out_dir=core_assets.LIB_DIR)
+        indiv_def.append({"asset": root.name, "file": fname, "bytes": os.path.getsize(p)})
 
     parade_def = os.path.join(core_assets.PREVIEW_ASSET_DIR, "core-parade.glb")
     def_bytes = _export_parade(ctx_def["col_assets"], ctx_def["col_stage"], parade_def)
-
-    def_renders = [
-        _render_cam(ctx_def["cams"]["front"], "core-front.png"),
-        _render_cam(ctx_def["cams"]["back"], "core-back.png"),
-        _render_cam(ctx_def["cams"]["closeup_niemand"], "core-closeup-niemand.png"),
-        _render_cam(ctx_def["cams"]["closeup_props"], "core-closeup-props.png"),
-    ]
-    bpy.context.scene.camera = ctx_def["cams"]["front"]
-
+    def_renders = [_render_cam(ctx_def["cams"]["front"], "core-front.png")]
     summary["default"] = {
         "blend": blend_def,
         "parade_glb": parade_def,
         "parade_bytes": def_bytes,
-        "individual": indiv,
+        "individual": indiv_def,
         "renders": def_renders,
     }
 
-    # --- PASS 2: World 1 (Pilzkönigreich-Kart-Stau) Adapted Core Set ---
+    # --- PASS 2: Full World-1 Style (Pilzkönigreich-Kart-Stau!) ---
     ctx_w01 = core_assets.build_core_parade("w01_mario")
-    blend_w01 = os.path.join(core_assets.LIB_DIR, "core-parade-w01.blend")
+    blend_w01 = os.path.join(W01_LIB_DIR, "core-w01-parade.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_w01)
+
+    indiv_w01 = []
+    for root, fname in ctx_w01["assets"]:
+        p = core_assets.export_single_asset(root, fname, out_dir=W01_LIB_DIR)
+        indiv_w01.append({"asset": root.name, "file": fname, "bytes": os.path.getsize(p)})
 
     parade_w01 = os.path.join(core_assets.PREVIEW_ASSET_DIR, "core-parade-w01.glb")
     w01_bytes = _export_parade(ctx_w01["col_assets"], ctx_w01["col_stage"], parade_w01)
 
     w01_renders = [
         _render_cam(ctx_w01["cams"]["front"], "core-w01-front.png"),
+        _render_cam(ctx_w01["cams"]["back"], "core-w01-back.png"),
         _render_cam(ctx_w01["cams"]["closeup_niemand"], "core-w01-closeup-niemand.png"),
+        _render_cam(ctx_w01["cams"]["closeup_props"], "core-w01-closeup-props.png"),
     ]
     bpy.context.scene.camera = ctx_w01["cams"]["front"]
 
@@ -79,11 +83,11 @@ def main():
         "blend": blend_w01,
         "parade_glb": parade_w01,
         "parade_bytes": w01_bytes,
+        "individual": indiv_w01,
         "renders": w01_renders,
     }
 
-    # Reload clean default scene so Blender stays ready with the Stamm-Set open
-    bpy.ops.wm.open_mainfile(filepath=blend_def)
+    # Keep the awesome World-1 full-style scene open in Blender!
     bpy.ops.object.select_all(action="DESELECT")
     return summary
 
