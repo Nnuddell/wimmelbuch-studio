@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Staffel 2 – 3D-Prototyp: Diorama &amp; 360°-Raum (DEV)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e14;
+      --card: #151923;
+      --card-2: #1c2230;
+      --border: #2c3548;
+      --text: #f3f5f9;
+      --muted: #9aa6bc;
+      --accent: #f59e0b;
+      --primary: #7c3aed;
+      --primary-soft: rgba(124, 58, 237, 0.16);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(960px 520px at 50% -140px, #251946 0%, var(--bg) 62%);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 12px 12px 52px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b45309;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1 { margin: 6px 0 4px; font-size: 1.22rem; line-height: 1.25; }
+    h2 { margin: 0 0 6px; font-size: 1rem; }
+    .sub { margin: 0; font-size: 0.84rem; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: #9366f7; color: #fff; }
+    .btn-active { background: var(--primary); border-color: #a78bfa; color: #fff; }
+    .tabs { display: flex; gap: 7px; overflow-x: auto; padding-top: 10px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tab-btn.active { background: var(--primary); border-color: #a78bfa; color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
+    .toast {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 8px 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      font-size: 0.8rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      color: #fde68a;
+    }
+
+    /* Interactive stage (shared diorama + 360) */
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #07090d;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      perspective: 1100px;
+    }
+    .stage-shell.is-pseudo-fs,
+    .stage-shell:fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      border-radius: 0;
+      border: 0;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+      background: #05070b;
+    }
+    .diorama-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      overflow: hidden;
+    }
+    .diorama-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    .stage-shell.is-pseudo-fs .diorama-frame,
+    .stage-shell:fullscreen .diorama-frame {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+    }
+    .diorama-layer {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+    .diorama-layer.is-active { pointer-events: auto; }
+    .diorama-layer img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Markers & Ripples */
+    .hit-ring {
+      position: absolute;
+      border: 3px solid #34d399;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 2px rgba(6, 78, 59, 0.85), 0 0 18px rgba(16, 185, 129, 0.85);
+      pointer-events: none;
+      animation: ringPop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    }
+    .hit-ring .hit-label {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 4px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ecfdf5;
+      background: rgba(6, 78, 59, 0.9);
+      border: 1px solid #34d399;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .hint-pulse {
+      position: absolute;
+      border: 3px dashed #fbbf24;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.95);
+      pointer-events: none;
+      animation: hintPulse 0.85s ease-in-out infinite alternate;
+    }
+    .miss-ripple {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(239, 68, 68, 0.95);
+      transform: translate(-50%, -50%) scale(0.4);
+      opacity: 1;
+      pointer-events: none;
+      animation: missPop 0.48s ease-out forwards;
+    }
+    @keyframes ringPop {
+      from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    @keyframes hintPulse {
+      from { transform: translate(-50%, -50%) scale(0.85); opacity: 0.55; }
+      to { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+    }
+    @keyframes missPop {
+      to { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+    }
+
+    /* HUD */
+    .hud-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(12, 14, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .hud-bottom {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+    .hud-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(12, 14, 20, 0.8);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .stage-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(12, 14, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: calc(100% - 140px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .stage-toast.show { opacity: 1; }
+
+    /* Orbit controls */
+    .orbit-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .orbit-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .orbit-slider-row { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--muted); }
+    .orbit-slider-row input[type="range"] { flex: 1; accent-color: var(--primary); height: 24px; }
+
+    /* Targets */
+    .targets-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .targets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 640px) { .targets-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 960px) { .targets-grid { grid-template-columns: repeat(3, 1fr); } }
+    .target-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+    .target-chip.found { border-color: var(--ok); background: var(--ok-soft); }
+    .target-chip-info { min-width: 0; }
+    .target-chip-info strong { display: block; font-size: 0.84rem; }
+    .target-chip-info span { display: block; font-size: 0.73rem; color: var(--muted); }
+    .view-tag {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #ddd6fe;
+    }
+    .view-tag.is-secret {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    /* 360 Canvas & placeholder */
+    #gl-360 { width: 100%; height: 100%; display: block; touch-action: none; }
+    .overlay-360 { position: absolute; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+    .placeholder-360 {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 20px;
+      max-width: 520px;
+    }
+    .placeholder-360 .big-icon { font-size: 2.2rem; }
+    .placeholder-360 p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+    /* Comparison table & votes */
+    .cmp-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: #ddd6fe; font-size: 0.78rem; background: rgba(124, 58, 237, 0.08); }
+    .vote-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; }
+    @media (min-width: 640px) { .vote-grid { grid-template-columns: repeat(2, 1fr); } }
+    .vote-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .vote-btn.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.14); }
+    .vote-btn strong { display: block; font-size: 0.85rem; }
+    .vote-btn span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="panel">
+      <div class="top-row">
+        <div>
+          <span class="eyebrow">DEV · Staffel 2 · 3D-Kamera-Prototyp</span>
+          <h1>🧭 3D-Prototyp: Diorama (Live) &amp; 360°-Raum</h1>
+          <p class="sub">Drehe den Hof per Wisch, Slider oder Buttons, zoome mit 2 Fingern und tippe die 5 Suchziele direkt an!</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="../../">← Zur DEV-App</a>
+          <a class="btn" href="../trilogie2-3d/">🎨 Stil-Galerie</a>
+          <button class="btn btn-primary" type="button" id="btn-copy-top">📋 Ersteindruck kopieren</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="diorama">📦 1. 3D-Diorama (Spielbar!)</button>
+        <button class="tab-btn" type="button" data-tab="room360" id="tab-btn-360">🌐 2. 360°-Raum (Wartet auf Bildserver)</button>
+        <button class="tab-btn" type="button" data-tab="compare">⚖️ Vergleich &amp; Meinung</button>
+      </div>
+      <div id="toast" class="toast"></div>
+    </header>
+
+    <!-- PROTOTYP 1: 3-SEITEN-DIORAMA -->
+    <section class="tab-panel active" id="proto-diorama">
+      <div class="panel">
+        <div class="notice" id="diorama-status-notice">
+          <strong>Live testbar (2 von 3 Ansichten):</strong> <em>Vorne (0°)</em> und <em>Links (−75°)</em> sind schon voll spielbar — dreh nach Links für das geheime Rückseiten-Ziel hinter dem <strong>HÄRESIE-AMT</strong>! Die <em>rechte Ansicht (+75°)</em> und der <em>360°-Raum</em> hängen gerade noch am Bildserver (<code>HTTP 503</code>) und werden automatisch per Timer nachgezogen.
+        </div>
+
+        <div class="stage-shell" id="diorama-shell" style="margin-top:10px;">
+          <div class="hud-top">
+            <span class="hud-pill" id="diorama-angle-pill">Vorne · 0°</span>
+            <span class="hud-pill" id="diorama-zoom-pill">100%</span>
+          </div>
+          <div class="diorama-viewport" id="diorama-viewport">
+            <div class="diorama-frame" id="diorama-frame">
+              <div class="diorama-layer" id="layer-left">
+                <img src="./img/diorama-left.webp" alt="Warhammer 40k Hof – Linke Ansicht (-75°)" />
+              </div>
+              <div class="diorama-layer is-active" id="layer-front">
+                <img src="./img/diorama-front.webp" alt="Warhammer 40k Hof – Front-Ansicht (0°)" />
+              </div>
+              <div class="diorama-layer" id="layer-right" style="display:none;">
+                <img id="img-right" alt="Warhammer 40k Hof – Rechte Ansicht (+75°)" />
+              </div>
+            </div>
+          </div>
+          <div class="stage-toast" id="diorama-toast"></div>
+          <div class="hud-bottom">
+            <button type="button" class="hud-btn" id="dio-zoom-out" aria-label="Verkleinern">−</button>
+            <button type="button" class="hud-btn" id="dio-zoom-in" aria-label="Vergrößern">+</button>
+            <button type="button" class="hud-btn" id="dio-reset" aria-label="Ansicht zurücksetzen">↺</button>
+            <button type="button" class="hud-btn" id="dio-fs" aria-label="Vollbild">⛶</button>
+          </div>
+        </div>
+
+        <div class="orbit-bar">
+          <div class="orbit-buttons">
+            <button type="button" class="btn" id="btn-view-left">↺ Links (−75°)</button>
+            <button type="button" class="btn btn-active" id="btn-view-front">Vorne (0°)</button>
+            <button type="button" class="btn" id="btn-view-right" disabled>Rechts (+75° · folgt)</button>
+          </div>
+          <div class="orbit-slider-row">
+            <span>Links</span>
+            <input type="range" id="orbit-slider" min="-100" max="0" value="0" aria-label="Diorama drehen" />
+            <span id="orbit-slider-right-label">Vorne</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="targets-head">
+          <strong style="font-size:0.95rem;">🎯 Suchziele im Diorama (<span id="dio-found-count">0 / 5</span>)</strong>
+          <button type="button" class="btn" id="btn-dio-reset-game">↻ Neu starten</button>
+        </div>
+        <div class="targets-grid" id="dio-targets-grid"></div>
+      </div>
+    </section>
+
+    <!-- PROTOTYP 2: 360°-RAUM -->
+    <section class="tab-panel" id="proto-360">
+      <div class="panel">
+        <div class="stage-shell" id="room360-shell">
+          <div class="placeholder-360" id="room360-placeholder">
+            <div class="big-icon">🌐</div>
+            <strong>360°-WebGL-Engine ist startklar</strong>
+            <p>
+              Der stufenlose Equirectangular-360°-Viewer (Touch-Drehen mit Trägheit, Pinch-Zoom, Kompass, optionaler Handy-Kreisel &amp; 3D-getrackte Suchziele) ist bereits fertig eingebaut.
+            </p>
+            <p>
+              Aktuell meldet der Bildserver (<code>gemini-nano-banana-3</code>) leider <code>HTTP 503</code> (keine freie Kapazität). Ein automatischer <strong>60-Minuten-Timer</strong> generiert die rechte Diorama-Ansicht und das echte 360°-Panorama nach und schaltet diesen Tab automatisch frei!
+            </p>
+            <button type="button" class="btn btn-primary" data-jump-tab="diorama">📦 Zurück zum spielbaren Diorama</button>
+          </div>
+          <canvas id="gl-360" style="display:none;"></canvas>
+          <div class="overlay-360" id="overlay-360" style="display:none;"></div>
+          <div class="hud-top" id="hud-360-top" style="display:none;">
+            <span class="hud-pill" id="compass-360">Vorne · 0°</span>
+            <span class="hud-pill" id="fov-360">FOV 72°</span>
+          </div>
+          <div class="stage-toast" id="toast-360"></div>
+          <div class="hud-bottom" id="hud-360-bottom" style="display:none;">
+            <button type="button" class="hud-btn" id="r360-zoom-out" aria-label="Rauszoomen">−</button>
+            <button type="button" class="hud-btn" id="r360-zoom-in" aria-label="Reinzoomen">+</button>
+            <button type="button" class="hud-btn" id="r360-gyro" aria-label="Kreisel">📱</button>
+            <button type="button" class="hud-btn" id="r360-fs" aria-label="Vollbild">⛶</button>
+          </div>
+        </div>
+        <div class="orbit-buttons" id="controls-360" style="margin-top:10px;display:none;">
+          <button type="button" class="btn" id="r360-left">← 90°</button>
+          <button type="button" class="btn" id="r360-front">Vorne (0°)</button>
+          <button type="button" class="btn" id="r360-right">90° →</button>
+        </div>
+      </div>
+
+      <div class="panel" id="targets-360-panel" style="display:none;">
+        <div class="targets-head">
+          <strong style="font-size:0.95rem;">🎯 Suchziele im 360°-Raum (<span id="r360-found-count">0 / 4</span>)</strong>
+          <button type="button" class="btn" id="btn-r360-reset-game">↻ Neu starten</button>
+        </div>
+        <div class="targets-grid" id="r360-targets-grid"></div>
+      </div>
+    </section>
+
+    <!-- DIREKTVERGLEICH & ABSTIMMUNG -->
+    <section class="tab-panel" id="proto-compare">
+      <div class="panel">
+        <h2>⚖️ Vergleich für 24 Spielwelten (+ Endboss)</h2>
+        <div class="cmp-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kriterium</th>
+                <th>📦 3-Seiten-Diorama</th>
+                <th>🌐 360°-Raum</th>
+                <th>🔥 Hybrid</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Detaildichte (120–140 Gags)</strong></td>
+                <td>Extrem hoch — jede Seite bis 6400×3600 scharf</td>
+                <td>Mittel — Equirectangular-Textur streckt Pole</td>
+                <td>Optimal — jede Welt im passendsten Format</td>
+              </tr>
+              <tr>
+                <td><strong>„Hinter Gebäude schauen“</strong></td>
+                <td>Ja! Perfekt für Rückseiten-Geheimnisse</td>
+                <td>Nein — man dreht sich im Kreis aus der Mitte</td>
+                <td>Außenwelten ja, Innenräume rundum</td>
+              </tr>
+              <tr>
+                <td><strong>Mittendrin-Raumgefühl</strong></td>
+                <td>Starkes Modellbau- &amp; Bühnen-Gefühl</td>
+                <td>Echtes VR-Mittendrin (inkl. Decke &amp; Boden!)</td>
+                <td>Beides genau dort, wo es glänzt</td>
+              </tr>
+              <tr>
+                <td><strong>Aufwand für 24 Welten</strong></td>
+                <td>~3 Bilder pro Welt (gut konsistent per Stil A)</td>
+                <td>1–2 schwierige 360°-Renders pro Welt</td>
+                <td>Sehr effizient (18× Diorama + 6× Raum)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong style="font-size:0.95rem;">⭐ Was ist dein Favorit?</strong>
+        <div class="vote-grid" id="vote-grid"></div>
+        <textarea id="vote-note" rows="2" placeholder="Optional: Wie fühlte sich das Drehen &amp; Suchen im Diorama auf dem Handy an?"></textarea>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-primary" id="btn-copy-vote">📋 Entscheidung kopieren</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Feature-Flags: automatisch auf true schalten, sobald Rechtsansicht & 360°-Raum nachgeneriert wurden.
+    const HAS_RIGHT = false;
+    const HAS_ROOM360 = false;
+    const ROOM360_URL = './img/room-360.webp';
+
+    // Exakt per 10x10-Koordinatenraster vermessene Suchziele im 3D-Diorama
+    const DIORAMA_TARGETS = [
+      {
+        id: 'niemand',
+        label: 'Herr Niemand',
+        desc: 'Burgunderroter Bademantel, Sonnenbrille & Kaffeebecher.',
+        viewLabel: 'Vorne & Links',
+        isSecret: false,
+        hits: {
+          front: [{ x: 0.282, y: 0.255, r: 0.055 }],
+          left: [{ x: 0.214, y: 0.455, r: 0.068 }]
+        }
+      },
+      {
+        id: 'thermos',
+        label: 'Gelbe Glitch-Thermoskanne',
+        desc: 'Steht mit !-Warndreieck auf einer Holzkiste neben dem Amt.',
+        viewLabel: 'Vorne & Links',
+        isSecret: false,
+        hits: {
+          front: [{ x: 0.211, y: 0.655, r: 0.045 }],
+          left: [{ x: 0.515, y: 0.700, r: 0.052 }]
+        }
+      },
+      {
+        id: 'espresso',
+        label: 'Geheime Espresso-Maschine',
+        desc: 'Hinter der offenen Rücktür des HÄRESIE-AMTs versteckt!',
+        viewLabel: 'Nur von Links!',
+        isSecret: true,
+        hits: {
+          left: [{ x: 0.365, y: 0.615, r: 0.070 }]
+        }
+      },
+      {
+        id: 'lootbox',
+        label: 'Legendäre Lootbox',
+        desc: 'Leuchtende violett-goldene Truhe neben den Fässern.',
+        viewLabel: 'Nur Vorne',
+        isSecret: true,
+        hits: {
+          front: [{ x: 0.878, y: 0.438, r: 0.052 }]
+        }
+      },
+      {
+        id: 'navibot',
+        label: 'Navi-Bot 404',
+        desc: 'Schwebende cyanfarbene Tutorial-Drohne.',
+        viewLabel: 'Vorne & Links',
+        isSecret: false,
+        hits: {
+          front: [
+            { x: 0.415, y: 0.145, r: 0.050 },
+            { x: 0.415, y: 0.305, r: 0.045 }
+          ],
+          left: [{ x: 0.268, y: 0.358, r: 0.052 }]
+        }
+      }
+    ];
+
+    // Platzhalter-Ziele für den 360°-Raum (werden nach Bild-Upload exakt vermessen)
+    const ROOM360_TARGETS = [];
+
+    const VOTES = [
+      { id: 'hybrid', label: '🔥 Hybrid (Empfehlung)', desc: 'Außen = 3-Seiten-Diorama · Innenräume & Boss = 360°-Raum' },
+      { id: 'diorama', label: '📦 3-Seiten-Diorama', desc: 'Links · Vorne · Rechts mit maximaler Schärfe & Rückseiten-Gags' },
+      { id: 'room360', label: '🌐 Stufenloser 360°-Raum', desc: 'Echtes Rundum-Umschauen mit Decke, Boden & Kreisel' },
+      { id: 'flat3d', label: '🖼️ 1 feste 3D-Ansicht', desc: 'Maximale Detaildichte, am schnellsten zu produzieren' }
+    ];
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // ---------- Tabs ----------
+    let activeTab = 'diorama';
+    function setTab(name) {
+      activeTab = name;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+      document.getElementById('proto-diorama').classList.toggle('active', name === 'diorama');
+      document.getElementById('proto-360').classList.toggle('active', name === 'room360');
+      document.getElementById('proto-compare').classList.toggle('active', name === 'compare');
+      if (name === 'room360' && HAS_ROOM360 && room360Controller) {
+        requestAnimationFrame(() => room360Controller.resizeAndRender());
+      }
+    }
+    document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    document.querySelectorAll('[data-jump-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.jumpTab)));
+
+    // ---------- Fullscreen helper (with iOS Safari pseudo-fullscreen fallback) ----------
+    function toggleShellFullscreen(shell, onChange) {
+      const isPseudo = shell.classList.contains('is-pseudo-fs');
+      const isNative = document.fullscreenElement === shell;
+      if (isNative) {
+        document.exitFullscreen().catch(() => {});
+        return;
+      }
+      if (isPseudo) {
+        shell.classList.remove('is-pseudo-fs');
+        onChange && onChange();
+        return;
+      }
+      if (shell.requestFullscreen) {
+        shell.requestFullscreen().catch(() => {
+          shell.classList.add('is-pseudo-fs');
+          onChange && onChange();
+        });
+      } else {
+        shell.classList.add('is-pseudo-fs');
+        onChange && onChange();
+      }
+    }
+
+    // ---------- Prototype 1: 3-Seiten-Diorama ----------
+    const dio = {
+      shell: document.getElementById('diorama-shell'),
+      frame: document.getElementById('diorama-frame'),
+      layerLeft: document.getElementById('layer-left'),
+      layerFront: document.getElementById('layer-front'),
+      layerRight: document.getElementById('layer-right'),
+      slider: document.getElementById('orbit-slider'),
+      anglePill: document.getElementById('diorama-angle-pill'),
+      zoomPill: document.getElementById('diorama-zoom-pill'),
+      toastEl: document.getElementById('diorama-toast'),
+      orbit: 0,
+      targetOrbit: 0,
+      tiltX: 0,
+      tiltY: 0,
+      scale: 1,
+      tx: 0,
+      ty: 0,
+      found: new Set(),
+      hintTimer: 0,
+      toastTimer: 0,
+      raf: 0
+    };
+
+    if (HAS_RIGHT) {
+      dio.layerRight.style.display = '';
+      document.getElementById('img-right').src = './img/diorama-right.webp';
+      dio.slider.max = '100';
+      document.getElementById('orbit-slider-right-label').textContent = 'Rechts';
+      const rightBtn = document.getElementById('btn-view-right');
+      rightBtn.disabled = false;
+      rightBtn.textContent = 'Rechts (+75°) ↻';
+    }
+
+    function dioMinOrbit() { return -1; }
+    function dioMaxOrbit() { return HAS_RIGHT ? 1 : 0; }
+    function getActiveViewName() {
+      if (dio.orbit <= -0.5) return 'left';
+      if (HAS_RIGHT && dio.orbit >= 0.5) return 'right';
+      return 'front';
+    }
+    function dioToast(msg) {
+      dio.toastEl.textContent = msg;
+      dio.toastEl.classList.add('show');
+      clearTimeout(dio.toastTimer);
+      dio.toastTimer = setTimeout(() => dio.toastEl.classList.remove('show'), 2200);
+    }
+    function clampPan() {
+      const rect = dio.frame.getBoundingClientRect();
+      const baseW = rect.width / Math.max(0.01, dio.scale);
+      const baseH = rect.height / Math.max(0.01, dio.scale);
+      const maxX = Math.max(0, (baseW * (dio.scale - 1)) / 2);
+      const maxY = Math.max(0, (baseH * (dio.scale - 1)) / 2);
+      dio.tx = Math.max(-maxX, Math.min(maxX, dio.tx));
+      dio.ty = Math.max(-maxY, Math.min(maxY, dio.ty));
+    }
+    function renderDioramaFrame() {
+      const o = dio.orbit;
+      const frontOpacity = Math.max(0, 1 - Math.abs(o));
+      const leftOpacity = o < 0 ? Math.max(0, Math.min(1, -o)) : 0;
+      const rightOpacity = HAS_RIGHT && o > 0 ? Math.max(0, Math.min(1, o)) : 0;
+
+      // 3D-Swing-Perspektive je Layer (rastet exakt bei -1 / 0 / +1 messerscharf ein)
+      dio.layerLeft.style.opacity = leftOpacity.toFixed(3);
+      dio.layerLeft.style.transform = `translate3d(${((o + 1) * 18).toFixed(2)}%, 0, 0) rotateY(${((o + 1) * -28).toFixed(2)}deg)`;
+      dio.layerFront.style.opacity = frontOpacity.toFixed(3);
+      dio.layerFront.style.transform = `translate3d(${(o * 18).toFixed(2)}%, 0, 0) rotateY(${(o * -28).toFixed(2)}deg)`;
+      if (HAS_RIGHT) {
+        dio.layerRight.style.opacity = rightOpacity.toFixed(3);
+        dio.layerRight.style.transform = `translate3d(${((o - 1) * 18).toFixed(2)}%, 0, 0) rotateY(${((o - 1) * -28).toFixed(2)}deg)`;
+      }
+
+      const active = getActiveViewName();
+      dio.layerLeft.classList.toggle('is-active', active === 'left');
+      dio.layerFront.classList.toggle('is-active', active === 'front');
+      dio.layerRight.classList.toggle('is-active', active === 'right');
+
+      const tiltMul = dio.scale <= 1.05 ? 1 : 0;
+      dio.frame.style.transform =
+        `translate3d(${dio.tx.toFixed(1)}px, ${dio.ty.toFixed(1)}px, 0) ` +
+        `scale(${dio.scale.toFixed(3)}) ` +
+        `rotateX(${(dio.tiltX * tiltMul).toFixed(2)}deg) ` +
+        `rotateY(${(dio.tiltY * tiltMul).toFixed(2)}deg)`;
+
+      const deg = Math.round(o * 75);
+      const label = active === 'left' ? 'Links' : active === 'right' ? 'Rechts' : 'Vorne';
+      dio.anglePill.textContent = `${label} · ${deg > 0 ? '+' : ''}${deg}°`;
+      dio.zoomPill.textContent = `${Math.round(dio.scale * 100)}%`;
+
+      document.getElementById('btn-view-left').classList.toggle('btn-active', active === 'left');
+      document.getElementById('btn-view-front').classList.toggle('btn-active', active === 'front');
+      document.getElementById('btn-view-right').classList.toggle('btn-active', active === 'right');
+      if (document.activeElement !== dio.slider) {
+        dio.slider.value = String(Math.round(o * 100));
+      }
+    }
+
+    function animateDiorama() {
+      const diff = dio.targetOrbit - dio.orbit;
+      if (Math.abs(diff) > 0.004) {
+        dio.orbit += diff * 0.22;
+        renderDioramaFrame();
+        dio.raf = requestAnimationFrame(animateDiorama);
+      } else {
+        dio.orbit = dio.targetOrbit;
+        dio.raf = 0;
+        renderDioramaFrame();
+      }
+    }
+    function setTargetOrbit(v) {
+      dio.targetOrbit = Math.max(dioMinOrbit(), Math.min(dioMaxOrbit(), v));
+      if (!dio.raf) dio.raf = requestAnimationFrame(animateDiorama);
+    }
+    function resetDioZoom() {
+      dio.scale = 1;
+      dio.tx = 0;
+      dio.ty = 0;
+      renderDioramaFrame();
+    }
+
+    document.getElementById('btn-view-left').addEventListener('click', () => setTargetOrbit(-1));
+    document.getElementById('btn-view-front').addEventListener('click', () => setTargetOrbit(0));
+    document.getElementById('btn-view-right').addEventListener('click', () => { if (HAS_RIGHT) setTargetOrbit(1); });
+    dio.slider.addEventListener('input', (e) => {
+      cancelAnimationFrame(dio.raf);
+      dio.raf = 0;
+      dio.orbit = Math.max(dioMinOrbit(), Math.min(dioMaxOrbit(), Number(e.target.value) / 100));
+      dio.targetOrbit = dio.orbit;
+      renderDioramaFrame();
+    });
+    dio.slider.addEventListener('change', () => {
+      const snap = dio.orbit <= -0.5 ? -1 : (HAS_RIGHT && dio.orbit >= 0.5 ? 1 : 0);
+      setTargetOrbit(snap);
+    });
+
+    document.getElementById('dio-zoom-in').addEventListener('click', () => {
+      dio.scale = Math.min(4, dio.scale * 1.35);
+      clampPan();
+      renderDioramaFrame();
+    });
+    document.getElementById('dio-zoom-out').addEventListener('click', () => {
+      dio.scale = Math.max(1, dio.scale / 1.35);
+      clampPan();
+      renderDioramaFrame();
+    });
+    document.getElementById('dio-reset').addEventListener('click', () => {
+      resetDioZoom();
+      setTargetOrbit(0);
+    });
+    document.getElementById('dio-fs').addEventListener('click', () => toggleShellFullscreen(dio.shell, () => {
+      clampPan();
+      renderDioramaFrame();
+    }));
+    document.addEventListener('fullscreenchange', () => {
+      clampPan();
+      renderDioramaFrame();
+    });
+
+    function clearHints() {
+      document.querySelectorAll('.hint-pulse').forEach((n) => n.remove());
+      clearTimeout(dio.hintTimer);
+    }
+    function syncFoundRings() {
+      document.querySelectorAll('.hit-ring').forEach((n) => n.remove());
+      for (const t of DIORAMA_TARGETS) {
+        if (!dio.found.has(t.id)) continue;
+        for (const [view, list] of Object.entries(t.hits)) {
+          const layer = view === 'left' ? dio.layerLeft : view === 'right' ? dio.layerRight : dio.layerFront;
+          const h = list[0];
+          const el = document.createElement('div');
+          el.className = 'hit-ring';
+          el.style.left = `${(h.x * 100).toFixed(2)}%`;
+          el.style.top = `${(h.y * 100).toFixed(2)}%`;
+          const sizePct = Math.max(5.5, h.r * 190);
+          el.style.width = `${sizePct}%`;
+          el.style.aspectRatio = '1 / 1';
+          const lbl = document.createElement('span');
+          lbl.className = 'hit-label';
+          lbl.textContent = t.label;
+          el.appendChild(lbl);
+          layer.appendChild(el);
+        }
+      }
+    }
+    function renderDioTargets() {
+      document.getElementById('dio-found-count').textContent = `${dio.found.size} / ${DIORAMA_TARGETS.length}`;
+      const grid = document.getElementById('dio-targets-grid');
+      grid.innerHTML = DIORAMA_TARGETS.map((t) => {
+        const isFound = dio.found.has(t.id);
+        return `
+          <div class="target-chip ${isFound ? 'found' : ''}">
+            <div class="target-chip-info">
+              <strong>${isFound ? '✅ ' : '🔍 '}${esc(t.label)}</strong>
+              <span>${esc(t.desc)}</span>
+              <span class="view-tag ${t.isSecret ? 'is-secret' : ''}">${esc(t.viewLabel)}</span>
+            </div>
+            ${isFound ? '' : `<button type="button" class="btn" data-dio-hint="${esc(t.id)}" style="padding:6px 9px;font-size:0.75rem;">💡 Tipp</button>`}
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('[data-dio-hint]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = DIORAMA_TARGETS.find((x) => x.id === btn.dataset.dioHint);
+          if (!t) return;
+          clearHints();
+          const cur = getActiveViewName();
+          const targetView = t.hits[cur] ? cur : (t.hits.left ? 'left' : (t.hits.right && HAS_RIGHT ? 'right' : 'front'));
+          setTargetOrbit(targetView === 'left' ? -1 : targetView === 'right' ? 1 : 0);
+          const hit = t.hits[targetView][0];
+          const layer = targetView === 'left' ? dio.layerLeft : targetView === 'right' ? dio.layerRight : dio.layerFront;
+          const ring = document.createElement('div');
+          ring.className = 'hint-pulse';
+          ring.style.left = `${(hit.x * 100).toFixed(2)}%`;
+          ring.style.top = `${(hit.y * 100).toFixed(2)}%`;
+          ring.style.width = `${Math.max(8, hit.r * 220)}%`;
+          ring.style.aspectRatio = '1 / 1';
+          layer.appendChild(ring);
+          dio.hintTimer = setTimeout(clearHints, 3400);
+          dioToast(`💡 Tipp: Schau auf „${targetView === 'left' ? 'Links' : targetView === 'right' ? 'Rechts' : 'Vorne'}“!`);
+        });
+      });
+    }
+    function handleDioTap(clientX, clientY) {
+      const view = getActiveViewName();
+      const layer = view === 'left' ? dio.layerLeft : view === 'right' ? dio.layerRight : dio.layerFront;
+      const rect = layer.getBoundingClientRect();
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = (clientY - rect.top) / rect.height;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+      const aspect = rect.width / Math.max(1, rect.height);
+      let matched = null;
+      let bestDist = Infinity;
+      for (const t of DIORAMA_TARGETS) {
+        if (dio.found.has(t.id)) continue;
+        const list = t.hits[view] || [];
+        for (const h of list) {
+          const dx = (nx - h.x) * aspect;
+          const dy = ny - h.y;
+          const d = Math.hypot(dx, dy);
+          if (d <= h.r * 1.45 && d < bestDist) {
+            bestDist = d;
+            matched = t;
+          }
+        }
+      }
+      if (matched) {
+        dio.found.add(matched.id);
+        clearHints();
+        syncFoundRings();
+        renderDioTargets();
+        if (navigator.vibrate) navigator.vibrate(25);
+        dioToast(dio.found.size === DIORAMA_TARGETS.length ? '🎉 Alle 5 Diorama-Ziele gefunden!' : `✅ Gefunden: ${matched.label}!`);
+      } else {
+        const rip = document.createElement('div');
+        rip.className = 'miss-ripple';
+        rip.style.left = `${(nx * 100).toFixed(2)}%`;
+        rip.style.top = `${(ny * 100).toFixed(2)}%`;
+        layer.appendChild(rip);
+        setTimeout(() => rip.remove(), 500);
+        // Smart tip if player tapped something hidden on the other side
+        const other = view === 'front' ? 'left' : 'front';
+        const otherHidden = DIORAMA_TARGETS.find((t) => !dio.found.has(t.id) && !t.hits[view] && t.hits[other]);
+        dioToast(otherHidden ? `Hier nichts — dreh mal nach „${other === 'left' ? 'Links' : 'Vorne'}“!` : 'Daneben — zoome näher ran!');
+      }
+    }
+
+    // Pointer/Touch Gestures for Diorama (Orbit-Swipe at 1x, Pan at >1x, 2-finger Pinch, Double-Tap)
+    const activePointers = new Map();
+    let dragStart = null;
+    let lastPinchDist = 0;
+    let lastTapAt = 0;
+    let dragMode = 'none';
+
+    dio.shell.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.hud-btn') || e.target.closest('.hud-pill')) return;
+      dio.shell.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        dragMode = 'pending';
+        dragStart = { x: e.clientX, y: e.clientY, tx: dio.tx, ty: dio.ty, orbit: dio.orbit, moved: 0 };
+      } else if (activePointers.size === 2) {
+        dragMode = 'pinch';
+        const pts = [...activePointers.values()];
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      }
+    });
+    dio.shell.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) {
+        // subtle desktop hover 3D tilt
+        if (e.pointerType === 'mouse' && dio.scale <= 1.05) {
+          const r = dio.shell.getBoundingClientRect();
+          dio.tiltY = ((e.clientX - r.left) / r.width - 0.5) * 6;
+          dio.tiltX = ((e.clientY - r.top) / r.height - 0.5) * -4;
+          renderDioramaFrame();
+        }
+        return;
+      }
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 8) {
+          dio.scale = Math.max(1, Math.min(4, dio.scale * (dist / lastPinchDist)));
+          clampPan();
+          renderDioramaFrame();
+        }
+        lastPinchDist = dist;
+        return;
+      }
+      if (!dragStart) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      dragStart.moved = Math.max(dragStart.moved, Math.hypot(dx, dy));
+      if (dragMode === 'pending' && dragStart.moved > 8) {
+        dragMode = dio.scale > 1.05 ? 'pan' : 'orbit';
+      }
+      if (dragMode === 'pan') {
+        dio.tx = dragStart.tx + dx;
+        dio.ty = dragStart.ty + dy;
+        clampPan();
+        renderDioramaFrame();
+      } else if (dragMode === 'orbit') {
+        cancelAnimationFrame(dio.raf);
+        dio.raf = 0;
+        const w = Math.max(180, dio.shell.clientWidth * 0.55);
+        // Drag right -> orbit toward left view (-1); drag left -> orbit toward front/right
+        dio.orbit = Math.max(dioMinOrbit(), Math.min(dioMaxOrbit(), dragStart.orbit - dx / w));
+        dio.targetOrbit = dio.orbit;
+        dio.tiltY = Math.max(-3.5, Math.min(3.5, dx * 0.02));
+        renderDioramaFrame();
+      }
+    });
+    function endDioPointer(e) {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (activePointers.size === 0 && dragStart) {
+        dio.tiltX = 0;
+        dio.tiltY = 0;
+        if (dragMode === 'orbit') {
+          const snap = dio.orbit <= -0.45 ? -1 : (HAS_RIGHT && dio.orbit >= 0.45 ? 1 : 0);
+          setTargetOrbit(snap);
+        } else if (dragStart.moved < 10) {
+          const now = Date.now();
+          if (now - lastTapAt < 280) {
+            lastTapAt = 0;
+            if (dio.scale > 1.2) resetDioZoom();
+            else {
+              dio.scale = 2.4;
+              const r = dio.frame.getBoundingClientRect();
+              dio.tx = -(e.clientX - (r.left + r.width / 2)) * 0.6;
+              dio.ty = -(e.clientY - (r.top + r.height / 2)) * 0.6;
+              clampPan();
+              renderDioramaFrame();
+            }
+          } else {
+            lastTapAt = now;
+            handleDioTap(e.clientX, e.clientY);
+          }
+        }
+        dragStart = null;
+        dragMode = 'none';
+      }
+    }
+    dio.shell.addEventListener('pointerup', endDioPointer);
+    dio.shell.addEventListener('pointercancel', endDioPointer);
+    dio.shell.addEventListener('pointerleave', () => {
+      if (activePointers.size === 0 && (dio.tiltX !== 0 || dio.tiltY !== 0)) {
+        dio.tiltX = 0;
+        dio.tiltY = 0;
+        renderDioramaFrame();
+      }
+    });
+    dio.shell.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      dio.scale = Math.max(1, Math.min(4, dio.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      clampPan();
+      renderDioramaFrame();
+    }, { passive: false });
+
+    document.getElementById('btn-dio-reset-game').addEventListener('click', () => {
+      dio.found.clear();
+      clearHints();
+      syncFoundRings();
+      renderDioTargets();
+      resetDioZoom();
+      setTargetOrbit(0);
+    });
+
+    renderDioTargets();
+    renderDioramaFrame();
+
+    // ---------- Prototype 2: WebGL1 Equirectangular 360° Engine (ready for room-360.webp) ----------
+    let room360Controller = null;
+    function initRoom360() {
+      document.getElementById('room360-placeholder').style.display = 'none';
+      const canvas = document.getElementById('gl-360');
+      const overlay = document.getElementById('overlay-360');
+      canvas.style.display = 'block';
+      overlay.style.display = 'block';
+      document.getElementById('hud-360-top').style.display = 'flex';
+      document.getElementById('hud-360-bottom').style.display = 'flex';
+      document.getElementById('controls-360').style.display = 'grid';
+      document.getElementById('targets-360-panel').style.display = 'block';
+      document.getElementById('tab-btn-360').textContent = '🌐 2. 360°-Raum (Spielbar!)';
+
+      const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+      if (!gl) {
+        document.getElementById('room360-placeholder').style.display = 'flex';
+        document.getElementById('room360-placeholder').innerHTML = '<strong>WebGL nicht verfügbar</strong><p>Dein Browser blockiert WebGL1 für die 360°-Kugelansicht.</p>';
+        return null;
+      }
+
+      const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
+      const fsSrc = `
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform vec2 uRes;
+        uniform float uYaw;
+        uniform float uPitch;
+        uniform float uFov;
+        void main() {
+          vec2 ndc = (gl_FragCoord.xy / uRes) * 2.0 - 1.0;
+          float tanHalf = tan(uFov * 0.5);
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          vec3 v = normalize(vec3(ndc.x * aspect * tanHalf, ndc.y * tanHalf, 1.0));
+          float cp = cos(uPitch), sp = sin(uPitch);
+          vec3 p = vec3(v.x, v.y * cp + v.z * sp, -v.y * sp + v.z * cp);
+          float cy = cos(uYaw), sy = sin(uYaw);
+          vec3 w = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+          float lon = atan(w.x, w.z);
+          float lat = asin(clamp(w.y, -1.0, 1.0));
+          vec2 uv = vec2(fract(0.5 + lon / 6.28318530718), clamp(0.5 - lat / 3.14159265359, 0.001, 0.999));
+          gl_FragColor = texture2D(uTex, uv);
+        }
+      `;
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const locPos = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+      const uYaw = gl.getUniformLocation(prog, 'uYaw');
+      const uPitch = gl.getUniformLocation(prog, 'uPitch');
+      const uFov = gl.getUniformLocation(prog, 'uFov');
+
+      const tex = gl.createTexture();
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 24, 38, 255]));
+
+      const cam = { yaw: 0, pitch: 0, fovDeg: 72, vy: 0, vp: 0, gyro: false, texReady: false };
+      const found360 = new Set();
+
+      const img = new Image();
+      img.onload = () => {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        cam.texReady = true;
+        render();
+      };
+      img.src = ROOM360_URL;
+
+      function uvToWorld(u, v) {
+        const lon = (u - 0.5) * Math.PI * 2;
+        const lat = (0.5 - v) * Math.PI;
+        return [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+      }
+      function screenToRay(clientX, clientY) {
+        const r = canvas.getBoundingClientRect();
+        const ndcX = ((clientX - r.left) / r.width) * 2 - 1;
+        const ndcY = 1 - ((clientY - r.top) / r.height) * 2;
+        const fovRad = (cam.fovDeg * Math.PI) / 180;
+        const tanHalf = Math.tan(fovRad * 0.5);
+        const aspect = r.width / Math.max(1, r.height);
+        let vx = ndcX * aspect * tanHalf, vy = ndcY * tanHalf, vz = 1;
+        const vl = Math.hypot(vx, vy, vz);
+        vx /= vl; vy /= vl; vz /= vl;
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const px = vx, py = vy * cp + vz * sp, pz = -vy * sp + vz * cp;
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        return [px * cy + pz * sy, py, -px * sy + pz * cy];
+      }
+      function projectWorld(w) {
+        const cy = Math.cos(-cam.yaw), sy = Math.sin(-cam.yaw);
+        const px = w[0] * cy + w[2] * sy, py = w[1], pz = -w[0] * sy + w[2] * cy;
+        const cp = Math.cos(-cam.pitch), sp = Math.sin(-cam.pitch);
+        const vx = px, vy = py * cp + pz * sp, vz = -py * sp + pz * cp;
+        if (vz <= 0.15) return null;
+        const fovRad = (cam.fovDeg * Math.PI) / 180;
+        const tanHalf = Math.tan(fovRad * 0.5);
+        const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+        return { x: (vx / (vz * aspect * tanHalf)) * 0.5 + 0.5, y: 0.5 - (vy / (vz * tanHalf)) * 0.5 };
+      }
+
+      function render() {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uYaw, cam.yaw);
+        gl.uniform1f(uPitch, cam.pitch);
+        gl.uniform1f(uFov, (cam.fovDeg * Math.PI) / 180);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        const deg = Math.round((((cam.yaw * 180) / Math.PI) % 360 + 360) % 360);
+        const dir = deg < 45 || deg >= 315 ? 'Vorne' : deg < 135 ? 'Rechts' : deg < 225 ? 'Hinten' : 'Links';
+        document.getElementById('compass-360').textContent = `${dir} · ${deg}°`;
+        document.getElementById('fov-360').textContent = `FOV ${Math.round(cam.fovDeg)}°`;
+
+        overlay.innerHTML = '';
+        for (const t of ROOM360_TARGETS) {
+          if (!found360.has(t.id)) continue;
+          const pt = projectWorld(uvToWorld(t.u, t.v));
+          if (!pt || pt.x < -0.1 || pt.x > 1.1 || pt.y < -0.1 || pt.y > 1.1) continue;
+          const el = document.createElement('div');
+          el.className = 'hit-ring';
+          el.style.left = `${(pt.x * 100).toFixed(2)}%`;
+          el.style.top = `${(pt.y * 100).toFixed(2)}%`;
+          el.style.width = '48px';
+          el.style.height = '48px';
+          const lbl = document.createElement('span');
+          lbl.className = 'hit-label';
+          lbl.textContent = t.label;
+          el.appendChild(lbl);
+          overlay.appendChild(el);
+        }
+      }
+
+      function resizeAndRender() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        render();
+      }
+      new ResizeObserver(resizeAndRender).observe(canvas);
+
+      function stepInertia() {
+        if (Math.abs(cam.vy) > 0.0004 || Math.abs(cam.vp) > 0.0004) {
+          cam.yaw += cam.vy;
+          cam.pitch = Math.max(-1.18, Math.min(1.18, cam.pitch + cam.vp));
+          cam.vy *= 0.9;
+          cam.vp *= 0.9;
+          render();
+          requestAnimationFrame(stepInertia);
+        }
+      }
+
+      const pts360 = new Map();
+      let d360 = null;
+      let pinch360 = 0;
+      const shell360 = document.getElementById('room360-shell');
+      shell360.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.hud-btn')) return;
+        shell360.setPointerCapture(e.pointerId);
+        pts360.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts360.size === 1) d360 = { x: e.clientX, y: e.clientY, moved: 0 };
+        else if (pts360.size === 2) {
+          const a = [...pts360.values()];
+          pinch360 = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+        }
+      });
+      shell360.addEventListener('pointermove', (e) => {
+        if (!pts360.has(e.pointerId)) return;
+        const prev = pts360.get(e.pointerId);
+        pts360.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts360.size === 2) {
+          const a = [...pts360.values()];
+          const dist = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+          if (pinch360 > 8) {
+            cam.fovDeg = Math.max(24, Math.min(92, cam.fovDeg * (pinch360 / dist)));
+            render();
+          }
+          pinch360 = dist;
+          return;
+        }
+        if (!d360) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        d360.moved += Math.hypot(dx, dy);
+        const speed = (cam.fovDeg * Math.PI) / (180 * Math.max(220, canvas.clientHeight));
+        cam.vy = -dx * speed;
+        cam.vp = dy * speed;
+        cam.yaw += cam.vy;
+        cam.pitch = Math.max(-1.18, Math.min(1.18, cam.pitch + cam.vp));
+        render();
+      });
+      function end360(e) {
+        if (!pts360.has(e.pointerId)) return;
+        pts360.delete(e.pointerId);
+        if (pts360.size === 0 && d360) {
+          if (d360.moved < 10) {
+            const ray = screenToRay(e.clientX, e.clientY);
+            for (const t of ROOM360_TARGETS) {
+              if (found360.has(t.id)) continue;
+              const tw = uvToWorld(t.u, t.v);
+              const dot = Math.max(-1, Math.min(1, ray[0] * tw[0] + ray[1] * tw[1] + ray[2] * tw[2]));
+              if ((Math.acos(dot) * 180) / Math.PI <= (t.radiusDeg || 9)) {
+                found360.add(t.id);
+                render();
+                break;
+              }
+            }
+          } else {
+            requestAnimationFrame(stepInertia);
+          }
+          d360 = null;
+        }
+      }
+      shell360.addEventListener('pointerup', end360);
+      shell360.addEventListener('pointercancel', end360);
+      document.getElementById('r360-zoom-in').addEventListener('click', () => { cam.fovDeg = Math.max(24, cam.fovDeg - 12); render(); });
+      document.getElementById('r360-zoom-out').addEventListener('click', () => { cam.fovDeg = Math.min(92, cam.fovDeg + 12); render(); });
+      document.getElementById('r360-left').addEventListener('click', () => { cam.yaw -= Math.PI / 2; render(); });
+      document.getElementById('r360-front').addEventListener('click', () => { cam.yaw = 0; cam.pitch = 0; render(); });
+      document.getElementById('r360-right').addEventListener('click', () => { cam.yaw += Math.PI / 2; render(); });
+      document.getElementById('r360-fs').addEventListener('click', () => toggleShellFullscreen(shell360, resizeAndRender));
+      document.getElementById('r360-gyro').addEventListener('click', async () => {
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          showToast('Kein Bewegungssensor auf diesem Gerät erkannt.');
+          return;
+        }
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const p = await DeviceOrientationEvent.requestPermission();
+            if (p !== 'granted') return;
+          } catch { return; }
+        }
+        cam.gyro = !cam.gyro;
+        showToast(cam.gyro ? '📱 Kreisel aktiviert!' : '📱 Kreisel aus.');
+      });
+      window.addEventListener('deviceorientation', (e) => {
+        if (!cam.gyro || e.alpha == null || e.beta == null) return;
+        cam.yaw = (-e.alpha * Math.PI) / 180;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, ((e.beta - 60) * Math.PI) / 180));
+        render();
+      });
+
+      resizeAndRender();
+      return { resizeAndRender };
+    }
+    if (HAS_ROOM360) room360Controller = initRoom360();
+
+    // ---------- Voting & Copy ----------
+    let vote = 'hybrid';
+    function renderVotes() {
+      document.getElementById('vote-grid').innerHTML = VOTES.map((v) => `
+        <button type="button" class="vote-btn ${v.id === vote ? 'active' : ''}" data-vote="${v.id}">
+          <strong>${v.id === vote ? '✓ ' : ''}${esc(v.label)}</strong>
+          <span>${esc(v.desc)}</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.vote-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          vote = b.dataset.vote;
+          renderVotes();
+        });
+      });
+    }
+    async function copyDecision() {
+      const v = VOTES.find((x) => x.id === vote);
+      const note = document.getElementById('vote-note').value.trim();
+      const text = [
+        `3D-Kamera-Entscheidung (Staffel 2): **${v ? v.label : vote}**`,
+        `Diorama-Testziele gefunden: ${dio.found.size} / ${DIORAMA_TARGETS.length}`,
+        note ? `Feedback: ${note}` : ''
+      ].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('✓ Kopiert! Einfach im Chat einfügen.');
+      } catch {
+        window.prompt('Zum Kopieren markieren:', text);
+      }
+    }
+    document.getElementById('btn-copy-top').addEventListener('click', copyDecision);
+    document.getElementById('btn-copy-vote').addEventListener('click', copyDecision);
+    renderVotes();
+  </script>
+</body>
+</html>
