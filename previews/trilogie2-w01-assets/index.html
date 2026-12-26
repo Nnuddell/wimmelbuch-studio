@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Welt 1 – Pilzkönigreich-Asset-Pack (Blender 5.3 + Three.js · DEV)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../trilogie2-3d-core/vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e14;
+      --card: #151923;
+      --card-2: #1c2230;
+      --border: #2c3548;
+      --text: #f3f5f9;
+      --muted: #9aa6bc;
+      --accent: #f59e0b;
+      --primary: #dc2626;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(960px 520px at 50% -140px, #1f3d72 0%, var(--bg) 62%);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 12px 12px 52px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b45309;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1 { margin: 6px 0 4px; font-size: 1.22rem; line-height: 1.25; }
+    .sub { margin: 0; font-size: 0.84rem; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn-primary { background: linear-gradient(135deg, #d97706 0%, #dc2626 100%); border-color: #fbbf24; color: #fff; }
+    .btn-active { background: #d97706; border-color: #fbbf24; color: #fff; }
+
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #2f5e9e 0%, #0d1524 78%);
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stage-shell.is-pseudo-fs,
+    .stage-shell:fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      border-radius: 0;
+      border: 0;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+    }
+    #canvas-3d { display: block; width: 100%; height: 100%; touch-action: none; }
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 14, 20, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 30;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #fbbf24;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hud-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(12, 14, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .hud-bottom {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+    .hud-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(12, 14, 20, 0.8);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .focus-bar {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .focus-bar::-webkit-scrollbar { display: none; }
+    .focus-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .focus-btn.active {
+      background: linear-gradient(135deg, #d97706 0%, #dc2626 100%);
+      border-color: #fbbf24;
+      color: #fff;
+    }
+    .info-card {
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .info-card strong { font-size: 0.9rem; }
+    .info-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .note-box {
+      margin-top: 10px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #d1fae5;
+    }
+    .vote-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; }
+    @media (min-width: 640px) { .vote-grid { grid-template-columns: repeat(3, 1fr); } }
+    .vote-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .vote-btn.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.14); }
+    .vote-btn strong { display: block; font-size: 0.85rem; }
+    .vote-btn span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    .toast {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 8px 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      font-size: 0.8rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="panel">
+      <div class="top-row">
+        <div>
+          <span class="eyebrow">DEV · Staffel 2 · Phase 2 (Welt-1-Asset-Pack)</span>
+          <h1>🏎️ Welt 1: Pilzkönigreich-Kart-Stau — Asset-Pack</h1>
+          <p class="sub">11 modulare 3D-Assets (+ 4 einzeln platzierbare Strecken-Props) in lokalem Blender 5.3 gebaut — linienloser Stil-A-Look passend zu Herr Niemand &amp; den 5 Welt-1-Stamm-Props.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="../../">← Zur DEV-App</a>
+          <a class="btn" href="../trilogie2-3d-core/">🧱 Stamm-Set</a>
+          <a class="btn" href="../trilogie2-niemand-sheet/">📐 Charakter-Sheet</a>
+          <button class="btn btn-primary" type="button" id="btn-copy-top">📋 Feedback kopieren</button>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </header>
+
+    <section class="panel">
+      <div class="stage-shell" id="stage-shell">
+        <canvas id="canvas-3d"></canvas>
+        <div class="loader-overlay" id="loader">
+          <div class="spinner"></div>
+          <span id="loader-text">Lade Welt-1-Asset-Pack (WebP PBR) …</span>
+        </div>
+        <div class="hud-top">
+          <span class="hud-pill" id="selected-pill">🌐 Alle 11 Welt-1-Assets</span>
+          <span class="hud-pill" id="stats-pill">Echtes 3D · 60 FPS</span>
+        </div>
+        <div class="hud-bottom">
+          <button type="button" class="hud-btn" id="btn-light-mode" title="Licht wechseln (Studio / Dramatisch)" aria-label="Lichtmodus">☀️</button>
+          <button type="button" class="hud-btn" id="btn-auto-spin" title="Auto-Drehung an/aus" aria-label="Auto-Drehung">⟳</button>
+          <button type="button" class="hud-btn" id="btn-reset" title="Alle zeigen" aria-label="Zurücksetzen">↺</button>
+          <button type="button" class="hud-btn" id="btn-fs" title="Vollbild" aria-label="Vollbild">⛶</button>
+        </div>
+      </div>
+
+      <div class="focus-bar" id="focus-bar"></div>
+      <div class="info-card" id="info-card">
+        <strong id="info-title">🌐 Komplette Welt-1-Bibliothek</strong>
+        <p id="info-desc">Ziehe mit 1 Finger zum 360°-Drehen, 2 Finger für Zoom &amp; Verschieben. Tippe direkt auf ein Objekt oder einen Button oben, um ganz nah heranzufliegen.</p>
+      </div>
+      <div class="note-box">
+        <strong>♻️ 100 % modular &amp; jederzeit austauschbar:</strong> Jedes Asset liegt einzeln normiert in <code>assets-3d/library/w01-pilzkoenigreich/*.glb</code> (Pivot am Boden <code>z = 0</code>, Blickrichtung <code>-Y</code>). Auch Herr Niemand (<code>herr-niemand-w01.glb</code>) kann später 1:1 durch ein neues Modell ersetzt werden, ohne Szene, Karts oder Suchziele umzubauen.
+      </div>
+    </section>
+
+    <section class="panel">
+      <strong style="font-size:0.95rem;">⭐ Wie gefällt dir das Welt-1-Asset-Pack?</strong>
+      <div class="vote-grid" id="vote-grid"></div>
+      <textarea id="vote-note" rows="2" placeholder="Wünsche zu einzelnen Assets (z. B. Kart-Farben, Pilzhaus, Stachi-Panzer, zusätzliche Requisiten …)"></textarea>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn btn-primary" id="btn-copy-vote">📋 Feedback kopieren</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from '../trilogie2-3d-core/vendor/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from '../trilogie2-3d-core/vendor/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from '../trilogie2-3d-core/vendor/addons/environments/RoomEnvironment.js';
+
+    const ASSETS = [
+      {
+        id: 'all',
+        node: null,
+        label: '🌐 Alle 11',
+        camPos: [0, 4.1, 10.2],
+        target: [0, 0.85, -0.1],
+        title: 'Komplettes Welt-1-Asset-Pack (Pilzkönigreich-Kart-Stau)',
+        desc: 'Alle 11 modularen Bausteine + 4 einzeln exportierte Strecken-Props für den späteren Zusammenbau der kompletten 360°-Diorama-Szene in Phase 3.'
+      },
+      {
+        id: 'kart-red',
+        node: 'ASSET_w01_kart_red',
+        label: '🏎️ Kart #1 (Rot)',
+        title: 'Rennkart #1 (Rot · Klassik)',
+        desc: 'Knubbeliger Illumination-Rennkart mit hochglänzendem Rot, Rennnummer 1, dicken Profil-Gummireifen, goldgelben Felgen, Lenkrad, Überrollbügel & Doppel-Auspuff. Farb-parametrisiert für Phase 3.'
+      },
+      {
+        id: 'kart-blue',
+        node: 'ASSET_w01_kart_blue',
+        label: '🏎️ Kart #7 (Blau)',
+        title: 'Rennkart #7 (Blau · Heckspoiler)',
+        desc: 'Sport-Variante in Königsblau mit Nummer 7, Heckflügel, cyanfarbenen Felgen, runden Scheinwerfern & Profil-Reifen.'
+      },
+      {
+        id: 'toad',
+        node: 'ASSET_w01_toad_racer',
+        label: '🍄 Pilz-Rennfahrer',
+        title: 'Pilz-Rennfahrer / Crowd-NPC',
+        desc: 'Flach-sitzende rote Polka-Dot-Pilzkappe mit runden Punkten ohne Pol-Verzerrung, freundliches Gesicht mit Glanz-Augen, blaue Weste mit Goldsaum & winkende Pose.'
+      },
+      {
+        id: 'house',
+        node: 'ASSET_w01_mushroom_house',
+        label: '🏠 Pilzhaus',
+        title: 'Pilzhaus (Wahrzeichen)',
+        desc: 'Creme-Putz-Basis mit Steinsockel, gewölbter Holztür, Messingknauf, 3 Bullaugen-Fenstern mit blauen Läden & Blumenkästen, großer roter Pilzkappe & Terrakotta-Schornstein.'
+      },
+      {
+        id: 'pipe',
+        node: 'ASSET_w01_warp_pipe',
+        label: '🟢 Warp-Pipe',
+        title: 'Smaragdgrüne Warp-Pipe',
+        desc: 'Hochglanz-Röhre mit gestuftem Kragen und echtem hohlem dunklem Innenloch — exakt passend zur Höhe der Welt-1-Poolleiter.'
+      },
+      {
+        id: 'blocks',
+        node: 'ASSET_w01_block_cluster',
+        label: '🧱 ?-Blöcke',
+        title: 'Schwebende Ziegel- & ?-Block-Reihe',
+        desc: 'Zwei plastische Terrakotta-Ziegelblöcke flankieren einen goldenen ?-Block mit Ecknieten und 3D-Fragezeichen auf Vorder- und Rückseite. Wippt sanft in der Vorschau.'
+      },
+      {
+        id: 'blue-shell',
+        node: 'ASSET_w01_blue_shell',
+        label: '🐚 Stachi-Panzer',
+        title: 'Fliegender Stachi-Panzer (Blau)',
+        desc: 'Glänzendes Kobaltblau mit sechseckigen Panzer-Platten, 6 scharfen weißen Stacheln auf dunklen Sockeln & gefächerten Flügeln. Schwebt live!'
+      },
+      {
+        id: 'banana',
+        node: 'ASSET_w01_banana_peel',
+        label: '🍌 Bananenschale',
+        title: 'Rutschige Bananenschale',
+        desc: 'Vier geschwungene gelbe Schalen-Lappen, brauner Stiel & verspielte Pixar-Glanzaugen — klassische Mario-Kart-Stau-Gefahr.'
+      },
+      {
+        id: 'arch',
+        node: 'ASSET_w01_finish_arch',
+        label: '🏁 Zielbogen',
+        title: 'Start-/Ziel-Gantry mit Ampel',
+        desc: 'Rot-weiß gestreifte Renn-Pfeiler, schwarz-weiß kariertes Banner & beidseitig leuchtende Rot-Gelb-Grün-Startampel mit Regenschirmchen.'
+      },
+      {
+        id: 'tree',
+        node: 'ASSET_w01_cartoon_tree',
+        label: '🌳 Baum',
+        title: 'Cartoon-Baum mit Beeren',
+        desc: 'Leicht geschwungener Holzstamm mit flauschig geschichteter Laubkrone (ohne Rasen-Streifen) & glänzenden roten Beeren.'
+      },
+      {
+        id: 'track-props',
+        node: 'ASSET_w01_track_props',
+        label: '⚡ Strecken-Props',
+        title: 'Boost-Pad, Goldmünze, Pylon & Absperrung',
+        desc: 'Alle 4 Props liegen zusätzlich einzeln als boost-pad.glb, gold-coin.glb, traffic-cone.glb & barricade.glb in der Bibliothek — die Goldmünze rotiert live!'
+      }
+    ];
+
+    const VOTES = [
+      { id: 'go-phase3', label: '✅ Super — weiter mit 3D-Szene Welt 1 (Phase 3)!', desc: 'Alle Bausteine + Stamm-Set zur kompletten 360°-Diorama-Szene zusammensetzen' },
+      { id: 'tweak', label: '🎨 Gut, aber erst Feinschliff', desc: 'Einzelne Assets nachbessern (siehe Kommentar unten)' },
+      { id: 'more-assets', label: '➕ Noch weitere Welt-1-Assets ergänzen', desc: 'Z. B. Tribüne, Piranha-Pflanze, grüner/roter Panzer, weitere Kart-Farben' }
+    ];
+
+    const shell = document.getElementById('stage-shell');
+    const canvas = document.getElementById('canvas-3d');
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const selectedPill = document.getElementById('selected-pill');
+    const statsPill = document.getElementById('stats-pill');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // ---------- Three.js Setup ----------
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#274d84');
+    scene.fog = new THREE.Fog('#274d84', 18, 38);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.72;
+
+    const camera = new THREE.PerspectiveCamera(38, 16 / 10, 0.08, 90);
+    camera.position.set(0, 4.1, 10.2);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.target.set(0, 0.85, -0.1);
+    controls.minDistance = 0.85;
+    controls.maxDistance = 18.0;
+    controls.minPolarAngle = 0.14;
+    controls.maxPolarAngle = 1.48;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.4;
+    controls.update();
+
+    const hemi = new THREE.HemisphereLight('#cfe4ff', '#2a3326', 0.72);
+    scene.add(hemi);
+
+    const key = new THREE.DirectionalLight('#fff2df', 2.25);
+    key.position.set(6.5, 9.2, 7.2);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 28;
+    key.shadow.camera.left = -6.5;
+    key.shadow.camera.right = 6.5;
+    key.shadow.camera.top = 6.5;
+    key.shadow.camera.bottom = -6.5;
+    key.shadow.bias = -0.0005;
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight('#a2c8ff', 1.15);
+    rim.position.set(-6.0, 5.5, -7.2);
+    scene.add(rim);
+
+    const ptBoost = new THREE.PointLight('#38e8ff', 0.4, 4.0, 1.8);
+    ptBoost.position.set(1.6, 0.6, 2.5);
+    scene.add(ptBoost);
+    const ptQblock = new THREE.PointLight('#ffca40', 0.45, 4.2, 1.8);
+    ptQblock.position.set(3.15, 1.4, 0.35);
+    scene.add(ptQblock);
+    const ptArch = new THREE.PointLight('#ff6b4a', 0.3, 4.5, 1.8);
+    ptArch.position.set(0.0, 1.9, -2.0);
+    scene.add(ptArch);
+
+    let dramaticMode = false;
+    function applyLightMode() {
+      const btn = document.getElementById('btn-light-mode');
+      if (dramaticMode) {
+        scene.background = new THREE.Color('#090d18');
+        scene.fog.color.set('#090d18');
+        scene.environmentIntensity = 0.28;
+        hemi.intensity = 0.22;
+        key.intensity = 1.05;
+        rim.intensity = 1.65;
+        ptBoost.intensity = 3.2;
+        ptQblock.intensity = 2.8;
+        ptArch.intensity = 2.4;
+        renderer.toneMappingExposure = 1.2;
+        btn.textContent = '🌙';
+        btn.classList.add('btn-active');
+      } else {
+        scene.background = new THREE.Color('#274d84');
+        scene.fog.color.set('#274d84');
+        scene.environmentIntensity = 0.72;
+        hemi.intensity = 0.72;
+        key.intensity = 2.25;
+        rim.intensity = 1.15;
+        ptBoost.intensity = 0.4;
+        ptQblock.intensity = 0.45;
+        ptArch.intensity = 0.3;
+        renderer.toneMappingExposure = 1.08;
+        btn.textContent = '☀️';
+        btn.classList.remove('btn-active');
+      }
+    }
+    document.getElementById('btn-light-mode').addEventListener('click', () => {
+      dramaticMode = !dramaticMode;
+      applyLightMode();
+      showToast(dramaticMode ? '🌙 Dramatischer Modus — Boost-Pad & Ampel leuchten stärker!' : '☀️ Tageslicht-Studio aktiv.');
+    });
+
+    const assetObjects = new Map();
+    const animRefs = {
+      blueShell: null,
+      blueShellBaseY: 0,
+      blocks: null,
+      blocksBaseY: 0,
+      coin: null
+    };
+    let activeAssetId = 'all';
+    let flyAnim = null;
+
+    function updateInfoCard() {
+      const meta = ASSETS.find((a) => a.id === activeAssetId) || ASSETS[0];
+      selectedPill.textContent = `${meta.label} · Welt 1`;
+      document.getElementById('info-title').textContent = `${meta.label} — ${meta.title}`;
+      document.getElementById('info-desc').textContent = meta.desc;
+    }
+
+    function resize() {
+      const w = Math.max(1, shell.clientWidth);
+      const h = Math.max(1, shell.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(shell);
+    resize();
+
+    function findAssetRoot(obj) {
+      let cur = obj;
+      while (cur) {
+        if (cur.name && cur.name.startsWith('ASSET_w01_')) return cur;
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    function startCameraFly(goalPos, goalTarget) {
+      controls.autoRotate = false;
+      document.getElementById('btn-auto-spin').classList.remove('btn-active');
+      flyAnim = {
+        startPos: camera.position.clone(),
+        endPos: goalPos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: goalTarget.clone(),
+        t0: performance.now(),
+        dur: 640
+      };
+    }
+
+    function focusAsset(id) {
+      const meta = ASSETS.find((a) => a.id === id) || ASSETS[0];
+      activeAssetId = meta.id;
+      document.querySelectorAll('.focus-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === meta.id));
+      updateInfoCard();
+
+      if (!meta.node) {
+        startCameraFly(new THREE.Vector3(...meta.camPos), new THREE.Vector3(...meta.target));
+        return;
+      }
+      const obj = assetObjects.get(meta.node);
+      if (!obj) return;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+      const fovRad = (camera.fov * Math.PI) / 180;
+      const dist = (maxDim / (2 * Math.tan(fovRad / 2))) * 1.65;
+      const endPos = new THREE.Vector3(center.x + dist * 0.28, center.y + maxDim * 0.24, center.z + dist * 1.05);
+      startCameraFly(endPos, center);
+    }
+
+    const focusBar = document.getElementById('focus-bar');
+    focusBar.innerHTML = ASSETS.map((a, i) => `<button type="button" class="focus-btn ${i === 0 ? 'active' : ''}" data-id="${a.id}">${a.label}</button>`).join('');
+    focusBar.querySelectorAll('.focus-btn').forEach((b) => b.addEventListener('click', () => focusAsset(b.dataset.id)));
+    updateInfoCard();
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      './assets/w01-pack-parade.glb',
+      (gltf) => {
+        const root = gltf.scene;
+        let tris = 0;
+        root.traverse((o) => {
+          if (o.name && o.name.startsWith('ASSET_w01_')) {
+            assetObjects.set(o.name, o);
+          }
+          if (o.name === 'ASSET_w01_blue_shell') {
+            animRefs.blueShell = o;
+            animRefs.blueShellBaseY = o.position.y;
+          }
+          if (o.name === 'ASSET_w01_block_cluster') {
+            animRefs.blocks = o;
+            animRefs.blocksBaseY = o.position.y;
+          }
+          if (o.name === 'ANIM_w01_coin') {
+            animRefs.coin = o;
+          }
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+            const idx = o.geometry.index;
+            tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+          }
+        });
+        scene.add(root);
+        loaderEl.style.display = 'none';
+        statsPill.textContent = `${Math.round(tris).toLocaleString('de-DE')} Dreiecke · WebP PBR`;
+      },
+      (ev) => {
+        if (ev.total > 0) {
+          const mb = (ev.total / (1024 * 1024)).toFixed(1).replace('.', ',');
+          loaderText.textContent = `Lade Welt-1-Asset-Pack (${mb} MB) … ${Math.round((ev.loaded / ev.total) * 100)} %`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loaderText.textContent = `Fehler beim Laden der 3D-Szene: ${err.message || err}`;
+      }
+    );
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+      flyAnim = null;
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!downPos) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (moved > 8) return;
+      const r = canvas.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(scene.children, true);
+      for (const h of hits) {
+        const root = findAssetRoot(h.object);
+        if (root) {
+          const meta = ASSETS.find((a) => a.node === root.name);
+          if (meta) {
+            focusAsset(meta.id);
+            if (navigator.vibrate) navigator.vibrate(15);
+            return;
+          }
+        }
+      }
+    });
+
+    document.getElementById('btn-auto-spin').addEventListener('click', (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle('btn-active', controls.autoRotate);
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => focusAsset('all'));
+    document.getElementById('btn-fs').addEventListener('click', () => {
+      if (document.fullscreenElement === shell) {
+        document.exitFullscreen().catch(() => {});
+      } else if (shell.classList.contains('is-pseudo-fs')) {
+        shell.classList.remove('is-pseudo-fs');
+        resize();
+      } else if (shell.requestFullscreen) {
+        shell.requestFullscreen().catch(() => { shell.classList.add('is-pseudo-fs'); resize(); });
+      } else {
+        shell.classList.add('is-pseudo-fs');
+        resize();
+      }
+    });
+
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      const t = clock.getElapsedTime();
+
+      if (animRefs.blueShell) {
+        animRefs.blueShell.position.y = animRefs.blueShellBaseY + Math.sin(t * 2.4) * 0.065;
+        animRefs.blueShell.rotation.z = Math.sin(t * 1.6) * 0.08;
+      }
+      if (animRefs.blocks) {
+        animRefs.blocks.position.y = animRefs.blocksBaseY + Math.sin(t * 1.8 + 0.8) * 0.04;
+      }
+      if (animRefs.coin) {
+        animRefs.coin.rotation.y = t * 2.2;
+      }
+
+      if (flyAnim) {
+        const u = Math.min(1, (performance.now() - flyAnim.t0) / flyAnim.dur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        camera.position.lerpVectors(flyAnim.startPos, flyAnim.endPos, ease);
+        controls.target.lerpVectors(flyAnim.startTgt, flyAnim.endTgt, ease);
+        if (u >= 1) flyAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+
+    let vote = 'go-phase3';
+    function renderVotes() {
+      document.getElementById('vote-grid').innerHTML = VOTES.map((v) => `
+        <button type="button" class="vote-btn ${v.id === vote ? 'active' : ''}" data-vote="${v.id}">
+          <strong>${v.id === vote ? '✓ ' : ''}${v.label}</strong>
+          <span>${v.desc}</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.vote-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          vote = b.dataset.vote;
+          renderVotes();
+        });
+      });
+    }
+    async function copyFeedback() {
+      const v = VOTES.find((x) => x.id === vote);
+      const note = document.getElementById('vote-note').value.trim();
+      const text = [
+        `Welt-1-Asset-Pack Feedback (Pilzkönigreich): **${v ? v.label : vote}**`,
+        note ? `Wünsche: ${note}` : ''
+      ].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('✓ Kopiert! Einfach im Chat einfügen.');
+      } catch {
+        window.prompt('Zum Kopieren markieren:', text);
+      }
+    }
+    document.getElementById('btn-copy-top').addEventListener('click', copyFeedback);
+    document.getElementById('btn-copy-vote').addEventListener('click', copyFeedback);
+    renderVotes();
+  </script>
+</body>
+</html>
