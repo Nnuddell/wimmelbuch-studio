@@ -238,7 +238,7 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn active" type="button" data-tab="mario">🍄 Pilzkönigreich (A/B/C)</button>
         <button class="tab-btn" type="button" data-tab="chars">👤 3D-Charaktere</button>
-        <button class="tab-btn" type="button" data-tab="40k">🦅 Warhammer 40k</button>
+        <button class="tab-btn" type="button" data-tab="40k">🦅 Warhammer 40k (A/B/C)</button>
         <button class="tab-btn" type="button" data-tab="all">⚖️ Alle</button>
       </div>
       <div id="toast" class="toast"></div>
@@ -306,12 +306,28 @@
         note: 'Burgunderroter Frottee-Bademantel (ohne Koffer/Handschellen), freche cyan Drohne, gelbe Kanne mit violettem Glitch-Riss & gold-violette Lootbox.'
       },
       {
-        id: 'style-40k-draft',
+        id: 'style-a-40k',
         group: '40k',
-        badge: 'Vorabentwurf (2.5D)',
-        title: 'Warhammer 40k — Makropol-Schlacht & Häresie-Amt',
-        src: './img/style-40k-draft.webp',
-        note: 'Szene & Gags sitzen bereits perfekt (HÄRESIE-AMT-Schlange, Ork-Raketen-Wagen, Toaster-Altar, Käfer-Wurstbude). Echte linienfreie 3D-Renders folgen per Auto-Timer!'
+        badge: 'Stil A · Stylized 3D',
+        title: 'Warhammer 40k — Pixar / Ratchet & Clank 3D CG',
+        src: './img/style-a-40k.webp',
+        note: 'Komplett linienfreies, helles 3D-Animationsfilm-Rendering: super lustig, extrem hohe Lesbarkeit (HÄRESIE-AMT, WURST-Stand, Toaster-Altar, T-Pose-Dummy & Poolleiter).'
+      },
+      {
+        id: 'style-b-40k',
+        group: '40k',
+        badge: 'Stil B · Gritty Arcane 3D',
+        title: 'Warhammer 40k — Linienfreies Arcane-3D',
+        src: './img/style-b-40k.webp',
+        note: 'Echtes linienfreies 3D mit kinoreifem Fackel-vs.-Kaltblau-Licht! Erwachsen, atmosphärisch, edel & messerscharf — so sieht Stil B ohne Comic-Linien aus.'
+      },
+      {
+        id: 'style-c-40k',
+        group: '40k',
+        badge: 'Stil C · Tabletop-Miniatur-Diorama',
+        title: 'Warhammer 40k — Handbemaltes Tabletop-Diorama',
+        src: './img/style-c-40k.webp',
+        note: 'Echte bemalte Tabletop-Miniaturen auf schwarzen Bases, unbemalter grauer T-Pose-Plastiksoldat, Drohne auf Klarsicht-Ständer, Poolleiter im Graben — perfekt für 40k, null Blur!'
       }
     ];
 
@@ -343,11 +359,8 @@
         b.classList.toggle('active', b.dataset.tab === tab);
       });
       currentList = tab === 'all' ? ITEMS : ITEMS.filter((x) => x.group === tab);
-      const gridCls = tab === 'mario' ? 'grid cols-3' : (tab === 'all' ? 'grid cols-2' : 'grid');
-      const note = tab === '40k'
-        ? '<div class="notice">⏳ Die 3 echten linienfreien 3D-Versionen von Warhammer 40k (A / B / Tabletop-C) werden automatisch nachgeliefert, sobald der Bildserver wieder Luft hat.</div>'
-        : '';
-      document.getElementById('gallery').innerHTML = note + `<div class="${gridCls}">` + currentList.map((it, i) => `
+      const gridCls = (tab === 'mario' || tab === '40k') ? 'grid cols-3' : (tab === 'all' ? 'grid cols-2' : 'grid');
+      document.getElementById('gallery').innerHTML = `<div class="${gridCls}">` + currentList.map((it, i) => `
         <article class="card">
           <button type="button" class="img-btn" data-open="${i}">
             <img src="${esc(it.src)}" alt="${esc(it.title)}" loading="lazy" />
