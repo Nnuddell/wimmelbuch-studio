@@ -1478,16 +1478,24 @@ def add_star_3d(name, outer_r, inner_r, thickness, loc, rot, mat, col, parent=No
     return obj
 
 
-def add_sculpted_hand(name, wrist_pos, palm_rot, curl, mat_skin, col, parent, finger_scale=1.0):
+def add_sculpted_hand(name, wrist_pos, palm_rot, curl, mat_skin, col, parent, finger_scale=1.0, side="L"):
     hand = bpy.data.objects.new(name, None)
     hand.location = wrist_pos
     hand.rotation_euler = palm_rot
     link_to_col(hand, col)
     parent_keep_local(hand, parent)
+    sgn = 1.0 if side == "L" else -1.0
     add_box(f"{name}_palm", (0.068 * finger_scale, 0.036 * finger_scale, 0.072 * finger_scale), (0, 0, -0.025), (0, 0, 0), mat_skin, col, hand, bevel=0.014, uv_scale=None)
-    for idx, fx in enumerate((-0.026, -0.009, 0.009, 0.026)):
-        flen = (0.056 if idx in (1, 2) else 0.046) * finger_scale
-        ang = curl * (0.85 + idx * 0.08)
+    # Ordered from index (thumb side +0.026*sgn) to pinky (-0.026*sgn), curling toward palm (-Y)
+    finger_layout = [
+        (0.026 * sgn, 0.052, 0.88),   # Index
+        (0.009 * sgn, 0.058, 0.94),   # Middle
+        (-0.009 * sgn, 0.054, 1.00),  # Ring
+        (-0.026 * sgn, 0.044, 1.08),  # Pinky
+    ]
+    for idx, (fx, flen_b, c_mult) in enumerate(finger_layout):
+        flen = flen_b * finger_scale
+        ang = curl * c_mult
         add_tapered_tube(
             f"{name}_f{idx}",
             [
@@ -1506,9 +1514,13 @@ def add_sculpted_hand(name, wrist_pos, palm_rot, curl, mat_skin, col, parent, fi
         )
     add_tapered_tube(
         f"{name}_thumb",
-        [(0.035 * finger_scale, -0.005, -0.020), (0.052 * finger_scale, -0.022, -0.042), (0.046 * finger_scale, -0.038, -0.062)],
-        0.0115 * finger_scale,
-        [1.1, 0.95, 0.76],
+        [
+            (0.032 * sgn * finger_scale, -0.005, -0.018),
+            (0.042 * sgn * finger_scale, -0.017, -0.038),
+            (0.036 * sgn * finger_scale, -0.028, -0.056),
+        ],
+        0.0098 * finger_scale,
+        [1.12, 0.96, 0.78],
         mat_skin,
         col,
         hand,
@@ -1647,13 +1659,13 @@ def _add_trapezoid_lens(name, hw_top, hw_bot, hh, thick, loc, rot, mat, col, par
     return obj
 
 
-def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book_comic", head_z=1.682):
+def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book_comic", head_z=1.630):
     """Authentic Book-1–3 angular male head, clear 3-day beard, Wayfarer shades & fitted swept hair!"""
     is_w01 = style_mode == "w01_nintendo"
     skin_maps = build_niemand_skin_maps(f"TEX_{theme_id}_niemand_skin", style_mode=style_mode)
-    mat_skin = make_mat("MAT_niemand_skin", pbr_set=skin_maps, normal_strength=0.18, coat=0.09 if is_w01 else 0.03, subsurface=0.16)
-    mat_skin_plain = make_mat("MAT_niemand_skin_plain", (0.76, 0.45, 0.30) if is_w01 else (0.74, 0.44, 0.29), roughness=0.52 if is_w01 else 0.62, coat=0.08 if is_w01 else 0.02, subsurface=0.18)
-    mat_hair = make_mat("MAT_niemand_hair", pbr_set=pbr["niemand_hair"], normal_strength=0.22, coat=0.26 if is_w01 else 0.14)
+    mat_skin = make_mat("MAT_niemand_skin", pbr_set=skin_maps, normal_strength=0.18, coat=0.10 if is_w01 else 0.03, subsurface=0.20 if is_w01 else 0.16)
+    mat_skin_plain = make_mat("MAT_niemand_skin_plain", (0.76, 0.45, 0.30) if is_w01 else (0.74, 0.44, 0.29), roughness=0.50 if is_w01 else 0.62, coat=0.10 if is_w01 else 0.02, subsurface=0.20 if is_w01 else 0.18)
+    mat_hair = make_mat("MAT_niemand_hair", pbr_set=pbr["niemand_hair"], normal_strength=0.22, coat=0.30 if is_w01 else 0.14)
     mat_glass_frame = make_mat("MAT_sunglass_frame", (0.020, 0.022, 0.026), roughness=0.22 if is_w01 else 0.32, coat=0.80 if is_w01 else 0.45)
     mat_glass_lens = make_mat("MAT_sunglass_lens", (0.012, 0.015, 0.020), roughness=0.05, metallic=0.45, coat=1.0)
     mat_chrome = make_mat("MAT_niemand_rivet", pbr_set=pbr["brushed_steel"], metallic=0.95, roughness=0.18, normal_strength=0.06)
@@ -1773,8 +1785,8 @@ def build_niemand_book_head(col, root, pbr, theme_id="default", style_mode="book
         add_uv_sphere(f"HN_ear_{side}", 0.023, (sx, 0.004, head_z - 0.008), (0.44, 0.74, 1.24), mat_skin_plain, col, root, segs=16, rings=12, uv_mode=None, uv_scale=None)
         add_torus(f"HN_ear_rim_{side}", 0.013, 0.0045, (sx * 1.05, 0.007, head_z - 0.008), (0, math.pi * 0.5, 0), mat_skin_plain, col, root, major_seg=14, minor_seg=8, scale=(1.0, 0.85, 1.25), uv_scale=None)
 
-    # Well-proportioned masculine adult neck
-    add_cyl("HN_neck", 0.050, 0.052, 0.11, (0.0, 0.0, head_z - 0.132), (0, 0, 0), mat_skin_plain, col, root, 22, uv_scale=None)
+    # Short, well-proportioned masculine adult neck (matches niemand-sheet.png!)
+    add_cyl("HN_neck", 0.052, 0.054, 0.085, (0.0, 0.0, head_z - 0.116), (0, 0, 0), mat_skin_plain, col, root, 22, uv_scale=None)
 
     # Authentic Trapezoidal Black Wayfarer Sunglasses (matches niemand-sheet.png!)
     for side, sx in (("L", 0.039), ("R", -0.039)):
@@ -2167,19 +2179,24 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
         "MAT_niemand_robe",
         pbr_set=pbr["terry"],
         normal_strength=0.22 if is_w01 else 0.28,
-        sheen=0.20 if is_w01 else 0.22,
+        sheen=0.26 if is_w01 else 0.22,
         sheen_roughness=0.68,
-        sheen_tint=(0.66, 0.16, 0.22) if is_w01 else (0.60, 0.14, 0.20),
-        coat=0.0,
+        sheen_tint=(0.68, 0.16, 0.22) if is_w01 else (0.60, 0.14, 0.20),
+        coat=0.04 if is_w01 else 0.0,
     )
     mat_robe_dark = make_mat(
         "MAT_niemand_robe_dark",
         pbr_set=pbr["terry_dark"],
         normal_strength=0.22 if is_w01 else 0.28,
-        sheen=0.16 if is_w01 else 0.18,
+        sheen=0.18 if is_w01 else 0.18,
         sheen_roughness=0.72,
         sheen_tint=(0.54, 0.12, 0.18) if is_w01 else (0.48, 0.10, 0.16),
-        coat=0.0,
+        coat=0.02 if is_w01 else 0.0,
+    )
+    mat_w01_check = (
+        make_mat("MAT_niemand_w01_check", pbr_set=pbr["kart_cuff_check"], normal_strength=0.14, sheen=0.18)
+        if (is_w01 and "kart_cuff_check" in pbr)
+        else None
     )
     mat_turtle = make_mat(
         "MAT_niemand_turtleneck",
@@ -2214,11 +2231,11 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     bsdf_ink = next(n for n in mat_ink.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     if "Specular IOR Level" in bsdf_ink.inputs:
         bsdf_ink.inputs["Specular IOR Level"].default_value = 0.0
-    outline_t = 0.0018 if is_w01 else 0.0032
+    outline_t = 0.0024
 
     # 1) Authentic Book-1–3 Angular Head + Clear Stubble + Wayfarer Shades + Swept Hair!
     head_obj, hair_base, mat_skin_plain, _, mat_glass_frame = build_niemand_book_head(
-        col, root, pbr, theme_id=theme["id"], style_mode=style_mode, head_z=1.682
+        col, root, pbr, theme_id=theme["id"], style_mode=style_mode, head_z=1.630
     )
 
     # 2) White Tennis Crew Socks + Black 3-Stripe Adiletten Slides!
@@ -2252,8 +2269,8 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
         (0.156, 1.26), (0.146, 1.355), (0.112, 1.425), (0.074, 1.462), (0.0, 1.472),
     ]
     tn_body = create_folded_lathe("HN_turtleneck_body", tn_prof, 38, mat_turtle, col, root, scale_xy=(1.02, 0.72), uv_repeat=(2.8, 2.0))
-    add_cyl("HN_turtleneck_collar", 0.058, 0.056, 0.095, (0.0, 0.0, 1.498), (0, 0, 0), mat_turtle, col, root, 28, uv_mode="cyl_z", uv_scale=1.0)
-    add_torus("HN_turtleneck_fold", 0.058, 0.013, (0.0, 0.0, 1.530), (0, 0, 0), mat_turtle, col, root, uv_scale=2.2)
+    add_cyl("HN_turtleneck_collar", 0.060, 0.058, 0.064, (0.0, 0.0, 1.476), (0, 0, 0), mat_turtle, col, root, 28, uv_mode="cyl_z", uv_scale=1.0)
+    add_torus("HN_turtleneck_fold", 0.059, 0.012, (0.0, 0.0, 1.496), (0, 0, 0), mat_turtle, col, root, uv_scale=2.2)
 
     # 5) TRUE OPEN Burgundy Bathrobe Shell + Flat Tailored Shawl Lapels + Tie Belt + Pockets!
     robe_shell = _build_open_robe_shell("HN_robe_shell", mat_robe, col, root, scale_xy=(1.04, 0.76))
@@ -2313,20 +2330,57 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     # Flat patch pockets on the lower open front robe panels
     for side, sx, rz in (("L", 0.132, -0.28), ("R", -0.132, 0.28)):
         add_box(f"HN_pocket_{side}", (0.102, 0.028, 0.135), (sx, -0.146, 0.74), (0, 0, rz), mat_robe_dark, col, root, bevel=0.012, uv_scale=2.8)
-        add_box(f"HN_pocket_lip_{side}", (0.106, 0.034, 0.024), (sx, -0.149, 0.805), (0, 0, rz), mat_robe, col, root, bevel=0.007, uv_scale=2.8)
+        lip_mat = mat_w01_check if mat_w01_check is not None else mat_robe
+        lip_uv = None if mat_w01_check is not None else 2.8
+        lip_obj = add_box(f"HN_pocket_lip_{side}", (0.106, 0.034, 0.026), (sx, -0.149, 0.805), (0, 0, rz), lip_mat, col, root, bevel=0.006, uv_scale=lip_uv)
+        if mat_w01_check is not None:
+            # Map crisp Kart finish-flag checks horizontally across the pocket lip face (red trims top/bottom!)
+            bm_lp = bmesh.new()
+            bm_lp.from_mesh(lip_obj.data)
+            uv_lp = bm_lp.loops.layers.uv.verify()
+            for f in bm_lp.faces:
+                for lp in f.loops:
+                    lp[uv_lp].uv = ((lp.vert.co.x + 0.053) / 0.106 * 0.5, (lp.vert.co.z + 0.013) / 0.026)
+            bm_lp.to_mesh(lip_obj.data)
+            bm_lp.free()
 
     # 6) Natural Sloped Shoulders & Lean Draped Sleeves + Peeking Black Turtleneck Cuffs!
     for side, sx in (("R", -0.172), ("L", 0.172)):
         add_uv_sphere(f"HN_shoulder_{side}", 0.056, (sx, 0.002, 1.366), (1.02, 0.98, 0.90), mat_robe, col, root, segs=22, rings=16, uv_scale=2.8)
+
+    cuff_mat = mat_w01_check if mat_w01_check is not None else mat_robe_dark
+    cuff_uv = None if mat_w01_check is not None else 2.8
+
+    def _apply_cuff_ring_uv(cuff_obj):
+        # Wrap black-and-white checkered Kart band cleanly 360 deg around outer cuff wall (red trims top/bottom!)
+        bm_cf = bmesh.new()
+        bm_cf.from_mesh(cuff_obj.data)
+        uv_cf = bm_cf.loops.layers.uv.verify()
+        zs_c = [v.co.z for v in bm_cf.verts]
+        zmin_c, zspan_c = min(zs_c), max(max(zs_c) - min(zs_c), 1e-4)
+        for f in bm_cf.faces:
+            us_c = [0.5 + math.atan2(lp.vert.co.y, lp.vert.co.x) / (2.0 * math.pi) for lp in f.loops]
+            if max(us_c) - min(us_c) > 0.5:
+                us_c = [u + 1.0 if u < 0.5 else u for u in us_c]
+            for lp, u_c in zip(f.loops, us_c):
+                v_c = (lp.vert.co.z - zmin_c) / zspan_c
+                lp[uv_cf].uv = (u_c, v_c)
+        bm_cf.to_mesh(cuff_obj.data)
+        bm_cf.free()
 
     # Right arm relaxed downward
     arm_r_pts = [(-0.174, 0.002, 1.368), (-0.236, -0.012, 1.155), (-0.228, -0.038, 0.935)]
     arm_r = add_tapered_tube("HN_arm_R", arm_r_pts, 0.056, [1.10, 0.96, 0.80], mat_robe, col, root, bevel_res=14, samples_per_seg=5, uv_scale=(2.0, 2.0))
     dir_r = (Vector(arm_r_pts[-1]) - Vector(arm_r_pts[-2])).normalized()
     rot_cuff_r = dir_r.to_track_quat("Z", "Y").to_euler()
-    add_torus("HN_cuff_R", 0.044, 0.013, arm_r_pts[-1], rot_cuff_r, mat_robe_dark, col, root, uv_scale=2.8)
+    cuff_r = add_torus("HN_cuff_R", 0.044, 0.013, arm_r_pts[-1], rot_cuff_r, cuff_mat, col, root, uv_scale=cuff_uv)
+    if mat_w01_check is not None:
+        _apply_cuff_ring_uv(cuff_r)
     add_cyl("HN_inner_cuff_R", 0.034, 0.036, 0.030, (-0.227, -0.041, 0.920), rot_cuff_r, mat_turtle, col, root, 20, uv_scale=None)
-    add_sculpted_hand("HN_hand_R", (-0.224, -0.045, 0.892), (0.06, 0.0, -0.22), 0.34, mat_skin_plain, col, root, finger_scale=0.88)
+    # Slender wrist connecting seamlessly inside the cuff down to the right hand (ZERO air gap!)
+    add_cyl("HN_wrist_R", 0.022, 0.024, 0.044, (-0.226, -0.041, 0.908), rot_cuff_r, mat_skin_plain, col, root, 16, uv_scale=None)
+    # Anatomically correct right hand: palm faces inward (+X), back outward (-X), thumb forward (-Y)!
+    add_sculpted_hand("HN_hand_R", (-0.226, -0.042, 0.904), (0.04, 0.0, 1.32), 0.22, mat_skin_plain, col, root, finger_scale=0.88, side="R")
 
     # Left arm bent forward holding sleek coffee cup cleanly at upper-chest height!
     cup_loc = (0.165, -0.238, 1.212)
@@ -2334,7 +2388,9 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     arm_l = add_tapered_tube("HN_arm_L", arm_l_pts, 0.056, [1.10, 0.96, 0.76], mat_robe, col, root, bevel_res=14, samples_per_seg=5, uv_scale=(2.0, 2.0))
     dir_l = (Vector(arm_l_pts[-1]) - Vector(arm_l_pts[-2])).normalized()
     rot_cuff_l = dir_l.to_track_quat("Z", "Y").to_euler()
-    add_torus("HN_cuff_L", 0.039, 0.012, arm_l_pts[-1], rot_cuff_l, mat_robe_dark, col, root, uv_scale=2.8)
+    cuff_l = add_torus("HN_cuff_L", 0.039, 0.012, arm_l_pts[-1], rot_cuff_l, cuff_mat, col, root, uv_scale=cuff_uv)
+    if mat_w01_check is not None:
+        _apply_cuff_ring_uv(cuff_l)
     add_cyl("HN_inner_cuff_L", 0.030, 0.033, 0.028, (0.227, -0.174, 1.192), rot_cuff_l, mat_turtle, col, root, 20, uv_scale=None)
     add_tapered_tube(
         "HN_wrist_L",
@@ -2352,9 +2408,50 @@ def build_herr_niemand(col, pbr, theme, pos=(0, 0, 0), style_mode="book_comic"):
     cup_obj = add_coffee_cup(col, root, cup_loc, mat_cup, mat_cup_sleeve, mat_cup_lid, mat_glass_frame, scale_r=1.0, height=0.135)
     add_cup_gripping_hand("HN_hand_L", cup_loc, mat_skin_plain, col, root, finger_scale=0.88, cup_r=0.040)
 
-    # 7) Clean Single-Sided Inverted-Hull Comic Silhouette Outlines (ONLY major closed shells!)
-    for shell_obj in (head_obj, hair_base, robe_shell, tn_body, arm_r, arm_l, leg_objs[0], leg_objs[1], cup_obj):
-        add_inverted_hull_outline(shell_obj, outline_t, mat_ink, col, root)
+    # 7) World-1 Pilzkönigreich Integration (Super-Star lapel pin + cheeky pocket mushroom)
+    #    OR classic Book-1–3 single-sided comic silhouette ink outlines in default!
+    if is_w01:
+        mat_w01_star = make_mat(
+            "MAT_niemand_w01_star",
+            pbr_set=pbr["hammered_gold"],
+            metallic=0.88,
+            coat=0.80,
+            emission=(1.0, 0.78, 0.14),
+            emission_strength=0.9,
+            normal_strength=0.14,
+        )
+        mat_w01_eye = make_mat("MAT_niemand_w01_eye", (0.03, 0.025, 0.02), roughness=0.20)
+        # Golden 3D Super-Star pin resting proud on front of right shawl lapel
+        add_star_3d("HN_w01_star_pin", 0.032, 0.015, 0.011, (-0.096, -0.166, 1.290), (0.14, 0.0, 0.28), mat_w01_star, col, root)
+        for ex, ey in ((-0.101, -0.176), (-0.091, -0.178)):
+            add_uv_sphere(f"HN_w01_star_eye_{ex:.3f}", 0.0024, (ex, ey, 1.292), (0.8, 0.6, 1.8), mat_w01_eye, col, root, segs=8, rings=6, uv_scale=None)
+
+        # Cheeky red-and-white Super Mushroom peeking out of the right bathrobe pocket!
+        mat_sh_red = make_mat("MAT_niemand_w01_shroom_red", (0.88, 0.065, 0.055), roughness=0.20, coat=0.92)
+        mat_sh_wht = make_mat("MAT_niemand_w01_shroom_wht", (0.97, 0.96, 0.93), roughness=0.25, coat=0.60)
+        mat_sh_stem = make_mat("MAT_niemand_w01_shroom_stem", (0.96, 0.84, 0.68), roughness=0.45, coat=0.15)
+        shroom = bpy.data.objects.new("HN_w01_pocket_shroom", None)
+        shroom.location = (-0.134, -0.142, 0.822)
+        shroom.rotation_euler = (0.14, -0.20, 0.28)
+        link_to_col(shroom, col)
+        parent_keep_local(shroom, root)
+        add_cyl("HN_shroom_stem", 0.020, 0.024, 0.038, (0.0, 0.0, 0.014), (0, 0, 0), mat_sh_stem, col, shroom, 18, uv_scale=None)
+        for sx_e in (-0.007, 0.007):
+            add_uv_sphere(f"HN_shroom_eye_{sx_e:.3f}", 0.0030, (sx_e, -0.023, 0.015), (0.75, 0.6, 1.75), mat_w01_eye, col, shroom, segs=8, rings=6, uv_scale=None)
+        add_uv_sphere("HN_shroom_cap", 0.044, (0.0, 0.0, 0.046), (1.06, 0.96, 0.78), mat_sh_red, col, shroom, segs=22, rings=14, uv_scale=None)
+        shroom_dots = [
+            ("top", (0.0, 0.0, 0.078), 0.014, (1.05, 0.95, 0.36), (0.0, 0.0, 0.0)),
+            ("fl", (-0.024, -0.028, 0.052), 0.013, (0.95, 0.42, 0.92), (0.28, -0.45, -0.62)),
+            ("fr", (0.024, -0.028, 0.052), 0.013, (0.95, 0.42, 0.92), (0.28, 0.45, 0.62)),
+            ("bl", (-0.026, 0.024, 0.052), 0.013, (0.95, 0.42, 0.92), (-0.28, -0.45, 0.62)),
+            ("br", (0.026, 0.024, 0.052), 0.013, (0.95, 0.42, 0.92), (-0.28, 0.45, -0.62)),
+        ]
+        for dn, dloc, dr, dsc, drot in shroom_dots:
+            d_obj = add_uv_sphere(f"HN_shroom_dot_{dn}", dr, dloc, dsc, mat_sh_wht, col, shroom, segs=12, rings=8, uv_scale=None)
+            d_obj.rotation_euler = drot
+    else:
+        for shell_obj in (head_obj, hair_base, robe_shell, tn_body, arm_r, arm_l, leg_objs[0], leg_objs[1], cup_obj):
+            add_inverted_hull_outline(shell_obj, outline_t, mat_ink, col, root)
 
     return root
 
@@ -2803,7 +2900,9 @@ def setup_studio_cameras(col, theme):
         "front": aim_camera("CAM_front", (0.0, -6.55, 2.55), (0.0, 0.25, 0.90), lens=38),
         "back": aim_camera("CAM_back", (-0.6, 6.55, 2.65), (0.0, 0.22, 0.90), lens=38),
         # Close-up framed cleanly from coffee-holding hand to hair crown!
-        "closeup_niemand": aim_camera("CAM_close_hn", (-1.82, -1.78, 1.56), (-2.10, -0.06, 1.48), lens=44),
+        "closeup_niemand": aim_camera("CAM_close_hn", (-1.82, -1.78, 1.52), (-2.10, -0.06, 1.43), lens=44),
+        # Close-up of right hand, right pocket & World-1 pocket mushroom
+        "closeup_hand_r": aim_camera("CAM_hand_r", (-2.68, -0.68, 0.92), (-2.37, -0.09, 0.87), lens=50),
         # Full-body Book-1–3 sheet comparisons (showing white socks & 3-stripe Adiletten clearly!)
         "niemand_full": aim_camera("CAM_hn_full", (-2.15, -4.45, 1.00), (-2.15, -0.05, 0.92), lens=40),
         "niemand_side": aim_camera("CAM_hn_side", (-6.15, -0.05, 1.00), (-2.15, -0.05, 0.92), lens=40),

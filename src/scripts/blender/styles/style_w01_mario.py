@@ -134,6 +134,51 @@ def build_pbr_w01():
 
     # 8) Crisp 'N' Cap Emblem Decal
     lib["cap_n_badge"] = ca.build_cap_n_badge_image("TEX_w01_cap_n_badge")
+
+    # 9) Warmer, sunnier Nintendo-burgundy plush terrycloth (still unmistakable wine burgundy, soft non-vinyl matte!)
+    n_ts = ca._tileable_noise(S, [(4, 0.30), (12, 0.25), (32, 0.22), (84, 0.15), (160, 0.08)], seed=11)
+    n_tt = ca._tileable_noise(S, [(48, 0.55), (112, 0.30), (224, 0.15)], seed=13)
+    h_tw = 0.54 * n_ts + 0.36 * n_tt
+    drape_w = 0.5 + 0.5 * np.sin(xx * 2.0 * math.pi * 6.0 + n_ts * 1.4)
+    h_tw = np.clip(h_tw + (drape_w - 0.5) * 0.18, 0.0, 1.0)
+    t_sw = np.clip((h_tw - 0.5) * 2.0, -1.0, 1.0)
+    base_tw = np.stack([
+        0.525 + t_sw * 0.10,
+        0.112 + t_sw * 0.028 + np.maximum(0.0, t_sw) * 0.012,
+        0.168 + t_sw * 0.036 - np.maximum(0.0, t_sw) * 0.006,
+    ], axis=-1)
+    lib["terry"] = (
+        ca._np_to_image("PBR_w01_terry_col", ca._rgb_to_rgba(base_tw), "sRGB"),
+        ca._np_to_image("PBR_w01_terry_nrm", ca._height_to_normal_rgba(h_tw, 1.9), "Non-Color"),
+        ca._np_to_image("PBR_w01_terry_rgh", ca._gray_to_rgba(0.78 + (1.0 - h_tw) * 0.12), "Non-Color"),
+    )
+    base_tw_d = np.stack([
+        0.365 + t_sw * 0.072,
+        0.072 + t_sw * 0.020,
+        0.118 + t_sw * 0.025,
+    ], axis=-1)
+    lib["terry_dark"] = (
+        ca._np_to_image("PBR_w01_terry_d_col", ca._rgb_to_rgba(base_tw_d), "sRGB"),
+        lib["terry"][1],
+        lib["terry"][2],
+    )
+
+    # 10) Crisp Black-and-White Kart Finish-Flag Cuff & Pocket Trim (with thin Mario-red edge stripes!)
+    cx_k = np.floor(xx * 16.0).astype(np.int32)
+    cy_k = np.floor(yy * 4.0).astype(np.int32)
+    is_wk = ((cx_k + cy_k) % 2 == 0).astype(np.float32)
+    kr = is_wk * 0.96 + (1.0 - is_wk) * 0.07
+    kg = is_wk * 0.96 + (1.0 - is_wk) * 0.07
+    kb = is_wk * 0.95 + (1.0 - is_wk) * 0.08
+    edge_r = ((yy < 0.09) | (yy > 0.91)).astype(np.float32)
+    kr = kr * (1.0 - edge_r) + 0.88 * edge_r
+    kg = kg * (1.0 - edge_r) + 0.07 * edge_r
+    kb = kb * (1.0 - edge_r) + 0.06 * edge_r
+    lib["kart_cuff_check"] = (
+        ca._np_to_image("PBR_w01_kart_cuff_col", ca._rgb_to_rgba(np.stack([kr, kg, kb], axis=-1)), "sRGB"),
+        lib["terry"][1],
+        lib["terry"][2],
+    )
     return lib
 
 

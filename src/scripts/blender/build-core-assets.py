@@ -54,6 +54,7 @@ def main():
         _render_cam(ctx_def["cams"]["closeup_niemand"], "core-closeup-niemand.png"),
         _render_cam(ctx_def["cams"]["niemand_full"], "core-niemand-full.png"),
         _render_cam(ctx_def["cams"]["niemand_side"], "core-niemand-side.png"),
+        _render_cam(ctx_def["cams"]["closeup_hand_r"], "core-hand-r.png"),
     ]
     summary["default"] = {
         "blend": blend_def,
@@ -79,6 +80,8 @@ def main():
     w01_renders = [
         _render_cam(ctx_w01["cams"]["front"], "core-w01-front.png"),
         _render_cam(ctx_w01["cams"]["closeup_niemand"], "core-w01-closeup-niemand.png"),
+        _render_cam(ctx_w01["cams"]["niemand_full"], "core-w01-niemand-full.png"),
+        _render_cam(ctx_w01["cams"]["closeup_hand_r"], "core-w01-hand-r.png"),
         _render_cam(ctx_w01["cams"]["back"], "core-w01-back.png"),
     ]
     bpy.context.scene.camera = ctx_w01["cams"]["front"]
