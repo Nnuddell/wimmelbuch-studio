@@ -37,7 +37,7 @@ def _export_parade(col_assets, col_stage, out_glb):
 def main():
     summary = {"default": {}, "w01_mario": {}}
 
-    # --- PASS 1: Basis-Stamm-Set (Regression Check!) ---
+    # --- PASS 1: Book-1–3 Comic Basis-Stamm-Set ---
     ctx_def = core_assets.build_core_parade("default")
     blend_def = os.path.join(core_assets.LIB_DIR, "core-parade.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_def)
@@ -49,7 +49,12 @@ def main():
 
     parade_def = os.path.join(core_assets.PREVIEW_ASSET_DIR, "core-parade.glb")
     def_bytes = _export_parade(ctx_def["col_assets"], ctx_def["col_stage"], parade_def)
-    def_renders = [_render_cam(ctx_def["cams"]["front"], "core-front.png")]
+    def_renders = [
+        _render_cam(ctx_def["cams"]["front"], "core-front.png"),
+        _render_cam(ctx_def["cams"]["closeup_niemand"], "core-closeup-niemand.png"),
+        _render_cam(ctx_def["cams"]["niemand_full"], "core-niemand-full.png"),
+        _render_cam(ctx_def["cams"]["niemand_side"], "core-niemand-side.png"),
+    ]
     summary["default"] = {
         "blend": blend_def,
         "parade_glb": parade_def,
@@ -58,7 +63,7 @@ def main():
         "renders": def_renders,
     }
 
-    # --- PASS 2: Full World-1 Style (Pilzkönigreich-Kart-Stau!) ---
+    # --- PASS 2: World-1 (Book-1–3 Herr Niemand + Nintendo Shader + 5 W01 Props!) ---
     ctx_w01 = core_assets.build_core_parade("w01_mario")
     blend_w01 = os.path.join(W01_LIB_DIR, "core-w01-parade.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_w01)
@@ -73,9 +78,8 @@ def main():
 
     w01_renders = [
         _render_cam(ctx_w01["cams"]["front"], "core-w01-front.png"),
-        _render_cam(ctx_w01["cams"]["back"], "core-w01-back.png"),
         _render_cam(ctx_w01["cams"]["closeup_niemand"], "core-w01-closeup-niemand.png"),
-        _render_cam(ctx_w01["cams"]["closeup_props"], "core-w01-closeup-props.png"),
+        _render_cam(ctx_w01["cams"]["back"], "core-w01-back.png"),
     ]
     bpy.context.scene.camera = ctx_w01["cams"]["front"]
 
@@ -87,7 +91,6 @@ def main():
         "renders": w01_renders,
     }
 
-    # Keep the awesome World-1 full-style scene open in Blender!
     bpy.ops.object.select_all(action="DESELECT")
     return summary
 
