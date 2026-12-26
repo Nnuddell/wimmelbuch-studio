@@ -107,6 +107,9 @@ async function optimizeBookAvatars(bookSrc, bookDest, cfg) {
     for (const t of sc.targets || []) {
       if (t.avatar) t.avatar = await convertRef(t.avatar);
     }
+    for (const line of sc.storyIntro?.lines || []) {
+      if (line.avatar) line.avatar = await convertRef(line.avatar);
+    }
   }
 }
 
@@ -188,6 +191,7 @@ async function buildPages() {
     './updates.js',
     './progression.js',
     './intro-comic.js',
+    './story-intro.js',
     './tutorial-coach.js',
     './qa-mode.js',
     './nav-history.js',
@@ -204,6 +208,10 @@ async function buildPages() {
     const rel = `assets/intro/panel-${i}.webp`;
     if (await exists(path.join(OUT_DIR, rel))) {
       precacheUrls.add(`./${rel}`);
+    }
+    const voiceRel = `assets/intro/voice-${i}.mp3`;
+    if (await exists(path.join(OUT_DIR, voiceRel))) {
+      precacheUrls.add(`./${voiceRel}`);
     }
   }
 
@@ -288,6 +296,14 @@ async function buildPages() {
       for (const t of sc.targets || []) {
         if (t.avatar && (await exists(path.join(bookDest, t.avatar)))) {
           precacheUrls.add(`${basePrefix}/${t.avatar}`);
+        }
+      }
+      for (const line of sc.storyIntro?.lines || []) {
+        if (line.avatar && (await exists(path.join(bookDest, line.avatar)))) {
+          precacheUrls.add(`${basePrefix}/${line.avatar}`);
+        }
+        if (line.audio && (await exists(path.join(bookDest, line.audio)))) {
+          precacheUrls.add(`${basePrefix}/${line.audio}`);
         }
       }
     }

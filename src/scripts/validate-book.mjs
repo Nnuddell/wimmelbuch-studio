@@ -229,6 +229,67 @@ async function validateBook(bookId, { web = false } = {}) {
       }
     }
 
+    // Optionales storyIntro prüfen
+    if (scene.storyIntro !== undefined) {
+      const validFx = new Set([
+        'none',
+        'pa-intercom',
+        'outdoor-stage',
+        'helmet',
+        'hall',
+        'megaphone',
+        'magic-reverb',
+        'walkie-talkie',
+        'space-comms',
+        'cyber-intercom',
+        'mecha-robot'
+      ]);
+      const lines = scene.storyIntro?.lines;
+      if (!Array.isArray(lines) || lines.length === 0) {
+        errors.push(`Szene "${scene.id}": storyIntro.lines muss ein nicht-leeres Array sein.`);
+      } else {
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const label = `storyIntro.lines[${i}] in "${scene.id}"`;
+          if (!line?.speakerName || !String(line.speakerName).trim()) {
+            errors.push(`${label}: "speakerName" fehlt.`);
+          }
+          if (!line?.text || !String(line.text).trim()) {
+            errors.push(`${label}: "text" fehlt.`);
+          }
+          if (line?.fx !== undefined && !validFx.has(line.fx)) {
+            errors.push(`${label}: unbekanntes fx-Preset "${line.fx}".`);
+          }
+          if (line?.avatar) {
+            const avatarPath = path.join(bookDir, line.avatar);
+            if (!(await exists(avatarPath))) {
+              errors.push(`${label}: Avatar fehlt (${line.avatar}).`);
+            } else {
+              try {
+                const meta = await sharp(avatarPath).metadata();
+                if (!meta.width || !meta.height) {
+                  errors.push(`${label}: Avatar nicht lesbar (${line.avatar}).`);
+                }
+              } catch (err) {
+                errors.push(`${label}: Avatar nicht lesbar (${line.avatar}): ${err.message}`);
+              }
+            }
+          }
+          if (line?.audio) {
+            const audioPath = path.join(bookDir, line.audio);
+            if (!(await exists(audioPath))) {
+              errors.push(`${label}: Audio-Datei fehlt (${line.audio}).`);
+            } else {
+              const st = await fs.stat(audioPath);
+              if (st.size <= 1024) {
+                errors.push(`${label}: Audio-Datei zu klein (${st.size} Bytes, ${line.audio}).`);
+              }
+            }
+          }
+        }
+      }
+    }
+
     // Targets prüfen
     if (!Array.isArray(scene.targets) || scene.targets.length === 0) {
       errors.push(`Szene "${scene.id}" hat keine Suchziele ("targets").`);

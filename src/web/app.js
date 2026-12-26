@@ -1,6 +1,13 @@
 import { SceneViewer } from './viewer.js';
 import { createNavStackController } from './nav-history.js';
 import { showIntroComic } from './intro-comic.js';
+import {
+  SEEN_INTROS_STORAGE_KEY,
+  hasSeenWorldIntro,
+  markWorldIntroSeen,
+  unlockStoryAudio,
+  showWorldIntroBriefing
+} from './story-intro.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   QA_UNLOCKED_KEY,
@@ -105,6 +112,8 @@ const state = {
   qaTapCount: 0,
   qaLastTapAt: 0,
   introComicHandle: null,
+  worldIntroHandle: null,
+  seenIntros: new Set(),
   tutorialCoach: null,
   bossIntroHandle: null,
   bossVictoryHandle: null,
@@ -1435,6 +1444,68 @@ function renderSecretBossSlot() {
   });
 }
 
+function loadSeenIntros() {
+  try {
+    const raw = localStorage.getItem(SEEN_INTROS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenIntros() {
+  try {
+    localStorage.setItem(SEEN_INTROS_STORAGE_KEY, JSON.stringify([...state.seenIntros]));
+  } catch {
+    // Storage optional
+  }
+}
+
+function closeWorldIntroIfOpen({ silent = true, fromHistory = true } = {}) {
+  if (!state.worldIntroHandle) return;
+  const h = state.worldIntroHandle;
+  state.worldIntroHandle = null;
+  h.close({ silent });
+  if (!fromHistory) state.nav?.popFromUi();
+}
+
+function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) {
+  if (!scene?.storyIntro?.lines?.length) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+  closeWorldIntroIfOpen({ silent: true, fromHistory: true });
+  unlockStoryAudio();
+  state.nav?.push('overlay', { id: 'world-intro' });
+
+  const finishIntro = ({ fromHistory = false } = {}) => {
+    state.worldIntroHandle = null;
+    if (markSeen) {
+      state.seenIntros = markWorldIntroSeen(state.seenIntros, state.bookId, scene.id);
+      saveSeenIntros();
+    }
+    if (!fromHistory) state.nav?.popFromUi();
+    wakeSearchHud();
+    if (typeof onDone === 'function') onDone();
+  };
+
+  state.worldIntroHandle = showWorldIntroBriefing({
+    scene,
+    bookId: state.bookId,
+    resolveAsset: (p) => assetUrl(p),
+    soundEnabled: state.soundEnabled,
+    onToggleSound: () => {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundUi();
+      return state.soundEnabled;
+    },
+    onFinish: () => finishIntro({ fromHistory: false }),
+    onClose: ({ fromHistory = false } = {}) => finishIntro({ fromHistory })
+  });
+}
+
 async function triggerBossIntro() {
   if (!state.bossScene) return;
   const mod = await loadBossModule();
@@ -1453,6 +1524,8 @@ async function triggerBossIntro() {
     bossRevealImgUrl,
     bossArenaThumbUrl,
     revealEyes: state.bossScene.revealEyes || { left: [0.45, 0.36], right: [0.55, 0.36] },
+    storyIntro: state.bossScene.storyIntro || null,
+    resolveAsset: (p) => assetUrl(p),
     soundEnabled: state.soundEnabled,
     onStartBoss: () => {
       state.bossIntroHandle = null;
@@ -1579,6 +1652,9 @@ async function startBossBattle() {
   document.getElementById('scene-stars').textContent = renderStars(state.bossScene.difficulty || 5);
   document.getElementById('scene-diff-label').textContent = state.bossScene.difficultyLabel || 'Geheimer Endboss';
   document.getElementById('scene-story').textContent = state.bossScene.story || '';
+  const bossHasVoice = Boolean(state.bossScene.storyIntro?.lines?.length);
+  document.getElementById('btn-replay-story-intro')?.classList.toggle('hidden', !bossHasVoice);
+  document.getElementById('btn-drawer-replay-intro')?.classList.toggle('hidden', !bossHasVoice);
   document.getElementById('btn-prev-scene').disabled = true;
   document.getElementById('btn-next-scene').disabled = true;
 
@@ -1955,8 +2031,14 @@ function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
   state.nav?.push('overlay', { id: 'intro-comic' });
   state.introComicHandle = showIntroComic({
     panelUrls,
+    voiceUrls: [1, 2, 3, 4].map((n) => `./assets/intro/voice-${n}.mp3`),
     soundEnabled: state.soundEnabled,
     isFirstLaunch,
+    onToggleSound: () => {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundUi();
+      return state.soundEnabled;
+    },
     onFinish: async () => {
       markSeen();
       state.introComicHandle = null;
@@ -2025,6 +2107,7 @@ function ensureTutorialCoach(scene, { force = false } = {}) {
 function switchView(viewName, { fromHistory = false } = {}) {
   const prevView = state.currentView;
   setSettingsOpen(false, { fromHistory: true });
+  closeWorldIntroIfOpen({ silent: true, fromHistory: true });
   state.currentView = viewName;
   document.body.classList.toggle('in-search-view', viewName === 'search');
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -2329,6 +2412,7 @@ function renderOverview() {
       </div>
     `;
     card.addEventListener('click', () => {
+      unlockStoryAudio();
       enterSearchFullscreen();
       state.currentSceneIdx = mainIdx;
       switchView('search');
@@ -2372,9 +2456,11 @@ function stopTimer() {
   }
 }
 
-async function openScene(idx, { skipResetPrompt = false } = {}) {
+async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {}) {
+  unlockStoryAudio();
   const scenes = getMainScenes();
   if (!scenes.length) return;
+  closeWorldIntroIfOpen({ silent: true, fromHistory: true });
   if (state.inBossMode) {
     teardownBossMode();
   }
@@ -2417,6 +2503,9 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
   document.getElementById('scene-stars').textContent = renderStars(scene.difficulty);
   document.getElementById('scene-diff-label').textContent = scene.difficultyLabel || '';
   document.getElementById('scene-story').textContent = scene.story || '';
+  const hasVoiceIntro = Boolean(scene.storyIntro?.lines?.length);
+  document.getElementById('btn-replay-story-intro')?.classList.toggle('hidden', !hasVoiceIntro);
+  document.getElementById('btn-drawer-replay-intro')?.classList.toggle('hidden', !hasVoiceIntro);
 
   document.getElementById('btn-prev-scene').disabled = state.currentSceneIdx <= 0;
   document.getElementById('btn-next-scene').disabled = state.currentSceneIdx >= scenes.length - 1;
@@ -2445,15 +2534,32 @@ async function openScene(idx, { skipResetPrompt = false } = {}) {
   }
 
   const allDone = scene.targets.length > 0 && scene.targets.every((t) => foundSet.has(t.id));
-  if (allDone) {
+  const afterSceneReady = () => {
+    if (allDone) {
+      stopTimer();
+      document.getElementById('scene-complete-banner').classList.remove('hidden');
+      document.getElementById('complete-stats').textContent = 'Du hast hier bereits alle Ziele entdeckt!';
+    } else {
+      startTimer();
+    }
+    ensureTutorialCoach(scene);
+    syncQaUi();
+  };
+
+  if (
+    hasVoiceIntro &&
+    !skipIntro &&
+    !window.__OFFLINE_BUNDLE__ &&
+    !hasSeenWorldIntro(state.seenIntros, state.bookId, scene.id)
+  ) {
     stopTimer();
-    document.getElementById('scene-complete-banner').classList.remove('hidden');
-    document.getElementById('complete-stats').textContent = 'Du hast hier bereits alle Ziele entdeckt!';
+    state.elapsedSeconds = 0;
+    const timerEl = document.getElementById('scene-timer');
+    if (timerEl) timerEl.textContent = '⏱ 00:00';
+    openWorldIntroForScene(scene, { onDone: afterSceneReady, markSeen: true });
   } else {
-    startTimer();
+    afterSceneReady();
   }
-  ensureTutorialCoach(scene);
-  syncQaUi();
 }
 
 function renderTargetChecklist(scene, foundSet) {
@@ -2738,6 +2844,12 @@ async function init() {
           closeQaReportModal({ fromHistory: true });
           return;
         }
+        if (oid === 'world-intro' && state.worldIntroHandle) {
+          state.worldIntroHandle.close({ silent: false, fromHistory: true });
+          state.worldIntroHandle = null;
+          wakeSearchHud();
+          return;
+        }
         if (oid === 'intro-comic' && state.introComicHandle) {
           state.introComicHandle.close();
           state.introComicHandle = null;
@@ -2768,6 +2880,7 @@ async function init() {
       }
     }
   });
+  state.seenIntros = loadSeenIntros();
   state.nav.init('overview', null);
   window.addEventListener('popstate', (e) => {
     state.nav?.handlePopState(e.state);
@@ -2929,6 +3042,7 @@ async function init() {
   document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
   document.getElementById('btn-back-overview').addEventListener('click', () => switchView('overview'));
   document.getElementById('btn-start-first').addEventListener('click', () => {
+    unlockStoryAudio();
     enterSearchFullscreen();
     const resume = getResumeTargetScene();
     state.currentSceneIdx = resume.idx;
@@ -3110,6 +3224,27 @@ async function init() {
       startY = null;
     });
   }
+
+  document.getElementById('btn-reset-intros')?.addEventListener('click', () => {
+    setSettingsOpen(false);
+    state.seenIntros = new Set();
+    saveSeenIntros();
+    showToast('🎙️ Welt-Intros zurückgesetzt – spielen beim nächsten Besuch erneut!', 'success');
+  });
+
+  document.getElementById('btn-replay-story-intro')?.addEventListener('click', () => {
+    const activeScene = state.inBossMode ? state.bossScene : getMainScenes()[state.currentSceneIdx];
+    if (!activeScene?.storyIntro?.lines?.length) return;
+    unlockStoryAudio();
+    openWorldIntroForScene(activeScene, { markSeen: true });
+  });
+
+  document.getElementById('btn-drawer-replay-intro')?.addEventListener('click', () => {
+    const activeScene = state.inBossMode ? state.bossScene : getMainScenes()[state.currentSceneIdx];
+    if (!activeScene?.storyIntro?.lines?.length) return;
+    unlockStoryAudio();
+    openWorldIntroForScene(activeScene, { markSeen: true });
+  });
 
   document.getElementById('btn-toggle-story')?.addEventListener('click', () => {
     state.storyExpanded = !state.storyExpanded;
@@ -3328,15 +3463,18 @@ async function init() {
   });
 
   document.getElementById('btn-prev-scene').addEventListener('click', () => {
+    unlockStoryAudio();
     if (isCompactViewport()) setSidebarCollapsed(true);
     openScene(state.currentSceneIdx - 1);
   });
   document.getElementById('btn-next-scene').addEventListener('click', () => {
+    unlockStoryAudio();
     if (isCompactViewport()) setSidebarCollapsed(true);
     openScene(state.currentSceneIdx + 1);
   });
 
   document.getElementById('btn-complete-next').addEventListener('click', () => {
+    unlockStoryAudio();
     if (state.currentSceneIdx < getMainScenes().length - 1) {
       openScene(state.currentSceneIdx + 1);
     } else {

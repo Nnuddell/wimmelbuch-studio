@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+import {
+  VOICE_FX_PRESETS,
+  SEEN_INTROS_STORAGE_KEY,
+  getSeenIntroKey,
+  hasSeenWorldIntro,
+  markWorldIntroSeen,
+  estimateReadingDurationMs
+} from '../src/web/story-intro.js';
+import {
+  encodeProgressBackup,
+  decodeProgressBackup,
+  isBackupStorageKey
+} from '../src/web/updates.js';
+import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
+import { INTRO_COMIC_VOICE_LINES } from '../src/scripts/generate-story-audio.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+test('seen-intros helpers and estimateReadingDurationMs behave cleanly', () => {
+  assert.equal(getSeenIntroKey('herr-niemand', '01-flohmarkt'), 'herr-niemand:01-flohmarkt');
+  const s0 = new Set();
+  assert.equal(hasSeenWorldIntro(s0, 'herr-niemand', '01-flohmarkt'), false);
+  const s1 = markWorldIntroSeen(s0, 'herr-niemand', '01-flohmarkt');
+  assert.equal(hasSeenWorldIntro(s1, 'herr-niemand', '01-flohmarkt'), true);
+  assert.equal(hasSeenWorldIntro(s0, 'herr-niemand', '01-flohmarkt'), false);
+
+  assert.equal(estimateReadingDurationMs(''), 2200);
+  assert.equal(estimateReadingDurationMs('a'.repeat(500)), 5200);
+  assert.ok(estimateReadingDurationMs('Kurzer Satz.') >= 2200);
+  assert.ok(estimateReadingDurationMs('Kurzer Satz.') <= 5200);
+});
+
+test('backup codec preserves seen world intros key backwards-compatibly', () => {
+  assert.equal(isBackupStorageKey(SEEN_INTROS_STORAGE_KEY), true);
+  const code = encodeProgressBackup({
+    'wimmelbuch-progress:herr-niemand': JSON.stringify({ '01-flohmarkt': ['niemand'] }),
+    [SEEN_INTROS_STORAGE_KEY]: JSON.stringify(['herr-niemand:01-flohmarkt'])
+  });
+  const decoded = decodeProgressBackup(code);
+  assert.equal(decoded.ok, true);
+  assert.equal(decoded.entries[SEEN_INTROS_STORAGE_KEY], JSON.stringify(['herr-niemand:01-flohmarkt']));
+});
+
+test('all 4 intro-comic voice MP3s exist and are valid (> 1 KB)', async () => {
+  assert.equal(INTRO_COMIC_VOICE_LINES.length, 4);
+  for (const line of INTRO_COMIC_VOICE_LINES) {
+    const abs = path.join(PROJECT_ROOT, line.audio);
+    const st = await fs.stat(abs);
+    assert.ok(st.size > 1024, `Intro-Audio zu klein oder fehlt: ${line.audio}`);
+  }
+});
+
+test('all 17 real scenes across all 3 books have valid storyIntro entries and MP3s', async () => {
+  const validFx = new Set(VOICE_FX_PRESETS);
+  const books = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
+  let sceneCount = 0;
+  let audioCount = 0;
+
+  for (const bookId of books) {
+    const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
+    const cfg = JSON.parse(await fs.readFile(path.join(bookDir, 'book.config.json'), 'utf8'));
+    for (const sc of cfg.scenes) {
+      sceneCount++;
+      assert.ok(Array.isArray(sc.storyIntro?.lines) && sc.storyIntro.lines.length >= 2, `Fehlende storyIntro-Zeilen in ${bookId}/${sc.id}`);
+      for (const line of sc.storyIntro.lines) {
+        assert.ok(line.speakerName && line.text, `Unvollständige Zeile in ${bookId}/${sc.id}`);
+        assert.ok(validFx.has(line.fx || 'none'), `Ungültiges FX "${line.fx}" in ${bookId}/${sc.id}`);
+        if (line.audio) {
+          const st = await fs.stat(path.join(bookDir, line.audio));
+          assert.ok(st.size > 1024, `Audio zu klein: ${bookId}/${line.audio}`);
+          audioCount++;
+        } else {
+          assert.equal(line.sfx, 'pigeon-coo', `Zeile ohne audio braucht sfx pigeon-coo (${bookId}/${sc.id})`);
+        }
+        if (line.avatar) {
+          const absAvatar = path.join(bookDir, line.avatar);
+          const meta = await sharp(absAvatar).metadata();
+          assert.ok(meta.width > 0 && meta.height > 0, `Avatar nicht lesbar: ${absAvatar}`);
+        }
+      }
+    }
+  }
+
+  assert.equal(sceneCount, 17);
+  assert.equal(audioCount, 34);
+});
+
+test('adding storyIntro copy does not affect computeSceneContentHash', async () => {
+  const bookDir = path.join(PROJECT_ROOT, 'books', 'herr-niemand');
+  const cfg = JSON.parse(await fs.readFile(path.join(bookDir, 'book.config.json'), 'utf8'));
+  const sc = structuredClone(cfg.scenes[0]);
+  const withIntro = await computeSceneContentHash(bookDir, sc);
+  delete sc.storyIntro;
+  const withoutIntro = await computeSceneContentHash(bookDir, sc);
+  assert.equal(withIntro, withoutIntro);
+});

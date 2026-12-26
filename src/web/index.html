@@ -62,6 +62,10 @@
               <span class="settings-row-icon" aria-hidden="true">🎓</span>
               <span class="settings-row-label">Tutorial-Hilfe starten</span>
             </button>
+            <button class="settings-row" id="btn-reset-intros" type="button" role="menuitem">
+              <span class="settings-row-icon" aria-hidden="true">🎙️</span>
+              <span class="settings-row-label">Welt-Intros zurücksetzen</span>
+            </button>
             <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
               <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
               <span class="settings-row-label">Alle Bücher freischalten</span>
@@ -172,7 +176,10 @@
             </div>
             <div class="sidebar-title-row">
               <h2 class="scene-title" id="scene-title"></h2>
-              <button class="story-toggle-btn" id="btn-toggle-story" type="button" aria-expanded="false" aria-controls="scene-story-drawer">📖 Story</button>
+              <div class="sidebar-title-actions">
+                <button class="story-toggle-btn story-intro-btn hidden" id="btn-replay-story-intro" type="button" title="Gesprochene Einleitung abspielen">🎙️ Intro</button>
+                <button class="story-toggle-btn" id="btn-toggle-story" type="button" aria-expanded="false" aria-controls="scene-story-drawer">📖 Story</button>
+              </div>
             </div>
           </div>
 
@@ -187,6 +194,7 @@
               <span class="diff-label" id="scene-diff-label"></span>
             </div>
             <p class="scene-story" id="scene-story"></p>
+            <button type="button" class="story-drawer-replay hidden" id="btn-drawer-replay-intro">🎙️ Einleitung nochmal anhören</button>
           </div>
 
           <div class="targets-header">

@@ -1,5 +1,6 @@
 import { escapeHtml } from './updates.js';
 import { formatBossDuration } from './boss-logic.js';
+import { createStoryVoicePlayer, unlockStoryAudio } from './story-intro.js';
 
 let bossAudioCtx = null;
 
@@ -647,11 +648,18 @@ export function runBlackHoleIntro({
   bossRevealImgUrl = '',
   bossArenaThumbUrl = '',
   revealEyes = { left: [0.453, 0.258], right: [0.547, 0.258] },
+  storyIntro = null,
+  resolveAsset = (u) => u,
   soundEnabled = true,
   onStartBoss = null,
   onClose = null
 } = {}) {
   document.getElementById('boss-intro-overlay')?.remove();
+
+  const bossVoicePlayer = createStoryVoicePlayer({ resolveUrl: resolveAsset });
+  const bossVoiceLines = Array.isArray(storyIntro?.lines) ? storyIntro.lines : [];
+  let bossVoiceIdx = 0;
+  let bossVoiceTimer = 0;
 
   const overlay = document.createElement('div');
   overlay.id = 'boss-intro-overlay';
@@ -683,6 +691,13 @@ export function runBlackHoleIntro({
       </div>
       <h1>MECHA-TAUBE 4700</h1>
       <p>Taube 47 hat aus Resten aller 8 Epochen den ultimativen Schrott-Koloss zusammengeschweißt. Knacke alle 15 Schwachstellen in 3 Phasen!</p>
+      <div class="boss-reveal-dialogue hidden" id="boss-reveal-dialogue" aria-live="polite">
+        <img class="boss-reveal-speaker-img" id="boss-reveal-speaker-img" src="" alt="">
+        <div class="boss-reveal-speaker-copy">
+          <strong id="boss-reveal-speaker-name"></strong>
+          <span id="boss-reveal-speaker-text"></span>
+        </div>
+      </div>
       <div class="boss-reveal-actions">
         <button type="button" class="btn-primary btn-lg boss-launch-btn" id="btn-boss-launch-fight">⚔️ BOSSKAMPF STARTEN</button>
         <button type="button" class="btn-ghost btn-sm boss-intro-skip" id="btn-boss-reveal-close">Später</button>
@@ -744,11 +759,46 @@ export function runBlackHoleIntro({
 
   const cleanup = () => {
     disposed = true;
+    bossVoicePlayer.stop();
+    if (bossVoiceTimer) {
+      clearTimeout(bossVoiceTimer);
+      bossVoiceTimer = 0;
+    }
     if (rafId) cancelAnimationFrame(rafId);
     if (alarmTimer) clearInterval(alarmTimer);
     if (crackTimer) clearInterval(crackTimer);
     window.removeEventListener('resize', onResize);
     overlay.remove();
+  };
+
+  const playBossRevealDialogue = (idx = 0) => {
+    if (disposed || !bossVoiceLines.length) return;
+    const line = bossVoiceLines[idx];
+    if (!line) return;
+    bossVoiceIdx = idx;
+    const box = overlay.querySelector('#boss-reveal-dialogue');
+    const imgEl = overlay.querySelector('#boss-reveal-speaker-img');
+    const nameEl = overlay.querySelector('#boss-reveal-speaker-name');
+    const textEl = overlay.querySelector('#boss-reveal-speaker-text');
+    if (box) box.classList.remove('hidden');
+    if (imgEl && line.avatar) {
+      imgEl.src = resolveAsset(line.avatar);
+      imgEl.alt = line.speakerName || '';
+    }
+    if (nameEl) nameEl.textContent = line.speakerName || '';
+    if (textEl) textEl.textContent = line.text || '';
+    if (bossVoiceLines[idx + 1]?.audio) {
+      bossVoicePlayer.preload(bossVoiceLines[idx + 1].audio);
+    }
+    const handle = bossVoicePlayer.playLine(line, { enabled: soundEnabled });
+    handle.done.then((reason) => {
+      if (disposed || reason !== 'ended') return;
+      if (bossVoiceIdx + 1 < bossVoiceLines.length) {
+        bossVoiceTimer = window.setTimeout(() => {
+          playBossRevealDialogue(bossVoiceIdx + 1);
+        }, 280);
+      }
+    });
   };
 
   const drawAct1Bg = (now) => {
@@ -1044,6 +1094,11 @@ export function runBlackHoleIntro({
 
     playBossSfx('phase', soundEnabled);
     startRevealFxLoop();
+    if (bossVoiceLines.length) {
+      bossVoiceTimer = window.setTimeout(() => {
+        if (!disposed && act === 'reveal') playBossRevealDialogue(0);
+      }, 1150);
+    }
   };
 
   const startAct2Vortex = () => {
@@ -1233,6 +1288,11 @@ export function runBlackHoleIntro({
   const startAct4Dive = () => {
     if (disposed || act === 'dive') return;
     act = 'dive';
+    bossVoicePlayer.stop();
+    if (bossVoiceTimer) {
+      clearTimeout(bossVoiceTimer);
+      bossVoiceTimer = 0;
+    }
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1299,7 +1359,10 @@ export function runBlackHoleIntro({
     rafId = requestAnimationFrame(diveFrame);
   };
 
-  lidBtn?.addEventListener('click', startAct2Vortex, { once: true });
+  lidBtn?.addEventListener('click', () => {
+    unlockStoryAudio();
+    startAct2Vortex();
+  }, { once: true });
   topSkipBtn?.addEventListener('click', () => {
     if (act === 'vortex') enterAct3Reveal();
   });

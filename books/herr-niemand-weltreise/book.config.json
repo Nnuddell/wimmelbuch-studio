@@ -268,7 +268,35 @@
           "radius": 0.011,
           "hint": "Unten im großen Holzbottich der Weinpresse hebt ein erschrockener Stampfer seinen knallroten Fuß hoch."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "senator",
+            "speakerName": "Römischer Ober-Senator",
+            "role": "Forum-Aufsicht",
+            "avatar": "assets/scenes/01-rom-streitwagen-stau/speaker-senator.png",
+            "audio": "assets/scenes/01-rom-streitwagen-stau/intro-01.mp3",
+            "voice": "de-DE-ChristophNeural",
+            "rate": "-5%",
+            "pitch": "-8Hz",
+            "fx": "none",
+            "text": "Ein Skandal! Der Streitwagen-Kreisel steht still, sechs Senatoren überwachen ein einziges Loch – und an der Latrine fliegen schon Zähne!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/01-rom-streitwagen-stau/avatar-niemand.png",
+            "audio": "assets/scenes/01-rom-streitwagen-stau/intro-02.mp3",
+            "text": "Ich hab mir sicherheitshalber eine Toga über den Bademantel geworfen. Fällt gar nicht auf."
+          }
+        ]
+      }
     },
     {
       "id": "02-wikinger-moebelhaus",
@@ -431,7 +459,35 @@
           "radius": 0.01,
           "hint": "Im Werkzeug-Raum direkt unterhalb der Thermoskanne liegt ein winziger silberner L-Schlüssel neben dem Stachelhammer."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "wikinger",
+            "speakerName": "SKÅL-BÄU Wikinger-Berater",
+            "role": "Schrauben-Service",
+            "avatar": "assets/scenes/02-wikinger-moebelhaus/speaker-wikinger.png",
+            "audio": "assets/scenes/02-wikinger-moebelhaus/intro-01.mp3",
+            "voice": "de-AT-JonasNeural",
+            "rate": "-6%",
+            "pitch": "-16Hz",
+            "fx": "hall",
+            "text": "Bei Odin! Schon wieder fehlt genau eine Schraube, die Drachenboote parken quer und im Bällebad fließt Blut!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/02-wikinger-moebelhaus/avatar-niemand.png",
+            "audio": "assets/scenes/02-wikinger-moebelhaus/intro-02.mp3",
+            "text": "Immer mit der Ruhe – ich such nur kurz mein Regal und zwei Köttbullar."
+          }
+        ]
+      }
     },
     {
       "id": "03-80er-freibad",
@@ -603,7 +659,44 @@
           "rx": 0.01,
           "ry": 0.008
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "bademeister",
+            "speakerName": "80er-Bademeister",
+            "role": "Beckenrand-Chef",
+            "avatar": "assets/scenes/03-80er-freibad/speaker-bademeister.png",
+            "audio": "assets/scenes/03-80er-freibad/intro-01.mp3",
+            "voice": "de-DE-KillianNeural",
+            "rate": "+7%",
+            "pitch": "+4Hz",
+            "fx": "megaphone",
+            "text": "Vom Beckenrand wird nicht gesprungen! Und wer hier noch einmal Wespen in die Pommes lockt, kriegt Freibad-Verbot!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/03-80er-freibad/avatar-niemand.png",
+            "audio": "assets/scenes/03-80er-freibad/intro-02.mp3",
+            "text": "Keine Angst – ich hab meine Neon-Schwimmflügel an. Sicherheit geht vor."
+          },
+          {
+            "speakerId": "taube",
+            "speakerName": "Taube 47",
+            "role": "Komplizin",
+            "avatar": "assets/scenes/03-80er-freibad/avatar-taube.png",
+            "sfx": "pigeon-coo",
+            "fx": "none",
+            "text": "Gurr. (Übersetzung: Pommes-Alarm!)"
+          }
+        ]
+      }
     },
     {
       "id": "04-steampunk-bahnhof",
@@ -782,7 +875,35 @@
           "radius": 0.009,
           "hint": "Direkt rechts neben dem Kaffeewagen trägt der Kellner mit den drei Tassen ein winziges rundes Messing-Manometer oben auf seiner Melone."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "steampunk",
+            "speakerName": "Messing-Roboter-Schaffner",
+            "role": "Dampf-Ansage",
+            "avatar": "assets/scenes/04-steampunk-bahnhof/speaker-steampunk.png",
+            "audio": "assets/scenes/04-steampunk-bahnhof/intro-01.mp3",
+            "voice": "de-DE-FlorianMultilingualNeural",
+            "rate": "-3%",
+            "pitch": "-8Hz",
+            "fx": "pa-intercom",
+            "text": "Achtung, neunzig Minuten Dampf-Verspätung! Ein Luftschiff klemmt im Gleis und die Koffer beißen wieder Finger ab!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/04-steampunk-bahnhof/avatar-niemand.png",
+            "audio": "assets/scenes/04-steampunk-bahnhof/intro-02.mp3",
+            "text": "Na immerhin – fünfzig Minuten schneller als im Hauptbahnhof."
+          }
+        ]
+      }
     },
     {
       "id": "05-zauberschule-pruefung",
@@ -970,7 +1091,35 @@
           "radius": 0.009,
           "hint": "Unten links in der Besen-Werkstatt baumelt es knallrot an einem krummen Besenstiel direkt hinter dem wütenden Wikinger."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "zauberin",
+            "speakerName": "Entnervte Zauber-Prüferin",
+            "role": "Prüfungsamt",
+            "avatar": "assets/scenes/05-zauberschule-pruefung/speaker-zauberin.png",
+            "audio": "assets/scenes/05-zauberschule-pruefung/intro-01.mp3",
+            "voice": "de-DE-SeraphinaMultilingualNeural",
+            "rate": "+4%",
+            "pitch": "+4Hz",
+            "fx": "magic-reverb",
+            "text": "Drei Abschlussklassen durchgefallen! Die Bücher fressen Hände, der Liebestrank eskaliert und mein Kollege ist schon wieder ein Frosch!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/05-zauberschule-pruefung/avatar-niemand.png",
+            "audio": "assets/scenes/05-zauberschule-pruefung/intro-02.mp3",
+            "text": "Guter Klebe-Bart und ein Becher Kaffee – hier fragt mich keiner nach dem Zeugnis."
+          }
+        ]
+      }
     },
     {
       "id": "06-dino-freizeitpark",
@@ -1166,7 +1315,44 @@
           "radius": 0.009,
           "hint": "Vor der linken Außenwand des weißen Souvenir-Shops lugt die winzige schwarze Linse heimlich aus dem dichten grünen Farn hervor."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "ranger",
+            "speakerName": "Panischer Dino-Park-Ranger",
+            "role": "Sektor 4",
+            "avatar": "assets/scenes/06-dino-freizeitpark/speaker-ranger.png",
+            "audio": "assets/scenes/06-dino-freizeitpark/intro-01.mp3",
+            "voice": "de-DE-AmalaNeural",
+            "rate": "+10%",
+            "pitch": "+5Hz",
+            "fx": "walkie-talkie",
+            "text": "Zentrale, wir haben ein Problem! Der TÜV ist abgelaufen, der T-Rex frisst den Prüfer und ein Flugsaurier klaut gerade die Gondel!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/06-dino-freizeitpark/avatar-niemand.png",
+            "audio": "assets/scenes/06-dino-freizeitpark/intro-02.mp3",
+            "text": "Klingt ungemütlich. Ich bleib dann einfach mal hinter der Glasscheibe."
+          },
+          {
+            "speakerId": "taube",
+            "speakerName": "Taube 47",
+            "role": "Komplizin",
+            "avatar": "assets/scenes/06-dino-freizeitpark/avatar-taube.png",
+            "sfx": "pigeon-coo",
+            "fx": "none",
+            "text": "Gurr. (Übersetzung: Großer Cousin!)"
+          }
+        ]
+      }
     },
     {
       "id": "07-mondbasis-urlaub",
@@ -1364,7 +1550,35 @@
           "radius": 0.009,
           "hint": "Ganz links oben auf einem hellen Mondstein im Kraterfeld liegt einsam eine schwarze Retro-Sonnenbrille."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "mond",
+            "speakerName": "Mond-Rezeptionistin",
+            "role": "Krater 4",
+            "avatar": "assets/scenes/07-mondbasis-urlaub/speaker-mond.png",
+            "audio": "assets/scenes/07-mondbasis-urlaub/intro-01.mp3",
+            "voice": "de-CH-LeniNeural",
+            "rate": "+3%",
+            "pitch": "+4Hz",
+            "fx": "space-comms",
+            "text": "Willkommen auf Krater Vier! Bitte ignorieren Sie den Meteoriteneinschlag, das explodierende Vakuum-Klo und den Handtuchkrieg am Pool."
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/07-mondbasis-urlaub/avatar-niemand.png",
+            "audio": "assets/scenes/07-mondbasis-urlaub/intro-02.mp3",
+            "text": "Kein Problem. Im Glashelm riecht man das Vakuum-Klo zum Glück nicht."
+          }
+        ]
+      }
     },
     {
       "id": "08-cyberpunk-amt",
@@ -1572,7 +1786,44 @@
           "radius": 0.008,
           "hint": "Mikro-Ziel im Kaffee-Pausenraum in der oberen Mitte: schimmert cyan-golden in der braunen Pfütze direkt neben dem umgekippten Pappbecher."
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "cyberamt",
+            "speakerName": "Cyberpunk-Schalter-Bot 2099",
+            "role": "Wartemarke ∞",
+            "avatar": "assets/scenes/08-cyberpunk-amt/speaker-cyberamt.png",
+            "audio": "assets/scenes/08-cyberpunk-amt/intro-01.mp3",
+            "voice": "de-AT-IngridNeural",
+            "rate": "-4%",
+            "pitch": "-6Hz",
+            "fx": "cyber-intercom",
+            "text": "Wartemarke Unendlich. Ohne gestempeltes Papier-Formular existiert Ihr Antrag nicht – und im Keller frisst eine Ratte das Hauptkabel."
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/scenes/08-cyberpunk-amt/avatar-niemand.png",
+            "audio": "assets/scenes/08-cyberpunk-amt/intro-02.mp3",
+            "text": "Ich hab Zeit. Aber meine Thermoskanne vibriert langsam bedenklich…"
+          },
+          {
+            "speakerId": "taube",
+            "speakerName": "Taube 47",
+            "role": "Komplizin",
+            "avatar": "assets/scenes/08-cyberpunk-amt/avatar-taube.png",
+            "sfx": "pigeon-coo",
+            "fx": "none",
+            "text": "Gurr… (Übersetzung: Bald ist es soweit.)"
+          }
+        ]
+      }
     },
     {
       "id": "09-mecha-taube-bosskampf",
@@ -1824,7 +2075,35 @@
           "rx": 0.032,
           "ry": 0.036
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "mecha-taube",
+            "speakerName": "MECHA-TAUBE 4700",
+            "role": "Geheimer Endboss",
+            "avatar": "assets/scenes/09-mecha-taube-bosskampf/speaker-mecha-taube.png",
+            "audio": "assets/scenes/09-mecha-taube-bosskampf/intro-01.mp3",
+            "voice": "de-DE-ChristophNeural",
+            "rate": "-12%",
+            "pitch": "-24Hz",
+            "fx": "mecha-robot",
+            "text": "Gurr-Systeme online! Acht Epochen beobachtet, alles in deiner Thermoskanne verschweißt – Antrag auf Überleben: ABGELEHNT!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/09-mecha-taube-bosskampf/intro-02.mp3",
+            "text": "Na toll. Dann muss ich wohl doch mal den Kaffee abstellen."
+          }
+        ]
+      }
     }
   ]
 }

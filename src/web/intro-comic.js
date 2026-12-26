@@ -1,4 +1,5 @@
 import { escapeHtml } from './updates.js';
+import { createStoryVoicePlayer, playPigeonCooSfx, unlockStoryAudio } from './story-intro.js';
 
 const INTRO_PAGES = [
   {
@@ -84,8 +85,10 @@ function playIntroSfx(kind, enabled = true) {
 
 export function showIntroComic({
   panelUrls = [],
+  voiceUrls = [],
   soundEnabled = true,
   isFirstLaunch = true,
+  onToggleSound = null,
   onFinish = null,
   onClose = null
 } = {}) {
@@ -98,17 +101,24 @@ export function showIntroComic({
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', 'Intro-Comic: Herr Niemand');
 
+  const voicePlayer = createStoryVoicePlayer();
+  let curSound = Boolean(soundEnabled);
   let currentIdx = 0;
   let closed = false;
   let pointerStartX = null;
 
   const getPanelSrc = (idx) => panelUrls[idx] || `./assets/intro/panel-${idx + 1}.webp`;
+  const getVoiceSrc = (idx) => voiceUrls[idx] || `./assets/intro/voice-${idx + 1}.mp3`;
 
   overlay.innerHTML = `
     <div class="intro-comic-book">
       <div class="intro-comic-topbar">
         <span class="intro-comic-tag" id="intro-comic-tag"></span>
-        <button type="button" class="intro-comic-skip" id="btn-intro-skip">Überspringen ✕</button>
+        <div class="intro-comic-top-actions">
+          <button type="button" class="intro-comic-mini-btn" id="btn-intro-replay-voice" aria-label="Vorlesen wiederholen" title="Vorlesen wiederholen">↺</button>
+          <button type="button" class="intro-comic-mini-btn" id="btn-intro-sound" aria-label="Ton an/aus" aria-pressed="${curSound ? 'true' : 'false'}">${curSound ? '🔊' : '🔇'}</button>
+          <button type="button" class="intro-comic-skip" id="btn-intro-skip">Überspringen ✕</button>
+        </div>
       </div>
       <div class="intro-comic-panel-wrap" id="intro-comic-panel-wrap">
         <img class="intro-comic-img" id="intro-comic-img" src="" alt="">
@@ -145,7 +155,30 @@ export function showIntroComic({
   const prevBtn = overlay.querySelector('#btn-intro-prev');
   const nextBtn = overlay.querySelector('#btn-intro-next');
   const skipBtn = overlay.querySelector('#btn-intro-skip');
+  const replayVoiceBtn = overlay.querySelector('#btn-intro-replay-voice');
+  const soundBtn = overlay.querySelector('#btn-intro-sound');
   const dotBtns = [...overlay.querySelectorAll('.intro-dot')];
+
+  const speakCurrentPage = () => {
+    voicePlayer.stop();
+    if (!curSound || closed) return;
+    unlockStoryAudio();
+    const idx = currentIdx;
+    const handle = voicePlayer.playLine(
+      { audio: getVoiceSrc(idx), fx: 'none', text: INTRO_PAGES[idx]?.copy || '' },
+      { enabled: curSound }
+    );
+    if (idx + 1 < INTRO_PAGES.length) {
+      voicePlayer.preload(getVoiceSrc(idx + 1));
+    }
+    if (idx === 2) {
+      handle.done.then((reason) => {
+        if (reason === 'ended' && !closed && curSound && currentIdx === 2) {
+          playPigeonCooSfx(true);
+        }
+      });
+    }
+  };
 
   const renderPage = (idx, direction = 1, playSound = false) => {
     currentIdx = Math.max(0, Math.min(INTRO_PAGES.length - 1, idx));
@@ -182,10 +215,11 @@ export function showIntroComic({
     });
 
     if (playSound) {
-      if (currentIdx === 2) playIntroSfx('pigeon', soundEnabled);
-      else if (currentIdx === 3) playIntroSfx('portal', soundEnabled);
-      else playIntroSfx('flip', soundEnabled);
+      if (currentIdx === 2) playIntroSfx('pigeon', curSound);
+      else if (currentIdx === 3) playIntroSfx('portal', curSound);
+      else playIntroSfx('flip', curSound);
     }
+    speakCurrentPage();
   };
 
   const onKeyDown = (e) => {
@@ -206,6 +240,7 @@ export function showIntroComic({
   const cleanup = () => {
     if (closed) return;
     closed = true;
+    voicePlayer.stop();
     document.removeEventListener('keydown', onKeyDown);
     overlay.classList.add('is-closing');
     window.setTimeout(() => overlay.remove(), 180);
@@ -213,7 +248,7 @@ export function showIntroComic({
 
   const finish = () => {
     if (closed) return;
-    playIntroSfx('start', soundEnabled);
+    playIntroSfx('start', curSound);
     cleanup();
     if (typeof onFinish === 'function') onFinish();
   };
@@ -237,6 +272,25 @@ export function showIntroComic({
   });
 
   skipBtn?.addEventListener('click', skip);
+
+  replayVoiceBtn?.addEventListener('click', () => {
+    if (!curSound) {
+      curSound = typeof onToggleSound === 'function' ? Boolean(onToggleSound()) : true;
+      if (soundBtn) {
+        soundBtn.textContent = curSound ? '🔊' : '🔇';
+        soundBtn.setAttribute('aria-pressed', curSound ? 'true' : 'false');
+      }
+    }
+    speakCurrentPage();
+  });
+
+  soundBtn?.addEventListener('click', () => {
+    curSound = typeof onToggleSound === 'function' ? Boolean(onToggleSound()) : !curSound;
+    soundBtn.textContent = curSound ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-pressed', curSound ? 'true' : 'false');
+    if (curSound) speakCurrentPage();
+    else voicePlayer.stop();
+  });
 
   dotBtns.forEach((btn) => {
     btn.addEventListener('click', () => {

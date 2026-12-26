@@ -194,7 +194,35 @@
           "rx": 0.044,
           "ry": 0.048
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "flohmarkt",
+            "speakerName": "Lampen-Schnäppchenjäger",
+            "role": "Revierkämpfer",
+            "avatar": "assets/scenes/01-flohmarkt/speaker-flohmarkt.png",
+            "audio": "assets/scenes/01-flohmarkt/intro-01.mp3",
+            "voice": "de-DE-KillianNeural",
+            "rate": "+6%",
+            "pitch": "+4Hz",
+            "fx": "none",
+            "text": "Finger weg von der Vintage-Stehlampe, die hab ich zuerst gesehen – vor der Hafermilch-Schlange!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/01-flohmarkt/intro-02.mp3",
+            "text": "Entspann dich. Ich wollte eigentlich nur Brötchen holen."
+          }
+        ]
+      }
     },
     {
       "id": "02-bahnhof-delay",
@@ -304,7 +332,35 @@
           "rx": 0.022,
           "ry": 0.064
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "schaffner",
+            "speakerName": "Ratloser Schaffner",
+            "role": "Gleis-Ansage",
+            "avatar": "assets/scenes/02-bahnhof-delay/speaker-schaffner.png",
+            "audio": "assets/scenes/02-bahnhof-delay/intro-01.mp3",
+            "voice": "de-DE-ChristophNeural",
+            "rate": "-2%",
+            "pitch": "+2Hz",
+            "fx": "pa-intercom",
+            "text": "Meine Damen und Herren, wegen einer Signalstörung im Paralleluniversum fallen heute leider alle Züge aus!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/02-bahnhof-delay/intro-02.mp3",
+            "text": "Perfekt. Mein Kaffee ist ohnehin noch zu heiß."
+          }
+        ]
+      }
     },
     {
       "id": "03-all-inclusive-strand",
@@ -415,7 +471,44 @@
           "ry": 0.03,
           "rot": 14
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "urlauber",
+            "speakerName": "05:45-Handtuch-Urlauber",
+            "role": "Liegen-Wächter",
+            "avatar": "assets/scenes/03-all-inclusive-strand/speaker-urlauber.png",
+            "audio": "assets/scenes/03-all-inclusive-strand/intro-01.mp3",
+            "voice": "de-DE-FlorianMultilingualNeural",
+            "rate": "+6%",
+            "pitch": "+2Hz",
+            "fx": "none",
+            "text": "Seit fünf Uhr fünfundvierzig liegt mein Handtuch hier! Wer die Liege anfasst, fliegt ins Becken!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/03-all-inclusive-strand/intro-02.mp3",
+            "text": "Keine Panik – im Frottee-Bademantel hab ich meine Liege praktisch an."
+          },
+          {
+            "speakerId": "taube",
+            "speakerName": "Taube 47",
+            "role": "Komplizin",
+            "avatar": "assets/characters/taube-avatar.png",
+            "sfx": "pigeon-coo",
+            "fx": "none",
+            "text": "Gurr. (Übersetzung: Sonnenbrand Stufe 4.)"
+          }
+        ]
+      }
     },
     {
       "id": "04-openair-festival",
@@ -522,7 +615,35 @@
           "ry": 0.026,
           "rot": -14
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "festival",
+            "speakerName": "Schlamm-Festival-Typ",
+            "role": "Zeltplatz C",
+            "avatar": "assets/scenes/04-openair-festival/speaker-festival.png",
+            "audio": "assets/scenes/04-openair-festival/intro-01.mp3",
+            "voice": "de-AT-JonasNeural",
+            "rate": "+5%",
+            "pitch": "-2Hz",
+            "fx": "outdoor-stage",
+            "text": "Drei Tage Dauerregen, knöcheltiefer Matsch und zwei Stunden Dixi-Schlange – beste Stimmung, Oida!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/04-openair-festival/intro-02.mp3",
+            "text": "Rückblickend war der Bademantel hier die vernünftigste Kleiderwahl."
+          }
+        ]
+      }
     },
     {
       "id": "05-mittelalter-messe",
@@ -636,7 +757,35 @@
           "ry": 0.072,
           "rot": 12
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "tuersteher",
+            "speakerName": "Gepanzerter VIP-Türsteher",
+            "role": "Sponsoren-Zelt",
+            "avatar": "assets/scenes/05-mittelalter-messe/speaker-tuersteher.png",
+            "audio": "assets/scenes/05-mittelalter-messe/intro-01.mp3",
+            "voice": "de-DE-ChristophNeural",
+            "rate": "-8%",
+            "pitch": "-14Hz",
+            "fx": "helmet",
+            "text": "Halt, Sterblicher! Ins Sponsoren-Zelt kommt nur, wer auf der Pergament-Gästeliste steht!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/05-mittelalter-messe/intro-02.mp3",
+            "text": "Schreib mich einfach unter „Niemand“ ein. Steht meistens eh schon drauf."
+          }
+        ]
+      }
     },
     {
       "id": "06-piraten-steueroase",
@@ -772,7 +921,44 @@
           "rx": 0.048,
           "ry": 0.044
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "hai",
+            "speakerName": "Steueroasen-Auktions-Hai",
+            "role": "Auktionator",
+            "avatar": "assets/scenes/06-piraten-steueroase/speaker-hai.png",
+            "audio": "assets/scenes/06-piraten-steueroase/intro-01.mp3",
+            "voice": "de-CH-JanNeural",
+            "rate": "-4%",
+            "pitch": "-6Hz",
+            "fx": "none",
+            "text": "Grüezi in der Steueroase! Briefkasten-Festung, Schaum-Geldwäsche und null Prozent Reue – wer bietet mit?"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/06-piraten-steueroase/intro-02.mp3",
+            "text": "Ich stell mich einfach ganz hinten an. Die Schlange bewegt sich ja angenehm langsam."
+          },
+          {
+            "speakerId": "taube",
+            "speakerName": "Taube 47",
+            "role": "Komplizin",
+            "avatar": "assets/characters/taube-avatar.png",
+            "sfx": "pigeon-coo",
+            "fx": "none",
+            "text": "Gurr. (Übersetzung: Steuerfrei!)"
+          }
+        ]
+      }
     },
     {
       "id": "07-drachen-schwarzmarkt",
@@ -912,7 +1098,35 @@
           "y": 0.822,
           "radius": 0.028
         }
-      ]
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "tuev",
+            "speakerName": "Drachen-TÜV-Prüferin",
+            "role": "Abgasmessung",
+            "avatar": "assets/scenes/07-drachen-schwarzmarkt/speaker-tuev.png",
+            "audio": "assets/scenes/07-drachen-schwarzmarkt/intro-01.mp3",
+            "voice": "de-DE-KatjaNeural",
+            "rate": "+2%",
+            "pitch": "0Hz",
+            "fx": "none",
+            "text": "Also wirklich: Einhorn mit Glitzer-Abgaswert im roten Bereich, und der Drache auf der Waage spuckt schon wieder!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "voice": "de-DE-ConradNeural",
+            "rate": "-6%",
+            "pitch": "-10Hz",
+            "fx": "none",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "audio": "assets/scenes/07-drachen-schwarzmarkt/intro-02.mp3",
+            "text": "Klingt nach einem ganz normalen Montag beim Amt."
+          }
+        ]
+      }
     }
   ]
 }

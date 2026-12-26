@@ -15,6 +15,7 @@
     "analyze:diff": "node src/scripts/analyze-diff.mjs",
     "verify:crops": "node src/scripts/verify-crops.mjs",
     "qa:audit": "node src/scripts/qa-audit.mjs",
+    "generate:audio": "node src/scripts/generate-story-audio.mjs",
     "build:pdf": "node src/pdf/build-pdf.mjs",
     "build:web": "node src/scripts/build-web.mjs",
     "build:offline": "node src/scripts/build-offline.mjs"
@@ -22,5 +23,8 @@
   "dependencies": {
     "puppeteer-core": "^24.0.0",
     "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "msedge-tts": "^2.1.1"
   }
 }

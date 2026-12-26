@@ -207,7 +207,8 @@ export function isBackupStorageKey(key) {
     k === 'wimmelbuch_freeplay_all' ||
     k === 'wimmelbuch_last_book' ||
     k === 'wimmelbuch_intro_seen' ||
-    k === 'wimmelbuch_tutorial_coach_done'
+    k === 'wimmelbuch_tutorial_coach_done' ||
+    k === 'wimmelbuch-seen-intros-v1'
   );
 }
 
