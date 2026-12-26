@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Staffel 2 – 3D-Stil-Vorschau (DEV)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e14;
+      --card: #151923;
+      --card-2: #1c2230;
+      --border: #2c3548;
+      --text: #f3f5f9;
+      --muted: #9aa6bc;
+      --accent: #f59e0b;
+      --primary: #7c3aed;
+      --primary-soft: rgba(124, 58, 237, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(900px 480px at 50% -120px, #231842 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px 12px 48px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b45309;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1 { margin: 6px 0 4px; font-size: 1.25rem; line-height: 1.25; }
+    .sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); border-color: #9366f7; color: #fff; }
+    .tabs {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-top: 10px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: #a78bfa;
+      color: #fff;
+    }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #fde68a;
+      margin-bottom: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .img-btn {
+      display: block;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: #07090d;
+      cursor: zoom-in;
+    }
+    .img-btn img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+    .card-body { padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .badge-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      color: #ddd6fe;
+    }
+    .card h3 { margin: 0; font-size: 0.96rem; line-height: 1.3; }
+    .card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .card-links { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; font-size: 0.78rem; }
+    .card-links a, .card-links button {
+      color: #93c5fd;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vote-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    @media (min-width: 640px) {
+      .vote-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 960px) {
+      .vote-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .vote-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .vote-btn.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.14); }
+    .vote-btn strong { display: block; font-size: 0.85rem; }
+    .vote-btn span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    .toast {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 8px 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      font-size: 0.8rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(7, 9, 13, 0.96);
+      display: none;
+      flex-direction: column;
+      padding: 10px;
+      gap: 10px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .lb-title { min-width: 0; }
+    .lb-title strong { display: block; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-title span { display: block; font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .lb-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: auto; }
+    .lb-stage img { max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="panel">
+      <div class="top-row">
+        <div>
+          <span class="eyebrow">DEV · Staffel 2 Vorschau</span>
+          <h1>🎨 3D-Stil-Entwürfe: Herr Niemand 3D</h1>
+          <p class="sub">Tippe ein Bild an für Vollbild (oder „Original öffnen“ für freies Handy-Zoomen).</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="../../">← Zur DEV-App</a>
+          <button class="btn btn-primary" type="button" id="btn-copy">📋 Auswahl kopieren</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="mario">🍄 Pilzkönigreich (A/B/C)</button>
+        <button class="tab-btn" type="button" data-tab="chars">👤 3D-Charaktere</button>
+        <button class="tab-btn" type="button" data-tab="40k">🦅 Warhammer 40k</button>
+        <button class="tab-btn" type="button" data-tab="all">⚖️ Alle</button>
+      </div>
+      <div id="toast" class="toast"></div>
+    </header>
+
+    <main id="gallery"></main>
+
+    <section class="panel">
+      <strong style="font-size:0.95rem;">⭐ Welcher 3D-Stil gefällt dir am besten?</strong>
+      <div class="vote-grid" id="vote-grid"></div>
+      <textarea id="vote-note" rows="2" placeholder="Optionale Wünsche (z. B. Farben, Detailgrad, Herr Niemand größer …)"></textarea>
+    </section>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lb-head">
+      <div class="lb-title">
+        <strong id="lb-title"></strong>
+        <span id="lb-sub"></span>
+      </div>
+      <div class="lb-actions">
+        <a class="btn" id="lb-orig" href="#" target="_blank" rel="noopener">Original</a>
+        <button class="btn" type="button" id="lb-prev">←</button>
+        <button class="btn" type="button" id="lb-next">→</button>
+        <button class="btn" type="button" id="lb-close">✕</button>
+      </div>
+    </div>
+    <div class="lb-stage">
+      <img id="lb-img" src="" alt="" />
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      {
+        id: 'style-a-mario',
+        group: 'mario',
+        badge: 'Stil A · Stylized 3D',
+        title: 'Pilzkönigreich-Kart-Stau (Pixar / Ratchet & Clank)',
+        src: './img/style-a-mario.webp',
+        note: 'Knackiges, modernes 3D ohne Unschärfe. Sehr klare Lesbarkeit — Herr Niemand, Navi-Bot 404, Thermoskanne & Lootbox stechen super heraus.'
+      },
+      {
+        id: 'style-b-mario',
+        group: 'mario',
+        badge: 'Stil B · Gritty Painted (2.5D)',
+        title: 'Pilzkönigreich-Kart-Stau (Abendlicht / Comic-Linien)',
+        src: './img/style-b-mario.webp',
+        note: 'Schönes Abendlicht, aber hier noch mit schwarzen Comic-Linien — wirkt deshalb eher wie 2.5D / Staffel 1 statt echtem 3D.'
+      },
+      {
+        id: 'style-c-mario',
+        group: 'mario',
+        badge: 'Stil C · Miniatur-3D-Diorama',
+        title: 'Pilzkönigreich-Kart-Stau (Modellbau / Tabletop-3D)',
+        src: './img/style-c-mario.webp',
+        note: 'Wie ein riesiges, echtes, messerscharfes 3D-Miniaturen-Diorama komplett ohne Blur (inkl. grauer T-Pose-Figur & Poolleiter im Rohr!).'
+      },
+      {
+        id: 'sheet-3d-characters',
+        group: 'chars',
+        badge: '3D-Cast · Entwurf',
+        title: 'Herr Niemand, Navi-Bot 404, Glitch-Thermoskanne & Lootbox',
+        src: './img/sheet-3d-characters.webp',
+        note: 'Burgunderroter Frottee-Bademantel (ohne Koffer/Handschellen), freche cyan Drohne, gelbe Kanne mit violettem Glitch-Riss & gold-violette Lootbox.'
+      },
+      {
+        id: 'style-40k-draft',
+        group: '40k',
+        badge: 'Vorabentwurf (2.5D)',
+        title: 'Warhammer 40k — Makropol-Schlacht & Häresie-Amt',
+        src: './img/style-40k-draft.webp',
+        note: 'Szene & Gags sitzen bereits perfekt (HÄRESIE-AMT-Schlange, Ork-Raketen-Wagen, Toaster-Altar, Käfer-Wurstbude). Echte linienfreie 3D-Renders folgen per Auto-Timer!'
+      }
+    ];
+
+    const VOTES = [
+      { id: 'A', label: 'Stil A · Stylized 3D', desc: 'Knackig-bunter Animationsfilm-Look' },
+      { id: 'B', label: 'Stil B · Gritty 3D', desc: 'Dreckiger & erwachsener (ohne Linien)' },
+      { id: 'C', label: 'Stil C · Miniatur-Diorama', desc: 'Messerscharfes 3D-Tabletop-/Modellbau-Gefühl' },
+      { id: 'Mix', label: 'Mix aus A + C', desc: 'Bunte Welten A/C, düstere wie 40k Tabletop-3D' }
+    ];
+
+    let tab = 'mario';
+    let vote = 'C';
+    let currentList = ITEMS;
+    let lbIdx = 0;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function renderGallery() {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      currentList = tab === 'all' ? ITEMS : ITEMS.filter((x) => x.group === tab);
+      const gridCls = tab === 'mario' ? 'grid cols-3' : (tab === 'all' ? 'grid cols-2' : 'grid');
+      const note = tab === '40k'
+        ? '<div class="notice">⏳ Die 3 echten linienfreien 3D-Versionen von Warhammer 40k (A / B / Tabletop-C) werden automatisch nachgeliefert, sobald der Bildserver wieder Luft hat.</div>'
+        : '';
+      document.getElementById('gallery').innerHTML = note + `<div class="${gridCls}">` + currentList.map((it, i) => `
+        <article class="card">
+          <button type="button" class="img-btn" data-open="${i}">
+            <img src="${esc(it.src)}" alt="${esc(it.title)}" loading="lazy" />
+          </button>
+          <div class="card-body">
+            <div class="badge-row">
+              <span class="badge">${esc(it.badge)}</span>
+            </div>
+            <h3>${esc(it.title)}</h3>
+            <p>${esc(it.note)}</p>
+            <div class="card-links">
+              <button type="button" data-open="${i}">🔍 Vollbild</button>
+              <a href="${esc(it.src)}" target="_blank" rel="noopener">↗ Original öffnen</a>
+            </div>
+          </div>
+        </article>
+      `).join('') + '</div>';
+
+      document.querySelectorAll('[data-open]').forEach((el) => {
+        el.addEventListener('click', () => openLb(Number(el.dataset.open)));
+      });
+    }
+
+    function renderVotes() {
+      document.getElementById('vote-grid').innerHTML = VOTES.map((v) => `
+        <button type="button" class="vote-btn ${v.id === vote ? 'active' : ''}" data-vote="${v.id}">
+          <strong>${v.id === vote ? '✓ ' : ''}${esc(v.label)}</strong>
+          <span>${esc(v.desc)}</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.vote-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          vote = b.dataset.vote;
+          renderVotes();
+        });
+      });
+    }
+
+    function openLb(idx) {
+      lbIdx = Math.max(0, Math.min(currentList.length - 1, idx));
+      const it = currentList[lbIdx];
+      document.getElementById('lb-img').src = it.src;
+      document.getElementById('lb-img').alt = it.title;
+      document.getElementById('lb-orig').href = it.src;
+      document.getElementById('lb-title').textContent = `${it.badge} — ${it.title}`;
+      document.getElementById('lb-sub').textContent = `${lbIdx + 1} / ${currentList.length}`;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLb() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        tab = b.dataset.tab;
+        renderGallery();
+      });
+    });
+
+    document.getElementById('lb-prev').addEventListener('click', () => openLb((lbIdx - 1 + currentList.length) % currentList.length));
+    document.getElementById('lb-next').addEventListener('click', () => openLb((lbIdx + 1) % currentList.length));
+    document.getElementById('lb-close').addEventListener('click', closeLb);
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeLb();
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      const v = VOTES.find((x) => x.id === vote);
+      const note = document.getElementById('vote-note').value.trim();
+      const text = [`Für Staffel 2 nehme ich: **${v ? v.label : vote}**`, note ? `Anmerkungen: ${note}` : ''].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('✓ Kopiert! Einfach im Chat einfügen.');
+      } catch {
+        window.prompt('Zum Kopieren markieren:', text);
+      }
+    });
+
+    renderGallery();
+    renderVotes();
+  </script>
+</body>
+</html>
