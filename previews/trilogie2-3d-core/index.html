@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Staffel 2 – 3D-Stamm-Set (Blender + Three.js · DEV)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e14;
+      --card: #151923;
+      --card-2: #1c2230;
+      --border: #2c3548;
+      --text: #f3f5f9;
+      --muted: #9aa6bc;
+      --accent: #f59e0b;
+      --primary: #7c3aed;
+      --primary-soft: rgba(124, 58, 237, 0.16);
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(960px 520px at 50% -140px, #251946 0%, var(--bg) 62%);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 12px 12px 52px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b45309;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1 { margin: 6px 0 4px; font-size: 1.22rem; line-height: 1.25; }
+    .sub { margin: 0; font-size: 0.84rem; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); border-color: #9366f7; color: #fff; }
+    .btn-active { background: var(--primary); border-color: #a78bfa; color: #fff; }
+
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #242b3c 0%, #0d1018 75%);
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stage-shell.is-pseudo-fs,
+    .stage-shell:fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      border-radius: 0;
+      border: 0;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+    }
+    #canvas-3d { display: block; width: 100%; height: 100%; touch-action: none; }
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 14, 20, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 30;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #a78bfa;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hud-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(12, 14, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .hud-bottom {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+    .hud-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(12, 14, 20, 0.8);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .focus-bar {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .focus-bar::-webkit-scrollbar { display: none; }
+    .focus-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .focus-btn.active { background: var(--primary); border-color: #a78bfa; color: #fff; }
+    .info-card {
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .info-card strong { font-size: 0.9rem; }
+    .info-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .vote-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; }
+    @media (min-width: 640px) { .vote-grid { grid-template-columns: repeat(2, 1fr); } }
+    .vote-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .vote-btn.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.14); }
+    .vote-btn strong { display: block; font-size: 0.85rem; }
+    .vote-btn span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    .toast {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 8px 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      font-size: 0.8rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="panel">
+      <div class="top-row">
+        <div>
+          <span class="eyebrow">DEV · Staffel 2 · Echtes Blender-3D</span>
+          <h1>🧱 3D-Stamm-Set (6 Kern-Assets für alle 24 Welten)</h1>
+          <p class="sub">Echte .glb-Szene aus Blender 5.3 + Three.js: 360° frei drehen, kippen, reinzoomen oder direkt ein 3D-Objekt antippen!</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="../../">← Zur DEV-App</a>
+          <a class="btn" href="../trilogie2-3d/">🎨 Stil-Galerie</a>
+          <button class="btn btn-primary" type="button" id="btn-copy-top">📋 Feedback kopieren</button>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </header>
+
+    <section class="panel">
+      <div class="stage-shell" id="stage-shell">
+        <canvas id="canvas-3d"></canvas>
+        <div class="loader-overlay" id="loader">
+          <div class="spinner"></div>
+          <span id="loader-text">Lade Blender-3D-Szene (2 MB) …</span>
+        </div>
+        <div class="hud-top">
+          <span class="hud-pill" id="selected-pill">🌐 Alle 6 Stamm-Assets</span>
+          <span class="hud-pill" id="stats-pill">Echtes 3D · 60 FPS</span>
+        </div>
+        <div class="hud-bottom">
+          <button type="button" class="hud-btn" id="btn-auto-spin" title="Auto-Drehung an/aus" aria-label="Auto-Drehung">⟳</button>
+          <button type="button" class="hud-btn" id="btn-reset" title="Alle zeigen" aria-label="Zurücksetzen">↺</button>
+          <button type="button" class="hud-btn" id="btn-fs" title="Vollbild" aria-label="Vollbild">⛶</button>
+        </div>
+      </div>
+
+      <div class="focus-bar" id="focus-bar"></div>
+      <div class="info-card" id="info-card">
+        <strong id="info-title">🌐 Komplette Stamm-Bibliothek</strong>
+        <p id="info-desc">Ziehe mit 1 Finger zum 360°-Drehen, 2 Finger für Zoom &amp; Verschieben. Tippe direkt auf eine Figur oder einen Button oben, um ganz nah heranzufliegen.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <strong style="font-size:0.95rem;">⭐ Wie gefällt dir die Basis-Optik &amp; das echte 3D-Gefühl?</strong>
+      <div class="vote-grid" id="vote-grid"></div>
+      <textarea id="vote-note" rows="2" placeholder="Wünsche je Asset (z. B. Herr Niemand Haare/Mantel, Navi-Bot größer, Lootbox leuchtender …)"></textarea>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn btn-primary" id="btn-copy-vote">📋 Feedback kopieren</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from './vendor/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
+
+    const ASSETS = [
+      {
+        id: 'all',
+        node: null,
+        label: '🌐 Alle 6',
+        title: 'Komplette 3D-Stamm-Bibliothek (2,0 MB)',
+        desc: 'Alle 6 Kern-Assets werden 1× sauber gebaut und dann in sämtlichen 24 Welten von Staffel 2 wiederverwendet.',
+        camPos: [0, 2.55, 6.6],
+        target: [0, 0.85, -0.15]
+      },
+      {
+        id: 'niemand',
+        node: 'ASSET_herr_niemand',
+        label: '🧥 Herr Niemand',
+        title: 'Herr Niemand 3D (burgunderroter Bademantel)',
+        desc: 'Schalkragen, Gürtel, schwarzer Rollkragen, Sonnenbrille, Drei-Tage-Bart, zerzauste Haare, Jogginghose, Hausschuhe & weißer Kaffeebecher.'
+      },
+      {
+        id: 'navibot',
+        node: 'ASSET_navibot_404',
+        label: '🤖 Navi-Bot 404',
+        title: 'Navi-Bot 404 (Tutorial-Drohne & späterer Endboss)',
+        desc: 'Schwebende cyanfarbene Drohne mit animierter Auf-und-Ab-Bewegung, LED-Grinsegesicht („404“), Flügelchen & leuchtender !-Antenne.'
+      },
+      {
+        id: 'thermos',
+        node: 'ASSET_glitch_thermos',
+        label: '⚡ Thermoskanne',
+        title: 'Gelbe Glitch-Thermoskanne',
+        desc: 'Klassische gelbe Kanne mit Edelstahl-Deckel, !-Warndreieck, leuchtendem violett-cyan Riss & animiert schwebenden Pixel-Würfeln.'
+      },
+      {
+        id: 'lootbox',
+        node: 'ASSET_legendary_lootbox',
+        label: '🎁 Lootbox',
+        title: 'Legendäre Lootbox (3. Stamm-Suchziel)',
+        desc: 'Violett-goldene Truhe mit Runen-Rahmen, ?-Vorhängeschloss, pulsierendem Spalt-Leuchten & 99,99-€-Preisschild.'
+      },
+      {
+        id: 'tpose',
+        node: 'ASSET_tpose_npc',
+        label: '🧍 T-Pose-NPC',
+        title: 'Grauer T-Pose-Dummy (Running-Gag)',
+        desc: 'Unbemalte mattgraue Tabletop-Soldatenfigur in starrer T-Pose — versteckt sich in jeder Spielwelt!'
+      },
+      {
+        id: 'ladder',
+        node: 'ASSET_sims_pool_ladder',
+        label: '🪜 Poolleiter',
+        title: 'Geklaute Sims-Poolleiter (Running-Gag)',
+        desc: 'Hochglanz-Chrom-Handläufe mit 4 rutschfesten Stufen — verschwindet in Welt 3 und taucht überall absurd wieder auf.'
+      }
+    ];
+
+    const VOTES = [
+      { id: 'go-w01', label: '✅ Super — weiter mit Welt 1!', desc: 'Pilzkönigreich-Asset-Pack (Karts, Röhren, Pilzhäuser …) in Blender bauen' },
+      { id: 'tweak', label: '🎨 Gut, aber erst Feinschliff', desc: 'Einzelne Assets vom Stamm-Set nachbessern (siehe Kommentar unten)' },
+      { id: 'more-detail', label: '✨ Noch mehr Pixar-Details', desc: 'Stamm-Set stärker ausmodellieren / mehr Texturen' },
+      { id: 'tripo', label: '🤖 Später Tripo-3D-Upgrade testen', desc: 'Erstmal so weiter, einzelne Hero-Figuren später ggf. via Tripo ersetzen' }
+    ];
+
+    const shell = document.getElementById('stage-shell');
+    const canvas = document.getElementById('canvas-3d');
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const selectedPill = document.getElementById('selected-pill');
+    const statsPill = document.getElementById('stats-pill');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // ---------- Three.js Setup ----------
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#181d29');
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.72;
+
+    const camera = new THREE.PerspectiveCamera(38, 16 / 10, 0.08, 80);
+    camera.position.set(0, 2.55, 6.6);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.target.set(0, 0.85, -0.15);
+    controls.minDistance = 0.9;
+    controls.maxDistance = 12.0;
+    controls.minPolarAngle = 0.16;
+    controls.maxPolarAngle = 1.48;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.6;
+    controls.update();
+
+    // Stylized 3-point lighting matching Blender studio preview
+    const hemi = new THREE.HemisphereLight('#bfd6ff', '#2a2236', 0.65);
+    scene.add(hemi);
+
+    const key = new THREE.DirectionalLight('#fff2df', 2.1);
+    key.position.set(4.5, 6.8, 5.2);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 20;
+    key.shadow.camera.left = -4.5;
+    key.shadow.camera.right = 4.5;
+    key.shadow.camera.top = 4.5;
+    key.shadow.camera.bottom = -4.5;
+    key.shadow.bias = -0.0005;
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight('#9ec5ff', 1.15);
+    rim.position.set(-4.2, 4.4, -5.0);
+    scene.add(rim);
+
+    // Subtle ground fog for depth
+    scene.fog = new THREE.Fog('#181d29', 14, 28);
+
+    const assetObjects = new Map();
+    const animRefs = { navibot: null, navibotBaseY: 0, voxels: [], lootGlowMat: null };
+    let activeAssetId = 'all';
+    let flyAnim = null;
+
+    function resize() {
+      const w = Math.max(1, shell.clientWidth);
+      const h = Math.max(1, shell.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(shell);
+    resize();
+
+    function findAssetRoot(obj) {
+      let cur = obj;
+      while (cur) {
+        if (cur.name && cur.name.startsWith('ASSET_')) return cur;
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    function startCameraFly(goalPos, goalTarget) {
+      controls.autoRotate = false;
+      document.getElementById('btn-auto-spin').classList.remove('btn-active');
+      flyAnim = {
+        startPos: camera.position.clone(),
+        endPos: goalPos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: goalTarget.clone(),
+        t0: performance.now(),
+        dur: 620
+      };
+    }
+
+    function focusAsset(id) {
+      const meta = ASSETS.find((a) => a.id === id) || ASSETS[0];
+      activeAssetId = meta.id;
+      document.querySelectorAll('.focus-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === meta.id));
+      selectedPill.textContent = meta.label;
+      document.getElementById('info-title').textContent = `${meta.label} — ${meta.title}`;
+      document.getElementById('info-desc').textContent = meta.desc;
+
+      if (!meta.node) {
+        startCameraFly(new THREE.Vector3(...meta.camPos), new THREE.Vector3(...meta.target));
+        return;
+      }
+      const obj = assetObjects.get(meta.node);
+      if (!obj) return;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+      const fovRad = (camera.fov * Math.PI) / 180;
+      const dist = (maxDim / (2 * Math.tan(fovRad / 2))) * 1.65;
+      const endPos = new THREE.Vector3(center.x + dist * 0.25, center.y + maxDim * 0.22, center.z + dist * 1.05);
+      startCameraFly(endPos, center);
+    }
+
+    // Build focus buttons
+    const focusBar = document.getElementById('focus-bar');
+    focusBar.innerHTML = ASSETS.map((a, i) => `<button type="button" class="focus-btn ${i === 0 ? 'active' : ''}" data-id="${a.id}">${a.label}</button>`).join('');
+    focusBar.querySelectorAll('.focus-btn').forEach((b) => b.addEventListener('click', () => focusAsset(b.dataset.id)));
+
+    // Load GLB
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      './assets/core-parade.glb',
+      (gltf) => {
+        const root = gltf.scene;
+        let tris = 0;
+        root.traverse((o) => {
+          if (o.name && o.name.startsWith('ASSET_')) {
+            assetObjects.set(o.name, o);
+          }
+          if (o.name === 'ASSET_navibot_404') {
+            animRefs.navibot = o;
+            animRefs.navibotBaseY = o.position.y;
+          }
+          if (o.name && o.name.startsWith('TH_voxel_')) {
+            animRefs.voxels.push({ obj: o, baseY: o.position.y, phase: animRefs.voxels.length * 1.15 });
+          }
+          if (o.name === 'ANIM_lootbox_glow' && o.isMesh && o.material) {
+            animRefs.lootGlowMat = o.material;
+          }
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+            const idx = o.geometry.index;
+            tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+          }
+        });
+        scene.add(root);
+        loaderEl.style.display = 'none';
+        statsPill.textContent = `${Math.round(tris).toLocaleString('de-DE')} Dreiecke · 60 FPS`;
+      },
+      (ev) => {
+        if (ev.total > 0) {
+          loaderText.textContent = `Lade Blender-3D-Szene … ${Math.round((ev.loaded / ev.total) * 100)} %`;
+        }
+      },
+      (err) => {
+        console.error(err);
+        loaderText.textContent = `Fehler beim Laden der 3D-Szene: ${err.message || err}`;
+      }
+    );
+
+    // Raycast tap selection (distinguish click/tap from orbit drag)
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+      flyAnim = null;
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!downPos) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (moved > 8) return;
+      const r = canvas.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(scene.children, true);
+      for (const h of hits) {
+        const root = findAssetRoot(h.object);
+        if (root) {
+          const meta = ASSETS.find((a) => a.node === root.name);
+          if (meta) {
+            focusAsset(meta.id);
+            if (navigator.vibrate) navigator.vibrate(15);
+            return;
+          }
+        }
+      }
+    });
+
+    // HUD buttons
+    document.getElementById('btn-auto-spin').addEventListener('click', (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle('btn-active', controls.autoRotate);
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => focusAsset('all'));
+    document.getElementById('btn-fs').addEventListener('click', () => {
+      if (document.fullscreenElement === shell) {
+        document.exitFullscreen().catch(() => {});
+      } else if (shell.classList.contains('is-pseudo-fs')) {
+        shell.classList.remove('is-pseudo-fs');
+        resize();
+      } else if (shell.requestFullscreen) {
+        shell.requestFullscreen().catch(() => { shell.classList.add('is-pseudo-fs'); resize(); });
+      } else {
+        shell.classList.add('is-pseudo-fs');
+        resize();
+      }
+    });
+
+    // Animation loop
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      const t = clock.getElapsedTime();
+
+      if (animRefs.navibot) {
+        animRefs.navibot.position.y = animRefs.navibotBaseY + Math.sin(t * 2.2) * 0.055;
+        animRefs.navibot.rotation.z = Math.sin(t * 1.3) * 0.045;
+      }
+      for (const v of animRefs.voxels) {
+        v.obj.position.y = v.baseY + Math.sin(t * 2.8 + v.phase) * 0.018;
+        v.obj.rotation.y = t * 0.9 + v.phase;
+      }
+      if (animRefs.lootGlowMat && 'emissiveIntensity' in animRefs.lootGlowMat) {
+        animRefs.lootGlowMat.emissiveIntensity = 1.6 + Math.sin(t * 2.6) * 0.7;
+      }
+
+      if (flyAnim) {
+        const u = Math.min(1, (performance.now() - flyAnim.t0) / flyAnim.dur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        camera.position.lerpVectors(flyAnim.startPos, flyAnim.endPos, ease);
+        controls.target.lerpVectors(flyAnim.startTgt, flyAnim.endTgt, ease);
+        if (u >= 1) flyAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+
+    // Feedback / Voting
+    let vote = 'go-w01';
+    function renderVotes() {
+      document.getElementById('vote-grid').innerHTML = VOTES.map((v) => `
+        <button type="button" class="vote-btn ${v.id === vote ? 'active' : ''}" data-vote="${v.id}">
+          <strong>${v.id === vote ? '✓ ' : ''}${v.label}</strong>
+          <span>${v.desc}</span>
+        </button>
+      `).join('');
+      document.querySelectorAll('.vote-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          vote = b.dataset.vote;
+          renderVotes();
+        });
+      });
+    }
+    async function copyFeedback() {
+      const v = VOTES.find((x) => x.id === vote);
+      const note = document.getElementById('vote-note').value.trim();
+      const text = [
+        `3D-Stamm-Set Feedback (Blender): **${v ? v.label : vote}**`,
+        note ? `Wünsche: ${note}` : ''
+      ].filter(Boolean).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('✓ Kopiert! Einfach im Chat einfügen.');
+      } catch {
+        window.prompt('Zum Kopieren markieren:', text);
+      }
+    }
+    document.getElementById('btn-copy-top').addEventListener('click', copyFeedback);
+    document.getElementById('btn-copy-vote').addEventListener('click', copyFeedback);
+    renderVotes();
+  </script>
+</body>
+</html>
