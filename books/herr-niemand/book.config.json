@@ -375,12 +375,12 @@
       "baseImage": "assets/scenes/03-all-inclusive-strand/base.png",
       "thumb": "assets/scenes/03-all-inclusive-strand/thumb.webp",
       "tiles": {
-        "width": 1344,
-        "height": 756,
+        "width": 2688,
+        "height": 1512,
         "cols": 4,
         "rows": 2,
-        "tileWidth": 336,
-        "tileHeight": 378,
+        "tileWidth": 672,
+        "tileHeight": 756,
         "items": [
           "assets/scenes/03-all-inclusive-strand/tiles/t-0-0.webp",
           "assets/scenes/03-all-inclusive-strand/tiles/t-0-1.webp",
