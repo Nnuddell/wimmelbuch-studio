@@ -171,6 +171,44 @@
       justify-content: center;
       cursor: pointer;
     }
+    .theme-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .theme-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .theme-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-btn.active {
+      background: linear-gradient(135deg, #d97706 0%, #dc2626 100%);
+      border-color: #fbbf24;
+      color: #fff;
+    }
+    .theme-btn[data-theme="default"].active {
+      background: var(--primary);
+      border-color: #a78bfa;
+      color: #fff;
+    }
     .focus-bar {
       display: flex;
       gap: 7px;
@@ -249,9 +287,9 @@
     <header class="panel">
       <div class="top-row">
         <div>
-          <span class="eyebrow">DEV · Staffel 2 · Echtes Blender-3D</span>
-          <h1>🧱 3D-Stamm-Set (6 Kern-Assets für alle 24 Welten)</h1>
-          <p class="sub">Echte .glb-Szene aus Blender 5.3 + Three.js: 360° frei drehen, kippen, reinzoomen oder direkt ein 3D-Objekt antippen!</p>
+          <span class="eyebrow">DEV · Staffel 2 · Echtes Blender-3D (v3)</span>
+          <h1>🧱 3D-Stamm-Set (6 Kern-Assets · Welt-Themes)</h1>
+          <p class="sub">Feinschliff v3: klar sichtbare Kaffee-Hand, 512px Pixar-PBR-Texturen (WebP, ~3 MB), nahtlose UVs &amp; Live-Umschalter zwischen Standard und Welt 1!</p>
         </div>
         <div class="btn-row">
           <a class="btn" href="../../">← Zur DEV-App</a>
@@ -263,11 +301,16 @@
     </header>
 
     <section class="panel">
+      <div class="theme-bar" id="theme-bar" role="group" aria-label="Welt-Look umschalten">
+        <span class="theme-label">Welt-Look:</span>
+        <button type="button" class="theme-btn active" data-theme="default">🧥 Standard-Look</button>
+        <button type="button" class="theme-btn" data-theme="w01_mario">🍄 Welt 1: Pilzkönigreich</button>
+      </div>
       <div class="stage-shell" id="stage-shell">
         <canvas id="canvas-3d"></canvas>
         <div class="loader-overlay" id="loader">
           <div class="spinner"></div>
-          <span id="loader-text">Lade Blender-3D-Szene (Pixar-PBR) …</span>
+          <span id="loader-text">Lade Blender-3D-Szene (512px Pixar-PBR · WebP) …</span>
         </div>
         <div class="hud-top">
           <span class="hud-pill" id="selected-pill">🌐 Alle 6 Stamm-Assets</span>
@@ -304,13 +347,30 @@
     import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
     import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
 
+    const THEMES = {
+      default: {
+        id: 'default',
+        label: '🧥 Standard-Look',
+        glb: './assets/core-parade.glb',
+        studioBg: '#181d29',
+        summary: 'Standard-Stamm-Set mit tiefem Frottee-Burgunder, 512px Pixar-PBR-Maps, WebP-Kompression & sichtbar greifender Kaffee-Hand.'
+      },
+      w01_mario: {
+        id: 'w01_mario',
+        label: '🍄 Welt 1: Pilzkönigreich',
+        glb: './assets/core-parade-w01.glb',
+        studioBg: '#1d2b44',
+        summary: 'Pilzkönigreich-Variante: Herr Niemand mit roter Pilz-Kappe & Punkte-Sleeve, Navi-Bot mit Rennflagge & Stern, Thermos im Kart-Look, goldene ?-Block-Lootbox, T-Pose-Mini-Kappe & Rot-Weiß-Curbs.'
+      }
+    };
+
     const ASSETS = [
       {
         id: 'all',
         node: null,
         label: '🌐 Alle 6',
-        title: 'Komplette 3D-Stamm-Bibliothek (Pixar-PBR-Edition)',
-        desc: 'Alle 6 Kern-Assets mit echten Normal- & Roughness-Maps (Frottee, Strick, Kratzer-Metall, Hammerschlag-Gold, Rauten-Stufen) — bereit für alle 24 Welten.',
+        title: 'Komplette 3D-Stamm-Bibliothek (Pixar-PBR v3)',
+        desc: 'Sichtbare Kaffee-Hand, 512×512 Normal/Roughness/Sheen-PBR (WebP), nahtlose Zylinder-UVs & umschaltbare Welt-Outfits.',
         camPos: [0, 2.55, 6.6],
         target: [0, 0.85, -0.15]
       },
@@ -319,42 +379,42 @@
         node: 'ASSET_herr_niemand',
         label: '🧥 Herr Niemand',
         title: 'Herr Niemand 3D (burgunderroter Bademantel)',
-        desc: 'Schalkragen, Gürtel, schwarzer Rollkragen, Sonnenbrille, Drei-Tage-Bart, zerzauste Haare, Jogginghose, Hausschuhe & weißer Kaffeebecher.'
+        desc: 'Schalkragen, nahtloser Rollkragen-Ausschnitt, Sonnenbrille, 512px Haut mit Bartstoppeln, gekämmte Haare & klar sichtbar um den Becher greifende linke Hand!'
       },
       {
         id: 'navibot',
         node: 'ASSET_navibot_404',
         label: '🤖 Navi-Bot 404',
         title: 'Navi-Bot 404 (Tutorial-Drohne & späterer Endboss)',
-        desc: 'Schwebende cyanfarbene Drohne mit animierter Auf-und-Ab-Bewegung, LED-Grinsegesicht („404“), Flügelchen & leuchtender !-Antenne.'
+        desc: 'Schwebende cyanfarbene Drohne mit animierter Auf-und-Ab-Bewegung, LED-Grinsegesicht („404“), Flügelchen & leuchtender !-Antenne (Welt 1: Rennflaggen-Band & Stern).'
       },
       {
         id: 'thermos',
         node: 'ASSET_glitch_thermos',
         label: '⚡ Thermoskanne',
         title: 'Gelbe Glitch-Thermoskanne',
-        desc: 'Klassische gelbe Kanne mit Edelstahl-Deckel, !-Warndreieck, leuchtendem violett-cyan Riss & animiert schwebenden Pixel-Würfeln.'
+        desc: 'Glatte gelbe Emaille mit gebürstetem Edelstahl-Deckel, !-Warndreieck, leuchtendem violett-cyan Riss & 10 Pixel-Würfeln (Welt 1: Kart-Band & grüner Röhrenring).'
       },
       {
         id: 'lootbox',
         node: 'ASSET_legendary_lootbox',
         label: '🎁 Lootbox',
         title: 'Legendäre Lootbox (3. Stamm-Suchziel)',
-        desc: 'Violett-goldene Truhe mit Runen-Rahmen, ?-Vorhängeschloss, pulsierendem Spalt-Leuchten & 99,99-€-Preisschild.'
+        desc: 'Hammerschlag-Gold & satinierte Lackflächen, Runen-Rahmen, 3D-?-Schloss & 99,99-€-Preisschild (Welt 1: sonnengoldener ?-Block-Look).'
       },
       {
         id: 'tpose',
         node: 'ASSET_tpose_npc',
         label: '🧍 T-Pose-NPC',
         title: 'Grauer T-Pose-Dummy (Running-Gag)',
-        desc: 'Unbemalte mattgraue Tabletop-Soldatenfigur in starrer T-Pose — versteckt sich in jeder Spielwelt!'
+        desc: 'Unbemalte fein-matte Tabletop-Soldatenfigur in starrer T-Pose (Welt 1: graue Mini-Rennkappe auf dem Helm).'
       },
       {
         id: 'ladder',
         node: 'ASSET_sims_pool_ladder',
         label: '🪜 Poolleiter',
         title: 'Geklaute Sims-Poolleiter (Running-Gag)',
-        desc: 'Hochglanz-Chrom-Handläufe mit 4 rutschfesten Stufen — verschwindet in Welt 3 und taucht überall absurd wieder auf.'
+        desc: 'Seidiges Chrom & präzise Rauten-Stufen (Welt 1: rot-weiße Kart-Curb-Streifen auf Stufen & Füßen).'
       }
     ];
 
@@ -443,8 +503,10 @@
     scene.add(ptLoot);
 
     let dramaticMode = false;
+    let activeThemeId = 'default';
     function applyLightMode() {
       const btn = document.getElementById('btn-light-mode');
+      const theme = THEMES[activeThemeId] || THEMES.default;
       if (dramaticMode) {
         scene.background = new THREE.Color('#090b12');
         scene.fog.color.set('#090b12');
@@ -458,8 +520,8 @@
         renderer.toneMappingExposure = 1.18;
         if (btn) { btn.textContent = '🌙'; btn.classList.add('btn-active'); }
       } else {
-        scene.background = new THREE.Color('#181d29');
-        scene.fog.color.set('#181d29');
+        scene.background = new THREE.Color(theme.studioBg);
+        scene.fog.color.set(theme.studioBg);
         scene.environmentIntensity = 0.74;
         hemi.intensity = 0.65;
         key.intensity = 2.15;
@@ -483,7 +545,39 @@
     const assetObjects = new Map();
     const animRefs = { navibot: null, navibotBaseY: 0, voxels: [], lootGlowMat: null };
     let activeAssetId = 'all';
+    let currentRoot = null;
+    let loadToken = 0;
     let flyAnim = null;
+
+    function updateInfoCard() {
+      const meta = ASSETS.find((a) => a.id === activeAssetId) || ASSETS[0];
+      const theme = THEMES[activeThemeId] || THEMES.default;
+      selectedPill.textContent = `${meta.label} · ${activeThemeId === 'w01_mario' ? '🍄 W1' : 'Standard'}`;
+      document.getElementById('info-title').textContent = `${meta.label} — ${meta.title}`;
+      document.getElementById('info-desc').textContent = activeAssetId === 'all' ? theme.summary : meta.desc;
+    }
+
+    function disposeObjectTree(obj) {
+      if (!obj) return;
+      const mats = new Set();
+      const texs = new Set();
+      obj.traverse((child) => {
+        if (child.geometry) {
+          child.geometry.dispose();
+        }
+        if (child.material) {
+          const arr = Array.isArray(child.material) ? child.material : [child.material];
+          for (const m of arr) {
+            mats.add(m);
+            for (const val of Object.values(m)) {
+              if (val && val.isTexture) texs.add(val);
+            }
+          }
+        }
+      });
+      for (const t of texs) t.dispose();
+      for (const m of mats) m.dispose();
+    }
 
     function resize() {
       const w = Math.max(1, shell.clientWidth);
@@ -521,9 +615,7 @@
       const meta = ASSETS.find((a) => a.id === id) || ASSETS[0];
       activeAssetId = meta.id;
       document.querySelectorAll('.focus-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === meta.id));
-      selectedPill.textContent = meta.label;
-      document.getElementById('info-title').textContent = `${meta.label} — ${meta.title}`;
-      document.getElementById('info-desc').textContent = meta.desc;
+      updateInfoCard();
 
       if (!meta.node) {
         startCameraFly(new THREE.Vector3(...meta.camPos), new THREE.Vector3(...meta.target));
@@ -546,49 +638,90 @@
     focusBar.innerHTML = ASSETS.map((a, i) => `<button type="button" class="focus-btn ${i === 0 ? 'active' : ''}" data-id="${a.id}">${a.label}</button>`).join('');
     focusBar.querySelectorAll('.focus-btn').forEach((b) => b.addEventListener('click', () => focusAsset(b.dataset.id)));
 
-    // Load GLB
+    // Load GLB per World Theme (disposes old WebGL resources cleanly & keeps camera angle!)
     const gltfLoader = new GLTFLoader();
-    gltfLoader.load(
-      './assets/core-parade.glb',
-      (gltf) => {
-        const root = gltf.scene;
-        let tris = 0;
-        root.traverse((o) => {
-          if (o.name && o.name.startsWith('ASSET_')) {
-            assetObjects.set(o.name, o);
+    function loadTheme(themeId, isInitial = false) {
+      const theme = THEMES[themeId] || THEMES.default;
+      activeThemeId = theme.id;
+      document.querySelectorAll('.theme-btn').forEach((b) => b.classList.toggle('active', b.dataset.theme === theme.id));
+      applyLightMode();
+      updateInfoCard();
+
+      const myToken = ++loadToken;
+      loaderEl.style.display = 'flex';
+      loaderText.textContent = `Lade ${theme.label} (512px PBR · WebP) …`;
+
+      gltfLoader.load(
+        theme.glb,
+        (gltf) => {
+          if (myToken !== loadToken) {
+            disposeObjectTree(gltf.scene);
+            return;
           }
-          if (o.name === 'ASSET_navibot_404') {
-            animRefs.navibot = o;
-            animRefs.navibotBaseY = o.position.y;
+          if (currentRoot) {
+            scene.remove(currentRoot);
+            disposeObjectTree(currentRoot);
+            currentRoot = null;
           }
-          if (o.name && o.name.startsWith('TH_voxel_')) {
-            animRefs.voxels.push({ obj: o, baseY: o.position.y, phase: animRefs.voxels.length * 1.15 });
+          assetObjects.clear();
+          animRefs.navibot = null;
+          animRefs.voxels = [];
+          animRefs.lootGlowMat = null;
+
+          const root = gltf.scene;
+          let tris = 0;
+          root.traverse((o) => {
+            if (o.name && o.name.startsWith('ASSET_')) {
+              assetObjects.set(o.name, o);
+            }
+            if (o.name === 'ASSET_navibot_404') {
+              animRefs.navibot = o;
+              animRefs.navibotBaseY = o.position.y;
+            }
+            if (o.name && o.name.startsWith('TH_voxel_')) {
+              animRefs.voxels.push({ obj: o, baseY: o.position.y, phase: animRefs.voxels.length * 1.15 });
+            }
+            if (o.name === 'ANIM_lootbox_glow' && o.isMesh && o.material) {
+              animRefs.lootGlowMat = o.material;
+            }
+            if (o.isMesh) {
+              o.castShadow = true;
+              o.receiveShadow = true;
+              const idx = o.geometry.index;
+              tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+            }
+          });
+          currentRoot = root;
+          scene.add(root);
+          loaderEl.style.display = 'none';
+          statsPill.textContent = `${Math.round(tris).toLocaleString('de-DE')} Dreiecke · WebP PBR`;
+          if (!isInitial) {
+            showToast(`✓ ${theme.label} geladen — gleicher Blickwinkel!`);
           }
-          if (o.name === 'ANIM_lootbox_glow' && o.isMesh && o.material) {
-            animRefs.lootGlowMat = o.material;
+        },
+        (ev) => {
+          if (myToken !== loadToken) return;
+          if (ev.total > 0) {
+            const mb = (ev.total / (1024 * 1024)).toFixed(1).replace('.', ',');
+            loaderText.textContent = `Lade ${theme.label} (${mb} MB) … ${Math.round((ev.loaded / ev.total) * 100)} %`;
           }
-          if (o.isMesh) {
-            o.castShadow = true;
-            o.receiveShadow = true;
-            const idx = o.geometry.index;
-            tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
-          }
-        });
-        scene.add(root);
-        loaderEl.style.display = 'none';
-        statsPill.textContent = `${Math.round(tris).toLocaleString('de-DE')} Dreiecke · 60 FPS`;
-      },
-      (ev) => {
-        if (ev.total > 0) {
-          const mb = (ev.total / (1024 * 1024)).toFixed(1).replace('.', ',');
-          loaderText.textContent = `Lade Pixar-3D-Szene (${mb} MB) … ${Math.round((ev.loaded / ev.total) * 100)} %`;
+        },
+        (err) => {
+          if (myToken !== loadToken) return;
+          console.error(err);
+          loaderText.textContent = `Fehler beim Laden der 3D-Szene: ${err.message || err}`;
         }
-      },
-      (err) => {
-        console.error(err);
-        loaderText.textContent = `Fehler beim Laden der 3D-Szene: ${err.message || err}`;
-      }
-    );
+      );
+    }
+
+    document.querySelectorAll('.theme-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const next = b.dataset.theme;
+        if (next && next !== activeThemeId) loadTheme(next, false);
+      });
+    });
+
+    loadTheme('default', true);
 
     // Raycast tap selection (distinguish click/tap from orbit drag)
     const raycaster = new THREE.Raycaster();
@@ -691,8 +824,9 @@
     async function copyFeedback() {
       const v = VOTES.find((x) => x.id === vote);
       const note = document.getElementById('vote-note').value.trim();
+      const theme = THEMES[activeThemeId] || THEMES.default;
       const text = [
-        `3D-Stamm-Set Feedback (Blender): **${v ? v.label : vote}**`,
+        `3D-Stamm-Set v3 Feedback (${theme.label}): **${v ? v.label : vote}**`,
         note ? `Wünsche: ${note}` : ''
       ].filter(Boolean).join('\n');
       try {
