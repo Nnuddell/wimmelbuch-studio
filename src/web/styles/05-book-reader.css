@@ -1,5 +1,9 @@
-/* Open Book Reader Overlay */
+/* Open Book Reader Overlay — Physisches Hardcover auf dem hellen Cloud-Sessel */
 .book-reader-stage {
+  --book-spread-w: min(90vw, 940px);
+  --book-spread-h: min(72dvh, 560px);
+  --book-page-w: min(88vw, 390px);
+  --book-page-h: min(74dvh, 570px);
   position: fixed;
   inset: 0;
   z-index: 90;
@@ -7,30 +11,31 @@
   align-items: center;
   justify-content: center;
   padding:
-    max(8px, env(safe-area-inset-top, 0px))
-    max(6px, env(safe-area-inset-right, 0px))
-    max(8px, env(safe-area-inset-bottom, 0px))
-    max(6px, env(safe-area-inset-left, 0px));
+    max(10px, env(safe-area-inset-top, 0px))
+    max(8px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px))
+    max(8px, env(safe-area-inset-left, 0px));
 }
 
 .book-reader-stage.hidden {
   display: none;
 }
 
+/* Heller, klar erkennbarer Cloud-Sessel-Sitzblick (f550) */
 .book-reader-backdrop {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #231912;
+  background: #4e4236;
 }
 
 .book-reader-backdrop::before {
   content: '';
   position: absolute;
-  inset: -12px;
+  inset: -8px;
   background: url('../assets/room-tour/sit-bg-desktop.webp') center center / cover no-repeat;
-  filter: blur(2.5px) saturate(1.03);
-  transform: scale(1.03);
+  filter: blur(1px) brightness(1.04) saturate(1.05);
+  transform: scale(1.015);
 }
 
 @media (orientation: portrait) {
@@ -44,110 +49,109 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at center, rgba(28, 19, 12, 0.22) 0%, rgba(20, 14, 9, 0.56) 100%),
-    linear-gradient(180deg, rgba(24, 17, 11, 0.34) 0%, rgba(24, 17, 11, 0.08) 42%, rgba(20, 14, 9, 0.44) 100%);
+    radial-gradient(ellipse at center, rgba(26, 18, 11, 0.04) 0%, rgba(22, 15, 9, 0.14) 56%, rgba(16, 10, 6, 0.34) 100%);
 }
 
 .book-reader-shell {
   position: relative;
   z-index: 1;
   width: min(1040px, 100%);
-  max-height: 94vh;
+  max-height: 96dvh;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   animation: bookPullOut 0.34s cubic-bezier(0.22, 1.12, 0.36, 1) both;
 }
 
 @keyframes bookPullOut {
-  from { opacity: 0; transform: translateY(28px) scale(0.88); }
+  from { opacity: 0; transform: translateY(22px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* Minimalistische Kopfleiste: nur dezenter „← Ins Regal“-Knopf */
 .book-reader-topbar {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   color: var(--apt-linen, #faf5ec);
-  text-shadow: 0 1px 6px rgba(18, 12, 7, 0.65);
 }
 
 .book-back-btn {
   color: var(--apt-linen, #faf5ec);
-  border: 1px solid rgba(213, 171, 89, 0.42);
-  background: rgba(28, 20, 14, 0.78);
+  border: 1px solid rgba(213, 171, 89, 0.48);
+  background: rgba(28, 20, 14, 0.72);
   backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(16, 10, 6, 0.28);
   white-space: nowrap;
 }
 
 .book-back-btn:hover {
-  background: rgba(44, 31, 21, 0.9);
+  background: rgba(44, 31, 21, 0.88);
   border-color: var(--apt-brass, #d5ab59);
 }
 
-.book-reader-title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(0.88rem, 2.2vw, 1.1rem);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+.book-reader-title,
 .book-page-counter {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--apt-brass-bright, #ecd08e);
-  background: rgba(28, 20, 14, 0.78);
-  border: 1px solid rgba(213, 171, 89, 0.34);
-  backdrop-filter: blur(8px);
-  padding: 4px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
+  margin: 0;
 }
 
 .book-stage-body {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(4px, 1.2vw, 12px);
+  gap: clamp(8px, 1.5vw, 16px);
   min-height: 0;
   perspective: 1800px;
+  touch-action: pan-y;
 }
 
+/* Dezente schwebende Rand-Pfeile nur am Desktop (auf Touch/Portrait ausgeblendet) */
 .book-nav-arrow {
-  width: clamp(30px, 4.5vw, 42px);
-  height: clamp(48px, 8vw, 68px);
-  border-radius: 10px;
-  border: 1px solid rgba(213, 171, 89, 0.42);
-  background: rgba(28, 20, 14, 0.8);
-  backdrop-filter: blur(8px);
+  width: 38px;
+  height: 58px;
+  border-radius: 999px;
+  border: 1px solid rgba(213, 171, 89, 0.36);
+  background: rgba(28, 20, 14, 0.56);
+  backdrop-filter: blur(6px);
   color: var(--apt-brass-bright, #ecd08e);
-  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-size: 1.7rem;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(18, 12, 7, 0.38);
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  opacity: 0.78;
+  box-shadow: 0 6px 18px rgba(18, 12, 7, 0.28);
+  transition: opacity 0.18s ease, transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 .book-nav-arrow:hover:not(:disabled) {
-  background: rgba(58, 40, 24, 0.92);
+  opacity: 1;
+  background: rgba(44, 30, 19, 0.86);
   border-color: var(--apt-brass, #d5ab59);
   transform: scale(1.06);
 }
 
 .book-nav-arrow:disabled {
-  opacity: 0.25;
+  opacity: 0.18;
   cursor: default;
 }
 
-/* Closed Hardcover Cover View */
+.book-reader-stage.is-single-page .book-nav-arrow {
+  display: none;
+}
+
+/* Closed Hardcover Cover View — exakt feste Größe */
 .book-cover-panel {
+  flex: 0 0 auto;
   display: flex;
   justify-content: center;
-  width: 100%;
+  align-items: center;
 }
 
 .book-cover-panel.hidden {
@@ -155,26 +159,36 @@
 }
 
 .book-hardcover-card {
+  box-sizing: border-box;
   position: relative;
-  width: min(440px, 82vw);
-  height: min(560px, 68vh);
-  border-radius: 8px 18px 18px 8px;
+  width: min(44vw, 430px);
+  height: var(--book-spread-h);
+  border-radius: 6px 14px 14px 6px;
   overflow: hidden;
-  border: 3px solid var(--book-primary, #881337);
-  border-left: 14px solid var(--book-primary, #881337);
+  border: 2px solid rgba(244, 214, 142, 0.3);
+  border-left: 16px solid var(--book-primary, #881337);
   padding: 0;
   text-align: left;
   cursor: pointer;
-  background: #1a120d;
+  background: var(--book-primary, #3a121f);
   box-shadow:
-    -6px 0 0 rgba(0, 0, 0, 0.35),
-    10px 22px 54px rgba(0, 0, 0, 0.68),
+    -3px 0 0 rgba(20, 12, 8, 0.42),
+    4px 0 0 -1px #f4ebda,
+    7px 0 0 -2px #d9ccb4,
+    10px 0 0 -3px #f0e6d2,
+    0 3px 0 -1px #e7dcc8,
+    0 22px 48px rgba(18, 12, 7, 0.48),
     inset 4px 0 14px rgba(0, 0, 0, 0.48);
   transition: transform 0.28s cubic-bezier(0.22, 1.12, 0.36, 1);
 }
 
+.book-reader-stage.is-single-page .book-hardcover-card {
+  width: var(--book-page-w);
+  height: var(--book-page-h);
+}
+
 .book-hardcover-card:hover {
-  transform: rotateY(-6deg) translateY(-4px);
+  transform: rotateY(-5deg) translateY(-3px);
 }
 
 .book-hardcover-img {
@@ -192,7 +206,7 @@
 .book-hardcover-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(12, 8, 5, 0.22) 0%, rgba(12, 8, 5, 0.36) 40%, rgba(12, 8, 5, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(12, 8, 5, 0.16) 0%, rgba(12, 8, 5, 0.28) 42%, rgba(12, 8, 5, 0.88) 100%);
 }
 
 .book-hardcover-badge {
@@ -206,13 +220,13 @@
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .book-hardcover-copy {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 18px 18px 20px;
+  padding: 20px 18px 22px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -220,16 +234,16 @@
 }
 
 .book-hardcover-author {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: #fde68a;
   font-weight: 700;
 }
 
 .book-hardcover-title {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(1.3rem, 3.6vw, 1.8rem);
+  font-size: clamp(1.3rem, 3.6vw, 1.75rem);
   line-height: 1.12;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
@@ -244,15 +258,15 @@
   flex-direction: column;
   gap: 4px;
   margin-top: 6px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: #fde68a;
   font-weight: 700;
 }
 
 .book-hardcover-prog-track {
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
 }
 
@@ -270,8 +284,8 @@
   background: linear-gradient(90deg, var(--book-accent, #d97706), #fbbf24);
   color: #1d1205;
   font-weight: 800;
-  font-size: 0.9rem;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  font-size: 0.88rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 .book-hardcover-edge {
@@ -280,13 +294,15 @@
   right: 0;
   bottom: 0;
   width: 6px;
-  background: repeating-linear-gradient(180deg, #f4eee1 0 2px, #d6ccb8 2px 3px);
-  opacity: 0.8;
+  background: repeating-linear-gradient(180deg, #f7f0e2 0 2px, #d8ccb6 2px 3px);
+  opacity: 0.86;
 }
 
-/* Always true 2-page open book spread */
+/* Open Book Spread / Single Page — immer exakt feste Außenmaße */
 .book-spread-wrap {
-  flex: 1;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
   min-width: 0;
   perspective: 1800px;
 }
@@ -295,35 +311,106 @@
   display: none;
 }
 
+/* Gebundener Leinen-Hardcover-Deckel mit mehrlagigem Papierblock & weichem Schoß-Schatten */
 .book-spread-board {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(10px, 2vw, 22px) minmax(0, 1fr);
-  min-height: min(540px, 68vh);
-  max-height: 74vh;
-  background: var(--book-primary, #881337);
-  padding: clamp(5px, 1vw, 10px);
-  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr) clamp(12px, 2vw, 22px) minmax(0, 1fr);
+  width: var(--book-spread-w);
+  height: var(--book-spread-h);
+  min-height: var(--book-spread-h);
+  max-height: var(--book-spread-h);
+  padding: 7px 10px 10px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, rgba(0, 0, 0, 0.04) 2px 4px),
+    var(--book-primary, #881337);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.65),
-    0 0 0 2px rgba(255, 232, 170, 0.25);
-  overflow: hidden;
+    inset 0 0 0 1px rgba(245, 215, 145, 0.28),
+    0 3px 0 -1px #efe6d4,
+    0 6px 0 -2px #cfc0a4,
+    0 9px 0 -3px #ebe0ca,
+    0 24px 52px rgba(18, 12, 7, 0.5);
+  overflow: visible;
   touch-action: pan-y;
 }
 
+/* Portrait Single-Page: exakt dieselben Außenmaße wie das Cover! */
+.book-reader-stage.is-single-page .book-spread-board {
+  width: var(--book-page-w);
+  height: var(--book-page-h);
+  min-height: var(--book-page-h);
+  max-height: var(--book-page-h);
+  padding: 6px 9px 10px 4px;
+  grid-template-columns: 14px minmax(0, 1fr);
+  border-radius: 5px 12px 12px 5px;
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 215, 145, 0.28),
+    4px 0 0 -1px #f3ead8,
+    7px 0 0 -2px #d5c6aa,
+    0 4px 0 -1px #eee4d2,
+    0 7px 0 -2px #cfc0a4,
+    0 22px 48px rgba(18, 12, 7, 0.5);
+}
+
+.book-reader-stage.is-single-page #book-page-right {
+  display: none;
+}
+
+.book-reader-stage.is-single-page .book-gutter {
+  order: 0;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, #1b130c 0%, #4b3828 38%, #1e150e 74%, #9c8a6e 100%);
+}
+
+.book-reader-stage.is-single-page .book-page-left {
+  order: 1;
+  border-radius: 0 5px 5px 0;
+  box-shadow:
+    inset 14px 0 22px rgba(42, 28, 14, 0.14),
+    inset -1px 0 0 rgba(168, 144, 108, 0.28);
+}
+
+/* Seiden-Lesezeichen-Bändchen oben aus dem Buchfalz */
+.book-bookmark-ribbon {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 36px;
+  background: linear-gradient(180deg, var(--book-accent, #d97706) 0%, color-mix(in srgb, var(--book-accent, #d97706) 82%, #1b1208) 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  box-shadow: 0 4px 8px rgba(16, 10, 6, 0.36);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.book-reader-stage.is-single-page .book-bookmark-ribbon {
+  left: 28px;
+  transform: none;
+  height: 32px;
+  width: 13px;
+}
+
+/* Warmes Naturpapier mit feiner Faser-Maserung */
 .book-page {
-  --page-bg: #fbf6eb;
-  --page-ink: #1e293b;
-  --page-muted: #525d6d;
-  --page-card-bg: rgba(255, 255, 255, 0.72);
-  --page-border: rgba(120, 92, 52, 0.2);
+  --page-bg: #fbf5e8;
+  --page-ink: #241911;
+  --page-muted: #5d4f40;
+  --page-card-bg: rgba(255, 252, 245, 0.72);
+  --page-border: rgba(132, 98, 52, 0.22);
   background:
-    radial-gradient(circle at top left, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.62), transparent 52%),
+    repeating-linear-gradient(0deg, rgba(120, 88, 48, 0.018) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, rgba(120, 88, 48, 0.012) 0 3px, transparent 3px 7px),
     var(--page-bg);
   color: var(--page-ink);
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 
 .book-reader-stage.is-dark-paper .book-page {
@@ -333,23 +420,27 @@
   --page-card-bg: rgba(15, 23, 42, 0.62);
   --page-border: rgba(148, 163, 184, 0.28);
   background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.1), transparent 55%),
+    radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
     var(--page-bg);
 }
 
 .book-page-left {
-  border-radius: 6px 0 0 6px;
-  box-shadow: inset -12px 0 20px rgba(0, 0, 0, 0.12);
+  border-radius: 5px 0 0 5px;
+  box-shadow:
+    inset -14px 0 22px rgba(42, 28, 14, 0.14),
+    inset 1px 0 0 rgba(168, 144, 108, 0.25);
 }
 
 .book-page-right {
-  border-radius: 0 6px 6px 0;
-  box-shadow: inset 12px 0 20px rgba(0, 0, 0, 0.12);
+  border-radius: 0 5px 5px 0;
+  box-shadow:
+    inset 14px 0 22px rgba(42, 28, 14, 0.14),
+    inset -1px 0 0 rgba(168, 144, 108, 0.25);
 }
 
 .book-gutter {
-  background: linear-gradient(90deg, #b8ab92 0%, #3d3124 45%, #231910 50%, #3d3124 55%, #b8ab92 100%);
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(90deg, #b8ab92 0%, #3d3124 44%, #1e150e 50%, #3d3124 56%, #b8ab92 100%);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.48);
 }
 
 .book-reader-stage.is-dark-paper .book-gutter {
@@ -358,25 +449,30 @@
 
 .book-page-inner {
   min-height: 100%;
-  padding: clamp(10px, 2.2vw, 26px) clamp(9px, 2.2vw, 26px) clamp(26px, 3vw, 34px);
+  padding: clamp(16px, 2.5vw, 28px) clamp(14px, 2.4vw, 28px) clamp(28px, 3.2vw, 36px);
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.3vw, 12px);
+  gap: clamp(8px, 1.3vw, 13px);
   position: relative;
 }
 
+.book-reader-stage.is-single-page .book-page-inner {
+  padding: 20px 18px 28px;
+  gap: 11px;
+}
+
 .book-page-eyebrow {
-  font-size: clamp(0.6rem, 1.3vw, 0.72rem);
+  font-size: clamp(0.64rem, 1.3vw, 0.72rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--book-accent, #d97706);
+  color: var(--book-accent, #b77718);
 }
 
 .book-page-title {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(0.95rem, 2.5vw, 1.6rem);
-  line-height: 1.15;
+  font-size: clamp(1.12rem, 2.5vw, 1.62rem);
+  line-height: 1.16;
   margin: 0;
   color: var(--page-ink);
   word-break: break-word;
@@ -384,7 +480,7 @@
 
 .book-page-heading {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(0.9rem, 2vw, 1.25rem);
+  font-size: clamp(1.08rem, 2vw, 1.3rem);
   margin: 0;
   color: var(--page-ink);
 }
@@ -392,41 +488,42 @@
 .book-page-sub,
 .book-scene-story,
 .book-page-hint {
-  font-size: clamp(0.68rem, 1.45vw, 0.9rem);
-  line-height: 1.42;
+  font-size: clamp(0.8rem, 1.45vw, 0.92rem);
+  line-height: 1.48;
   color: var(--page-muted);
   margin: 0;
 }
 
 .book-page-quote {
   margin: 0;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-left: 3px solid var(--book-accent, #d97706);
   background: var(--page-card-bg);
   font-style: italic;
-  font-size: clamp(0.66rem, 1.3vw, 0.82rem);
+  font-size: clamp(0.76rem, 1.3vw, 0.84rem);
+  line-height: 1.4;
   color: var(--page-ink);
   border-radius: 0 6px 6px 0;
 }
 
 .book-page-rules {
-  padding: clamp(6px, 1.2vw, 10px);
+  padding: 9px 12px;
   border-radius: 8px;
   background: var(--page-card-bg);
   border: 1px solid var(--page-border);
-  font-size: clamp(0.64rem, 1.3vw, 0.82rem);
-  line-height: 1.38;
+  font-size: clamp(0.75rem, 1.3vw, 0.83rem);
+  line-height: 1.42;
 }
 
 .book-page-rules p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
 }
 
 .book-page-prog-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: clamp(0.62rem, 1.25vw, 0.78rem);
+  gap: 5px;
+  font-size: clamp(0.72rem, 1.25vw, 0.8rem);
   font-weight: 700;
   color: var(--page-ink);
 }
@@ -434,7 +531,7 @@
 .book-page-prog-track {
   height: 7px;
   border-radius: 999px;
-  background: rgba(120, 92, 52, 0.22);
+  background: rgba(120, 92, 52, 0.2);
   overflow: hidden;
 }
 
@@ -447,15 +544,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
+  padding-top: 4px;
 }
 
 .book-open-scene-btn {
-  padding: clamp(7px, 1.3vw, 11px) clamp(10px, 2vw, 18px);
-  font-size: clamp(0.7rem, 1.5vw, 0.92rem);
+  padding: 10px 18px;
+  font-size: clamp(0.84rem, 1.5vw, 0.94rem);
   font-weight: 800;
   border-radius: 999px;
+}
+
+.book-reader-stage.is-single-page .book-page-single-scene .book-open-scene-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.book-link-action {
+  color: var(--page-muted);
+  font-weight: 600;
 }
 
 .book-scene-top-tags,
@@ -464,27 +572,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  font-size: clamp(0.62rem, 1.2vw, 0.78rem);
+  gap: 6px;
+  font-size: clamp(0.68rem, 1.2vw, 0.78rem);
 }
 
-.book-scene-stars .stars {
-  color: #d97706;
+.book-scene-stars-inline {
+  margin-left: auto;
 }
 
-/* Characters on spread 1 right page */
+.book-scene-stars .stars,
+.book-scene-stars-inline .stars {
+  color: #c8861e;
+}
+
+/* Characters */
 .book-chars-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(5px, 1vw, 9px);
+  gap: 8px;
+}
+
+.book-reader-stage.is-single-page .book-chars-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .book-char-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: clamp(5px, 1vw, 8px);
+  gap: 5px;
+  padding: 8px 6px;
   border-radius: 10px;
   border: 1.5px solid var(--page-border);
   background: var(--page-card-bg);
@@ -500,8 +618,8 @@
 }
 
 .book-char-avatar {
-  width: clamp(38px, 6vw, 56px);
-  height: clamp(38px, 6vw, 56px);
+  width: clamp(44px, 6vw, 56px);
+  height: clamp(44px, 6vw, 56px);
   border-radius: 50%;
   border: 2.5px solid #d97706;
   overflow: hidden;
@@ -515,41 +633,39 @@
 }
 
 .book-char-name {
-  font-size: clamp(0.56rem, 1.25vw, 0.76rem);
+  font-size: clamp(0.68rem, 1.2vw, 0.76rem);
   font-weight: 700;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.16;
   overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: auto;
-  -webkit-hyphens: auto;
 }
 
 .book-char-detail {
-  padding: clamp(6px, 1.2vw, 10px);
+  padding: 10px 12px;
   border-radius: 9px;
   border: 1px solid var(--page-border);
   background: var(--page-card-bg);
-  font-size: clamp(0.64rem, 1.3vw, 0.8rem);
-  line-height: 1.35;
+  font-size: clamp(0.75rem, 1.3vw, 0.82rem);
+  line-height: 1.42;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  margin-top: auto;
 }
 
 .book-char-detail.is-empty {
-  opacity: 0.7;
+  opacity: 0.74;
   font-style: italic;
 }
 
 .book-char-role {
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--book-accent, #d97706);
+  color: var(--book-accent, #b77718);
 }
 
-/* Scene art on right page */
+/* Scene Art Frame */
 .book-page-scene-art {
   justify-content: center;
   align-items: center;
@@ -567,12 +683,18 @@
   max-height: 100%;
   padding: 0;
   border: 4px solid #fffdf8;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
-  background: #0f172a;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+  background: #141a24;
+  box-shadow: 0 10px 24px rgba(24, 15, 8, 0.28);
   transition: transform 0.22s ease;
+  flex-shrink: 0;
+}
+
+.book-art-frame-single {
+  aspect-ratio: 16 / 10;
+  border-width: 3px;
 }
 
 .book-reader-stage.is-dark-paper .book-art-frame {
@@ -580,7 +702,7 @@
 }
 
 .book-art-frame:hover {
-  transform: scale(1.018);
+  transform: scale(1.015);
 }
 
 .book-art-frame img {
@@ -598,14 +720,14 @@
   right: 8px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(20, 14, 9, 0.84);
   color: #fde68a;
-  font-size: clamp(0.6rem, 1.2vw, 0.74rem);
+  font-size: 0.7rem;
   font-weight: 800;
 }
 
 .book-art-caption {
-  font-size: clamp(0.62rem, 1.3vw, 0.78rem);
+  font-size: clamp(0.68rem, 1.3vw, 0.78rem);
   font-weight: 700;
   color: var(--page-muted);
   text-align: center;
@@ -619,7 +741,7 @@
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.82);
   color: #ffffff;
-  font-size: clamp(0.62rem, 1.3vw, 0.78rem);
+  font-size: 0.74rem;
   font-weight: 700;
   text-align: center;
 }
@@ -630,7 +752,7 @@
   min-height: clamp(180px, 34vw, 320px);
   border-radius: 10px;
   border: 2px dashed rgba(217, 119, 6, 0.55);
-  background: rgba(15, 23, 42, 0.12);
+  background: rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -641,35 +763,40 @@
   letter-spacing: 0.12em;
 }
 
+.book-boss-seal.is-single-seal {
+  flex: 0 0 auto;
+  min-height: 170px;
+}
+
 .book-boss-seal span {
-  font-size: clamp(2rem, 6vw, 3.6rem);
+  font-size: clamp(2rem, 6vw, 3.4rem);
 }
 
 .book-folio {
   position: absolute;
-  bottom: 6px;
+  bottom: 8px;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  opacity: 0.55;
+  opacity: 0.5;
   color: var(--page-ink);
 }
 
-.book-folio-left { left: 12px; }
-.book-folio-right { right: 12px; }
+.book-folio-left { left: 16px; }
+.book-folio-right { right: 16px; }
 
-/* 3D Page-turn leaf */
+/* 3D Page-turn leaf (Spread & Single-Page) */
 .book-turn-leaf {
   position: absolute;
-  top: clamp(5px, 1vw, 10px);
-  bottom: clamp(5px, 1vw, 10px);
-  width: calc(50% - clamp(5px, 1vw, 10px));
+  top: 7px;
+  bottom: 10px;
+  width: calc(50% - 10px);
   pointer-events: none;
   opacity: 0;
-  z-index: 6;
+  z-index: 7;
   backface-visibility: hidden;
   background: linear-gradient(90deg, rgba(215, 200, 175, 0.96), #fffdf6 28%, #f3ead6 100%);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
 }
 
 .book-reader-stage.is-dark-paper .book-turn-leaf {
@@ -677,17 +804,35 @@
 }
 
 .book-turn-leaf.is-turning-forward {
-  right: clamp(5px, 1vw, 10px);
+  right: 10px;
   transform-origin: left center;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 5px 5px 0;
   animation: bookTurnForward 0.44s cubic-bezier(0.32, 0.08, 0.25, 1) forwards;
 }
 
 .book-turn-leaf.is-turning-backward {
-  left: clamp(5px, 1vw, 10px);
+  left: 10px;
   transform-origin: right center;
-  border-radius: 6px 0 0 6px;
+  border-radius: 5px 0 0 5px;
   animation: bookTurnBackward 0.44s cubic-bezier(0.32, 0.08, 0.25, 1) forwards;
+}
+
+.book-reader-stage.is-single-page .book-turn-leaf {
+  top: 6px;
+  bottom: 10px;
+  left: 18px;
+  right: 9px;
+  width: auto;
+  transform-origin: left center;
+  border-radius: 0 5px 5px 0;
+}
+
+.book-reader-stage.is-single-page .book-turn-leaf.is-turning-forward {
+  animation: bookTurnSingleForward 0.38s cubic-bezier(0.32, 0.08, 0.25, 1) forwards;
+}
+
+.book-reader-stage.is-single-page .book-turn-leaf.is-turning-backward {
+  animation: bookTurnSingleBackward 0.38s cubic-bezier(0.32, 0.08, 0.25, 1) forwards;
 }
 
 @keyframes bookTurnForward {
@@ -702,39 +847,81 @@
   100% { opacity: 0; transform: perspective(1800px) rotateY(172deg); }
 }
 
-/* Bookmark page jump strip */
+@keyframes bookTurnSingleForward {
+  0% { opacity: 0.9; transform: perspective(1400px) rotateY(0deg); }
+  55% { opacity: 0.72; filter: brightness(0.94); }
+  100% { opacity: 0; transform: perspective(1400px) rotateY(-95deg); }
+}
+
+@keyframes bookTurnSingleBackward {
+  0% { opacity: 0.78; transform: perspective(1400px) rotateY(-90deg); }
+  100% { opacity: 0; transform: perspective(1400px) rotateY(0deg); }
+}
+
+/* Minimalistische Seitenpunkte unten (• • ● • •) */
 .book-page-strip {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 2px;
+  max-width: 100%;
   overflow-x: auto;
-  padding: 2px 4px 4px;
-  scrollbar-width: thin;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(24, 17, 12, 0.48);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(250, 245, 236, 0.16);
+  scrollbar-width: none;
 }
 
 .book-page-dot {
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(213, 171, 89, 0.34);
-  background: rgba(28, 20, 14, 0.8);
-  backdrop-filter: blur(8px);
-  color: var(--apt-linen, #faf5ec);
-  font-size: 0.72rem;
-  font-weight: 700;
+  position: relative;
+  min-width: 24px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
 }
 
-.book-page-dot.is-active {
-  background: linear-gradient(180deg, var(--apt-brass-bright, #ecd08e), var(--apt-brass, #d5ab59));
-  color: var(--apt-espresso, #261a11);
-  border-color: #f6e2b3;
-  transform: translateY(-1px);
+.book-page-dot-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(250, 245, 236, 0.46);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: width 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.book-page-dot.is-done:not(.is-active) {
-  border-color: rgba(110, 170, 128, 0.78);
-  color: #b7e1c2;
+.book-page-dot.is-active .book-page-dot-pip {
+  width: 20px;
+  background: linear-gradient(90deg, var(--apt-brass, #d5ab59), var(--apt-brass-bright, #ecd08e));
+  box-shadow: 0 0 8px rgba(236, 208, 142, 0.65);
+}
+
+.book-page-dot.is-done:not(.is-active) .book-page-dot-pip {
+  background: #6ea87f;
+  box-shadow: 0 0 0 1.5px rgba(250, 245, 236, 0.45);
+}
+
+.book-page-dot.is-boss .book-page-dot-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  transform: rotate(45deg);
+}
+
+.book-page-dot.is-boss.is-active .book-page-dot-pip {
+  width: 9px;
+  height: 9px;
+}
+
+.book-page-dot:focus-visible {
+  outline: 2px solid var(--apt-brass-bright, #ecd08e);
+  outline-offset: -2px;
+  border-radius: 999px;
 }

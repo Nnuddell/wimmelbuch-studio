@@ -315,47 +315,18 @@
   }
 }
 
-/* Portrait phone tuning: keep true 2-page spread crisp & readable */
+/* Portrait phone tuning: schlanke 1:2,3-Buchrücken, Eichenkanten-Plaketten & Einzelseiten-Buch */
 @media (max-width: 680px) {
   .book-reader-stage {
-    padding: 6px 4px;
+    padding: 8px 6px;
   }
 
   .book-stage-body {
-    gap: 2px;
+    gap: 0;
   }
 
   .book-nav-arrow {
-    width: 24px;
-    height: 44px;
-    font-size: 1.25rem;
-    border-radius: 6px;
-  }
-
-  .book-spread-board {
-    min-height: 360px;
-    max-height: 76vh;
-    padding: 4px;
-    grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr);
-  }
-
-  .book-page-inner {
-    padding: 8px 7px 22px;
-    gap: 5px;
-  }
-
-  .book-chars-grid {
-    gap: 4px;
-  }
-
-  .book-char-btn {
-    padding: 4px 2px;
-  }
-
-  .book-art-frame {
-    aspect-ratio: 4 / 3;
-    min-height: 132px;
-    border-width: 2px;
+    display: none;
   }
 
   /* Kompaktes 3-Fach-3D-Regal auf Smartphones */
@@ -374,59 +345,65 @@
 
   .shelf-bay {
     min-height: 0;
-    padding-top: 24px;
+    padding: 12px 6px 0;
   }
 
-  .shelf-tier.has-mural .shelf-bay {
-    gap: 5px;
-    padding-left: 5px;
-    padding-right: 5px;
+  #view-overview.is-cover-locked .shelf-bay {
+    padding: 11px 6px 0;
   }
 
   .shelf-tier.has-mural .book-spine {
-    width: clamp(64px, 19.5vw, 76px);
-    min-height: 82px;
+    aspect-ratio: 0.44;
+    min-width: 38px;
+    max-width: 54px;
+    min-height: 88px;
   }
 
-  .shelf-tier.has-mural .shelf-prop {
-    padding-right: 0;
-  }
-
-  .shelf-tier.has-mural .shelf-prop-svg {
-    width: clamp(42px, 13vw, 60px);
-  }
-
-  #view-overview.is-cover-locked .shelf-prop-svg {
-    width: clamp(38px, 11vw, 54px);
+  .shelf-bookend-prop .shelf-prop-svg {
+    height: clamp(44px, 6.2vh, 58px);
+    max-width: clamp(50px, 18vw, 78px);
   }
 
   #view-overview.is-cover-locked .shelf-prop-svg.is-subtle-prop {
     width: clamp(58px, 18vw, 82px);
   }
 
-  #view-overview.is-cover-locked .shelf-plaque {
-    top: 5px;
-    left: 6px;
-    padding: 1px 6px;
+  .shelf-plank {
+    height: 16px;
+    padding: 0 5px;
   }
 
-  #view-overview.is-cover-locked .shelf-bay {
-    padding-top: 30px;
+  .shelf-plaque {
+    max-height: 13px;
+    padding: 0 5px;
+  }
+
+  .shelf-plaque-title {
+    font-size: 0.46rem;
+  }
+
+  .shelf-plaque-meta {
+    font-size: 0.44rem;
   }
 
   #view-overview.is-cover-locked .book-spine {
-    min-height: 74px;
+    min-height: 84px;
   }
 
-  #view-overview.is-cover-locked .book-spine.has-mural .book-spine-title,
-  #view-overview.is-cover-locked .book-spine-title {
-    font-size: 0.42rem;
-    padding: 2px 3px;
-    line-height: 1.06;
+  .book-spine-title,
+  .book-spine.has-mural .book-spine-title {
+    font-size: 0.35rem;
+    line-height: 1.0;
+    padding: 2px 1px;
+  }
+
+  .book-spine-lock-svg {
+    width: 13px;
+    height: 14px;
   }
 
   .book-char-name {
-    font-size: 0.52rem;
+    font-size: 0.64rem;
     padding: 0 2px;
   }
 }
@@ -436,11 +413,19 @@
   .bookshelf-cabinet.is-booting,
   .bookshelf-cabinet.is-booting .shelf-tier,
   .bookshelf-cabinet.is-booting .shelf-prop,
+  .bookshelf-cabinet.is-booting .shelf-bookend,
   .bookshelf-cabinet.is-booting .book-spine,
+  .bookshelf-cabinet.is-booting .shelf-led-bar,
   .bookshelf-cabinet.is-video-handoff .shelf-prop,
+  .bookshelf-cabinet.is-video-handoff .shelf-bookend,
   .bookshelf-cabinet.is-video-handoff .book-spine,
-  .book-spine.is-starter-hint,
-  .book-spine.is-fresh-unlock,
+  .bookshelf-cabinet.is-video-handoff .shelf-led-bar,
+  .bookshelf-cabinet.is-ready .book-spine.has-update,
+  .bookshelf-cabinet.is-ready .book-spine.is-starter-hint,
+  .bookshelf-cabinet.is-ready .book-spine.is-fresh-unlock,
+  .book-spine-unlock-flash,
+  .book-spine-unlock-fx .book-spine-lock-svg,
+  .book-spine-unlock-fx .lock-shackle,
   .intro-comic-skip.is-armed,
   .book-reader-shell,
   .book-turn-leaf.is-turning-forward,
@@ -448,6 +433,10 @@
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .book-spine-unlock-fx {
+    display: none !important;
   }
 }
 
@@ -470,6 +459,7 @@
 
 @media (max-height: 500px) and (orientation: landscape) {
   .book-reader-stage {
+    --book-spread-h: calc(100dvh - 76px);
     padding: 4px 8px;
   }
 
@@ -479,8 +469,8 @@
   }
 
   .book-reader-topbar {
-    padding: 4px 10px;
-    min-height: 36px;
+    padding: 2px 4px;
+    min-height: 30px;
   }
 
   .book-reader-title {
@@ -488,10 +478,14 @@
   }
 
   .book-spread-board {
-    min-height: 0;
-    height: calc(100dvh - 82px);
-    max-height: calc(100dvh - 82px);
-    padding: 5px;
+    height: var(--book-spread-h);
+    min-height: var(--book-spread-h);
+    max-height: var(--book-spread-h);
+    padding: 5px 8px 8px;
+  }
+
+  .book-hardcover-card {
+    height: var(--book-spread-h);
   }
 
   .book-page {
@@ -546,9 +540,9 @@
     bottom: 0;
     z-index: 2;
     margin-top: auto;
-    padding-top: 6px;
-    background: var(--page-bg, #faf8f3);
-    box-shadow: 0 -6px 10px -6px rgba(35, 23, 16, 0.16);
+    padding-top: 10px;
+    background: linear-gradient(180deg, transparent 0%, var(--page-bg, #fbf5e8) 38%);
+    box-shadow: none;
     gap: 6px;
   }
 
@@ -590,22 +584,40 @@
   }
 
   .shelf-plaque {
-    padding: 2px 8px;
-    font-size: 0.68rem;
+    max-height: 14px;
+    padding: 0 6px;
   }
 
   .shelf-bay {
-    min-height: 148px;
-    padding: 34px 12px 0;
+    min-height: 156px;
+    padding: 16px 12px 0;
   }
 
   .shelf-bay.is-empty-bay {
     min-height: 98px;
   }
 
+  .shelf-tier.has-mural .book-spine,
   .book-spine {
-    height: clamp(114px, 34dvh, 148px);
-    min-height: 112px;
+    height: 136px;
+    min-height: 134px;
+    min-width: 56px;
+  }
+
+  .shelf-bookend-bracket {
+    height: 78px;
+  }
+
+  .shelf-bookend-prop .shelf-prop-svg {
+    height: 68px;
+    width: auto;
+    max-width: 96px;
+  }
+
+  .book-spine-title,
+  .book-spine.has-mural .book-spine-title {
+    font-size: 0.43rem;
+    line-height: 1.02;
   }
 
   .bookshelf-base {
@@ -615,8 +627,7 @@
 
 @media (pointer: coarse) {
   .book-nav-arrow {
-    min-width: 40px;
-    min-height: 44px;
+    display: none;
   }
 
   .book-back-btn,
@@ -633,11 +644,8 @@
   }
 
   .book-page-dot {
-    min-width: 40px;
-    min-height: 40px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    min-width: 30px;
+    min-height: 32px;
   }
 
   .ctrl-btn {

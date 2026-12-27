@@ -9,7 +9,11 @@ import {
   getSeasonSpineMural,
   computeSpineMuralSlices,
   groupBooksIntoShelfTiers,
+  isSinglePageReaderViewport,
   buildBookSpreads,
+  buildBookPages,
+  mapBookPageIndexOnModeChange,
+  getBookLockSvg,
   clampSpreadIndex,
   getInitialSpreadForBook,
   getBookSpineWidthPx,
@@ -149,4 +153,43 @@ test('index.html removes boot bar and embeds settings menu inside bookshelf cabi
   const setIdx = html.indexOf('id="btn-settings-menu"');
   assert.ok(cabIdx > 0 && setIdx > cabIdx, 'settings menu button must live inside #bookshelf-cabinet');
   assert.match(html, /id="library-room-pan"/);
+  assert.match(html, /class="book-bookmark-ribbon"/);
+});
+
+test('buildBookPages splits intro/guests for portrait single-page mode and maps indices across orientation changes', () => {
+  assert.equal(isSinglePageReaderViewport({ width: 390, height: 844 }), true);
+  assert.equal(isSinglePageReaderViewport({ width: 844, height: 390 }), false);
+  assert.equal(isSinglePageReaderViewport({ width: 1280, height: 720 }), false);
+  assert.equal(isSinglePageReaderViewport({ width: 900, height: 1200 }), false);
+
+  const cfg = {
+    meta: { title: 'Testbuch' },
+    scenes: [
+      { id: 's1', title: 'Welt 1', targets: [{ id: 'a' }] },
+      { id: 's2', title: 'Welt 2', targets: [{ id: 'b' }] },
+      { id: 'boss', secretBonus: true, title: 'Boss', targets: [] }
+    ]
+  };
+  const spreadPages = buildBookPages(cfg, { bossScene: cfg.scenes[2], bossUnlocked: false, singlePage: false });
+  assert.deepEqual(spreadPages, buildBookSpreads(cfg, { bossScene: cfg.scenes[2], bossUnlocked: false }));
+
+  const singlePages = buildBookPages(cfg, { bossScene: cfg.scenes[2], bossUnlocked: true, singlePage: true });
+  assert.deepEqual(singlePages.map((p) => p.type), ['cover', 'intro', 'guests', 'scene', 'scene', 'boss']);
+  assert.deepEqual(singlePages.map((p) => p.label), ['Cover', 'Intro', 'Gäste', '1', '2', 'Boss']);
+
+  // Orientation change preserves exact page/world
+  assert.equal(mapBookPageIndexOnModeChange(singlePages, 0, spreadPages), 0);
+  assert.equal(mapBookPageIndexOnModeChange(singlePages, 1, spreadPages), 1);
+  assert.equal(mapBookPageIndexOnModeChange(singlePages, 2, spreadPages), 1);
+  assert.equal(mapBookPageIndexOnModeChange(singlePages, 4, spreadPages), 3);
+  assert.equal(mapBookPageIndexOnModeChange(singlePages, 5, spreadPages), 4);
+  assert.equal(mapBookPageIndexOnModeChange(spreadPages, 3, singlePages), 4);
+  assert.equal(mapBookPageIndexOnModeChange(spreadPages, 4, singlePages), 5);
+});
+
+test('getBookLockSvg renders separable shackle and body for unlock animation', () => {
+  const svg = getBookLockSvg();
+  assert.match(svg, /class="book-spine-lock-svg"/);
+  assert.match(svg, /class="lock-shackle"/);
+  assert.match(svg, /class="lock-body"/);
 });

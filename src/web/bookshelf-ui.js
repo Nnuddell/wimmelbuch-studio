@@ -151,7 +151,13 @@ export function buildShelfTierSlots(books = [], { minTiers = 3 } = {}) {
 
 export function getBookSpineWidthPx(sceneCount = 1) {
   const n = Math.max(1, Number(sceneCount) || 1);
-  return Math.max(68, Math.min(86, 62 + n * 3));
+  return Math.max(42, Math.min(58, 40 + n * 2));
+}
+
+export function isSinglePageReaderViewport({ width = 1280, height = 720 } = {}) {
+  const w = Number(width) || 1280;
+  const h = Number(height) || 720;
+  return h > w && w <= 760;
 }
 
 export function buildBookSpreads(config, { bossScene = null, bossUnlocked = false } = {}) {
@@ -177,6 +183,73 @@ export function buildBookSpreads(config, { bossScene = null, bossUnlocked = fals
     });
   }
   return spreads;
+}
+
+export function buildBookPages(config, { bossScene = null, bossUnlocked = false, singlePage = false } = {}) {
+  if (!singlePage) {
+    return buildBookSpreads(config, { bossScene, bossUnlocked });
+  }
+  const mainScenes = (Array.isArray(config?.scenes) ? config.scenes : []).filter((s) => !s?.secretBonus);
+  const pages = [
+    { type: 'cover', label: 'Cover' },
+    { type: 'intro', label: 'Intro' },
+    { type: 'guests', label: 'Gäste' }
+  ];
+  mainScenes.forEach((scene, idx) => {
+    pages.push({
+      type: 'scene',
+      sceneIndex: idx,
+      scene,
+      label: String(idx + 1)
+    });
+  });
+  if (bossScene) {
+    pages.push({
+      type: 'boss',
+      scene: bossScene,
+      unlocked: Boolean(bossUnlocked),
+      label: 'Boss'
+    });
+  }
+  return pages;
+}
+
+export function mapBookPageIndexOnModeChange(oldPages = [], oldIdx = 0, newPages = []) {
+  if (!Array.isArray(newPages) || newPages.length === 0) return 0;
+  const oldPage = Array.isArray(oldPages) ? oldPages[clampSpreadIndex(oldIdx, oldPages.length)] : null;
+  if (!oldPage) return clampSpreadIndex(oldIdx, newPages.length);
+  if (oldPage.type === 'cover') {
+    const target = newPages.findIndex((p) => p.type === 'cover');
+    return target >= 0 ? target : 0;
+  }
+  if (oldPage.type === 'guests') {
+    const exact = newPages.findIndex((p) => p.type === 'guests');
+    if (exact >= 0) return exact;
+    const intro = newPages.findIndex((p) => p.type === 'intro');
+    return intro >= 0 ? intro : Math.min(1, newPages.length - 1);
+  }
+  if (oldPage.type === 'intro') {
+    const target = newPages.findIndex((p) => p.type === 'intro');
+    return target >= 0 ? target : Math.min(1, newPages.length - 1);
+  }
+  if (oldPage.type === 'scene') {
+    const target = newPages.findIndex((p) => p.type === 'scene' && p.sceneIndex === oldPage.sceneIndex);
+    if (target >= 0) return target;
+  }
+  if (oldPage.type === 'boss') {
+    const target = newPages.findIndex((p) => p.type === 'boss');
+    if (target >= 0) return target;
+  }
+  return clampSpreadIndex(oldIdx, newPages.length);
+}
+
+export function getBookLockSvg() {
+  return `<svg class="book-spine-lock-svg" viewBox="0 0 24 26" aria-hidden="true">
+    <path class="lock-shackle" d="M7 12V8.2a5 5 0 0 1 10 0V12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+    <rect class="lock-body" x="4.5" y="11.5" width="15" height="11.5" rx="2.8" fill="currentColor"/>
+    <circle cx="12" cy="16.4" r="1.5" fill="#1e150e"/>
+    <path d="M12 17.6v2.3" stroke="#1e150e" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`;
 }
 
 export function clampSpreadIndex(index, spreadsLength) {
@@ -207,40 +280,40 @@ export function isDarkPaperColor(hex) {
 function getShelfPropSvg(season) {
   const s = Number(season) || 1;
   if (s === 2) {
-    // Golden ?-cube bookend + retro gamepad silhouette (refined apartment strokes)
+    // Golden ?-cube bookend + retro gamepad silhouette (flush to matte-black L-bracket)
     return `
-      <svg class="shelf-prop-svg" viewBox="0 0 92 78" aria-hidden="true">
+      <svg class="shelf-prop-svg" viewBox="0 0 88 76" aria-hidden="true">
         <defs>
           <linearGradient id="wb-qbox" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#f2d384"/>
             <stop offset="100%" stop-color="#b7832f"/>
           </linearGradient>
         </defs>
-        <rect x="6" y="24" width="44" height="48" rx="6" fill="url(#wb-qbox)" stroke="#4f3618" stroke-width="1.4"/>
-        <circle cx="13" cy="31" r="1.8" fill="#6b4a20"/>
-        <circle cx="43" cy="31" r="1.8" fill="#6b4a20"/>
-        <circle cx="13" cy="65" r="1.8" fill="#6b4a20"/>
-        <circle cx="43" cy="65" r="1.8" fill="#6b4a20"/>
-        <text x="28" y="57" text-anchor="middle" font-family="Georgia,serif" font-size="27" font-weight="800" fill="#faf5ec" stroke="#6b4a20" stroke-width="1.1" paint-order="stroke">?</text>
-        <rect x="54" y="50" width="33" height="20" rx="10" fill="#2c2824" stroke="#181512" stroke-width="1.2"/>
-        <path d="M63 60h6.5M66.2 56.8v6.4" stroke="#e8dfd1" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="77" cy="57.5" r="2" fill="#c25144"/>
-        <circle cx="81" cy="61.5" r="2" fill="#5b8a67"/>
+        <rect x="2" y="24" width="44" height="50" rx="5" fill="url(#wb-qbox)" stroke="#4f3618" stroke-width="1.4"/>
+        <circle cx="9" cy="31" r="1.8" fill="#6b4a20"/>
+        <circle cx="39" cy="31" r="1.8" fill="#6b4a20"/>
+        <circle cx="9" cy="67" r="1.8" fill="#6b4a20"/>
+        <circle cx="39" cy="67" r="1.8" fill="#6b4a20"/>
+        <text x="24" y="58" text-anchor="middle" font-family="Georgia,serif" font-size="27" font-weight="800" fill="#faf5ec" stroke="#6b4a20" stroke-width="1.1" paint-order="stroke">?</text>
+        <rect x="50" y="53" width="34" height="21" rx="10" fill="#2c2824" stroke="#181512" stroke-width="1.2"/>
+        <path d="M59 63.5h6.5M62.2 60.3v6.4" stroke="#e8dfd1" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="73" cy="61" r="2" fill="#c25144"/>
+        <circle cx="77" cy="65" r="2" fill="#5b8a67"/>
       </svg>`;
   }
   if (s >= 99) {
-    // Minimal brushed-brass / cyan wireframe cube trophy
+    // Minimal brushed-brass / cyan wireframe cube trophy (flush to bracket)
     return `
-      <svg class="shelf-prop-svg" viewBox="0 0 80 78" aria-hidden="true">
-        <polygon points="40,12 68,27 68,57 40,72 12,57 12,27" fill="rgba(125,211,252,0.14)" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>
-        <polyline points="12,27 40,42 68,27" fill="none" stroke="#bae6fd" stroke-width="1.5"/>
-        <line x1="40" y1="42" x2="40" y2="72" stroke="#bae6fd" stroke-width="1.5"/>
-        <circle cx="40" cy="42" r="4" fill="#d5ab59"/>
+      <svg class="shelf-prop-svg" viewBox="0 0 68 76" aria-hidden="true">
+        <polygon points="32,12 60,27 60,57 32,73 4,57 4,27" fill="rgba(125,211,252,0.16)" stroke="#7dd3fc" stroke-width="1.7" stroke-linejoin="round"/>
+        <polyline points="4,27 32,42 60,27" fill="none" stroke="#bae6fd" stroke-width="1.5"/>
+        <line x1="32" y1="42" x2="32" y2="73" stroke="#bae6fd" stroke-width="1.5"/>
+        <circle cx="32" cy="42" r="4" fill="#d5ab59"/>
       </svg>`;
   }
-  // Season 1: Warm mustard thermos flask + cream coffee cup + brass magnifier
+  // Season 1: Warm mustard thermos flask + cream coffee cup + brass magnifier (flush to bracket)
   return `
-    <svg class="shelf-prop-svg" viewBox="0 0 124 88" aria-hidden="true">
+    <svg class="shelf-prop-svg" viewBox="0 0 112 84" aria-hidden="true">
       <defs>
         <linearGradient id="wb-thermos" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stop-color="#c99628"/>
@@ -248,20 +321,20 @@ function getShelfPropSvg(season) {
           <stop offset="100%" stop-color="#a8791c"/>
         </linearGradient>
       </defs>
-      <rect x="14" y="10" width="16" height="8" rx="2.5" fill="#23201c" stroke="#181512" stroke-width="1.2"/>
-      <rect x="9" y="17" width="26" height="10" rx="2.5" fill="#3a332b" stroke="#181512" stroke-width="1.2"/>
-      <rect x="8" y="26" width="28" height="54" rx="6" fill="url(#wb-thermos)" stroke="#3d2c14" stroke-width="1.3"/>
-      <path d="M22 43l8 15H14z" fill="#231c15"/>
-      <text x="22" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="900" fill="#ebd074">!</text>
-      <path d="M46 53c-2-5 2-7 0-12M53 52c-2-5 2-7 0-12" stroke="rgba(250,245,236,0.72)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-      <path d="M62 60h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#8a7a67" stroke-width="2"/>
-      <rect x="41" y="55" width="22" height="25" rx="4" fill="#faf5ec" stroke="#8a7a67" stroke-width="1.3"/>
-      <ellipse cx="52" cy="57" rx="8.5" ry="2.2" fill="#4f2f18"/>
-      <circle cx="94" cy="48" r="16" fill="rgba(220,235,238,0.28)" stroke="#c79a44" stroke-width="3.6"/>
-      <circle cx="94" cy="48" r="17.8" fill="none" stroke="#5b4320" stroke-width="1.1"/>
-      <path d="M85 41a10 10 0 0 1 11-3" stroke="rgba(255,252,244,0.78)" stroke-width="2.1" stroke-linecap="round" fill="none"/>
-      <line x1="105" y1="60" x2="117" y2="77" stroke="#261a11" stroke-width="6.5" stroke-linecap="round"/>
-      <line x1="105" y1="60" x2="117" y2="77" stroke="#6f4623" stroke-width="4" stroke-linecap="round"/>
+      <rect x="8" y="8" width="16" height="8" rx="2.5" fill="#23201c" stroke="#181512" stroke-width="1.2"/>
+      <rect x="3" y="15" width="26" height="10" rx="2.5" fill="#3a332b" stroke="#181512" stroke-width="1.2"/>
+      <rect x="2" y="24" width="28" height="58" rx="5.5" fill="url(#wb-thermos)" stroke="#3d2c14" stroke-width="1.3"/>
+      <path d="M16 42l8 15H8z" fill="#231c15"/>
+      <text x="16" y="55" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="900" fill="#ebd074">!</text>
+      <path d="M40 53c-2-5 2-7 0-12M47 52c-2-5 2-7 0-12" stroke="rgba(250,245,236,0.72)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <path d="M56 61h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#8a7a67" stroke-width="2"/>
+      <rect x="35" y="56" width="22" height="26" rx="4" fill="#faf5ec" stroke="#8a7a67" stroke-width="1.3"/>
+      <ellipse cx="46" cy="58" rx="8.5" ry="2.2" fill="#4f2f18"/>
+      <circle cx="84" cy="49" r="15.5" fill="rgba(220,235,238,0.28)" stroke="#c79a44" stroke-width="3.6"/>
+      <circle cx="84" cy="49" r="17.3" fill="none" stroke="#5b4320" stroke-width="1.1"/>
+      <path d="M75 42a10 10 0 0 1 11-3" stroke="rgba(255,252,244,0.78)" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+      <line x1="95" y1="61" x2="107" y2="79" stroke="#261a11" stroke-width="6.5" stroke-linecap="round"/>
+      <line x1="95" y1="61" x2="107" y2="79" stroke="#6f4623" stroke-width="4" stroke-linecap="round"/>
     </svg>`;
 }
 
@@ -348,7 +421,7 @@ export function createBookshelfBootController({
 
       timerId = setTimeout(() => {
         if (running) settle(overviewEl, cabinetEl);
-      }, isHandoff ? Math.min(durationMs, 1050) : durationMs);
+      }, isHandoff ? Math.min(durationMs, 550) : durationMs);
     },
     skip({ overviewEl, cabinetEl } = {}) {
       if (!running && completed) return;
@@ -362,6 +435,7 @@ export function renderBookshelfCabinet(tiersEl, {
   activeBookId = '',
   starterBookId = '',
   freshUnlockBookId = '',
+  unlockingBookIds = null,
   unlockMap = {},
   getBookProgress = () => ({ found: 0, total: 0, pct: 0, isComplete: false }),
   hasBookUpdate = () => false,
@@ -370,6 +444,9 @@ export function renderBookshelfCabinet(tiersEl, {
 } = {}) {
   if (!tiersEl) return;
   const tiers = buildShelfTierSlots(books, { minTiers: 3 });
+  const unlockingSet = unlockingBookIds instanceof Set
+    ? unlockingBookIds
+    : new Set(Array.isArray(unlockingBookIds) ? unlockingBookIds : []);
   tiersEl.innerHTML = '';
 
   let spineGlobalIdx = 0;
@@ -386,17 +463,6 @@ export function renderBookshelfCabinet(tiersEl, {
       led.setAttribute('aria-hidden', 'true');
       tierEl.appendChild(led);
 
-      if (tierIdx === 1) {
-        const plaque = document.createElement('div');
-        plaque.className = 'shelf-plaque is-quiet-plaque';
-        plaque.innerHTML = `
-          <span class="shelf-plaque-rivet" aria-hidden="true"></span>
-          <span class="shelf-plaque-title">${esc(tier.title)}</span>
-          <span class="shelf-plaque-rivet" aria-hidden="true"></span>
-        `;
-        tierEl.appendChild(plaque);
-      }
-
       const bay = document.createElement('div');
       bay.className = 'shelf-bay is-empty-bay';
       const propWrap = document.createElement('div');
@@ -408,7 +474,18 @@ export function renderBookshelfCabinet(tiersEl, {
 
       const plank = document.createElement('div');
       plank.className = 'shelf-plank';
-      plank.setAttribute('aria-hidden', 'true');
+      if (tierIdx === 1) {
+        const plaque = document.createElement('div');
+        plaque.className = 'shelf-plaque is-quiet-plaque';
+        plaque.innerHTML = `
+          <span class="shelf-plaque-rivet" aria-hidden="true"></span>
+          <span class="shelf-plaque-title">${esc(tier.title)}</span>
+          <span class="shelf-plaque-rivet" aria-hidden="true"></span>
+        `;
+        plank.appendChild(plaque);
+      } else {
+        plank.setAttribute('aria-hidden', 'true');
+      }
       tierEl.appendChild(plank);
 
       tiersEl.appendChild(tierEl);
@@ -437,21 +514,6 @@ export function renderBookshelfCabinet(tiersEl, {
     led.setAttribute('aria-hidden', 'true');
     tierEl.appendChild(led);
 
-    const plaqueMetaText = muralComplete
-      ? '★ Sammelbild komplett'
-      : mural
-        ? `${doneCount}/${mural.totalSlots}`
-        : `${unlockedInTier}/${tier.books.length}`;
-    const plaque = document.createElement('div');
-    plaque.className = 'shelf-plaque';
-    plaque.innerHTML = `
-      <span class="shelf-plaque-rivet" aria-hidden="true"></span>
-      <span class="shelf-plaque-title">${esc(tier.title)}</span>
-      <span class="shelf-plaque-meta">${esc(plaqueMetaText)}</span>
-      <span class="shelf-plaque-rivet" aria-hidden="true"></span>
-    `;
-    tierEl.appendChild(plaque);
-
     const bay = document.createElement('div');
     bay.className = 'shelf-bay';
 
@@ -466,12 +528,12 @@ export function renderBookshelfCabinet(tiersEl, {
       const isInProgress = !isLocked && !isDone;
       const isUpdated = !isLocked && Boolean(hasBookUpdate(b));
       const isFreshUnlock = !isLocked && Boolean(freshUnlockBookId && b.id === freshUnlockBookId);
+      const isUnlocking = !isLocked && unlockingSet.has(b.id);
       const isStarterHint = !isLocked && !isFreshUnlock && Boolean(starterBookId && b.id === starterBookId && prog.found === 0);
       const spineW = getBookSpineWidthPx(b.sceneCount || b.scenes?.length || 1);
       const primary = b.primaryColor || '#881337';
       const accent = b.accentColor || '#D97706';
-      const rawSpineTitle = b.spineTitle || b.title || b.id;
-      const spineTitle = rawSpineTitle.replace(/Ausnahmezustand/g, 'Ausnahme\u00ADzustand');
+      const spineTitle = b.spineTitle || b.title || b.id;
       const spineTag = b.spineTag || (b.isTutorial ? 'TUTORIAL' : b.devOnly ? 'DEV' : '');
       const statusText = isLocked
         ? 'gesperrt'
@@ -487,10 +549,13 @@ export function renderBookshelfCabinet(tiersEl, {
           : isUpdated
             ? '<span class="book-spine-ribbon" aria-label="Aktualisiert">✨ NEU</span>'
             : '';
+      const unlockFxHtml = isUnlocking
+        ? `<span class="book-spine-unlock-fx" aria-hidden="true"><span class="book-spine-unlock-flash"></span>${getBookLockSvg()}</span>`
+        : '';
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `book-spine${mural ? ' has-mural' : ''}${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : isDone ? ' is-done' : isInProgress ? ' is-in-progress' : ''}${isUpdated ? ' has-update' : ''}${isFreshUnlock ? ' is-fresh-unlock' : ''}${isStarterHint ? ' is-starter-hint' : ''}`;
+      btn.className = `book-spine${mural ? ' has-mural' : ''}${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : isDone ? ' is-done' : isInProgress ? ' is-in-progress' : ''}${isUpdated ? ' has-update' : ''}${isFreshUnlock ? ' is-fresh-unlock' : ''}${isUnlocking ? ' is-unlocking' : ''}${isStarterHint ? ' is-starter-hint' : ''}`;
       btn.dataset.bookId = b.id;
       btn.dataset.locked = isLocked ? 'true' : 'false';
       btn.dataset.muralState = isLocked ? 'locked' : isDone ? 'done' : 'in-progress';
@@ -514,12 +579,13 @@ export function renderBookshelfCabinet(tiersEl, {
         <span class="book-spine-band book-spine-band-bot" aria-hidden="true"></span>
         <span class="book-spine-foot">
           ${isLocked
-            ? '<span class="book-spine-lock" aria-hidden="true">🔒</span>'
+            ? `<span class="book-spine-lock" aria-hidden="true">${getBookLockSvg()}</span>`
             : isDone
               ? '<span class="book-spine-check" aria-hidden="true">✓</span>'
               : `<span class="book-spine-prog-bar"><span style="width:${prog.pct}%"></span></span><span class="book-spine-prog-txt">${esc(statusText)}</span>`}
         </span>
         ${isLocked ? '<span class="book-spine-strap" aria-hidden="true"></span>' : ''}
+        ${unlockFxHtml}
       `;
 
       btn.addEventListener('click', () => {
@@ -535,19 +601,34 @@ export function renderBookshelfCabinet(tiersEl, {
       booksRow.appendChild(btn);
     });
 
+    const bookendWrap = document.createElement('div');
+    bookendWrap.className = 'shelf-bookend';
+    bookendWrap.setAttribute('aria-hidden', 'true');
+    bookendWrap.innerHTML = `
+      <span class="shelf-bookend-bracket"></span>
+      <span class="shelf-bookend-prop">${getShelfPropSvg(tier.season)}</span>
+    `;
+    booksRow.appendChild(bookendWrap);
+
     bay.appendChild(booksRow);
-
-    const propWrap = document.createElement('div');
-    propWrap.className = 'shelf-prop';
-    propWrap.setAttribute('aria-hidden', 'true');
-    propWrap.innerHTML = getShelfPropSvg(tier.season);
-    bay.appendChild(propWrap);
-
     tierEl.appendChild(bay);
 
+    const plaqueMetaText = muralComplete
+      ? '★ Sammelbild komplett'
+      : mural
+        ? `${doneCount}/${mural.totalSlots}`
+        : `${unlockedInTier}/${tier.books.length}`;
     const plank = document.createElement('div');
     plank.className = 'shelf-plank';
-    plank.setAttribute('aria-hidden', 'true');
+    const plaque = document.createElement('div');
+    plaque.className = 'shelf-plaque';
+    plaque.innerHTML = `
+      <span class="shelf-plaque-rivet" aria-hidden="true"></span>
+      <span class="shelf-plaque-title">${esc(tier.title)}</span>
+      <span class="shelf-plaque-meta">${esc(plaqueMetaText)}</span>
+      <span class="shelf-plaque-rivet" aria-hidden="true"></span>
+    `;
+    plank.appendChild(plaque);
     tierEl.appendChild(plank);
 
     tiersEl.appendChild(tierEl);
@@ -559,6 +640,7 @@ export function renderBookReaderContent({
   config,
   spreads,
   spreadIdx,
+  singlePage = null,
   foundByScene = {},
   badgesByScene = {},
   selectedCharId = null,
@@ -582,6 +664,7 @@ export function renderBookReaderContent({
   if (!stageEl || !config || !Array.isArray(spreads) || !spreads.length) return;
   const idx = clampSpreadIndex(spreadIdx, spreads.length);
   const spread = spreads[idx];
+  const isSingle = singlePage === null ? spreads.some((sp) => sp.type === 'guests') : Boolean(singlePage);
   const primary = config.theme?.primaryColor || '#881337';
   const accent = config.theme?.accentColor || '#D97706';
   const darkPaper = isDarkPaperColor(config.theme?.paperColor);
@@ -595,7 +678,9 @@ export function renderBookReaderContent({
   stageEl.style.setProperty('--book-primary', primary);
   stageEl.style.setProperty('--book-accent', accent);
   stageEl.classList.toggle('is-dark-paper', darkPaper);
+  stageEl.classList.toggle('is-single-page', isSingle);
   stageEl.classList.toggle('is-cover-view', spread.type === 'cover');
+  stageEl.classList.toggle('is-spread-view', !isSingle && spread.type !== 'cover');
 
   const coverWrap = stageEl.querySelector('#book-cover-panel');
   const spreadWrap = stageEl.querySelector('#book-spread-wrap');
@@ -611,6 +696,85 @@ export function renderBookReaderContent({
   if (counterEl) counterEl.textContent = spread.type === 'cover' ? 'Cover' : `${idx} / ${spreads.length - 1}`;
   if (prevBtn) prevBtn.disabled = idx <= 0;
   if (nextBtn) nextBtn.disabled = idx >= spreads.length - 1;
+
+  const renderIntroBlock = (folioText = 'I') => {
+    const resumeLabel = resumeInfo?.allDone
+      ? '🔍 Nochmal erkunden'
+      : resumeInfo?.anyFound
+        ? `🔍 Weiter in Welt ${resumeInfo.idx + 1}`
+        : '🔍 Erste Welt öffnen';
+    return `
+      <div class="book-page-inner book-page-intro">
+        <span class="book-page-eyebrow">${esc(config.meta?.author || 'Wimmelbuch Studio')}</span>
+        <h2 class="book-page-title">${esc(config.meta?.title || '')}</h2>
+        <p class="book-page-sub">${esc(config.meta?.subtitle || '')}</p>
+        ${config.meta?.dedication ? `<blockquote class="book-page-quote">„${esc(config.meta.dedication)}“</blockquote>` : ''}
+        <div class="book-page-rules">
+          <strong>${esc(config.intro?.rulesTitle || 'So spielst du:')}</strong>
+          <p>${renderAllowedBoldHtml(config.intro?.rules || '')}</p>
+        </div>
+        <div class="book-page-prog-block">
+          <div class="book-page-prog-track"><div style="width:${totalPct}%"></div></div>
+          <span>${foundMain} / ${totalMain} Suchziele gefunden (${totalPct}%)</span>
+        </div>
+        <div class="book-page-actions">
+          <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-start-resume">${esc(resumeLabel)}</button>
+          <button type="button" class="btn-ghost btn-xs book-link-action" id="btn-book-browse-worlds">Welten durchblättern&nbsp;›</button>
+        </div>
+        <span class="book-folio book-folio-left">${esc(folioText)}</span>
+      </div>
+    `;
+  };
+
+  const wireIntroActions = (container) => {
+    container?.querySelector('#btn-book-start-resume')?.addEventListener('click', () => {
+      onOpenScene(resumeInfo?.idx ?? 0);
+    });
+    container?.querySelector('#btn-book-browse-worlds')?.addEventListener('click', () => {
+      const firstSceneSpread = spreads.findIndex((s) => s.type === 'scene');
+      if (firstSceneSpread >= 0) onOpenSpread(firstSceneSpread, 'forward');
+    });
+  };
+
+  const renderGuestsBlock = (folioText = 'II') => {
+    const chars = Array.isArray(config.characters) ? config.characters : [];
+    const activeChar = chars.find((c) => c.id === selectedCharId) || null;
+    return `
+      <div class="book-page-inner book-page-guests">
+        <span class="book-page-eyebrow">Steckbriefe</span>
+        <h3 class="book-page-heading">Stammgäste</h3>
+        <p class="book-page-hint">Tippe eine Figur an für ihren Steckbrief.</p>
+        <div class="book-chars-grid">
+          ${chars.map((ch) => `
+            <button type="button" class="book-char-btn${ch.id === selectedCharId ? ' is-selected' : ''}" data-char-id="${esc(ch.id)}">
+              <span class="book-char-avatar" style="border-color:${esc(ch.markerColor || '#F97316')}">
+                <img src="${esc(assetUrl(ch.avatar || ''))}" alt="${esc(ch.name)}">
+              </span>
+              <span class="book-char-name">${esc(ch.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="book-char-detail${activeChar ? '' : ' is-empty'}">
+          ${activeChar ? `
+            <span class="book-char-role">${esc(activeChar.shortLabel || 'Figur')}</span>
+            <strong>${esc(activeChar.name)}</strong>
+            <p>${esc(activeChar.description || '')}</p>
+          ` : '<span>Wähle oben eine Figur aus, um mehr zu erfahren.</span>'}
+        </div>
+        <span class="book-folio book-folio-right">${esc(folioText)}</span>
+      </div>
+    `;
+  };
+
+  const wireGuestsActions = (container) => {
+    container?.querySelectorAll('.book-char-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.charId || '';
+        if (id === 'thermos') onThermosTap();
+        onSelectChar(id);
+      });
+    });
+  };
 
   if (spread.type === 'cover') {
     coverWrap?.classList.remove('hidden');
@@ -643,75 +807,90 @@ export function renderBookReaderContent({
     coverWrap?.classList.add('hidden');
     spreadWrap?.classList.remove('hidden');
 
-    if (spread.type === 'intro' && leftPage && rightPage) {
-      const resumeLabel = resumeInfo?.allDone
-        ? '🔍 Nochmal erkunden'
-        : resumeInfo?.anyFound
-          ? `🔍 Weiter in Welt ${resumeInfo.idx + 1}`
-          : '🔍 Erste Welt öffnen';
-      leftPage.innerHTML = `
-        <div class="book-page-inner book-page-intro">
-          <span class="book-page-eyebrow">${esc(config.meta?.author || 'Wimmelbuch Studio')}</span>
-          <h2 class="book-page-title">${esc(config.meta?.title || '')}</h2>
-          <p class="book-page-sub">${esc(config.meta?.subtitle || '')}</p>
-          ${config.meta?.dedication ? `<blockquote class="book-page-quote">„${esc(config.meta.dedication)}“</blockquote>` : ''}
-          <div class="book-page-rules">
-            <strong>${esc(config.intro?.rulesTitle || 'So spielst du:')}</strong>
-            <p>${renderAllowedBoldHtml(config.intro?.rules || '')}</p>
-          </div>
-          <div class="book-page-prog-block">
-            <div class="book-page-prog-track"><div style="width:${totalPct}%"></div></div>
-            <span>${foundMain} / ${totalMain} Suchziele gefunden (${totalPct}%)</span>
-          </div>
-          <div class="book-page-actions">
-            <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-start-resume">${esc(resumeLabel)}</button>
-            <button type="button" class="btn-ghost btn-xs" id="btn-book-browse-worlds">Welten durchblättern&nbsp;›</button>
-          </div>
-          <span class="book-folio book-folio-left">I</span>
-        </div>
-      `;
-      leftPage.querySelector('#btn-book-start-resume')?.addEventListener('click', () => {
-        onOpenScene(resumeInfo?.idx ?? 0);
-      });
-      leftPage.querySelector('#btn-book-browse-worlds')?.addEventListener('click', () => {
-        const firstSceneSpread = spreads.findIndex((s) => s.type === 'scene');
-        if (firstSceneSpread >= 0) onOpenSpread(firstSceneSpread, 'forward');
-      });
+    if (isSingle && leftPage) {
+      if (rightPage) rightPage.innerHTML = '';
+      if (spread.type === 'intro') {
+        leftPage.innerHTML = renderIntroBlock('I');
+        wireIntroActions(leftPage);
+      } else if (spread.type === 'guests') {
+        leftPage.innerHTML = renderGuestsBlock('II');
+        wireGuestsActions(leftPage);
+      } else if (spread.type === 'scene') {
+        const sc = spread.scene;
+        const targets = sc.targets || [];
+        const foundSet = new Set(foundByScene[sc.id] || []);
+        const foundCnt = targets.filter((t) => foundSet.has(t.id)).length;
+        const pct = targets.length > 0 ? Math.round((foundCnt / targets.length) * 100) : 0;
+        const done = targets.length > 0 && foundCnt === targets.length;
+        const badgeState = badgesByScene[sc.id] || '';
+        const qaKey = getReviewKey ? getReviewKey(sc.id) : '';
+        const qaDone = Boolean(qaEnabled && qaKey && qaReviewed[qaKey]);
+        const imgSrc = assetUrl(sc.thumb || sc.image || '');
 
-      const chars = Array.isArray(config.characters) ? config.characters : [];
-      const activeChar = chars.find((c) => c.id === selectedCharId) || null;
-      rightPage.innerHTML = `
-        <div class="book-page-inner book-page-guests">
-          <span class="book-page-eyebrow">Steckbriefe</span>
-          <h3 class="book-page-heading">Stammgäste</h3>
-          <p class="book-page-hint">Tippe eine Figur an für ihren Steckbrief.</p>
-          <div class="book-chars-grid">
-            ${chars.map((ch) => `
-              <button type="button" class="book-char-btn${ch.id === selectedCharId ? ' is-selected' : ''}" data-char-id="${esc(ch.id)}">
-                <span class="book-char-avatar" style="border-color:${esc(ch.markerColor || '#F97316')}">
-                  <img src="${esc(assetUrl(ch.avatar || ''))}" alt="${esc(ch.name)}">
-                </span>
-                <span class="book-char-name">${esc(ch.name)}</span>
-              </button>
-            `).join('')}
+        leftPage.innerHTML = `
+          <div class="book-page-inner book-page-single-scene">
+            <div class="book-scene-top-tags">
+              <span class="chapter-pill">Welt ${spread.sceneIndex + 1}</span>
+              ${badgeState === 'new' ? '<span class="scene-update-badge is-new">NEU</span>' : badgeState === 'updated' ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>' : ''}
+              ${qaDone ? '<span class="scene-qa-badge">✓ QA</span>' : ''}
+              <span class="book-scene-stars-inline"><span class="stars">${renderStars(sc.difficulty)}</span></span>
+            </div>
+            <h2 class="book-page-title">${esc(sc.title || sc.id)}</h2>
+            <button type="button" class="book-art-frame book-art-frame-single" id="btn-book-art-open" aria-label="Welt ${esc(sc.title || '')} öffnen">
+              ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(sc.title || sc.id)}" loading="lazy">` : ''}
+              <span class="book-art-ribbon">${done ? '✓ Komplett' : `${foundCnt} / ${targets.length}`}</span>
+            </button>
+            <p class="book-scene-story">${esc(sc.story || '')}</p>
+            <div class="book-page-prog-block">
+              <div class="book-page-prog-track"><div style="width:${pct}%"></div></div>
+              <span>${done ? '✓ Komplett! ' : ''}${foundCnt} / ${targets.length} gefunden</span>
+            </div>
+            <div class="book-page-actions">
+              <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-play-scene">🔍 Welt öffnen</button>
+            </div>
+            <span class="book-folio book-folio-right">${spread.sceneIndex + 1}</span>
           </div>
-          <div class="book-char-detail${activeChar ? '' : ' is-empty'}">
-            ${activeChar ? `
-              <span class="book-char-role">${esc(activeChar.shortLabel || 'Figur')}</span>
-              <strong>${esc(activeChar.name)}</strong>
-              <p>${esc(activeChar.description || '')}</p>
-            ` : '<span>Wähle oben eine Figur aus, um mehr zu erfahren.</span>'}
+        `;
+        leftPage.querySelector('#btn-book-play-scene')?.addEventListener('click', () => onOpenScene(spread.sceneIndex));
+        leftPage.querySelector('#btn-book-art-open')?.addEventListener('click', () => onOpenScene(spread.sceneIndex));
+      } else if (spread.type === 'boss') {
+        const sc = spread.scene;
+        const thumbSrc = sc?.thumb ? assetUrl(sc.thumb) : '';
+        leftPage.innerHTML = `
+          <div class="book-page-inner book-page-single-scene book-page-boss-text">
+            <span class="book-page-eyebrow">${bossUnlocked ? '⚡ Freigeschaltet' : '🔒 Versiegelte Akte'}</span>
+            <h2 class="book-page-title">${bossUnlocked ? esc(sc.title || 'MECHA-TAUBE 4700') : 'Geheime Bonus-Welt'}</h2>
+            ${bossUnlocked && thumbSrc
+              ? `<button type="button" class="book-art-frame book-art-frame-single is-boss" id="btn-book-boss-art"><img src="${esc(thumbSrc)}" alt="Endboss"><span class="book-art-play-hint">⚔️ Arena betreten</span></button>`
+              : '<div class="book-boss-seal is-single-seal" aria-hidden="true"><span>🔒</span><small>GEHEIM</small></div>'}
+            <p class="book-scene-story">${bossUnlocked
+              ? esc(sc.subtitle || 'Plot-Twist aus der Thermoskanne · 3-Phasen-Bosskampf')
+              : 'Irgendwo zwischen den Stammgästen dieses Buches versteckt sich ein seltsames Artefakt. Tippe fünfmal hartnäckig auf die Thermoskanne…'}</p>
+            ${bossUnlocked && bossBestText ? `<span class="secret-boss-record">🏆 Bestzeit: ${esc(bossBestText)}</span>` : ''}
+            <div class="book-page-actions">
+              ${bossUnlocked ? `
+                <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-boss-start">⚔️ Bosskampf starten</button>
+                <button type="button" class="btn-secondary btn-xs" id="btn-book-boss-intro">🌀 Intro abspielen</button>
+                ${bossVictorious ? '<button type="button" class="btn-ghost btn-xs" id="btn-book-boss-cert">📜 Urkunde</button>' : ''}
+              ` : '<button type="button" class="btn-ghost btn-xs" id="btn-book-go-guests">‹ Zu den Stammgästen</button>'}
+            </div>
+            <span class="book-folio book-folio-right">★</span>
           </div>
-          <span class="book-folio book-folio-right">II</span>
-        </div>
-      `;
-      rightPage.querySelectorAll('.book-char-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.charId || '';
-          if (id === 'thermos') onThermosTap();
-          onSelectChar(id);
+        `;
+        leftPage.querySelector('#btn-book-boss-start')?.addEventListener('click', () => onStartBoss());
+        leftPage.querySelector('#btn-book-boss-art')?.addEventListener('click', () => onStartBoss());
+        leftPage.querySelector('#btn-book-boss-intro')?.addEventListener('click', () => onReplayBossIntro());
+        leftPage.querySelector('#btn-book-boss-cert')?.addEventListener('click', () => onShowBossCert());
+        leftPage.querySelector('#btn-book-go-guests')?.addEventListener('click', () => {
+          const guestIdx = spreads.findIndex((s) => s.type === 'guests');
+          onOpenSpread(guestIdx >= 0 ? guestIdx : 1, 'backward');
         });
-      });
+      }
+    } else if (spread.type === 'intro' && leftPage && rightPage) {
+      leftPage.innerHTML = renderIntroBlock('I');
+      wireIntroActions(leftPage);
+      rightPage.innerHTML = renderGuestsBlock('II');
+      wireGuestsActions(rightPage);
     } else if (spread.type === 'scene' && leftPage && rightPage) {
       const sc = spread.scene;
       const targets = sc.targets || [];
@@ -746,7 +925,7 @@ export function renderBookReaderContent({
             <span>${done ? '✓ Komplett! ' : ''}${foundCnt} / ${targets.length} gefunden</span>
           </div>
           <div class="book-page-actions">
-            <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-play-scene">🔍 Diese Welt öffnen</button>
+            <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-play-scene">🔍 Welt öffnen</button>
           </div>
           <span class="book-folio book-folio-left">${spread.sceneIndex * 2 + 1}</span>
         </div>
@@ -814,11 +993,21 @@ export function renderBookReaderContent({
         const fSet = new Set(foundByScene[sp.scene.id] || []);
         done = sp.scene.targets?.length > 0 && sp.scene.targets.every((t) => fSet.has(t.id));
       }
+      const ariaName = sp.type === 'cover'
+        ? 'Cover'
+        : sp.type === 'intro'
+          ? (isSingle ? 'Buch-Einleitung' : 'Einleitung & Stammgäste')
+          : sp.type === 'guests'
+            ? 'Stammgäste'
+            : sp.type === 'boss'
+              ? (bossUnlocked ? 'Bosskampf' : 'Geheime Bonus-Welt')
+              : `Welt ${sp.sceneIndex + 1}: ${sp.scene?.title || sp.label}${done ? ' (komplett)' : ''}`;
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.className = `book-page-dot${i === idx ? ' is-active' : ''}${done ? ' is-done' : ''}${sp.type === 'boss' ? ' is-boss' : ''}`;
-      tab.textContent = sp.type === 'boss' ? (bossUnlocked ? '⚡' : '🔒') : done ? `${sp.label}✓` : sp.label;
-      tab.title = sp.type === 'scene' ? (sp.scene?.title || sp.label) : sp.label;
+      tab.innerHTML = '<span class="book-page-dot-pip" aria-hidden="true"></span>';
+      tab.setAttribute('aria-label', ariaName);
+      tab.title = ariaName;
       tab.setAttribute('aria-current', i === idx ? 'page' : 'false');
       tab.addEventListener('click', () => {
         if (i === idx) return;

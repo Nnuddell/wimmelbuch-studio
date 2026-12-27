@@ -23,7 +23,9 @@ import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
   createBookshelfBootController,
-  buildBookSpreads,
+  isSinglePageReaderViewport,
+  buildBookPages,
+  mapBookPageIndexOnModeChange,
   clampSpreadIndex,
   renderBookshelfCabinet,
   renderBookReaderContent,
@@ -124,6 +126,7 @@ const state = {
   bookUnlockModalOpen: false,
   bookReaderOpen: false,
   bookReaderTriggerEl: null,
+  bookReaderSinglePage: false,
   bookSpreadIdx: 0,
   bookshelfBoot: null,
   roomTour: null,
@@ -131,6 +134,10 @@ const state = {
   directToShelf: false,
   sitAnimEnabled: true,
   freshUnlockBookId: '',
+  animatedFreshUnlockId: '',
+  prevLockedBookIds: null,
+  unlockingBookIds: new Set(),
+  unlockAnimTimers: new Map(),
   bootSkipGuard: createTwoTapSkipGuard({ windowMs: 2600 }),
   bootSkipHintTimer: 0,
   sceneLoadSeq: 0,
@@ -1077,6 +1084,7 @@ function openBookUnlockModal(bookId) {
   const modal = document.getElementById('book-unlock-modal');
   if (!meta || !modal) return;
   state.pendingUnlockBookId = meta.id;
+  state.freshUnlockBookId = meta.id;
   const coverEl = document.getElementById('book-unlock-cover');
   const wrapEl = document.getElementById('book-unlock-cover-wrap');
   const titleEl = document.getElementById('book-unlock-title');
@@ -1586,11 +1594,34 @@ function ensureBookshelfBoot() {
   if (state.bookshelfBoot) return state.bookshelfBoot;
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   state.bookshelfBoot = createBookshelfBootController({
-    durationMs: 1450,
+    durationMs: 1100,
     reducedMotion,
     instant: Boolean(window.__OFFLINE_BUNDLE__)
   });
   return state.bookshelfBoot;
+}
+
+function queueUnlockAnimation(bookIds = []) {
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  if (reducedMotion) return;
+  for (const rawId of bookIds) {
+    const bookId = String(rawId || '');
+    if (!bookId) continue;
+    state.unlockingBookIds.add(bookId);
+    const prevTimer = state.unlockAnimTimers.get(bookId);
+    if (prevTimer) window.clearTimeout(prevTimer);
+    const timer = window.setTimeout(() => {
+      state.unlockingBookIds.delete(bookId);
+      state.unlockAnimTimers.delete(bookId);
+      document.querySelectorAll('#bookshelf-tiers .book-spine').forEach((el) => {
+        if (el.dataset.bookId === bookId) {
+          el.classList.remove('is-unlocking');
+          el.querySelector('.book-spine-unlock-fx')?.remove();
+        }
+      });
+    }, 1050);
+    state.unlockAnimTimers.set(bookId, timer);
+  }
 }
 
 function hideBootSkipHint() {
@@ -1610,17 +1641,27 @@ function skipBookshelfBoot({ fromUserTap = false } = {}) {
   }
 }
 
-function getActiveBookSpreads() {
-  return buildBookSpreads(state.config, {
+function getReaderSinglePageMode() {
+  return isSinglePageReaderViewport({
+    width: window.innerWidth || 1280,
+    height: window.innerHeight || 720
+  });
+}
+
+function getActiveBookSpreads(singlePage = getReaderSinglePageMode()) {
+  return buildBookPages(state.config, {
     bossScene: state.bossScene,
-    bossUnlocked: state.bossUnlocked
+    bossUnlocked: state.bossUnlocked,
+    singlePage
   });
 }
 
 function renderCurrentBookReader() {
   const stageEl = document.getElementById('book-reader-stage');
   if (!stageEl || !state.config) return;
-  const spreads = getActiveBookSpreads();
+  const singlePage = getReaderSinglePageMode();
+  state.bookReaderSinglePage = singlePage;
+  const spreads = getActiveBookSpreads(singlePage);
   state.bookSpreadIdx = clampSpreadIndex(state.bookSpreadIdx, spreads.length);
   const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
   const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
@@ -1631,6 +1672,7 @@ function renderCurrentBookReader() {
     config: state.config,
     spreads,
     spreadIdx: state.bookSpreadIdx,
+    singlePage,
     foundByScene: state.foundByScene,
     badgesByScene: state.badgesByScene,
     selectedCharId: state.selectedCharId,
@@ -1761,6 +1803,27 @@ function renderBooksShelf() {
   syncBookshelfCoverLayout();
   const shelfBooks = getShelfBooksList();
   recomputeBookUnlocks({ persistNewlyEarned: false });
+  const currentLocked = new Set(
+    shelfBooks
+      .filter((b) => b?.id && state.bookUnlockMap[b.id]?.unlocked === false)
+      .map((b) => b.id)
+  );
+  const newlyUnlockedIds = [];
+  if (state.prevLockedBookIds instanceof Set) {
+    for (const prevId of state.prevLockedBookIds) {
+      if (!currentLocked.has(prevId)) newlyUnlockedIds.push(prevId);
+    }
+  }
+  if (state.freshUnlockBookId && state.freshUnlockBookId !== state.animatedFreshUnlockId && !currentLocked.has(state.freshUnlockBookId)) {
+    state.animatedFreshUnlockId = state.freshUnlockBookId;
+    if (!newlyUnlockedIds.includes(state.freshUnlockBookId)) {
+      newlyUnlockedIds.push(state.freshUnlockBookId);
+    }
+  }
+  state.prevLockedBookIds = currentLocked;
+  if (newlyUnlockedIds.length > 0) {
+    queueUnlockAnimation(newlyUnlockedIds);
+  }
   const tutorialMeta = shelfBooks.find((b) => b.id === 'herr-niemand-tutorial');
   const tutorialProg = tutorialMeta ? computeBookStoredProgress(tutorialMeta) : null;
   const starterBookId = tutorialMeta
@@ -1775,6 +1838,7 @@ function renderBooksShelf() {
     activeBookId: state.bookId,
     starterBookId,
     freshUnlockBookId: state.freshUnlockBookId,
+    unlockingBookIds: state.unlockingBookIds,
     unlockMap: state.bookUnlockMap,
     getBookProgress: (b) => computeBookStoredProgress(b),
     hasBookUpdate: (b) => state.whatsNewItems.some((w) => w.bookId === b.id)
@@ -2781,25 +2845,46 @@ async function init() {
   if (bookStageBody) {
     let swipeStartX = null;
     let swipeStartY = null;
+    let swipeStartTarget = null;
     bookStageBody.addEventListener('pointerdown', (e) => {
-      if (e.target.closest?.('button')) return;
+      if (e.target.closest?.('.book-nav-arrow')) return;
       swipeStartX = e.clientX;
       swipeStartY = e.clientY;
+      swipeStartTarget = e.target;
     });
     bookStageBody.addEventListener('pointerup', (e) => {
       if (swipeStartX === null || swipeStartY === null) return;
       const dx = e.clientX - swipeStartX;
       const dy = e.clientY - swipeStartY;
+      const startTarget = swipeStartTarget;
       swipeStartX = null;
       swipeStartY = null;
-      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipeStartTarget = null;
+      if (Math.abs(dx) >= 32 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        overlays?.suppressNextClick?.(280);
         if (dx < 0) turnBookSpread(state.bookSpreadIdx + 1, 'forward');
         else turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+        return;
+      }
+      if (Math.hypot(dx, dy) < 10 && !startTarget?.closest?.('button, a, input, [role="button"]')) {
+        const spreadWrap = document.getElementById('book-spread-wrap');
+        if (spreadWrap && !spreadWrap.classList.contains('hidden')) {
+          const rect = spreadWrap.getBoundingClientRect();
+          if (rect.width > 0) {
+            const relX = (e.clientX - rect.left) / rect.width;
+            if (relX >= 0 && relX <= 0.16) {
+              turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+            } else if (relX >= 0.84 && relX <= 1) {
+              turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+            }
+          }
+        }
       }
     });
     bookStageBody.addEventListener('pointercancel', () => {
       swipeStartX = null;
       swipeStartY = null;
+      swipeStartTarget = null;
     });
   }
 
@@ -3179,6 +3264,16 @@ async function init() {
   window.addEventListener('resize', () => {
     applyStoryDrawerUi();
     syncBookshelfCoverLayout();
+    if (state.bookReaderOpen && state.config) {
+      const nextSingle = getReaderSinglePageMode();
+      if (nextSingle !== state.bookReaderSinglePage) {
+        const oldPages = getActiveBookSpreads(state.bookReaderSinglePage);
+        const newPages = getActiveBookSpreads(nextSingle);
+        state.bookSpreadIdx = mapBookPageIndexOnModeChange(oldPages, state.bookSpreadIdx, newPages);
+        state.bookReaderSinglePage = nextSingle;
+        renderCurrentBookReader();
+      }
+    }
   }, { passive: true });
 
   document.getElementById('btn-toggle-solutions')?.addEventListener('click', (e) => {

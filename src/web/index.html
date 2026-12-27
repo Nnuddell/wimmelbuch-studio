@@ -184,8 +184,8 @@
           <div class="book-reader-shell">
             <div class="book-reader-topbar">
               <button type="button" class="btn-ghost btn-xs book-back-btn" id="btn-close-book-reader">← Ins Regal</button>
-              <strong class="book-reader-title" id="book-reader-title"></strong>
-              <span class="book-page-counter" id="book-page-counter">Cover</span>
+              <strong class="book-reader-title sr-only" id="book-reader-title"></strong>
+              <span class="book-page-counter sr-only" id="book-page-counter">Cover</span>
             </div>
 
             <div class="book-stage-body" id="book-stage-body">
@@ -195,6 +195,7 @@
 
               <div class="book-spread-wrap hidden" id="book-spread-wrap">
                 <div class="book-spread-board">
+                  <span class="book-bookmark-ribbon" aria-hidden="true"></span>
                   <div class="book-page book-page-left" id="book-page-left"></div>
                   <div class="book-gutter" aria-hidden="true"></div>
                   <div class="book-page book-page-right" id="book-page-right"></div>
