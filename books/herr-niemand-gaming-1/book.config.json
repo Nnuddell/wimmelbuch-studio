@@ -262,24 +262,34 @@
             "speakerName": "Pilz-Rennfahrer",
             "role": "Regenbogen-Looping",
             "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/speaker-toad.png",
+            "audio": "assets/scenes/01-pilzkoenigreich-kart-stau/intro-1.mp3",
+            "voice": "de-de-podcaster-3",
             "fx": "none",
-            "text": "Tschuldigung, 99-%-Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
+            "style": "cheeky, high-energy, slightly sheepish mischievous young cartoon racer grinning proudly, fast and playful",
+            "text": "Tschuldigung, 99-%-Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…",
+            "ttsText": "Tschuldigung, 99-%-Baustelle! <short pause> Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
           },
           {
             "speakerId": "navibot",
             "speakerName": "Navi-Bot 404",
             "role": "Tutorial-Drohne",
             "avatar": "assets/characters/navibot-avatar.png",
-            "fx": "none",
-            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im verbuggten Spielmodul! <short pause> Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
           },
           {
             "speakerId": "niemand",
             "speakerName": "Herr Niemand",
             "role": "Zielperson",
             "avatar": "assets/characters/niemand-avatar.png",
+            "voice": "de-de-storyteller-8",
             "fx": "none",
-            "text": "Mir egal, wer hier wen abschießt. Ich trinke erstmal meinen Kaffee im Bademantel aus."
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Mir egal, wer hier wen abschießt. Ich trinke erstmal meinen Kaffee im Bademantel aus.",
+            "ttsText": "Mir egal, wer hier wen abschießt. <short pause> Ich trinke erstmal meinen Kaffee im Bademantel aus."
           }
         ]
       }
