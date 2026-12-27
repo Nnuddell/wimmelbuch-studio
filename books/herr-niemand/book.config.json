@@ -15,7 +15,9 @@
   },
   "cover": {
     "image": "assets/cover.png",
-    "badgeText": "Erwachsenen-Ausgabe · Satirisch & knifflig"
+    "badgeText": "Erwachsenen-Ausgabe · Satirisch & knifflig",
+    "spineTitle": "Wo ist Herr Niemand?",
+    "spineTag": "BAND 1"
   },
   "intro": {
     "heading": "Akte: Herr Niemand",

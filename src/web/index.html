@@ -114,38 +114,21 @@
   </div>
 
   <main id="app-main">
-    <!-- ÜBERSICHT / COVER -->
+    <!-- ÜBERSICHT / BÜCHERREGAL & DOPPELSEITEN-BUCH -->
     <section id="view-overview" class="view active">
-      <div class="overview-wrap">
-        <section class="books-shelf-section hidden" id="books-shelf-section" aria-label="Buchauswahl">
-          <div class="shelf-head">
-            <span class="shelf-eyebrow">📚 Deine Wimmelbücher</span>
-            <span class="shelf-hint" id="books-shelf-count"></span>
-          </div>
-          <div class="season-switcher hidden" id="season-switcher" role="tablist" aria-label="Staffel wechseln"></div>
-          <div class="books-shelf" id="books-shelf" role="tablist" aria-label="Buch wechseln"></div>
-        </section>
-
-        <div class="hero-banner" id="hero-banner">
-          <img class="hero-banner-img" id="cover-img" src="" alt="Buch-Cover">
-          <div class="hero-banner-scrim" aria-hidden="true"></div>
-          <div class="hero-badge" id="cover-badge"></div>
-          <div class="hero-banner-content">
-            <p class="eyebrow" id="meta-author"></p>
-            <h1 id="meta-title"></h1>
-            <p class="hero-subtitle" id="meta-subtitle"></p>
-            <p class="hero-dedication" id="meta-dedication"></p>
-            <div class="hero-progress-wrap">
-              <div class="hero-progress-track"><div class="hero-progress-fill" id="hero-progress-fill"></div></div>
-              <span class="hero-progress-label" id="hero-progress-label">0 / 0 gefunden</span>
-            </div>
-            <div class="hero-actions">
-              <button class="btn-primary btn-lg" id="btn-start-first">🔍 Jetzt suchen</button>
+      <div class="library-wrap">
+        <div class="bookshelf-boot-bar hidden" id="bookshelf-boot-bar" role="status" aria-live="polite">
+          <div class="bookshelf-boot-card">
+            <span class="bookshelf-boot-title">📚 Bibliothek wird aufgebaut…</span>
+            <div class="bookshelf-boot-track"><div class="bookshelf-boot-fill" id="bookshelf-boot-fill"></div></div>
+            <div class="bookshelf-boot-meta">
+              <span id="bookshelf-boot-pct">0%</span>
+              <span class="bookshelf-boot-skip">Tippen zum Überspringen</span>
             </div>
           </div>
         </div>
 
-        <section class="whats-new-panel hidden" id="whats-new-panel" aria-live="polite">
+        <section class="whats-new-panel shelf-whats-new hidden" id="whats-new-panel" aria-live="polite">
           <div class="whats-new-head">
             <div>
               <span class="whats-new-eyebrow">✨ Was ist neu?</span>
@@ -156,23 +139,44 @@
           <ul class="whats-new-list" id="whats-new-list"></ul>
         </section>
 
-        <section class="section-block characters-strip-section">
-          <div class="section-header-inline">
-            <h2>Stammgäste</h2>
-            <span class="section-inline-hint">Tippen für Steckbrief</span>
+        <div class="bookshelf-cabinet" id="bookshelf-cabinet" aria-label="Wimmelbuch-Bibliothek">
+          <div class="bookshelf-crown" aria-hidden="true">
+            <span class="bookshelf-crown-title">🏛️ Wimmelbuch-Bibliothek</span>
+            <span class="bookshelf-crown-hint">Wähle einen Buchrücken</span>
           </div>
-          <div class="characters-strip" id="characters-grid"></div>
-          <div class="char-detail-drawer hidden" id="character-detail-drawer" role="region" aria-live="polite"></div>
-        </section>
+          <div class="bookshelf-tiers" id="bookshelf-tiers"></div>
+          <div class="bookshelf-base" aria-hidden="true"></div>
+        </div>
 
-        <section class="section-block scenes-section">
-          <div class="section-header">
-            <h2>Alle Welten</h2>
-            <p id="scenes-subtitle">Wähle ein Wimmelbild und steigere dich Schritt für Schritt.</p>
+        <div class="book-reader-stage hidden" id="book-reader-stage" role="dialog" aria-modal="true" aria-labelledby="book-reader-title">
+          <div class="book-reader-backdrop" id="book-reader-backdrop" aria-hidden="true"></div>
+          <div class="book-reader-shell">
+            <div class="book-reader-topbar">
+              <button type="button" class="btn-ghost btn-xs book-back-btn" id="btn-close-book-reader">← Ins Regal</button>
+              <strong class="book-reader-title" id="book-reader-title"></strong>
+              <span class="book-page-counter" id="book-page-counter">Cover</span>
+            </div>
+
+            <div class="book-stage-body" id="book-stage-body">
+              <button type="button" class="book-nav-arrow book-nav-prev" id="btn-book-prev-page" aria-label="Vorherige Seite">‹</button>
+
+              <div class="book-cover-panel" id="book-cover-panel"></div>
+
+              <div class="book-spread-wrap hidden" id="book-spread-wrap">
+                <div class="book-spread-board">
+                  <div class="book-page book-page-left" id="book-page-left"></div>
+                  <div class="book-gutter" aria-hidden="true"></div>
+                  <div class="book-page book-page-right" id="book-page-right"></div>
+                  <div class="book-turn-leaf" id="book-turn-leaf" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <button type="button" class="book-nav-arrow book-nav-next" id="btn-book-next-page" aria-label="Nächste Seite">›</button>
+            </div>
+
+            <nav class="book-page-strip" id="book-page-strip" aria-label="Buchseiten"></nav>
           </div>
-          <div class="scenes-grid" id="scenes-grid"></div>
-          <div class="secret-boss-slot hidden" id="secret-boss-slot"></div>
-        </section>
+        </div>
       </div>
     </section>
 

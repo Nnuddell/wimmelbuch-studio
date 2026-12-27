@@ -17,7 +17,9 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "spread-wrap",
-    "badgeText": "BUCH 1 · PROLOG & TUTORIAL"
+    "badgeText": "BUCH 1 · PROLOG & TUTORIAL",
+    "spineTitle": "Tag 1: Treppenhaus",
+    "spineTag": "TUTORIAL"
   },
   "intro": {
     "heading": "Tag 1: Im Treppenhaus",

@@ -8,8 +8,135 @@ const cmd = args[0];
 function usage() {
   console.error('Nutzung:');
   console.error('  node src/scripts/patch-blend.mjs extract <scene.png> <cx> <cy> <patchPx> <outPatch.png>');
+  console.error('  node src/scripts/patch-blend.mjs compare <baseScene.png> <editedPatch.png> <meta.json> <outCompare.png> [--feather 22]');
   console.error('  node src/scripts/patch-blend.mjs blend <baseScene.png> <editedPatch.png> <meta.json> <outScene.png> [--feather 22]');
   process.exit(1);
+}
+
+function escapeXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function cmdCompare() {
+  const [, baseScene, editedPatch, metaPath, outCompare] = args;
+  if (!baseScene || !editedPatch || !metaPath || !outCompare) usage();
+
+  let feather = 22;
+  const fIdx = args.indexOf('--feather');
+  if (fIdx !== -1 && args[fIdx + 1]) feather = Math.max(2, Number(args[fIdx + 1]) || 22);
+
+  const meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+  const { left, top, width, height, imgW, imgH, cx, cy } = meta;
+
+  const baseMeta = await sharp(baseScene).metadata();
+  if (baseMeta.width !== imgW || baseMeta.height !== imgH) {
+    throw new Error(`Bildgröße stimmt nicht überein: ${baseMeta.width}x${baseMeta.height} vs ${imgW}x${imgH}`);
+  }
+
+  const [beforeBuf, afterBuf] = await Promise.all([
+    sharp(baseScene).extract({ left, top, width, height }).removeAlpha().raw().toBuffer(),
+    sharp(editedPatch).resize(width, height, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer()
+  ]);
+
+  const diffBuf = Buffer.alloc(width * height * 3);
+  const fadeLeft = left > 0;
+  const fadeRight = left + width < imgW;
+  const fadeTop = top > 0;
+  const fadeBottom = top + height < imgH;
+
+  let diffSum = 0;
+  let changedCnt = 0;
+  let edgeDiffSum = 0;
+  let edgeCnt = 0;
+  const totalPx = width * height;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 3;
+      const d = (
+        Math.abs(afterBuf[i] - beforeBuf[i]) +
+        Math.abs(afterBuf[i + 1] - beforeBuf[i + 1]) +
+        Math.abs(afterBuf[i + 2] - beforeBuf[i + 2])
+      ) / 3;
+      diffSum += d;
+      if (d > 22) changedCnt++;
+
+      const onEdge = (fadeLeft && x < feather)
+        || (fadeRight && x >= width - feather)
+        || (fadeTop && y < feather)
+        || (fadeBottom && y >= height - feather);
+      if (onEdge) {
+        edgeDiffSum += d;
+        edgeCnt++;
+      }
+
+      // Diff heatmap: neutral gray base, cyan for subtle changes, magenta/yellow for strong changes
+      const baseGray = Math.round((beforeBuf[i] * 0.299 + beforeBuf[i + 1] * 0.587 + beforeBuf[i + 2] * 0.114) * 0.42);
+      if (d <= 8) {
+        diffBuf[i] = baseGray;
+        diffBuf[i + 1] = baseGray;
+        diffBuf[i + 2] = baseGray;
+      } else if (d <= 28) {
+        const t = (d - 8) / 20;
+        diffBuf[i] = Math.round(baseGray * (1 - t));
+        diffBuf[i + 1] = Math.round(baseGray + (220 - baseGray) * t);
+        diffBuf[i + 2] = Math.round(baseGray + (255 - baseGray) * t);
+      } else {
+        const t = Math.min(1, (d - 28) / 48);
+        diffBuf[i] = Math.round(235 + 20 * t);
+        diffBuf[i + 1] = Math.round(45 + 165 * t * (d > 65 ? 1 : 0));
+        diffBuf[i + 2] = Math.round(180 * (1 - t * 0.8));
+      }
+    }
+  }
+
+  const meanDiff = Number((diffSum / Math.max(1, totalPx)).toFixed(2));
+  const changedPct = Number(((changedCnt / Math.max(1, totalPx)) * 100).toFixed(1));
+  const edgeDiff = Number((edgeDiffSum / Math.max(1, edgeCnt)).toFixed(2));
+  const edgeWarn = edgeDiff > 18;
+
+  const panelW = Math.min(540, Math.max(320, width));
+  const panelH = Math.round((height / width) * panelW);
+  const pad = 12;
+  const hdrH = 54;
+  const sheetW = panelW * 3 + pad * 4;
+  const sheetH = hdrH + panelH + 34 + pad;
+
+  const [beforePng, afterPng, diffPng] = await Promise.all([
+    sharp(beforeBuf, { raw: { width, height, channels: 3 } }).resize(panelW, panelH, { fit: 'fill' }).png().toBuffer(),
+    sharp(afterBuf, { raw: { width, height, channels: 3 } }).resize(panelW, panelH, { fit: 'fill' }).png().toBuffer(),
+    sharp(diffBuf, { raw: { width, height, channels: 3 } }).resize(panelW, panelH, { fit: 'fill' }).png().toBuffer()
+  ]);
+
+  const hdrColor = edgeWarn ? '#991b1b' : '#0f172a';
+  const hdrTitle = `Patch (${Number(cx).toFixed(3)}, ${Number(cy).toFixed(3)}) · ${width}×${height} px · feather=${feather}px`;
+  const hdrStats = `meanDiff=${meanDiff} · changed=${changedPct}% · edgeDiff=${edgeDiff}${edgeWarn ? ' ⚠ HOHER RAND-SPRUNG!' : ' ✓ Rand OK'}`;
+
+  const overlaySvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${sheetW}" height="${sheetH}">
+    <rect width="${sheetW}" height="${sheetH}" fill="#1e293b"/>
+    <rect x="${pad}" y="8" width="${sheetW - pad * 2}" height="42" rx="8" fill="${hdrColor}"/>
+    <text x="${pad + 14}" y="26" fill="#ffffff" font-size="14" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(hdrTitle)}</text>
+    <text x="${pad + 14}" y="44" fill="${edgeWarn ? '#fef08a' : '#86efac'}" font-size="12" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(hdrStats)}</text>
+    <text x="${pad + panelW / 2}" y="${hdrH + panelH + 22}" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="Arial, sans-serif" font-weight="bold">VORHER (Original)</text>
+    <text x="${pad * 2 + panelW * 1.5}" y="${hdrH + panelH + 22}" text-anchor="middle" fill="#86efac" font-size="13" font-family="Arial, sans-serif" font-weight="bold">NACHHER (Neu)</text>
+    <text x="${pad * 3 + panelW * 2.5}" y="${hdrH + panelH + 22}" text-anchor="middle" fill="#f472b6" font-size="13" font-family="Arial, sans-serif" font-weight="bold">DIFF-HEATMAP (Cyan/Magenta)</text>
+  </svg>`);
+
+  await fs.mkdir(path.dirname(outCompare), { recursive: true });
+  await sharp({ create: { width: sheetW, height: sheetH, channels: 4, background: { r: 30, g: 41, b: 59, alpha: 1 } } })
+    .composite([
+      { input: overlaySvg, left: 0, top: 0 },
+      { input: beforePng, left: pad, top: hdrH },
+      { input: afterPng, left: pad * 2 + panelW, top: hdrH },
+      { input: diffPng, left: pad * 3 + panelW * 2, top: hdrH }
+    ])
+    .png()
+    .toFile(outCompare);
+
+  console.log(JSON.stringify({ ok: true, outCompare, meanDiff, changedPct, edgeDiff, edgeWarn, feather }));
 }
 
 async function cmdExtract() {
@@ -114,6 +241,7 @@ async function cmdBlend() {
 
 (async () => {
   if (cmd === 'extract') await cmdExtract();
+  else if (cmd === 'compare') await cmdCompare();
   else if (cmd === 'blend') await cmdBlend();
   else usage();
 })().catch((err) => {

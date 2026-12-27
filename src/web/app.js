@@ -10,6 +10,14 @@ import {
   showWorldIntroBriefing
 } from './story-intro.js';
 import { createTutorialCoach } from './tutorial-coach.js';
+import {
+  createBookshelfBootController,
+  buildBookSpreads,
+  clampSpreadIndex,
+  renderBookshelfCabinet,
+  renderBookReaderContent,
+  triggerBookPageTurnFx
+} from './bookshelf-ui.js';
 let qaMod = null;
 
 function getAppChannel() {
@@ -118,6 +126,9 @@ const state = {
   lootInventory: {},
   resetModalOpen: false,
   bookUnlockModalOpen: false,
+  bookReaderOpen: false,
+  bookSpreadIdx: 0,
+  bookshelfBoot: null,
   sceneLoadSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
@@ -1452,69 +1463,9 @@ function initBossStateForCurrentBook() {
 }
 
 function renderSecretBossSlot() {
-  const slot = document.getElementById('secret-boss-slot');
-  if (!slot) return;
-  if (!state.bossScene || !state.bossUnlocked) {
-    slot.classList.add('hidden');
-    slot.innerHTML = '';
-    return;
+  if (state.bookReaderOpen) {
+    renderCurrentBookReader();
   }
-  const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
-  const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
-  const hasBest = victorious && Number.isFinite(bestMs) && bestMs > 0;
-  const thumbHtml = state.bossScene.thumb
-    ? `<div class="secret-boss-thumb"><img src="${escapeHtml(assetUrl(state.bossScene.thumb))}" alt="${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}"></div>`
-    : '';
-  slot.classList.remove('hidden');
-  slot.innerHTML = `
-    <article class="secret-boss-card">
-      ${thumbHtml}
-      <div class="secret-boss-content">
-        <span class="secret-boss-eyebrow">⚡ Geheime Bonus-Welt 9 · Freigeschaltet</span>
-        <h3>${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}</h3>
-        <p>${escapeHtml(state.bossScene.subtitle || 'Plot-Twist aus der Thermoskanne · 3-Phasen-Bosskampf')}</p>
-        ${hasBest ? `<span class="secret-boss-record">🏆 Bestzeit: ${escapeHtml(formatBossDuration(bestMs))}</span>` : ''}
-      </div>
-      <div class="secret-boss-actions">
-        <button type="button" class="btn-primary btn-sm" id="btn-secret-boss-start">⚔️ Bosskampf starten</button>
-        <button type="button" class="btn-secondary btn-sm" id="btn-secret-boss-intro">🌀 Intro nochmal abspielen</button>
-        ${victorious ? '<button type="button" class="btn-ghost btn-sm" id="btn-secret-boss-cert">📜 Urkunde ansehen</button>' : ''}
-      </div>
-    </article>
-  `;
-  slot.querySelector('#btn-secret-boss-start')?.addEventListener('click', () => {
-    enterSearchFullscreen();
-    startBossBattle();
-  });
-  slot.querySelector('#btn-secret-boss-intro')?.addEventListener('click', () => triggerBossIntro());
-  slot.querySelector('#btn-secret-boss-cert')?.addEventListener('click', async () => {
-    const mod = await loadBossModule();
-    const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-    state.nav?.push('overlay', { id: 'boss-victory' });
-    state.bossVictoryHandle = mod.showBossVictoryOverlay({
-      elapsedMs: bestMs || 0,
-      bestMs: bestMs || 0,
-      isNewRecord: false,
-      totalMainTargets: total || 106,
-      soundEnabled: state.soundEnabled,
-      onReplayFight: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        enterSearchFullscreen();
-        startBossBattle();
-      },
-      onReplayIntro: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        triggerBossIntro();
-      },
-      onBackOverview: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        switchView('overview');
-      }
-    });
-  });
 }
 
 function loadSeenIntros() {
@@ -2095,6 +2046,7 @@ function closeBookUnlockModal({ fromHistory = false } = {}) {
 }
 
 function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
+  skipBookshelfBoot();
   const panelUrls = Array.isArray(window.__OFFLINE_BUNDLE__?.introAssets) && window.__OFFLINE_BUNDLE__.introAssets.some(Boolean)
     ? window.__OFFLINE_BUNDLE__.introAssets
     : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
@@ -2181,7 +2133,7 @@ function ensureTutorialCoach(scene, { force = false } = {}) {
   state.tutorialCoach.start({ startStep: 0 });
 }
 
-function switchView(viewName, { fromHistory = false } = {}) {
+function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}) {
   const prevView = state.currentView;
   setSettingsOpen(false, { fromHistory: true });
   closeWorldIntroIfOpen({ silent: true, fromHistory: true });
@@ -2201,8 +2153,17 @@ function switchView(viewName, { fromHistory = false } = {}) {
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
     exitSearchFullscreen();
+    if (!keepBookOpen && state.bookReaderOpen) {
+      state.bookReaderOpen = false;
+      document.getElementById('book-reader-stage')?.classList.add('hidden');
+    } else if (keepBookOpen && state.bookReaderOpen) {
+      const spreads = getActiveBookSpreads();
+      const targetSpread = spreads.findIndex((sp) => sp.type === 'scene' && sp.sceneIndex === state.currentSceneIdx);
+      if (targetSpread >= 0) state.bookSpreadIdx = targetSpread;
+      document.getElementById('book-reader-stage')?.classList.remove('hidden');
+    }
     if (!fromHistory && prevView === 'search') {
-      state.nav?.replaceCurrent('overview', null);
+      state.nav?.replaceCurrent(state.bookReaderOpen ? 'book-open' : 'overview', state.bookReaderOpen ? { bookId: state.bookId } : null);
     }
     renderOverview();
   } else if (viewName === 'search') {
@@ -2215,7 +2176,7 @@ function switchView(viewName, { fromHistory = false } = {}) {
     applyStoryDrawerUi();
     requestAnimationFrame(() => {
       activateViewerMode(false);
-  state.viewer?.handleResize();
+      state.viewer?.handleResize();
       syncFullscreenButtonVisibility();
     });
     openScene(state.currentSceneIdx);
@@ -2226,6 +2187,8 @@ function switchView(viewName, { fromHistory = false } = {}) {
     state.viewer3d?.pause();
     clearHudIdleTimer();
     exitSearchFullscreen();
+    state.bookReaderOpen = false;
+    document.getElementById('book-reader-stage')?.classList.add('hidden');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
     if (state.editor) state.editor.load(state.bookId, state.config, state.currentSceneIdx);
   }
@@ -2337,183 +2300,219 @@ function closeLootboxReveal({ fromHistory = false } = {}) {
   wakeSearchHud();
 }
 
-function renderBooksShelf() {
-  const section = document.getElementById('books-shelf-section');
-  const switcher = document.getElementById('season-switcher');
-  const shelf = document.getElementById('books-shelf');
-  const countEl = document.getElementById('books-shelf-count');
-  if (!section || !shelf) return;
+function getShelfBooksList() {
+  if (Array.isArray(state.books) && state.books.length > 0) return state.books;
+  if (!state.config) return [];
+  const mainScenes = getMainScenes();
+  const totalTargets = mainScenes.reduce((acc, s) => acc + (s.targets?.length || 0), 0);
+  return [{
+    id: state.bookId,
+    season: getBookSeason(state.config),
+    seasonTitle: state.config.meta?.seasonTitle || '',
+    order: Number.isFinite(Number(state.config.meta?.order)) ? Number(state.config.meta.order) : 1,
+    isTutorial: Boolean(state.config.meta?.isTutorial),
+    title: state.config.meta?.title || state.bookId,
+    spineTitle: state.config.cover?.spineTitle || state.config.meta?.title || state.bookId,
+    spineTag: state.config.cover?.spineTag || '',
+    primaryColor: state.config.theme?.primaryColor || '#881337',
+    accentColor: state.config.theme?.accentColor || '#D97706',
+    paperColor: state.config.theme?.paperColor || '#FAF8F3',
+    devOnly: Boolean(state.config.meta?.devOnly),
+    sceneCount: mainScenes.length,
+    totalTargets,
+    scenes: mainScenes.map((s) => ({ id: s.id }))
+  }];
+}
 
-  if (!Array.isArray(state.books) || state.books.length <= 1) {
-    section.classList.add('hidden');
-    switcher?.classList.add('hidden');
-    shelf.innerHTML = '';
-    return;
+function getBookshelfBootDom() {
+  return {
+    cabinetEl: document.getElementById('bookshelf-cabinet'),
+    bootBarEl: document.getElementById('bookshelf-boot-bar'),
+    fillEl: document.getElementById('bookshelf-boot-fill'),
+    pctEl: document.getElementById('bookshelf-boot-pct')
+  };
+}
+
+function ensureBookshelfBoot() {
+  if (state.bookshelfBoot) return state.bookshelfBoot;
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  state.bookshelfBoot = createBookshelfBootController({
+    durationMs: 2650,
+    reducedMotion,
+    instant: Boolean(window.__OFFLINE_BUNDLE__)
+  });
+  return state.bookshelfBoot;
+}
+
+function skipBookshelfBoot() {
+  state.bookshelfBoot?.skip(getBookshelfBootDom());
+}
+
+function getActiveBookSpreads() {
+  return buildBookSpreads(state.config, {
+    bossScene: state.bossScene,
+    bossUnlocked: state.bossUnlocked
+  });
+}
+
+function renderCurrentBookReader() {
+  const stageEl = document.getElementById('book-reader-stage');
+  if (!stageEl || !state.config) return;
+  const spreads = getActiveBookSpreads();
+  state.bookSpreadIdx = clampSpreadIndex(state.bookSpreadIdx, spreads.length);
+  const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
+  const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
+  const bossBestText = victorious && Number.isFinite(bestMs) && bestMs > 0 ? formatBossDuration(bestMs) : '';
+
+  renderBookReaderContent({
+    stageEl,
+    config: state.config,
+    spreads,
+    spreadIdx: state.bookSpreadIdx,
+    foundByScene: state.foundByScene,
+    badgesByScene: state.badgesByScene,
+    selectedCharId: state.selectedCharId,
+    qaReviewed: state.qaReviewed,
+    qaEnabled: Boolean(state.qaEnabled && qaMod),
+    getReviewKey: qaMod ? (sceneId) => qaMod.getSceneReviewKey(state.bookId, sceneId) : null,
+    bossUnlocked: state.bossUnlocked,
+    bossVictorious: victorious,
+    bossBestText,
+    resumeInfo: getResumeTargetScene(),
+    assetUrl,
+    onOpenSpread: (nextIdx, direction) => turnBookSpread(nextIdx, direction),
+    onClose: () => closeBookReader(),
+    onOpenScene: (sceneIdx) => {
+      unlockStoryAudio();
+      enterSearchFullscreen();
+      state.currentSceneIdx = sceneIdx;
+      switchView('search');
+    },
+    onSelectChar: (charId) => {
+      state.selectedCharId = state.selectedCharId === charId ? null : charId;
+      renderCurrentBookReader();
+    },
+    onThermosTap: () => {
+      if (!state.bossScene) return;
+      const now = Date.now();
+      if (now - state.thermosLastTapAt > 2500) {
+        state.thermosTapCount = 0;
+      }
+      state.thermosLastTapAt = now;
+      state.thermosTapCount += 1;
+      if (state.thermosTapCount >= 5) {
+        state.thermosTapCount = 0;
+        unlockBossAndPersist();
+        triggerBossIntro();
+      }
+    },
+    onStartBoss: () => {
+      enterSearchFullscreen();
+      startBossBattle();
+    },
+    onReplayBossIntro: () => triggerBossIntro(),
+    onShowBossCert: async () => {
+      const mod = await loadBossModule();
+      const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
+      state.nav?.push('overlay', { id: 'boss-victory' });
+      state.bossVictoryHandle = mod.showBossVictoryOverlay({
+        elapsedMs: bestMs || 0,
+        bestMs: bestMs || 0,
+        isNewRecord: false,
+        totalMainTargets: total || 106,
+        soundEnabled: state.soundEnabled,
+        onReplayFight: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          enterSearchFullscreen();
+          startBossBattle();
+        },
+        onReplayIntro: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          triggerBossIntro();
+        },
+        onBackOverview: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          switchView('overview', { keepBookOpen: false });
+        }
+      });
+    }
+  });
+}
+
+function openBookReader({ spreadIdx = 0, fromHistory = false } = {}) {
+  if (!state.config) return;
+  skipBookshelfBoot();
+  const wasOpen = state.bookReaderOpen;
+  state.bookReaderOpen = true;
+  const spreads = getActiveBookSpreads();
+  state.bookSpreadIdx = clampSpreadIndex(spreadIdx, spreads.length);
+  const stageEl = document.getElementById('book-reader-stage');
+  stageEl?.classList.remove('hidden');
+  renderCurrentBookReader();
+  if (!fromHistory && !wasOpen) {
+    state.nav?.push('book-open', { bookId: state.bookId });
   }
+}
 
+function closeBookReader({ fromHistory = false } = {}) {
+  if (!state.bookReaderOpen) return;
+  state.bookReaderOpen = false;
+  document.getElementById('book-reader-stage')?.classList.add('hidden');
+  if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
+}
+
+function turnBookSpread(nextIdx, direction = 'forward') {
+  const spreads = getActiveBookSpreads();
+  const clamped = clampSpreadIndex(nextIdx, spreads.length);
+  if (clamped === state.bookSpreadIdx) return;
+  const dir = direction || (clamped > state.bookSpreadIdx ? 'forward' : 'backward');
+  state.bookSpreadIdx = clamped;
+  const stageEl = document.getElementById('book-reader-stage');
+  triggerBookPageTurnFx(stageEl, dir);
+  renderCurrentBookReader();
+}
+
+function renderBooksShelf() {
+  const tiersEl = document.getElementById('bookshelf-tiers');
+  if (!tiersEl) return;
+  const shelfBooks = getShelfBooksList();
   recomputeBookUnlocks({ persistNewlyEarned: false });
 
-  const seasonGroups = getSeasonGroups(state.books);
-  const activeBookMeta = state.books.find((b) => b.id === state.bookId);
-  const activeSeason = getBookSeason(activeBookMeta || state.books[0]);
-  const activeGroup = seasonGroups.find((g) => g.season === activeSeason) || seasonGroups[0];
-  const shelfBooks = activeGroup ? activeGroup.books : state.books;
-
-  if (switcher) {
-    if (seasonGroups.length >= 2) {
-      switcher.classList.remove('hidden');
-      switcher.innerHTML = '';
-      for (const group of seasonGroups) {
-        const isCurrent = group.season === activeGroup.season;
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = `season-tab-btn${isCurrent ? ' is-active' : ''}`;
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
-        tab.textContent = group.title;
-        tab.addEventListener('click', () => {
-          if (isCurrent) return;
-          const targetBookId = pickInitialBookId(group.books, state.bookUnlockMap, {
-            defaultBookId: group.books[0]?.id
-          });
-          if (targetBookId) {
-            try {
-              localStorage.setItem(LAST_BOOK_KEY, targetBookId);
-            } catch {
-              // Storage optional
-            }
-            loadBook(targetBookId);
-          }
-        });
-        switcher.appendChild(tab);
-      }
-    } else {
-      switcher.classList.add('hidden');
-      switcher.innerHTML = '';
-    }
-  }
-
-  section.classList.remove('hidden');
-  const unlockedCount = shelfBooks.filter((b) => state.bookUnlockMap[b.id]?.unlocked !== false).length;
-  if (countEl) countEl.textContent = `${unlockedCount} / ${shelfBooks.length} freigeschaltet`;
-  shelf.innerHTML = '';
-
-  let activeCard = null;
-  shelfBooks.forEach((b, idx) => {
-    const isActive = b.id === state.bookId;
-    const unlockInfo = state.bookUnlockMap[b.id] || { unlocked: true };
-    const isLocked = unlockInfo.unlocked === false;
-    const prog = computeBookStoredProgress(b);
-    const sceneCount = Number(b.sceneCount || b.scenes?.length || 0);
-    const sceneLabel = `${sceneCount} ${sceneCount === 1 ? 'Welt' : 'Welten'}`;
-    const coverSrc = b.cover || '';
-
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = `book-shelf-card${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}`;
-    card.dataset.bookId = b.id;
-    card.dataset.locked = isLocked ? 'true' : 'false';
-    card.setAttribute('role', 'tab');
-    card.setAttribute('aria-selected', isActive ? 'true' : 'false');
-    card.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
-
-    const pillHtml = isLocked
-      ? '<span class="book-shelf-pill is-locked">🔒 Gesperrt</span>'
-      : isActive
-        ? '<span class="book-shelf-pill is-active">Aktiv</span>'
-        : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '');
-
-    const metaText = isLocked
-      ? (unlockInfo.requiresBoss
-        ? `Erst Endboss in Buch ${idx} besiegen`
-        : `Erst Buch ${idx} (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}) abschließen`)
-      : `${sceneLabel}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}`;
-
-    card.innerHTML = `
-      <div class="book-shelf-thumb${b.coverLayout === 'spread-wrap' ? ' is-spread-wrap' : ''}">
-        ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title || b.id)}" loading="lazy">` : ''}
-        ${pillHtml}
-      </div>
-      <div class="book-shelf-body">
-        <span class="book-shelf-title">${escapeHtml(b.title || b.id)}</span>
-        <span class="book-shelf-meta">${escapeHtml(metaText)}</span>
-        <div class="book-shelf-track"><div class="book-shelf-fill" style="width:${isLocked ? 0 : prog.pct}%"></div></div>
-      </div>
-    `;
-    card.addEventListener('click', () => {
-      if (isLocked) {
-        card.classList.remove('is-shake');
-        void card.offsetWidth;
-        card.classList.add('is-shake');
-        vibrateFeedback([30, 40, 30]);
-        const freeplayHint = isQaAllowed() ? ' – oder aktiviere den Freispiel-Modus unter ⚙️.' : '.';
-        showToast(
-          unlockInfo.requiresBoss
-            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“${freeplayHint}`
-            : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal})${freeplayHint}`,
-          'info'
-        );
-        return;
-      }
+  renderBookshelfCabinet(tiersEl, {
+    books: shelfBooks,
+    activeBookId: state.bookId,
+    unlockMap: state.bookUnlockMap,
+    getBookProgress: (b) => computeBookStoredProgress(b),
+    hasBookUpdate: (b) => state.whatsNewItems.some((w) => w.bookId === b.id)
+      || (b.id === state.bookId && Object.keys(state.badgesByScene || {}).length > 0),
+    onLockedTap: (b, unlockInfo) => {
+      vibrateFeedback([30, 40, 30]);
+      const freeplayHint = isQaAllowed() ? ' – oder aktiviere den Freispiel-Modus unter ⚙️.' : '.';
+      showToast(
+        unlockInfo.requiresBoss
+          ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“${freeplayHint}`
+          : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal})${freeplayHint}`,
+        'info'
+      );
+    },
+    onSelectBook: async (b) => {
+      skipBookshelfBoot();
       if (b.id !== state.bookId) {
         try {
           localStorage.setItem(LAST_BOOK_KEY, b.id);
         } catch {
           // Storage optional
         }
-        loadBook(b.id);
+        await loadBook(b.id);
       }
-    });
-    if (isActive) activeCard = card;
-    shelf.appendChild(card);
-
-    if (idx < shelfBooks.length - 1) {
-      const nextBook = shelfBooks[idx + 1];
-      const nextUnlocked = state.bookUnlockMap[nextBook.id]?.unlocked !== false;
-      const arrow = document.createElement('span');
-      arrow.className = `shelf-arrow${nextUnlocked ? ' is-unlocked' : ' is-locked'}`;
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '→';
-      shelf.appendChild(arrow);
+      openBookReader({ spreadIdx: 0 });
     }
   });
-
-  if (activeCard && typeof activeCard.scrollIntoView === 'function') {
-    requestAnimationFrame(() => {
-      activeCard.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    });
-  }
-}
-
-function renderCharacterDetailDrawer() {
-  const drawer = document.getElementById('character-detail-drawer');
-  if (!drawer) return;
-  const ch = (state.config?.characters || []).find((c) => c.id === state.selectedCharId);
-  if (!ch) {
-    drawer.classList.add('hidden');
-    drawer.innerHTML = '';
-    return;
-  }
-  drawer.innerHTML = `
-    <div class="char-detail-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
-      <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
-    </div>
-    <div class="char-detail-copy">
-      <span class="char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
-      <h3>${escapeHtml(ch.name)}</h3>
-      <p>${escapeHtml(ch.description || '')}</p>
-    </div>
-    <button type="button" class="btn-ghost btn-xs char-detail-close" id="btn-close-char-detail" aria-label="Steckbrief schließen">✕</button>
-  `;
-  drawer.querySelector('#btn-close-char-detail')?.addEventListener('click', () => {
-    state.selectedCharId = null;
-    document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
-      el.classList.remove('is-selected');
-      el.setAttribute('aria-expanded', 'false');
-    });
-    renderCharacterDetailDrawer();
-  });
-  drawer.classList.remove('hidden');
 }
 
 function renderOverview() {
@@ -2524,136 +2523,16 @@ function renderOverview() {
   document.getElementById('topbar-title').textContent = cfg.meta.title;
 
   renderBooksShelf();
-
-  const heroBanner = document.getElementById('hero-banner');
-  if (heroBanner) heroBanner.classList.toggle('is-spread-wrap', cfg.cover?.layout === 'spread-wrap');
-  document.getElementById('cover-img').src = assetUrl(cfg.cover?.image || '');
-  document.getElementById('cover-badge').textContent = cfg.cover?.badgeText || `${getMainScenes().length} Welten`;
-  document.getElementById('meta-author').textContent = cfg.meta.author || 'Wimmelbuch Studio';
-  document.getElementById('meta-title').textContent = cfg.meta.title;
-  document.getElementById('meta-subtitle').textContent = cfg.meta.subtitle;
-  document.getElementById('meta-dedication').textContent = cfg.meta.dedication || '';
-
-  const prog = computeMainProgress(cfg.scenes, state.foundByScene);
-  const heroPct = prog.total > 0 ? Math.round((prog.found / prog.total) * 100) : 0;
-  const heroFill = document.getElementById('hero-progress-fill');
-  const heroLbl = document.getElementById('hero-progress-label');
-  if (heroFill) heroFill.style.width = `${heroPct}%`;
-  if (heroLbl) heroLbl.textContent = `${prog.found} / ${prog.total} gefunden`;
-
-  const charGrid = document.getElementById('characters-grid');
-  charGrid.innerHTML = '';
-  if (state.selectedCharId && !(cfg.characters || []).some((c) => c.id === state.selectedCharId)) {
-    state.selectedCharId = null;
-  }
-  for (const ch of cfg.characters || []) {
-    const isSelected = ch.id === state.selectedCharId;
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = `char-chip${isSelected ? ' is-selected' : ''}`;
-    chip.dataset.charId = ch.id || '';
-    chip.setAttribute('aria-expanded', isSelected ? 'true' : 'false');
-    chip.innerHTML = `
-      <span class="char-chip-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
-        <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
-      </span>
-      <span class="char-chip-name">${escapeHtml(ch.name)}</span>
-    `;
-    chip.addEventListener('click', () => {
-      if (ch.id === 'thermos' && state.bossScene) {
-        const now = Date.now();
-        if (now - state.thermosLastTapAt > 2500) {
-          state.thermosTapCount = 0;
-        }
-        state.thermosLastTapAt = now;
-        state.thermosTapCount += 1;
-        if (state.thermosTapCount >= 5) {
-          state.thermosTapCount = 0;
-          unlockBossAndPersist();
-          triggerBossIntro();
-          return;
-        }
-      }
-      state.selectedCharId = state.selectedCharId === ch.id ? null : ch.id;
-      document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
-        const active = el.dataset.charId === state.selectedCharId;
-        el.classList.toggle('is-selected', active);
-        el.setAttribute('aria-expanded', active ? 'true' : 'false');
-      });
-      renderCharacterDetailDrawer();
-    });
-    charGrid.appendChild(chip);
-  }
-  renderCharacterDetailDrawer();
-
   renderWhatsNewPanel();
-
-  const sceneGrid = document.getElementById('scenes-grid');
-  sceneGrid.innerHTML = '';
-  getMainScenes().forEach((scene, mainIdx) => {
-    const targets = scene.targets || [];
-    const foundSet = new Set(state.foundByScene[scene.id] || []);
-    const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
-    const pct = targets.length > 0 ? Math.round((foundCount / targets.length) * 100) : 0;
-    const done = targets.length > 0 && foundCount === targets.length;
-    const badgeState = state.badgesByScene?.[scene.id] || '';
-    const updateBadgeHtml = badgeState === 'new'
-      ? '<span class="scene-update-badge is-new">NEU</span>'
-      : badgeState === 'updated'
-        ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>'
-        : '';
-    const qaDone = state.qaEnabled && qaMod && Boolean(state.qaReviewed[qaMod.getSceneReviewKey(state.bookId, scene.id)]);
-    const qaBadgeHtml = qaDone ? '<span class="scene-qa-badge">✓ QA</span>' : '';
-
-    const card = document.createElement('article');
-    card.className = 'scene-card';
-    card.dataset.sceneId = scene.id;
-    card.innerHTML = `
-      <div class="scene-thumb">
-        <img src="${escapeHtml(assetUrl(scene.thumb || scene.image))}" alt="${escapeHtml(scene.title)}">
-        <span class="scene-num-badge">Szene ${mainIdx + 1}</span>
-        ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
-        ${updateBadgeHtml}
-        ${qaBadgeHtml}
-      </div>
-      <div class="scene-card-body">
-        <div class="scene-card-tags">
-          <span class="meta-tag">${escapeHtml(scene.world || 'Welt')}</span>
-          <span class="meta-tag meta-tag-soft">${escapeHtml(scene.style || 'Wimmelbild')}</span>
-        </div>
-        <h3>${escapeHtml(scene.title)}</h3>
-        <div class="scene-stars-row">
-          <span class="stars">${renderStars(scene.difficulty)}</span>
-          <span class="scene-count-label">${foundCount} / ${targets.length}</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-      </div>
-    `;
-    card.addEventListener('click', () => {
-      unlockStoryAudio();
-      enterSearchFullscreen();
-      state.currentSceneIdx = mainIdx;
-      switchView('search');
-    });
-    sceneGrid.appendChild(card);
-  });
-
-  const startBtn = document.getElementById('btn-start-first');
-  if (startBtn) {
-    const resume = getResumeTargetScene();
-    if (!resume.scene) {
-      startBtn.textContent = '🔍 Jetzt suchen';
-    } else if (resume.allDone) {
-      startBtn.textContent = '🔍 Nochmal erkunden';
-    } else if (resume.anyFound) {
-      startBtn.textContent = `🔍 Weiter in Szene ${resume.idx + 1} (${resume.foundCount}/${resume.total})`;
-    } else {
-      startBtn.textContent = '🔍 Jetzt suchen';
-    }
+  if (state.bookReaderOpen) {
+    renderCurrentBookReader();
   }
-
-  renderSecretBossSlot();
   updateGlobalProgress();
+
+  const boot = ensureBookshelfBoot();
+  if (!boot.hasCompleted() && !boot.isRunning() && !state.introComicHandle && !state.bookReaderOpen) {
+    boot.start(getBookshelfBootDom());
+  }
 }
 
 function startTimer() {
@@ -3227,8 +3106,18 @@ async function init() {
           return;
         }
       }
+      if (prev?.level === 'book-open' && next?.level === 'overview') {
+        closeBookReader({ fromHistory: true });
+        return;
+      }
+      if (prev?.level === 'search' && next?.level === 'book-open') {
+        switchView('overview', { fromHistory: true, keepBookOpen: true });
+        return;
+      }
       if (next?.level === 'overview' && state.currentView === 'search') {
-        switchView('overview', { fromHistory: true });
+        switchView('overview', { fromHistory: true, keepBookOpen: false });
+      } else if (next?.level === 'book-open' && state.currentView === 'search') {
+        switchView('overview', { fromHistory: true, keepBookOpen: true });
       } else if (next?.level === 'search' && state.currentView !== 'search') {
         switchView('search', { fromHistory: true });
       }
@@ -3402,19 +3291,75 @@ async function init() {
   updateFreeplayUi();
 
   // Events
-  document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
-  document.getElementById('btn-back-overview').addEventListener('click', () => switchView('overview'));
-  document.getElementById('btn-start-first').addEventListener('click', () => {
-    unlockStoryAudio();
-    enterSearchFullscreen();
-    const resume = getResumeTargetScene();
-    state.currentSceneIdx = resume.idx;
-    switchView('search');
+  document.getElementById('bookshelf-boot-bar')?.addEventListener('click', () => skipBookshelfBoot());
+  document.getElementById('book-reader-backdrop')?.addEventListener('click', () => closeBookReader());
+  document.getElementById('btn-book-prev-page')?.addEventListener('click', () => {
+    turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+  });
+  document.getElementById('btn-book-next-page')?.addEventListener('click', () => {
+    turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+  });
+
+  const bookStageBody = document.getElementById('book-stage-body');
+  if (bookStageBody) {
+    let swipeStartX = null;
+    let swipeStartY = null;
+    bookStageBody.addEventListener('pointerdown', (e) => {
+      if (e.target.closest?.('button')) return;
+      swipeStartX = e.clientX;
+      swipeStartY = e.clientY;
+    });
+    bookStageBody.addEventListener('pointerup', (e) => {
+      if (swipeStartX === null || swipeStartY === null) return;
+      const dx = e.clientX - swipeStartX;
+      const dy = e.clientY - swipeStartY;
+      swipeStartX = null;
+      swipeStartY = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+        else turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+      }
+    });
+    bookStageBody.addEventListener('pointercancel', () => {
+      swipeStartX = null;
+      swipeStartY = null;
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (state.currentView !== 'overview' || !state.bookReaderOpen) return;
+    if (state.introComicHandle || state.settingsOpen || state.backupModalOpen || state.lootModalOpen || state.bookUnlockModalOpen) return;
+    if (e.key === 'ArrowRight') {
+      turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+    } else if (e.key === 'ArrowLeft') {
+      turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+    } else if (e.key === 'Escape') {
+      closeBookReader();
+    }
+  });
+
+  document.getElementById('btn-home').addEventListener('click', () => {
+    if (state.currentView === 'overview' && state.bookReaderOpen) closeBookReader();
+    else switchView('overview', { keepBookOpen: false });
+  });
+  document.getElementById('btn-back-overview').addEventListener('click', () => {
+    closeWorldIntroIfOpen({ silent: true, fromHistory: true });
+    if (state.bookReaderOpen) {
+      switchView('overview', { fromHistory: true, keepBookOpen: true });
+      state.nav?.popFromUi();
+    } else {
+      switchView('overview', { keepBookOpen: false });
+    }
   });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.view === 'search') enterSearchFullscreen();
+      if (btn.dataset.view === 'overview') {
+        if (state.currentView === 'overview' && state.bookReaderOpen) closeBookReader();
+        else switchView('overview', { keepBookOpen: false });
+        return;
+      }
       switchView(btn.dataset.view);
     });
   });
@@ -3470,7 +3415,8 @@ async function init() {
         // Storage optional
       }
       await loadBook(targetId);
-      switchView('overview');
+      switchView('overview', { keepBookOpen: false });
+      openBookReader({ spreadIdx: 0 });
     }
   });
   document.getElementById('btn-unlock-stay')?.addEventListener('click', () => closeBookUnlockModal());
@@ -3806,8 +3752,7 @@ async function init() {
     });
     document.addEventListener('fullscreenchange', () => {
       syncFullscreenButtonVisibility();
-      activateViewerMode(false);
-  state.viewer?.handleResize();
+      state.viewer?.handleResize();
       requestAnimationFrame(() => state.viewer?.handleResize());
     });
   }

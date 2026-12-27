@@ -19,7 +19,9 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "full",
-    "badgeText": "STAFFEL 2 · BUCH 1"
+    "badgeText": "STAFFEL 2 · BUCH 1",
+    "spineTitle": "Spieler Eins",
+    "spineTag": "GAMING 1"
   },
   "intro": {
     "heading": "Willkommen im Spielmodul!",

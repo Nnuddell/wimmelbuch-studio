@@ -19,7 +19,9 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "full",
-    "badgeText": "DEV · 3D-PROTOTYP"
+    "badgeText": "DEV · 3D-PROTOTYP",
+    "spineTitle": "3D-Diorama Demo",
+    "spineTag": "3D-DEV"
   },
   "intro": {
     "heading": "Willkommen im 3D-Spielmodul!",
