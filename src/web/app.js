@@ -2354,7 +2354,7 @@ function ensureBookshelfBoot() {
   if (state.bookshelfBoot) return state.bookshelfBoot;
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   state.bookshelfBoot = createBookshelfBootController({
-    durationMs: 2750,
+    durationMs: 1450,
     reducedMotion,
     instant: Boolean(window.__OFFLINE_BUNDLE__)
   });

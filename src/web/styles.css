@@ -5108,7 +5108,7 @@ body.in-search-view .viewer-hud-top-left {
   overflow-x: hidden;
 }
 
-/* Bewegte Altbau-Zimmer-Bühne für die Kamerafahrt beim App-Start */
+/* Ruhiger moderner Urban-Jungle-Wohnzimmer-Hintergrund */
 .library-room-stage {
   position: fixed;
   inset: 0;
@@ -5119,30 +5119,18 @@ body.in-search-view .viewer-hud-top-left {
 
 .library-room-pan {
   position: absolute;
-  inset: -6%;
+  inset: 0;
   background:
-    linear-gradient(180deg, rgba(35, 23, 14, 0.08) 0%, rgba(35, 23, 14, 0.22) 100%),
+    linear-gradient(180deg, rgba(35, 23, 14, 0.06) 0%, rgba(35, 23, 14, 0.18) 100%),
     url('./assets/shelf/apartment-bg.webp') center center / cover no-repeat;
-  transform-origin: center center;
-  will-change: transform;
-  transform: scale(1.02);
-}
-
-#view-overview.is-camera-panning .library-room-pan {
-  animation: roomCameraGlide 2.7s cubic-bezier(0.24, 0.08, 0.22, 1) forwards;
-}
-
-@keyframes roomCameraGlide {
-  0% { transform: scale(1.38) translate(10%, -3%); }
-  45% { transform: scale(1.22) translate(-4.5%, 1.5%); }
-  100% { transform: scale(1.02) translate(0%, 0%); }
+  transform: none;
 }
 
 .library-wrap {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 820px;
+  max-width: 540px;
   min-height: 100dvh;
   margin: 0 auto;
   padding:
@@ -5154,6 +5142,12 @@ body.in-search-view .viewer-hud-top-left {
   flex-direction: column;
   justify-content: center;
   gap: 14px;
+}
+
+@media (min-width: 900px) {
+  body:not(.is-dev-channel) .library-wrap {
+    padding-bottom: clamp(48px, 10vh, 110px);
+  }
 }
 
 body.is-dev-channel .library-wrap {
@@ -5657,52 +5651,52 @@ body.is-dev-channel .library-wrap {
   background: linear-gradient(180deg, #a66931, #7d4c20);
 }
 
-/* Kamerafahrt-Anfahrt des Bücherregals (~2,75s) */
+/* Ruhiges Einblenden des Bücherregals (~1,35s) */
 .bookshelf-cabinet.is-booting {
   opacity: 0;
-  transform: scale(0.84) translateY(34px);
-  animation: shelfCabinetIn 0.85s 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: translateY(14px);
+  animation: shelfCabinetIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .bookshelf-cabinet.is-booting .shelf-tier {
   opacity: 0;
-  transform: translateY(24px);
-  animation: shelfTierIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(1.12s + var(--tier-idx, 0) * 0.16s);
+  transform: translateY(12px);
+  animation: shelfTierIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(0.14s + var(--tier-idx, 0) * 0.1s);
 }
 
 .bookshelf-cabinet.is-booting .shelf-prop {
   opacity: 0;
-  transform: scale(0.75) translateY(10px);
-  animation: shelfPropIn 0.4s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
-  animation-delay: calc(1.42s + var(--tier-idx, 0) * 0.14s);
+  transform: scale(0.86) translateY(6px);
+  animation: shelfPropIn 0.3s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+  animation-delay: calc(0.28s + var(--tier-idx, 0) * 0.08s);
 }
 
 .bookshelf-cabinet.is-booting .book-spine {
   opacity: 0;
-  transform: translateY(-44px) rotate(-5deg);
-  animation: bookSpineDropIn 0.46s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
-  animation-delay: calc(1.52s + var(--spine-idx, 0) * 0.12s);
+  transform: translateY(-28px) rotate(-3deg);
+  animation: bookSpineDropIn 0.36s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+  animation-delay: calc(0.32s + var(--spine-idx, 0) * 0.09s);
 }
 
 @keyframes shelfCabinetIn {
-  from { opacity: 0; transform: scale(0.84) translateY(34px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes shelfTierIn {
-  from { opacity: 0; transform: translateY(26px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes shelfPropIn {
-  from { opacity: 0; transform: scale(0.75) translateY(10px); }
+  from { opacity: 0; transform: scale(0.86) translateY(6px); }
   to { opacity: 0.95; transform: scale(1) translateY(0); }
 }
 
 @keyframes bookSpineDropIn {
-  0% { opacity: 0; transform: translateY(-48px) rotate(-6deg); }
-  70% { opacity: 1; transform: translateY(3px) rotate(0.8deg); }
+  0% { opacity: 0; transform: translateY(-28px) rotate(-3deg); }
+  72% { opacity: 1; transform: translateY(2px) rotate(0.5deg); }
   100% { opacity: 1; transform: translateY(0) rotate(0deg); }
 }
 
@@ -6476,18 +6470,13 @@ body.is-dev-channel .library-wrap {
   }
 
   .bookshelf-cabinet {
-    min-height: calc(100dvh - max(20px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+    min-height: 0;
     display: flex;
     flex-direction: column;
   }
 
-  body.is-dev-channel .bookshelf-cabinet {
-    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 42px);
-  }
-
   .bookshelf-tiers {
-    flex: 1;
-    justify-content: space-evenly;
+    flex: 0 1 auto;
   }
 
   .shelf-tier.has-mural .shelf-bay {

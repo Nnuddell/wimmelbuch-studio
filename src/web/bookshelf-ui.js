@@ -191,7 +191,7 @@ function getShelfPropSvg(season) {
 }
 
 export function createBookshelfBootController({
-  durationMs = 2750,
+  durationMs = 1450,
   reducedMotion = false,
   instant = false
 } = {}) {

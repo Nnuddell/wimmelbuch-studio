@@ -14,7 +14,7 @@ export function getBookSeason(book) {
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
 }
 
-export const TRILOGY_MIGRATION_KEY = 'wimmelbuch_trilogy_v2_migrated';
+export const TRILOGY_MIGRATION_KEY = 'wimmelbuch_trilogy_v3_migrated';
 export const UNLOCKED_BOOKS_KEY = 'wimmelbuch_unlocked_books';
 export const FREEPLAY_ALL_KEY = 'wimmelbuch_freeplay_all';
 export const LAST_BOOK_KEY = 'wimmelbuch_last_book';
@@ -34,6 +34,9 @@ const MIGRATION_CLEAR_PREFIXES = [
 ];
 
 const MIGRATION_CLEAR_EXACT = new Set([
+  'wimmelbuch_trilogy_v2_migrated',
+  'wimmelbuch-seen-intros-v1',
+  'wimmelbuch_loot_inventory_v1',
   LAST_BOOK_KEY,
   INTRO_SEEN_KEY,
   TUTORIAL_COACH_DONE_KEY,
