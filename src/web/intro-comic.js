@@ -3,30 +3,51 @@ import { createStoryVoicePlayer, playPigeonCooSfx, unlockStoryAudio } from './st
 
 export const INTRO_PAGES = [
   {
-    id: 'monday',
-    tag: 'MONTAG · 08:01 UHR',
-    title: 'Genug Bürokratie.',
-    copy: 'Montag, 08:01. Aktenberge, Dauerregen, Wartemarke 4712. Reicht jetzt.'
+    id: 'doorstep',
+    tag: 'PROLOG GESCHAFFT · HAUSTÜR',
+    title: 'Endlich raus aus dem Chaos.',
+    copy: 'Treppenhaus überlebt, Kehrwoche abgeschüttelt. Kaffee warm, Bademantel sitzt – jetzt noch ein ruhiger Montagmorgen.'
   },
   {
-    id: 'bathrobe',
-    tag: 'MONTAG · 08:03 UHR',
-    title: 'Dienstschluss für immer.',
-    copy: 'Krawatte ab, Bademantel an. Kaffee, Alukoffer und die brummende gelbe Thermoskanne – mehr braucht kein Mensch.'
+    id: 'thermos_hum',
+    tag: 'GEHWEG · 08:06 UHR',
+    title: 'Komplizin an Bord – und ein Problem.',
+    copy: 'Taube 47 landet lässig neben mir. Sonnenbrille sitzt, Blick sagt alles – nur die gelbe Thermoskanne fängt plötzlich verdächtig an zu brummen.'
   },
   {
-    id: 'pigeon',
-    tag: 'MONTAG · 08:05 UHR',
-    title: 'Komplizin gefunden.',
-    copy: 'Vor der Haustür landet Taube 47. Sonnenbrille auf, Blick sagt alles – wir sind im Geschäft.'
+    id: 'rift',
+    tag: 'WARNUNG · NIEMALS ÖFFNEN',
+    title: 'Der Ausnahmezustand beginnt.',
+    copy: 'Niemals öffnen, stand drauf. Tja – zu spät. Mitten auf der Straße reißt ein Zeitriss auf und zieht die halbe Welt durcheinander.'
   },
   {
-    id: 'portal',
-    tag: 'ZEITRISS · JETZT',
-    title: 'Ab durch alle Epochen!',
-    copy: 'Und dann reißt dieser Zeitriss auf. Na wunderbar – auf durch alle Epochen. Fangen wir erstmal im Treppenhaus an.'
+    id: 'step_in',
+    tag: 'AKTE 01 · FREIGESCHALTET',
+    title: 'Bademantel im Ausnahmezustand.',
+    copy: 'Na wunderbar. Noch ein letzter Schluck Kaffee, ein Nicken zu Taube 47 – und ab mitten rein ins Chaos. Akte 01 wartet im Regal.'
   }
 ];
+
+export function createTwoTapSkipGuard({ windowMs = 2600, now = () => Date.now() } = {}) {
+  let armedUntil = 0;
+  return {
+    tap() {
+      const t = now();
+      if (armedUntil > 0 && t <= armedUntil) {
+        armedUntil = 0;
+        return { confirmed: true, armed: false };
+      }
+      armedUntil = t + windowMs;
+      return { confirmed: false, armed: true };
+    },
+    isArmed() {
+      return armedUntil > 0 && now() <= armedUntil;
+    },
+    reset() {
+      armedUntil = 0;
+    }
+  };
+}
 
 let introAudioCtx = null;
 
@@ -87,7 +108,8 @@ export function showIntroComic({
   panelUrls = [],
   voiceUrls = [],
   soundEnabled = true,
-  isFirstLaunch = true,
+  mode = 'replay',
+  isFirstLaunch = false,
   onToggleSound = null,
   onFinish = null,
   onClose = null
@@ -99,9 +121,13 @@ export function showIntroComic({
   overlay.className = 'intro-comic-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Intro-Comic: Herr Niemand');
+  overlay.setAttribute('aria-label', 'Story-Intro: Herr Niemand');
 
   const voicePlayer = createStoryVoicePlayer();
+  const effectiveMode = mode === 'post-tutorial' || isFirstLaunch ? 'post-tutorial' : 'replay';
+  const skipWindowMs = 2600;
+  const skipGuard = createTwoTapSkipGuard({ windowMs: skipWindowMs });
+  let skipArmTimer = 0;
   let curSound = Boolean(soundEnabled);
   let currentIdx = 0;
   let closed = false;
@@ -159,6 +185,38 @@ export function showIntroComic({
   const soundBtn = overlay.querySelector('#btn-intro-sound');
   const dotBtns = [...overlay.querySelectorAll('.intro-dot')];
 
+  const disarmSkip = () => {
+    if (skipArmTimer) {
+      window.clearTimeout(skipArmTimer);
+      skipArmTimer = 0;
+    }
+    skipGuard.reset();
+    if (skipBtn) {
+      skipBtn.classList.remove('is-armed');
+      skipBtn.textContent = 'Überspringen ✕';
+      skipBtn.setAttribute('aria-label', 'Überspringen');
+    }
+  };
+
+  const handleSkipTap = () => {
+    if (closed) return;
+    const res = skipGuard.tap();
+    if (res.confirmed) {
+      disarmSkip();
+      skip();
+      return;
+    }
+    if (skipBtn) {
+      skipBtn.classList.add('is-armed');
+      skipBtn.textContent = 'Nochmal? ✕';
+      skipBtn.setAttribute('aria-label', 'Nochmal tippen zum Überspringen');
+    }
+    if (skipArmTimer) window.clearTimeout(skipArmTimer);
+    skipArmTimer = window.setTimeout(() => {
+      disarmSkip();
+    }, skipWindowMs);
+  };
+
   const speakCurrentPage = () => {
     voicePlayer.stop();
     if (!curSound || closed) return;
@@ -171,9 +229,9 @@ export function showIntroComic({
     if (idx + 1 < INTRO_PAGES.length) {
       voicePlayer.preload(getVoiceSrc(idx + 1));
     }
-    if (idx === 2) {
+    if (idx === 1) {
       handle.done.then((reason) => {
-        if (reason === 'ended' && !closed && curSound && currentIdx === 2) {
+        if (reason === 'ended' && !closed && curSound && currentIdx === 1) {
           playPigeonCooSfx(true);
         }
       });
@@ -181,6 +239,7 @@ export function showIntroComic({
   };
 
   const renderPage = (idx, direction = 1, playSound = false) => {
+    disarmSkip();
     currentIdx = Math.max(0, Math.min(INTRO_PAGES.length - 1, idx));
     const page = INTRO_PAGES[currentIdx];
 
@@ -193,7 +252,7 @@ export function showIntroComic({
       imgEl.classList.remove('is-enter-next', 'is-enter-prev');
       void imgEl.offsetWidth;
       imgEl.src = getPanelSrc(currentIdx);
-      imgEl.alt = `${page.title} – Comic-Tafel ${currentIdx + 1}`;
+      imgEl.alt = `${page.title} – Story-Tafel ${currentIdx + 1}`;
       imgEl.classList.add(direction >= 0 ? 'is-enter-next' : 'is-enter-prev');
     }
 
@@ -205,7 +264,7 @@ export function showIntroComic({
       const isLast = currentIdx === INTRO_PAGES.length - 1;
       nextBtn.classList.toggle('is-final', isLast);
       nextBtn.innerHTML = isLast
-        ? escapeHtml(isFirstLaunch ? '🔍 Prolog starten' : '✓ Fertig')
+        ? escapeHtml(effectiveMode === 'post-tutorial' ? '📚 Zurück ans Regal →' : '✓ Fertig')
         : 'Weiter →';
     }
     dotBtns.forEach((btn, i) => {
@@ -215,8 +274,8 @@ export function showIntroComic({
     });
 
     if (playSound) {
-      if (currentIdx === 2) playIntroSfx('pigeon', curSound);
-      else if (currentIdx === 3) playIntroSfx('portal', curSound);
+      if (currentIdx === 1) playIntroSfx('pigeon', curSound);
+      else if (currentIdx === 2) playIntroSfx('portal', curSound);
       else playIntroSfx('flip', curSound);
     }
     speakCurrentPage();
@@ -233,13 +292,14 @@ export function showIntroComic({
       if (currentIdx > 0) renderPage(currentIdx - 1, -1, true);
     } else if (e.key === 'Escape') {
       e.preventDefault();
-      skip();
+      handleSkipTap();
     }
   };
 
   const cleanup = () => {
     if (closed) return;
     closed = true;
+    disarmSkip();
     voicePlayer.stop();
     document.removeEventListener('keydown', onKeyDown);
     overlay.classList.add('is-closing');
@@ -271,7 +331,7 @@ export function showIntroComic({
     }
   });
 
-  skipBtn?.addEventListener('click', skip);
+  skipBtn?.addEventListener('click', handleSkipTap);
 
   replayVoiceBtn?.addEventListener('click', () => {
     if (!curSound) {

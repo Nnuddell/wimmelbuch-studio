@@ -19,7 +19,7 @@ import {
   isBackupStorageKey
 } from '../src/web/updates.js';
 import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
-import { INTRO_PAGES } from '../src/web/intro-comic.js';
+import { INTRO_PAGES, createTwoTapSkipGuard } from '../src/web/intro-comic.js';
 import { INTRO_COMIC_VOICE_LINES } from '../src/scripts/generate-story-audio.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -129,4 +129,27 @@ test('adding storyIntro copy does not affect computeSceneContentHash', async () 
   delete sc.storyIntro;
   const withoutIntro = await computeSceneContentHash(bookDir, sc);
   assert.equal(withIntro, withoutIntro);
+});
+
+test('createTwoTapSkipGuard requires two taps inside window and resets cleanly', () => {
+  let clock = 1000;
+  const guard = createTwoTapSkipGuard({ windowMs: 2600, now: () => clock });
+
+  assert.equal(guard.isArmed(), false);
+  assert.deepEqual(guard.tap(), { confirmed: false, armed: true });
+  assert.equal(guard.isArmed(), true);
+
+  clock = 2500;
+  assert.deepEqual(guard.tap(), { confirmed: true, armed: false });
+  assert.equal(guard.isArmed(), false);
+
+  // Expiry re-arms on next tap instead of confirming
+  assert.deepEqual(guard.tap(), { confirmed: false, armed: true });
+  clock = 5500;
+  assert.equal(guard.isArmed(), false);
+  assert.deepEqual(guard.tap(), { confirmed: false, armed: true });
+
+  guard.reset();
+  assert.equal(guard.isArmed(), false);
+  assert.deepEqual(guard.tap(), { confirmed: false, armed: true });
 });

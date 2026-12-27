@@ -3494,6 +3494,11 @@ body.in-search-view .viewer-hud-top-left {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   box-shadow: 2px 2px 0 #1e293b;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
 }
 
 .intro-comic-skip {
@@ -3506,6 +3511,40 @@ body.in-search-view .viewer-hud-top-left {
   font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.intro-comic-skip.is-armed {
+  background: #b45309;
+  color: #fffbeb;
+  border-color: #7f1d1d;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 4px 12px rgba(180, 83, 9, 0.4);
+  animation: introSkipPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes introSkipPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+.boot-skip-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  transform: translateX(-50%);
+  z-index: 60;
+  pointer-events: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #fef3c7;
+  border: 1.5px solid rgba(251, 191, 36, 0.72);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
 }
 
 .intro-comic-panel-wrap {
@@ -4188,14 +4227,24 @@ body.in-search-view .viewer-hud-top-left {
 }
 
 @media (max-width: 460px) {
+  .intro-comic-topbar {
+    gap: 5px;
+  }
   .intro-comic-tag {
     white-space: nowrap;
-    font-size: 10px;
-    padding: 4px 8px;
+    font-size: 9.5px;
+    padding: 3px 7px;
+    letter-spacing: 0.04em;
+  }
+  .intro-comic-mini-btn {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    font-size: 11px;
   }
   .intro-comic-top-actions .intro-comic-skip {
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 10.5px;
   }
 }
 
@@ -5622,6 +5671,57 @@ body.is-dev-channel .library-wrap {
   z-index: 2;
 }
 
+.book-spine-ribbon.is-starter-ribbon {
+  background: linear-gradient(90deg, #d97706, #b45309);
+  border: 1px solid #fef3c7;
+  color: #fffbeb;
+}
+
+.book-spine-ribbon.is-fresh-unlock-ribbon {
+  background: linear-gradient(90deg, #fbbf24, #d97706);
+  border: 1px solid #fffbeb;
+  color: #451a03;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.72), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.book-spine.is-starter-hint {
+  box-shadow:
+    0 0 0 2px rgba(251, 191, 36, 0.78),
+    0 0 18px rgba(251, 191, 36, 0.42),
+    3px 0 10px rgba(0, 0, 0, 0.42);
+  animation: spineStarterGlow 2.4s ease-in-out infinite;
+  z-index: 2;
+}
+
+.book-spine.is-fresh-unlock {
+  box-shadow:
+    0 0 0 2.5px #fde047,
+    0 0 26px rgba(251, 191, 36, 0.75),
+    3px 0 12px rgba(0, 0, 0, 0.45);
+  animation: spineFreshUnlockGlow 1.5s ease-in-out infinite;
+  z-index: 3;
+}
+
+@keyframes spineStarterGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 0 14px rgba(251, 191, 36, 0.3), 3px 0 10px rgba(0, 0, 0, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 2.5px rgba(253, 224, 71, 0.92), 0 0 22px rgba(251, 191, 36, 0.58), 3px 0 12px rgba(0, 0, 0, 0.44);
+  }
+}
+
+@keyframes spineFreshUnlockGlow {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 0 0 2.5px #fde047, 0 0 18px rgba(251, 191, 36, 0.58), 3px 0 12px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 3px #fef08a, 0 0 32px rgba(251, 191, 36, 0.92), 3px 4px 16px rgba(0, 0, 0, 0.48);
+  }
+}
+
 .shelf-prop {
   flex-shrink: 0;
   padding-right: 4px;
@@ -6500,6 +6600,9 @@ body.is-dev-channel .library-wrap {
   .bookshelf-cabinet.is-booting .shelf-tier,
   .bookshelf-cabinet.is-booting .shelf-prop,
   .bookshelf-cabinet.is-booting .book-spine,
+  .book-spine.is-starter-hint,
+  .book-spine.is-fresh-unlock,
+  .intro-comic-skip.is-armed,
   .book-reader-shell,
   .book-turn-leaf.is-turning-forward,
   .book-turn-leaf.is-turning-backward {

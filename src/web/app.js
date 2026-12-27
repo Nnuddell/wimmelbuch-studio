@@ -1,6 +1,6 @@
 import { SceneViewer } from './viewer.js';
 import { createNavStackController } from './nav-history.js';
-import { showIntroComic } from './intro-comic.js';
+import { showIntroComic, createTwoTapSkipGuard } from './intro-comic.js';
 import {
   SEEN_INTROS_STORAGE_KEY,
   getSharedAudioCtx,
@@ -51,7 +51,7 @@ import {
   computeBookCompletion,
   computeBookUnlockMap,
   pickInitialBookId,
-  shouldAutoShowIntro
+  shouldAutoShowPostTutorialIntro
 } from './progression.js';
 import {
   LOOT_INVENTORY_STORAGE_KEY,
@@ -129,6 +129,9 @@ const state = {
   bookReaderOpen: false,
   bookSpreadIdx: 0,
   bookshelfBoot: null,
+  freshUnlockBookId: '',
+  bootSkipGuard: createTwoTapSkipGuard({ windowMs: 2600 }),
+  bootSkipHintTimer: 0,
   userExitedFullscreen: false,
   sceneLoadSeq: 0,
   qaUnlocked: false,
@@ -2066,8 +2069,9 @@ function closeBookUnlockModal({ fromHistory = false } = {}) {
   wakeSearchHud();
 }
 
-function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
+function openIntroComicOverlay({ mode = 'replay', unlockBookId = '' } = {}) {
   skipBookshelfBoot();
+  const isPostTutorial = mode === 'post-tutorial';
   const panelUrls = Array.isArray(window.__OFFLINE_BUNDLE__?.introAssets) && window.__OFFLINE_BUNDLE__.introAssets.some(Boolean)
     ? window.__OFFLINE_BUNDLE__.introAssets
     : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
@@ -2078,36 +2082,48 @@ function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
       // Storage optional
     }
   };
+  const finishPostTutorial = () => {
+    markSeen();
+    state.introComicHandle = null;
+    state.nav?.popFromUi();
+    state.freshUnlockBookId = unlockBookId || 'herr-niemand';
+    state.bookReaderOpen = false;
+    document.getElementById('book-reader-stage')?.classList.add('hidden');
+    switchView('overview', { keepBookOpen: false });
+    playCelebrationFanfare();
+    vibrateFeedback([50, 40, 120]);
+    showToast('✨ Akte 01 freigeschaltet – zieh sie aus dem Regal!', 'success');
+  };
   state.nav?.push('overlay', { id: 'intro-comic' });
   state.introComicHandle = showIntroComic({
     panelUrls,
     voiceUrls: [1, 2, 3, 4].map((n) => `./assets/intro/voice-${n}.mp3`),
     soundEnabled: state.soundEnabled,
-    isFirstLaunch,
+    mode: isPostTutorial ? 'post-tutorial' : 'replay',
     onToggleSound: () => {
       state.soundEnabled = !state.soundEnabled;
       updateSoundUi();
       return state.soundEnabled;
     },
-    onFinish: async () => {
-      markSeen();
-      state.introComicHandle = null;
-      state.nav?.popFromUi();
-      if (isFirstLaunch) {
-        requestAppFullscreen();
-        const firstBook = state.books[0]?.id || 'herr-niemand-tutorial';
-        if (state.bookId !== firstBook) await loadBook(firstBook);
-        state.currentSceneIdx = 0;
-        switchView('search');
+    onFinish: () => {
+      if (isPostTutorial) {
+        finishPostTutorial();
       } else {
+        markSeen();
+        state.introComicHandle = null;
+        state.nav?.popFromUi();
         wakeSearchHud();
       }
     },
     onClose: () => {
-      markSeen();
-      state.introComicHandle = null;
-      state.nav?.popFromUi();
-      wakeSearchHud();
+      if (isPostTutorial) {
+        finishPostTutorial();
+      } else {
+        markSeen();
+        state.introComicHandle = null;
+        state.nav?.popFromUi();
+        wakeSearchHud();
+      }
     }
   });
 }
@@ -2361,7 +2377,17 @@ function ensureBookshelfBoot() {
   return state.bookshelfBoot;
 }
 
+function hideBootSkipHint() {
+  if (state.bootSkipHintTimer) {
+    window.clearTimeout(state.bootSkipHintTimer);
+    state.bootSkipHintTimer = 0;
+  }
+  state.bootSkipGuard?.reset();
+  document.getElementById('boot-skip-hint')?.classList.add('hidden');
+}
+
 function skipBookshelfBoot() {
+  hideBootSkipHint();
   state.bookshelfBoot?.skip(getBookshelfBootDom());
 }
 
@@ -2499,10 +2525,20 @@ function renderBooksShelf() {
   if (!tiersEl) return;
   const shelfBooks = getShelfBooksList();
   recomputeBookUnlocks({ persistNewlyEarned: false });
+  const tutorialMeta = shelfBooks.find((b) => b.id === 'herr-niemand-tutorial');
+  const tutorialProg = tutorialMeta ? computeBookStoredProgress(tutorialMeta) : null;
+  const starterBookId = tutorialMeta
+    && state.bookUnlockMap['herr-niemand-tutorial']?.unlocked !== false
+    && state.bookUnlockMap['herr-niemand']?.unlocked === false
+    && (tutorialProg?.found || 0) === 0
+    ? 'herr-niemand-tutorial'
+    : '';
 
   renderBookshelfCabinet(tiersEl, {
     books: shelfBooks,
     activeBookId: state.bookId,
+    starterBookId,
+    freshUnlockBookId: state.freshUnlockBookId,
     unlockMap: state.bookUnlockMap,
     getBookProgress: (b) => computeBookStoredProgress(b),
     hasBookUpdate: (b) => state.whatsNewItems.some((w) => w.bookId === b.id)
@@ -2519,6 +2555,10 @@ function renderBooksShelf() {
     },
     onSelectBook: async (b) => {
       skipBookshelfBoot();
+      if (state.freshUnlockBookId && b.id === state.freshUnlockBookId) {
+        state.freshUnlockBookId = '';
+        renderBooksShelf();
+      }
       if (b.id !== state.bookId) {
         try {
           localStorage.setItem(LAST_BOOK_KEY, b.id);
@@ -2548,7 +2588,10 @@ function renderOverview() {
 
   const boot = ensureBookshelfBoot();
   if (!boot.hasCompleted() && !boot.isRunning() && !state.introComicHandle && !state.bookReaderOpen) {
-    boot.start(getBookshelfBootDom());
+    boot.start({
+      ...getBookshelfBootDom(),
+      onComplete: () => hideBootSkipHint()
+    });
   }
 }
 
@@ -2991,12 +3034,26 @@ function handleTargetHit(target) {
 
   if (newlyUnlockedIds.length > 0) {
     const nextBookId = newlyUnlockedIds[0];
+    const introSeen = (() => {
+      try {
+        return localStorage.getItem(INTRO_SEEN_KEY) === '1';
+      } catch {
+        return false;
+      }
+    })();
+    const openUnlockOrIntro = shouldAutoShowPostTutorialIntro({
+      newlyUnlockedIds,
+      introSeen,
+      studioMode: state.studioMode,
+      offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+      search: window.location.search
+    })
+      ? () => openIntroComicOverlay({ mode: 'post-tutorial', unlockBookId: 'herr-niemand' })
+      : () => openBookUnlockModal(nextBookId);
     if (openedLootReveal) {
-      lootAfterClose = () => openBookUnlockModal(nextBookId);
+      lootAfterClose = openUnlockOrIntro;
     } else {
-      window.setTimeout(() => {
-        openBookUnlockModal(nextBookId);
-      }, 600);
+      window.setTimeout(openUnlockOrIntro, 600);
     }
   }
 }
@@ -3288,32 +3345,25 @@ async function init() {
         processStartupSnapshot(staticMeta);
         initPwaUpdater(staticMeta);
       }
-
-      const introSeen = (() => {
-        try {
-          return localStorage.getItem(INTRO_SEEN_KEY) === '1';
-        } catch {
-          return false;
-        }
-      })();
-      if (shouldAutoShowIntro({
-        introSeen,
-        studioMode: state.studioMode,
-        offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
-        search: window.location.search
-      })) {
-        openIntroComicOverlay({ isFirstLaunch: true });
-      }
     }
   }
   updateFreeplayUi();
 
-  // Events: Tippen irgendwo im Zimmer überspringt die laufende Kamerafahrt sofort
+  // Events: Zwei Tipps innerhalb von 2,6 s überspringen die laufende Regal-/Kamerafahrt
   document.getElementById('view-overview')?.addEventListener('pointerdown', (e) => {
     if (state.bookshelfBoot?.isRunning()) {
       e.stopPropagation();
       e.preventDefault();
-      skipBookshelfBoot();
+      const res = state.bootSkipGuard.tap();
+      if (res.confirmed) {
+        skipBookshelfBoot();
+      } else {
+        document.getElementById('boot-skip-hint')?.classList.remove('hidden');
+        if (state.bootSkipHintTimer) window.clearTimeout(state.bootSkipHintTimer);
+        state.bootSkipHintTimer = window.setTimeout(() => {
+          hideBootSkipHint();
+        }, 2600);
+      }
     }
   }, { capture: true });
   document.getElementById('book-reader-backdrop')?.addEventListener('click', () => closeBookReader());
@@ -3407,7 +3457,7 @@ async function init() {
 
   document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
     setSettingsOpen(false, { fromHistory: true });
-    openIntroComicOverlay({ isFirstLaunch: false });
+    openIntroComicOverlay({ mode: 'replay' });
   });
 
   document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
