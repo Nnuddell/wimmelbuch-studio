@@ -1,0 +1,102 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "src/**/*.js",
+      "src/**/*.mjs",
+      "tests/**/*.js",
+      "tests/**/*.mjs",
+      "!src/web/vendor/**",
+      "!dist/**",
+      "!books/**",
+      "!assets-3d/**",
+      "!node_modules/**"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noConstAssign": "error",
+        "noUndeclaredVariables": "error",
+        "noUnreachable": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "useValidTypeof": "error"
+      },
+      "suspicious": {
+        "noDuplicateCase": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateParameters": "error",
+        "noGlobalAssign": "error",
+        "noRedeclare": "error",
+        "noSelfCompare": "error"
+      }
+    }
+  },
+  "javascript": {
+    "globals": [
+      "window",
+      "document",
+      "navigator",
+      "location",
+      "history",
+      "localStorage",
+      "sessionStorage",
+      "console",
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "performance",
+      "fetch",
+      "Request",
+      "Response",
+      "Headers",
+      "URL",
+      "URLSearchParams",
+      "AbortController",
+      "Audio",
+      "AudioContext",
+      "Image",
+      "HTMLElement",
+      "HTMLCanvasElement",
+      "Element",
+      "Node",
+      "Event",
+      "CustomEvent",
+      "PointerEvent",
+      "MouseEvent",
+      "KeyboardEvent",
+      "MutationObserver",
+      "ResizeObserver",
+      "IntersectionObserver",
+      "Notification",
+      "FileReader",
+      "Blob",
+      "FormData",
+      "TextEncoder",
+      "TextDecoder",
+      "btoa",
+      "atob",
+      "structuredClone",
+      "queueMicrotask",
+      "crypto",
+      "getComputedStyle",
+      "matchMedia",
+      "devicePixelRatio",
+      "self",
+      "caches",
+      "clients",
+      "process",
+      "Buffer",
+      "globalThis"
+    ]
+  }
+}

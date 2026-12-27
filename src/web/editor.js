@@ -1,4 +1,5 @@
 import { SceneViewer } from './viewer.js';
+import { escapeHtml } from './utils/html.js';
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -7,14 +8,6 @@ function fileToDataUrl(file) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function slugify(str) {

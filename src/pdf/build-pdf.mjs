@@ -62,6 +62,21 @@ async function findBrowserExecutable() {
   throw new Error('Kein Chromium-Browser (Chrome / Edge / Chromium) gefunden. Setze ggf. CHROME_PATH.');
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+
+export function sanitizeHexColor(value, fallback = '#0F766E') {
+  const s = String(value ?? '').trim();
+  return HEX_COLOR_RE.test(s) ? s : fallback;
+}
+
+export function resolveInside(baseDir, relPath) {
+  const cleanRel = String(relPath ?? '').replace(/^\/+/, '');
+  const resolved = path.resolve(baseDir, cleanRel);
+  const rel = path.relative(baseDir, resolved);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return resolved;
+}
+
 export function getPrintableScenes(config) {
   return (Array.isArray(config?.scenes) ? config.scenes : []).filter((s) => !s?.secretBonus);
 }
@@ -544,9 +559,9 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
   const template = await fs.readFile(path.join(__dirname, 'template.html'), 'utf8');
   const html = template
     .replace('{{TITLE}}', escapeHtml(config.meta.title))
-    .replace('{{PRIMARY_COLOR}}', config.theme?.primaryColor || '#0F766E')
-    .replace('{{ACCENT_COLOR}}', config.theme?.accentColor || '#F97316')
-    .replace('{{PAPER_COLOR}}', config.theme?.paperColor || '#FFFDF7')
+    .replace('{{PRIMARY_COLOR}}', sanitizeHexColor(config.theme?.primaryColor, '#0F766E'))
+    .replace('{{ACCENT_COLOR}}', sanitizeHexColor(config.theme?.accentColor, '#F97316'))
+    .replace('{{PAPER_COLOR}}', sanitizeHexColor(config.theme?.paperColor, '#FFFDF7'))
     .replace('{{PAGES_HTML}}', pages.join('\n'));
 
   // Ephemerer localhost-HTTP-Server (verhindert Windows file:// Umlaut-Probleme!)
@@ -567,11 +582,9 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
       }
       let filePath = null;
       if (reqPath.startsWith('/book/')) {
-        filePath = path.resolve(bookDir, reqPath.slice('/book/'.length));
-        if (!filePath.startsWith(bookDir)) filePath = null;
+        filePath = resolveInside(bookDir, reqPath.slice('/book/'.length));
       } else if (reqPath.startsWith('/__loupes/')) {
-        filePath = path.resolve(loupeDir, reqPath.slice('/__loupes/'.length));
-        if (!filePath.startsWith(loupeDir)) filePath = null;
+        filePath = resolveInside(loupeDir, reqPath.slice('/__loupes/'.length));
       }
       if (!filePath) {
         res.writeHead(404);

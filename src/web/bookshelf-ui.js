@@ -1,11 +1,4 @@
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { escapeHtml as esc, renderAllowedBoldHtml } from './utils/html.js';
 
 function renderStars(count) {
   const n = Math.max(0, Math.min(5, Math.round(Number(count) || 0)));
@@ -504,7 +497,7 @@ export function renderBookReaderContent({
           ${config.meta?.dedication ? `<blockquote class="book-page-quote">„${esc(config.meta.dedication)}“</blockquote>` : ''}
           <div class="book-page-rules">
             <strong>${esc(config.intro?.rulesTitle || 'So spielst du:')}</strong>
-            <p>${config.intro?.rules || ''}</p>
+            <p>${renderAllowedBoldHtml(config.intro?.rules || '')}</p>
           </div>
           <div class="book-page-prog-block">
             <div class="book-page-prog-track"><div style="width:${totalPct}%"></div></div>
@@ -512,7 +505,7 @@ export function renderBookReaderContent({
           </div>
           <div class="book-page-actions">
             <button type="button" class="btn-primary book-open-scene-btn" id="btn-book-start-resume">${esc(resumeLabel)}</button>
-            <button type="button" class="btn-ghost btn-xs" id="btn-book-browse-worlds">Welten durchblättern ›</button>
+            <button type="button" class="btn-ghost btn-xs" id="btn-book-browse-worlds">Welten durchblättern&nbsp;›</button>
           </div>
           <span class="book-folio book-folio-left">I</span>
         </div>

@@ -1,19 +1,7 @@
-import { escapeHtml } from './updates.js';
+import { escapeHtml } from './utils/html.js';
+import { getSharedAudioCtx, unlockStoryAudio } from './audio.js';
 import { formatBossDuration } from './boss-logic.js';
-import { createStoryVoicePlayer, unlockStoryAudio } from './story-intro.js';
-
-let bossAudioCtx = null;
-
-function getBossAudioCtx() {
-  if (!bossAudioCtx) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) bossAudioCtx = new Ctx();
-  }
-  if (bossAudioCtx && bossAudioCtx.state === 'suspended') {
-    bossAudioCtx.resume().catch(() => {});
-  }
-  return bossAudioCtx;
-}
+import { createStoryVoicePlayer } from './story-intro.js';
 
 export function vibrateSafe(pattern) {
   try {
@@ -28,8 +16,8 @@ export function vibrateSafe(pattern) {
 export function playBossSfx(type, enabled = true) {
   if (!enabled) return;
   try {
-    const ctx = getBossAudioCtx();
-    if (!ctx) return;
+    const ctx = unlockStoryAudio() || getSharedAudioCtx();
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const tone = (freq0, freq1, start, dur, wave = 'triangle', vol = 0.14) => {
       const osc = ctx.createOscillator();

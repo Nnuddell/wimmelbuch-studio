@@ -1,14 +1,9 @@
+import { escapeHtml } from './utils/html.js';
+
 export const SEEN_SNAPSHOT_KEY = 'wimmelbuch_seen_snapshot_v1';
 export const NOTIFY_OPTIN_KEY = 'wimmelbuch_notify_optin';
 
-export function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+export { escapeHtml };
 
 export function getHashesStorageKey(bookId) {
   return `wimmelbuch_hashes_${bookId}`;

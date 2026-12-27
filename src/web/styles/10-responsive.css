@@ -1,0 +1,615 @@
+/* RESPONSIVE */
+@media (max-width: 920px), (max-height: 540px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .topbar {
+    position: relative;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 52px;
+    padding: 6px 10px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .topbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .brand-btn {
+    padding: 4px;
+    min-width: 0;
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  .topbar-right {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .brand-title {
+    display: block;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-nav {
+    display: none;
+  }
+
+  #app-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .progress-pill {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+/* VOLLFLÄCHIGER MOBILE-SUCHMODUS (0 px Rand, Topbar weg, Overlay-Sheet) */
+  body.in-search-view {
+    overflow: hidden;
+    height: 100dvh;
+  }
+
+  body.in-search-view .topbar {
+    display: none !important;
+  }
+
+  #view-search.active {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  body.in-search-view .search-layout {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.in-search-view .viewer-column {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  body.in-search-view .viewer-shell,
+  body.in-search-view .viewer-canvas {
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+    touch-action: none;
+  }
+
+  body.in-search-view .mobile-only-btn,
+  body.in-search-view .mobile-close-sidebar {
+    display: inline-flex;
+  }
+
+  body.in-search-view .viewer-hud-top-left {
+    position: fixed;
+    z-index: 25;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+
+  body.in-search-view .floating-hint-chip {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    padding: 7px 8px 7px 11px;
+    z-index: 24;
+  }
+
+  body.in-search-view .boss-hud {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    min-width: 0;
+    padding: 6px 10px;
+  }
+
+  body.in-search-view .sidebar-toggle-btn {
+    background: rgba(15, 23, 42, 0.86);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    height: 38px;
+    padding: 0 10px 0 12px;
+    border-radius: 999px;
+    width: auto;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  body.in-search-view .sidebar-toggle-label,
+  body.in-search-view .sidebar-toggle-count {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  body.in-search-view .update-banner {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    border: 1.5px solid #d97706;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+  }
+
+  body.in-search-view .viewer-controls {
+    position: fixed;
+    z-index: 25;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 4px 6px;
+    gap: 4px;
+    pointer-events: auto;
+    touch-action: manipulation;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  }
+
+  body.in-search-view .ctrl-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    touch-action: manipulation;
+  }
+
+  body.in-search-view .zoom-readout {
+    font-size: 10.5px;
+    min-width: 34px;
+  }
+
+  body.in-search-view .toast-container {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
+    align-items: center;
+  }
+
+  body.in-search-view .toast {
+    max-width: 100%;
+    text-align: center;
+    font-size: 12.5px;
+    padding: 9px 14px;
+    border-radius: 14px;
+  }
+
+  body.in-search-view .scene-complete-banner {
+    top: max(56px, calc(env(safe-area-inset-top) + 48px));
+    width: calc(100vw - 20px);
+    max-width: 420px;
+  }
+
+  /* Overlay Bottom-Sheet (Hochformat) */
+  body.in-search-view .search-sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 68dvh;
+    z-index: 35;
+    border-right: none;
+    border-top: none;
+    border-radius: 20px 20px 0 0;
+    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    gap: 6px;
+    margin-left: 0 !important;
+    background: rgba(255, 253, 247, 0.99);
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.45);
+  }
+
+  body.in-search-view .sheet-drag-handle {
+    display: flex;
+  }
+
+  body.in-search-view .search-sidebar.collapsed {
+    display: none;
+  }
+
+  body.in-search-view .sidebar-head {
+    gap: 6px;
+  }
+
+  body.in-search-view .sidebar-head .chapter-pill {
+    margin-right: auto;
+  }
+
+  body.in-search-view .sidebar-sticky-head {
+    background: rgba(255, 253, 247, 0.99);
+  }
+
+  body.in-search-view .scene-title {
+    font-size: 16.5px;
+  }
+
+  .target-item {
+    padding: 6px 8px;
+  }
+
+  .target-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .editor-layout {
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - var(--topbar-h));
+  }
+
+  .editor-panel {
+    width: 100%;
+    max-height: 46vh;
+    border-right: none;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .editor-canvas-col {
+    height: 58vh;
+  }
+}
+
+/* Overlay Left-Drawer (Handy-Querformat) */
+@media (max-height: 540px) {
+  body.in-search-view .update-banner {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    border: 1.5px solid #d97706;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+  }
+
+  body.in-search-view .viewer-controls {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+
+  body.in-search-view .search-sidebar {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: auto;
+    width: min(320px, 84vw);
+    max-height: 100dvh;
+    border-radius: 0 18px 18px 0;
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    box-shadow: 10px 0 36px rgba(15, 23, 42, 0.45);
+  }
+}
+
+/* Portrait phone tuning: keep true 2-page spread crisp & readable */
+@media (max-width: 680px) {
+  .book-reader-stage {
+    padding: 6px 4px;
+  }
+
+  .book-stage-body {
+    gap: 2px;
+  }
+
+  .book-nav-arrow {
+    width: 24px;
+    height: 44px;
+    font-size: 1.25rem;
+    border-radius: 6px;
+  }
+
+  .book-spread-board {
+    min-height: 360px;
+    max-height: 76vh;
+    padding: 4px;
+    grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr);
+  }
+
+  .book-page-inner {
+    padding: 8px 7px 22px;
+    gap: 5px;
+  }
+
+  .book-chars-grid {
+    gap: 4px;
+  }
+
+  .book-char-btn {
+    padding: 4px 2px;
+  }
+
+  .book-art-frame {
+    aspect-ratio: 4 / 3;
+    min-height: 132px;
+    border-width: 2px;
+  }
+
+  .shelf-bay {
+    min-height: 196px;
+  }
+
+  /* Vollflächiges Bücherregal auf Smartphones */
+  .library-wrap {
+    padding:
+      max(8px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-right, 0px))
+      max(10px, env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
+    justify-content: flex-start;
+  }
+
+  body.is-dev-channel .library-wrap {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 32px);
+  }
+
+  .bookshelf-cabinet {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bookshelf-tiers {
+    flex: 0 1 auto;
+  }
+
+  .shelf-tier.has-mural .shelf-bay {
+    gap: 6px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .shelf-tier.has-mural .shelf-prop {
+    padding-right: 0;
+  }
+
+  .shelf-tier.has-mural .shelf-prop-svg {
+    width: clamp(46px, 14vw, 70px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-overview.is-camera-panning .library-room-pan,
+  .bookshelf-cabinet.is-booting,
+  .bookshelf-cabinet.is-booting .shelf-tier,
+  .bookshelf-cabinet.is-booting .shelf-prop,
+  .bookshelf-cabinet.is-booting .book-spine,
+  .book-spine.is-starter-hint,
+  .book-spine.is-fresh-unlock,
+  .intro-comic-skip.is-armed,
+  .book-reader-shell,
+  .book-turn-leaf.is-turning-forward,
+  .book-turn-leaf.is-turning-backward {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   Issue #9: Mobile Landscape (844x390), Settings-Scroll & Touch-Targets
+   ============================================================================ */
+@media (max-height: 500px) {
+  .bookshelf-crown .settings-popover,
+  .settings-popover {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    max-height: calc(100dvh - 20px);
+    width: min(304px, calc(100vw - 20px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 110;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .book-reader-stage {
+    padding: 4px 8px;
+  }
+
+  .book-reader-shell {
+    gap: 4px;
+    max-height: calc(100dvh - 8px);
+  }
+
+  .book-reader-topbar {
+    padding: 4px 10px;
+    min-height: 36px;
+  }
+
+  .book-reader-title {
+    font-size: 0.9rem;
+  }
+
+  .book-spread-board {
+    min-height: 0;
+    height: calc(100dvh - 82px);
+    max-height: calc(100dvh - 82px);
+    padding: 5px;
+  }
+
+  .book-page {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .book-page-inner {
+    padding: 8px 10px 8px;
+    gap: 4px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .book-page-title {
+    font-size: clamp(0.95rem, 2.3vw, 1.18rem);
+    line-height: 1.12;
+  }
+
+  .book-page-sub {
+    font-size: 0.74rem;
+    line-height: 1.2;
+  }
+
+  .book-page-quote {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+
+  .book-page-rules {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    line-height: 1.24;
+  }
+
+  .book-page-rules p {
+    font-size: 0.72rem;
+    line-height: 1.24;
+  }
+
+  .book-page-story,
+  .book-scene-story {
+    font-size: 0.74rem;
+    line-height: 1.26;
+  }
+
+  .book-page-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: auto;
+    padding-top: 6px;
+    background: var(--page-bg, #faf8f3);
+    box-shadow: 0 -6px 10px -6px rgba(35, 23, 16, 0.16);
+    gap: 6px;
+  }
+
+  .book-open-scene-btn {
+    padding: 7px 12px;
+    font-size: 0.8rem;
+  }
+
+  .book-folio {
+    display: none;
+  }
+
+  .book-art-frame {
+    min-height: 0;
+    max-height: calc(100dvh - 148px);
+  }
+
+  .book-page-strip {
+    padding: 2px 6px;
+    min-height: 26px;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .library-wrap {
+    padding:
+      max(4px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      max(4px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+    justify-content: center;
+  }
+
+  .bookshelf-crown {
+    padding: 5px 12px;
+  }
+
+  .bookshelf-crown-title {
+    font-size: 0.92rem;
+  }
+
+  .bookshelf-crown-hint {
+    display: none;
+  }
+
+  .shelf-plaque {
+    padding: 2px 10px;
+    font-size: 0.7rem;
+  }
+
+  .shelf-bay {
+    min-height: 0;
+    padding: 6px 14px 0;
+  }
+
+  .book-spine {
+    height: clamp(140px, 44dvh, 210px);
+  }
+
+  .bookshelf-base {
+    height: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .book-nav-arrow {
+    min-width: 40px;
+    min-height: 44px;
+  }
+
+  .book-back-btn,
+  #btn-book-play-scene,
+  #btn-close-settings,
+  .intro-comic-skip,
+  .intro-comic-mini-btn,
+  .coach-action-btn,
+  .coach-skip-btn {
+    min-height: 40px;
+    min-width: 40px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .book-page-dot {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ctrl-btn {
+    min-width: 42px;
+    min-height: 42px;
+  }
+}

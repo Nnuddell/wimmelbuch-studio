@@ -1,5 +1,6 @@
-import { escapeHtml } from './updates.js';
-import { createStoryVoicePlayer, playPigeonCooSfx, unlockStoryAudio } from './story-intro.js';
+import { escapeHtml } from './utils/html.js';
+import { getSharedAudioCtx, unlockStoryAudio } from './audio.js';
+import { createStoryVoicePlayer, playPigeonCooSfx } from './story-intro.js';
 
 export const INTRO_PAGES = [
   {
@@ -49,24 +50,11 @@ export function createTwoTapSkipGuard({ windowMs = 2600, now = () => Date.now() 
   };
 }
 
-let introAudioCtx = null;
-
-function getIntroAudioCtx() {
-  if (!introAudioCtx) {
-    const Ctx = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-    if (Ctx) introAudioCtx = new Ctx();
-  }
-  if (introAudioCtx && introAudioCtx.state === 'suspended') {
-    introAudioCtx.resume().catch(() => {});
-  }
-  return introAudioCtx;
-}
-
 function playIntroSfx(kind, enabled = true) {
   if (!enabled) return;
   try {
-    const ctx = getIntroAudioCtx();
-    if (!ctx) return;
+    const ctx = unlockStoryAudio() || getSharedAudioCtx();
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const tone = (f0, f1, start, dur, wave = 'triangle', vol = 0.1) => {
       const osc = ctx.createOscillator();
@@ -282,7 +270,7 @@ export function showIntroComic({
   };
 
   const onKeyDown = (e) => {
-    if (closed) return;
+    if (closed || e.defaultPrevented) return;
     if (e.key === 'ArrowRight' || e.key === ' ') {
       e.preventDefault();
       if (currentIdx < INTRO_PAGES.length - 1) renderPage(currentIdx + 1, 1, true);
@@ -378,12 +366,34 @@ export function showIntroComic({
       else finish();
     }
   });
+  wrapEl?.addEventListener('pointercancel', () => {
+    pointerStartX = null;
+  });
 
   document.addEventListener('keydown', onKeyDown);
   renderPage(0, 1, false);
 
   return {
     close: cleanup,
+    handleBackTap: () => {
+      if (closed) return true;
+      const res = skipGuard.tap();
+      if (res.confirmed) {
+        disarmSkip();
+        cleanup();
+        return true;
+      }
+      if (skipBtn) {
+        skipBtn.classList.add('is-armed');
+        skipBtn.textContent = 'Nochmal? ✕';
+        skipBtn.setAttribute('aria-label', 'Nochmal tippen zum Überspringen');
+      }
+      if (skipArmTimer) window.clearTimeout(skipArmTimer);
+      skipArmTimer = window.setTimeout(() => {
+        disarmSkip();
+      }, skipWindowMs);
+      return false;
+    },
     goTo: (i) => renderPage(i, i >= currentIdx ? 1 : -1, false)
   };
 }
