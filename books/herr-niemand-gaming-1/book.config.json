@@ -114,12 +114,12 @@
           "label": "Glitch-Thermoskanne",
           "markerColor": "#EAB308",
           "tier": "hero",
-          "x": 0.809,
-          "y": 0.347,
-          "radius": 0.020,
-          "rx": 0.009,
-          "ry": 0.022,
-          "hint": "Auf der freien Fläche rechts hinter den rot-weißen Boxengassen-Garagen funkt die gelbe Kanne lila Glitch-Pixel."
+          "x": 0.761,
+          "y": 0.313,
+          "radius": 0.030,
+          "rx": 0.015,
+          "ry": 0.036,
+          "hint": "Direkt hinter den rot-weißen Boxengassen-Garagen steht die gelbe Kanne mit !-Warndreieck und funkt lila Glitch-Pixel."
         },
         {
           "id": "lootbox",
@@ -192,15 +192,15 @@
         },
         {
           "id": "lila-rivale",
-          "label": "Wütender lila Rivale an der Schloss-Brücke",
+          "label": "Lila Rivale & Strafzettel-Polizist",
           "markerColor": "#7C3AED",
           "tier": "gag",
-          "x": 0.180,
-          "y": 0.442,
-          "radius": 0.022,
-          "rx": 0.015,
-          "ry": 0.024,
-          "hint": "Auf der gepflasterten Schloss-Brücke (Mitte links) fuchtelt ein langer Kerl in Lila wütend mit den Armen über dem Burggraben."
+          "x": 0.172,
+          "y": 0.440,
+          "radius": 0.025,
+          "rx": 0.025,
+          "ry": 0.025,
+          "hint": "Auf der gepflasterten Schloss-Brücke (Mitte links) streitet ein langer Kerl in Lila mit einem Schildkröten-Polizisten, der ihm gerade ein Knöllchen schreibt."
         },
         {
           "id": "tpose",
