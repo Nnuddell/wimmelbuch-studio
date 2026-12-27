@@ -1,10 +1,12 @@
 {
   "id": "herr-niemand-weltreise",
   "meta": {
+    "season": 1,
+    "seasonTitle": "Staffel I · Die Bademantel-Akten",
     "order": 3,
-    "title": "Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie",
-    "subtitle": "Acht abgründige Wimmelwelten · Ab 18",
-    "author": "Wimmelbuch Studio · Ausgabe Ab 18",
+    "title": "Herr Niemand – Durch Raum, Zeit & Bürokratie",
+    "subtitle": "8 abgründige Epochen-Welten · Ab 18",
+    "author": "Wimmelbuch Studio · Akte 02",
     "dedication": "Für alle, die selbst in der Antike, im Weltall und beim Amt niemals die Badelatschen ausziehen.",
     "language": "de"
   },
@@ -17,12 +19,12 @@
     "image": "assets/cover.png",
     "layout": "spread-wrap",
     "spineWidthMm": 10,
-    "badgeText": "AB 18 · 8 WELTEN",
-    "frontTitle": "Herr Niemand 2.0",
+    "badgeText": "AKTE 02 · AB 18",
+    "frontTitle": "Herr Niemand",
     "frontSubtitle": "Durch Raum, Zeit & Bürokratie",
     "frontFooterRight": "8 Wimmelwelten · 106 Suchziele · inkl. Auflösungen",
-    "spineTitle": "Weltreise & Epochen",
-    "spineTag": "BAND 2",
+    "spineTitle": "Raum, Zeit & Bürokratie",
+    "spineTag": "AKTE 02",
     "backEyebrow": "Erwachsenen-Ausgabe · Ab 18",
     "barcodeCode": "978-3-00-000047-2",
     "barcodeNote": "AB 18 · UNGEKÜRZTE AUSGABE"

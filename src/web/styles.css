@@ -47,15 +47,45 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  height: var(--topbar-h);
+  height: auto;
+  min-height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 18px;
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 6px max(18px, env(safe-area-inset-left, 0px));
   background: rgba(255, 253, 247, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1.5px solid var(--border);
+}
+
+/* Globales Vollbild im Suchmodus (auch Desktop & Querformat-Handys > 920px!) */
+body.in-search-view .topbar {
+  display: none !important;
+}
+
+body.in-search-view #app-main {
+  height: 100dvh;
+}
+
+body.in-search-view .search-layout {
+  height: 100dvh;
+}
+
+body.in-search-view .search-sidebar {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.in-search-view .viewer-controls {
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+body.in-search-view .viewer-hud-top-left {
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
 }
 
 .topbar-left,
@@ -5059,14 +5089,21 @@ body {
  * ===================================================================== */
 
 #view-overview.active {
-  background: radial-gradient(ellipse at 50% 0%, #442b1a 0%, #241810 52%, #130d09 100%);
-  min-height: calc(100vh - 58px);
+  background:
+    linear-gradient(180deg, rgba(35, 23, 14, 0.1) 0%, rgba(35, 23, 14, 0.24) 100%),
+    url('./assets/shelf/apartment-bg.webp') center center / cover no-repeat fixed,
+    linear-gradient(180deg, #e8d7bc 0%, #c89a66 100%);
+  min-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px));
 }
 
 .library-wrap {
-  max-width: 1120px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: clamp(14px, 3vw, 28px) clamp(10px, 2.5vw, 24px) clamp(32px, 5vw, 56px);
+  padding:
+    clamp(14px, 3vw, 28px)
+    max(clamp(10px, 2.5vw, 24px), env(safe-area-inset-right, 0px))
+    max(32px, env(safe-area-inset-bottom, 0px))
+    max(clamp(10px, 2.5vw, 24px), env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -5075,7 +5112,7 @@ body {
 /* Boot progress HUD */
 .bookshelf-boot-bar {
   position: fixed;
-  inset: auto 0 18px 0;
+  inset: auto 0 calc(18px + env(safe-area-inset-bottom, 0px)) 0;
   z-index: 65;
   display: flex;
   justify-content: center;
@@ -5146,19 +5183,18 @@ body {
   color: #fffbeb;
 }
 
-/* Wooden bookshelf cabinet */
+/* Comic honey-oak bookshelf cabinet matching Ligne-Claire book style */
 .bookshelf-cabinet {
   background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 3px, transparent 3px 11px),
-    linear-gradient(180deg, #5c3820 0%, #3d2413 100%);
-  border: clamp(8px, 1.8vw, 18px) solid #52311b;
-  border-top-width: 14px;
-  border-bottom-width: 20px;
+    repeating-linear-gradient(90deg, rgba(64, 34, 14, 0.08) 0 4px, transparent 4px 16px),
+    linear-gradient(180deg, #d79c5e 0%, #b7773c 100%);
+  border: 3px solid #231710;
   border-radius: 16px;
+  padding: 0 clamp(6px, 1.4vw, 12px) 10px;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.58),
-    inset 0 2px 0 rgba(255, 224, 178, 0.18),
-    inset 0 0 0 2px rgba(20, 11, 6, 0.75);
+    0 14px 0 rgba(35, 23, 16, 0.2),
+    0 24px 48px rgba(24, 14, 7, 0.42),
+    inset 0 2px 0 rgba(255, 241, 212, 0.55);
   overflow: hidden;
   transform-origin: center top;
 }
@@ -5169,35 +5205,44 @@ body {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 12px clamp(12px, 2.5vw, 22px);
-  background: linear-gradient(180deg, #6f4427 0%, #4b2c17 100%);
-  border-bottom: 2px solid #2b180c;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  margin: 0 calc(clamp(6px, 1.4vw, 12px) * -1);
+  padding: 11px clamp(12px, 2.5vw, 22px);
+  background: linear-gradient(180deg, #e5af73 0%, #c68545 100%);
+  border-bottom: 3px solid #231710;
+  box-shadow: inset 0 2px 0 rgba(255, 243, 216, 0.6);
 }
 
 .bookshelf-crown-title {
-  color: #fde68a;
+  color: #2a180b;
+  font-family: Georgia, 'Times New Roman', serif;
   font-weight: 800;
-  font-size: clamp(0.98rem, 2.3vw, 1.24rem);
-  letter-spacing: 0.03em;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  font-size: clamp(0.98rem, 2.3vw, 1.2rem);
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.7);
 }
 
 .bookshelf-crown-hint {
-  color: #e7d5be;
-  font-size: 0.78rem;
-  font-weight: 600;
-  opacity: 0.9;
+  color: #3f2410;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(255, 247, 226, 0.68);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #231710;
 }
 
 .bookshelf-tiers {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 14px clamp(10px, 2vw, 18px) 6px;
+  padding: 10px clamp(6px, 1.5vw, 12px) 4px;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 8%, transparent 92%, rgba(0, 0, 0, 0.42)),
-    linear-gradient(180deg, #2b1a10 0%, #1d120b 100%);
+    repeating-linear-gradient(180deg, rgba(255, 232, 198, 0.04) 0 1px, transparent 1px 18px),
+    linear-gradient(90deg, rgba(35, 19, 8, 0.3), transparent 8%, transparent 92%, rgba(35, 19, 8, 0.3)),
+    linear-gradient(180deg, #6e4526 0%, #52321b 100%);
+  border-left: 2.5px solid #231710;
+  border-right: 2.5px solid #231710;
+  border-radius: 0 0 8px 8px;
 }
 
 .shelf-tier {
@@ -5210,36 +5255,45 @@ body {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  margin-bottom: 10px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #f3cb72 0%, #c8912f 52%, #9a6919 100%);
-  border: 1px solid #5c3c09;
+  gap: 7px;
+  padding: 4px 11px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fde68a 0%, #e1a83c 55%, #b97d1d 100%);
+  border: 2px solid #231710;
   color: #231405;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.shelf-tier.is-mural-complete .shelf-plaque {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #d97706 100%);
+  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), 0 0 14px rgba(251, 191, 36, 0.6);
 }
 
 .shelf-plaque-rivet {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fff6d1, #6b4308);
+  background: #231710;
+  opacity: 0.65;
   flex-shrink: 0;
 }
 
 .shelf-plaque-title {
   font-weight: 800;
-  font-size: clamp(0.76rem, 1.8vw, 0.88rem);
-  letter-spacing: 0.02em;
+  font-size: clamp(0.72rem, 1.7vw, 0.86rem);
+  letter-spacing: 0.015em;
 }
 
 .shelf-plaque-meta {
-  font-size: 0.7rem;
-  font-weight: 700;
-  opacity: 0.78;
-  padding-left: 6px;
-  border-left: 1px solid rgba(35, 20, 5, 0.3);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding-left: 7px;
+  border-left: 1.5px solid rgba(35, 20, 5, 0.35);
+}
+
+.shelf-tier.is-mural-complete .shelf-plaque-meta {
+  color: #14532d;
 }
 
 .shelf-bay {
@@ -5247,9 +5301,9 @@ body {
   align-items: flex-end;
   justify-content: space-between;
   gap: 14px;
-  padding: 12px clamp(8px, 2vw, 18px) 0;
+  padding: 12px clamp(8px, 1.8vw, 16px) 0;
   min-height: 214px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0.08) 70%, rgba(0, 0, 0, 0.25) 100%);
+  background: linear-gradient(180deg, rgba(20, 11, 5, 0.28) 0%, rgba(20, 11, 5, 0.06) 68%, rgba(20, 11, 5, 0.22) 100%);
   border-radius: 8px 8px 0 0;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -5259,7 +5313,22 @@ body {
   display: flex;
   align-items: flex-end;
   gap: clamp(6px, 1.2vw, 10px);
-  padding-top: 18px;
+  padding-top: 16px;
+}
+
+/* Flush Collector's Spine Mural layout */
+.shelf-tier.has-mural .shelf-books-row {
+  gap: 2px;
+}
+
+.shelf-tier.has-mural .book-spine {
+  width: clamp(78px, 23vw, 96px);
+  height: clamp(216px, 32vw, 256px);
+  border: 2px solid #231710;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  background: #1f140d;
+  padding: 8px 3px 8px;
 }
 
 /* Individual vertical book spine */
@@ -5307,13 +5376,86 @@ body {
     0 0 0 2px #fde68a;
 }
 
-.book-spine.is-locked {
+.book-spine.is-locked:not(.has-mural) {
   filter: saturate(0.28) brightness(0.72);
+  cursor: not-allowed;
+}
+
+.book-spine.is-locked {
   cursor: not-allowed;
 }
 
 .book-spine.is-locked:hover {
   transform: translateY(-3px);
+}
+
+.book-spine-art {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 3px 0 0;
+  background-repeat: no-repeat;
+  transition: filter 0.42s ease;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 3-Stufen Sammler-Enthüllung auf den Buchrücken */
+.book-spine.has-mural.is-locked .book-spine-art {
+  filter: grayscale(1) brightness(0.24) contrast(0.92);
+}
+
+.book-spine.has-mural.is-in-progress .book-spine-art {
+  filter: grayscale(0.58) brightness(0.76) saturate(0.62);
+}
+
+.book-spine.has-mural.is-done .book-spine-art {
+  filter: none;
+}
+
+.book-spine.has-mural.is-done {
+  box-shadow:
+    0 0 0 2px #fbbf24,
+    0 0 16px rgba(251, 191, 36, 0.48),
+    3px 0 10px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+
+.book-spine.has-mural .book-spine-band,
+.book-spine.has-mural .book-spine-tag,
+.book-spine.has-mural .book-spine-title,
+.book-spine.has-mural .book-spine-foot,
+.book-spine.has-mural .book-spine-strap,
+.book-spine.has-mural .book-spine-ribbon {
+  position: relative;
+  z-index: 2;
+}
+
+.book-spine.has-mural .book-spine-strap,
+.book-spine.has-mural .book-spine-ribbon {
+  position: absolute;
+}
+
+.book-spine.has-mural .book-spine-strap {
+  z-index: 1;
+}
+
+.book-spine.has-mural .book-spine-title {
+  background: rgba(20, 12, 7, 0.62);
+  border: 1px solid rgba(254, 243, 199, 0.28);
+  border-radius: 4px;
+  padding: 6px 3px;
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: clamp(0.58rem, 1.15vw, 0.68rem);
+  line-height: 1.06;
+  overflow: visible;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+}
+
+.book-spine.has-mural.is-done .book-spine-title {
+  background: rgba(20, 12, 7, 0.48);
+  border-color: rgba(251, 191, 36, 0.65);
 }
 
 .book-spine.is-shake {
@@ -5324,8 +5466,9 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 25%, transparent 82%, rgba(0, 0, 0, 0.25) 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.14) 18%, transparent 40%, rgba(0, 0, 0, 0.22) 100%);
   pointer-events: none;
+  z-index: 1;
 }
 
 .book-spine-band {
@@ -5422,12 +5565,13 @@ body {
   position: absolute;
   left: -1px;
   right: -1px;
-  top: 46%;
-  height: 14px;
-  background: linear-gradient(180deg, #57361d, #2c1a0c);
-  border-top: 1px solid rgba(255, 224, 150, 0.35);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
+  bottom: 30px;
+  height: 10px;
+  background: linear-gradient(180deg, #6b4122, #361f0f);
+  border-top: 1.5px solid #231710;
+  border-bottom: 1.5px solid #231710;
   pointer-events: none;
+  z-index: 1;
 }
 
 .book-spine-ribbon {
@@ -5462,17 +5606,24 @@ body {
 }
 
 .shelf-plank {
-  height: 16px;
+  height: 18px;
   margin: 0 -8px;
-  background: linear-gradient(180deg, #9a6539 0%, #6d4221 38%, #3c2210 100%);
-  border-top: 1px solid rgba(255, 228, 186, 0.32);
-  border-bottom: 2px solid #1a0e06;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, #e5af73 0%, #c18244 50%, #945c27 100%);
+  border-top: 2.5px solid #231710;
+  border-bottom: 3px solid #231710;
+  box-shadow: inset 0 2px 0 rgba(255, 240, 206, 0.52), 0 8px 16px rgba(24, 14, 7, 0.38);
 }
 
 .bookshelf-base {
-  height: 10px;
-  background: linear-gradient(180deg, #4b2c17, #2b180c);
+  height: 8px;
+  background: linear-gradient(180deg, #a66931, #7d4c20);
+}
+
+@media (max-width: 760px) {
+  #view-overview.active {
+    background-attachment: scroll;
+    background-position: center top;
+  }
 }
 
 /* Staged bookshelf boot animation (~2.6s) */
@@ -5537,7 +5688,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(8px, 2vw, 22px);
+  padding:
+    max(8px, env(safe-area-inset-top, 0px))
+    max(6px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px))
+    max(6px, env(safe-area-inset-left, 0px));
 }
 
 .book-reader-stage.hidden {

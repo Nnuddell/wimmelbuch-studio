@@ -129,6 +129,7 @@ const state = {
   bookReaderOpen: false,
   bookSpreadIdx: 0,
   bookshelfBoot: null,
+  userExitedFullscreen: false,
   sceneLoadSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
@@ -211,51 +212,71 @@ function vibrateFeedback(pattern) {
   }
 }
 
-function isStandalonePwa() {
-  try {
-    return (
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      window.navigator?.standalone === true
-    );
-  } catch {
-    return false;
-  }
+function getFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 
-function enterSearchFullscreen() {
+function isFullscreenSupported() {
+  const el = document.documentElement;
+  return Boolean(
+    (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+    (el?.requestFullscreen || el?.webkitRequestFullscreen)
+  );
+}
+
+function requestAppFullscreen({ force = false } = {}) {
   try {
-    if (
-      document.fullscreenEnabled &&
-      document.documentElement?.requestFullscreen &&
-      !document.fullscreenElement &&
-      !isStandalonePwa()
-    ) {
-      document.documentElement.requestFullscreen().catch(() => {});
+    if (!force && state.userExitedFullscreen) return;
+    if (!isFullscreenSupported() || getFullscreenElement()) return;
+    const el = document.documentElement;
+    if (typeof el.requestFullscreen === 'function') {
+      const p = el.requestFullscreen({ navigationUI: 'hide' });
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          try {
+            const p2 = el.requestFullscreen();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+          } catch {
+            // Silent fallback
+          }
+        });
+      }
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      el.webkitRequestFullscreen();
     }
   } catch {
     // Silent fallback (iOS Safari / restricted embeds)
   }
 }
 
-function exitSearchFullscreen() {
+function exitAppFullscreen() {
   try {
-    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-      document.exitFullscreen().catch(() => {});
+    if (!getFullscreenElement()) return;
+    if (typeof document.exitFullscreen === 'function') {
+      const p = document.exitFullscreen();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else if (typeof document.webkitExitFullscreen === 'function') {
+      document.webkitExitFullscreen();
     }
   } catch {
     // Silent fallback
   }
 }
 
+function enterSearchFullscreen() {
+  requestAppFullscreen();
+}
+
 function syncFullscreenButtonVisibility() {
   const fsBtn = document.getElementById('btn-fullscreen');
   if (!fsBtn) return;
-  const supported = Boolean(document.fullscreenEnabled && document.documentElement?.requestFullscreen);
-  const active = Boolean(document.fullscreenElement);
-  const shouldShow = supported && !isStandalonePwa() && !active;
-  fsBtn.classList.toggle('hidden', !shouldShow);
+  const supported = isFullscreenSupported();
+  const active = Boolean(getFullscreenElement());
+  fsBtn.classList.toggle('hidden', !supported);
   fsBtn.classList.toggle('active', active);
   fsBtn.textContent = active ? '⤓' : '⛶';
+  fsBtn.title = active ? 'Vollbild beenden' : 'Vollbild aktivieren';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
 }
 
 function clearHudIdleTimer() {
@@ -2073,9 +2094,9 @@ function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
       state.introComicHandle = null;
       state.nav?.popFromUi();
       if (isFirstLaunch) {
+        requestAppFullscreen();
         const firstBook = state.books[0]?.id || 'herr-niemand-tutorial';
         if (state.bookId !== firstBook) await loadBook(firstBook);
-        enterSearchFullscreen();
         state.currentSceneIdx = 0;
         switchView('search');
       } else {
@@ -2152,7 +2173,6 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     clearActiveHint();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
-    exitSearchFullscreen();
     if (!keepBookOpen && state.bookReaderOpen) {
       state.bookReaderOpen = false;
       document.getElementById('book-reader-stage')?.classList.add('hidden');
@@ -2186,7 +2206,6 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     teardownBossMode();
     state.viewer3d?.pause();
     clearHudIdleTimer();
-    exitSearchFullscreen();
     state.bookReaderOpen = false;
     document.getElementById('book-reader-stage')?.classList.add('hidden');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
@@ -3736,26 +3755,34 @@ async function init() {
     openQaReportModal();
   });
 
+  // App-weites Vollbild: beim ersten Tippen aktivieren (sofern nicht bewusst über ⤓ beendet)
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target?.closest?.('#btn-fullscreen')) return;
+    if (isFullscreenSupported() && !getFullscreenElement() && !state.userExitedFullscreen) {
+      requestAppFullscreen();
+    }
+  }, { capture: true, passive: true });
+
   const fsBtn = document.getElementById('btn-fullscreen');
-  if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-    fsBtn.addEventListener('click', async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await document.documentElement.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch {
-        // Silent fallback
+  if (fsBtn && isFullscreenSupported()) {
+    fsBtn.addEventListener('click', () => {
+      if (getFullscreenElement()) {
+        state.userExitedFullscreen = true;
+        exitAppFullscreen();
+      } else {
+        state.userExitedFullscreen = false;
+        requestAppFullscreen({ force: true });
       }
       wakeSearchHud();
     });
-    document.addEventListener('fullscreenchange', () => {
-      syncFullscreenButtonVisibility();
-      state.viewer?.handleResize();
-      requestAnimationFrame(() => state.viewer?.handleResize());
-    });
   }
+  const onFsChange = () => {
+    syncFullscreenButtonVisibility();
+    state.viewer?.handleResize();
+    requestAnimationFrame(() => state.viewer?.handleResize());
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
   syncFullscreenButtonVisibility();
 
   window.addEventListener('resize', () => applyStoryDrawerUi());

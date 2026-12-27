@@ -5,8 +5,8 @@ export const TRILOGY_ORDER = [
 ];
 
 export const DEFAULT_SEASON_TITLES = {
-  1: 'Staffel 1: Epochen (2D)',
-  2: 'Staffel 2: Gaming (3D)'
+  1: 'Staffel I · Die Bademantel-Akten',
+  2: 'Staffel II · Die Glitch-Akten'
 };
 
 export function getBookSeason(book) {

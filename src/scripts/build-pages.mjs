@@ -300,6 +300,17 @@ async function buildPages() {
     }
   }
 
+  // Regal- & Sammelbild-Assets: Wohnung + Staffel I überall, Staffel II strikt NUR in DEV
+  if (!isDev) {
+    await fs.rm(path.join(OUT_DIR, 'assets', 'shelf', 'season2-spines.webp'), { force: true });
+  }
+  for (const shelfAsset of ['apartment-bg.webp', 'season1-spines.webp', ...(isDev ? ['season2-spines.webp'] : [])]) {
+    const shelfRel = `assets/shelf/${shelfAsset}`;
+    if (await exists(path.join(OUT_DIR, shelfRel))) {
+      precacheUrls.add(`./${shelfRel}`);
+    }
+  }
+
   const discoveredBooks = (await discoverBooks(PROJECT_ROOT)).filter((b) => isDev || !b.config?.meta?.devOnly);
   const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';
 
@@ -457,7 +468,8 @@ async function buildPages() {
       short_name: isDev ? 'Niemand DEV' : 'Herr Niemand',
       description: 'Interaktive Wimmelbücher – auch offline im Vollbild spielbar.',
       lang: 'de',
-      display: 'standalone',
+      display: 'fullscreen',
+      display_override: ['fullscreen', 'standalone'],
       orientation: 'any',
       start_url: './',
       scope: './',

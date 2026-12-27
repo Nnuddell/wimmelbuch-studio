@@ -2,26 +2,26 @@
   "id": "herr-niemand-3d-prototyp",
   "meta": {
     "season": 99,
-    "seasonTitle": "3D-Prototyp (DEV)",
+    "seasonTitle": "Werkstatt · 3D-Archiv (DEV)",
     "order": 1,
     "devOnly": true,
-    "title": "Herr Niemand 3D-Prototyp (Archiv)",
-    "subtitle": "Interaktives 3D-Experiment · Eingefroren in DEV",
-    "author": "Wimmelbuch Studio · Staffel 2",
+    "title": "Herr Niemand – Die 3D-Werkstatt",
+    "subtitle": "Eingefrorenes interaktives 3D-Diorama-Experiment",
+    "author": "Wimmelbuch Studio · Labor",
     "dedication": "Für alle, die schon auf der ersten Regenbogen-Kurve den blauen Panzer abbekommen.",
     "language": "de"
   },
   "theme": {
-    "primaryColor": "#DC2626",
-    "accentColor": "#F59E0B",
+    "primaryColor": "#0F766E",
+    "accentColor": "#38BDF8",
     "paperColor": "#0F172A"
   },
   "cover": {
     "image": "assets/cover.png",
     "layout": "full",
-    "badgeText": "DEV · 3D-PROTOTYP",
-    "spineTitle": "3D-Diorama Demo",
-    "spineTag": "3D-DEV"
+    "badgeText": "DEV · 3D-ARCHIV",
+    "spineTitle": "Die 3D-Werkstatt",
+    "spineTag": "LABOR"
   },
   "intro": {
     "heading": "Willkommen im 3D-Spielmodul!",

@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import {
   getShelfPlaqueTitle,
+  getSeasonSpineMural,
+  computeSpineMuralSlices,
   groupBooksIntoShelfTiers,
   buildBookSpreads,
   clampSpreadIndex,
@@ -84,10 +86,31 @@ test('nav-history supports overview -> book-open -> search -> back to book-open 
   assert.equal(toastCount, 1);
 });
 
-test('build-pages.mjs precaches bookshelf-ui.js and exposes spine metadata fields', async () => {
+test('build-pages.mjs precaches bookshelf-ui.js, isolates season2 mural, and uses fullscreen manifest', async () => {
   const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
   assert.match(code, /'\.\/bookshelf-ui\.js'/);
+  assert.match(code, /display:\s*'fullscreen'/);
+  assert.match(code, /display_override:\s*\['fullscreen',\s*'standalone'\]/);
+  assert.match(code, /season2-spines\.webp/);
   for (const field of ['primaryColor', 'accentColor', 'paperColor', 'spineTitle', 'spineTag', 'author', 'devOnly']) {
     assert.equal(code.includes(`${field}:`), true, `build-pages.mjs must export ${field}`);
   }
+});
+
+test('getSeasonSpineMural and computeSpineMuralSlices map 3 collector spines seamlessly', () => {
+  assert.equal(getSeasonSpineMural(1)?.totalSlots, 3);
+  assert.equal(getSeasonSpineMural(2)?.image, './assets/shelf/season2-spines.webp');
+  assert.equal(getSeasonSpineMural(99), null);
+  assert.equal(getShelfPlaqueTitle(1), 'Staffel I · Die Bademantel-Akten');
+  assert.equal(getShelfPlaqueTitle(2), 'Staffel II · Die Glitch-Akten');
+  assert.equal(getShelfPlaqueTitle(99), 'Werkstatt · 3D-Archiv (DEV)');
+
+  const slices = computeSpineMuralSlices([{ id: 'a' }, { id: 'b' }, { id: 'c' }], { totalSlots: 3 });
+  assert.deepEqual(slices.map((s) => ({ size: s.bgSizeX, pos: s.bgPosX })), [
+    { size: 300, pos: 0 },
+    { size: 300, pos: 50 },
+    { size: 300, pos: 100 }
+  ]);
+  const single = computeSpineMuralSlices([{ id: 'p1' }], { totalSlots: 3 });
+  assert.deepEqual(single, [{ slotIndex: 0, totalSlots: 3, bgSizeX: 300, bgPosX: 0 }]);
 });

@@ -1,10 +1,12 @@
 {
   "id": "herr-niemand",
   "meta": {
+    "season": 1,
+    "seasonTitle": "Staffel I · Die Bademantel-Akten",
     "order": 2,
-    "title": "Wo ist Herr Niemand?",
-    "subtitle": "7 satirische Wimmelwelten zwischen Bademantel & Verschwörung",
-    "author": "Wimmelbuch Studio · Erwachsenen-Ausgabe",
+    "title": "Herr Niemand – Bademantel im Ausnahmezustand",
+    "subtitle": "7 satirische Wimmelwelten zwischen Flohmarkt & Drachen-TÜV",
+    "author": "Wimmelbuch Studio · Akte 01",
     "dedication": "Für alle, die im größten Großstadt-Chaos einfach im Bademantel rumstehen.",
     "language": "de"
   },
@@ -15,9 +17,9 @@
   },
   "cover": {
     "image": "assets/cover.png",
-    "badgeText": "Erwachsenen-Ausgabe · Satirisch & knifflig",
-    "spineTitle": "Wo ist Herr Niemand?",
-    "spineTag": "BAND 1"
+    "badgeText": "AKTE 01 · 7 WELTEN",
+    "spineTitle": "Im Ausnahmezustand",
+    "spineTag": "AKTE 01"
   },
   "intro": {
     "heading": "Akte: Herr Niemand",

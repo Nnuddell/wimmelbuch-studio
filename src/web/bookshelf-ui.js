@@ -16,10 +16,32 @@ export function getShelfPlaqueTitle(season, seasonTitle = '') {
   const s = Number(season) || 1;
   const clean = String(seasonTitle || '').trim();
   if (clean) return clean;
-  if (s === 1) return 'Staffel 1 · Epochen';
-  if (s === 2) return 'Staffel 2 · Gaming';
-  if (s === 99) return '3D-Prototyp (DEV)';
+  if (s === 1) return 'Staffel I · Die Bademantel-Akten';
+  if (s === 2) return 'Staffel II · Die Glitch-Akten';
+  if (s === 99) return 'Werkstatt · 3D-Archiv (DEV)';
   return `Staffel ${s}`;
+}
+
+export function getSeasonSpineMural(season) {
+  const s = Number(season) || 1;
+  if (s === 1) {
+    return { image: './assets/shelf/season1-spines.webp', totalSlots: 3 };
+  }
+  if (s === 2) {
+    return { image: './assets/shelf/season2-spines.webp', totalSlots: 3 };
+  }
+  return null;
+}
+
+export function computeSpineMuralSlices(books = [], { totalSlots = 3 } = {}) {
+  const list = Array.isArray(books) ? books : [];
+  const slots = Math.max(1, Number(totalSlots) || 1, list.length);
+  return list.map((_, idx) => ({
+    slotIndex: idx,
+    totalSlots: slots,
+    bgSizeX: slots * 100,
+    bgPosX: slots > 1 ? Number(((idx / (slots - 1)) * 100).toFixed(4)) : 0
+  }));
 }
 
 export function groupBooksIntoShelfTiers(books = []) {
@@ -141,9 +163,9 @@ function getShelfPropSvg(season) {
         <circle cx="40" cy="42" r="4.5" fill="#fbbf24"/>
       </svg>`;
   }
-  // Season 1: Yellow thermos flask + brass magnifying glass
+  // Season 1: Yellow thermos flask + steaming coffee mug + brass magnifying glass
   return `
-    <svg class="shelf-prop-svg" viewBox="0 0 96 86" aria-hidden="true">
+    <svg class="shelf-prop-svg" viewBox="0 0 124 88" aria-hidden="true">
       <defs>
         <linearGradient id="wb-thermos" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stop-color="#facc15"/>
@@ -151,15 +173,20 @@ function getShelfPropSvg(season) {
           <stop offset="100%" stop-color="#ca8a04"/>
         </linearGradient>
       </defs>
-      <rect x="20" y="9" width="16" height="8" rx="3" fill="#1e293b"/>
-      <rect x="15" y="16" width="26" height="10" rx="3" fill="#334155"/>
-      <rect x="14" y="25" width="28" height="55" rx="7" fill="url(#wb-thermos)" stroke="#713f12" stroke-width="2"/>
-      <path d="M28 42l8 15H20z" fill="#1e293b"/>
-      <text x="28" y="55" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="900" fill="#fde047">!</text>
-      <circle cx="67" cy="46" r="16" fill="rgba(186,230,253,0.34)" stroke="#d97706" stroke-width="4.5"/>
-      <path d="M58 39a10 10 0 0 1 11-3" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <line x1="78" y1="58" x2="90" y2="75" stroke="#92400e" stroke-width="6.5" stroke-linecap="round"/>
-      <line x1="78" y1="58" x2="90" y2="75" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 24"/>
+      <rect x="14" y="10" width="16" height="8" rx="3" fill="#1e293b" stroke="#231710" stroke-width="2"/>
+      <rect x="9" y="17" width="26" height="10" rx="3" fill="#334155" stroke="#231710" stroke-width="2"/>
+      <rect x="8" y="26" width="28" height="54" rx="7" fill="url(#wb-thermos)" stroke="#231710" stroke-width="2.4"/>
+      <path d="M22 43l8 15H14z" fill="#1e293b"/>
+      <text x="22" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="900" fill="#fde047">!</text>
+      <path d="M46 53c-2-5 2-7 0-12M53 52c-2-5 2-7 0-12" stroke="rgba(255,248,231,0.8)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <path d="M62 60h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#231710" stroke-width="2.4"/>
+      <rect x="41" y="55" width="22" height="25" rx="4" fill="#fffdf5" stroke="#231710" stroke-width="2.4"/>
+      <ellipse cx="52" cy="57" rx="8.5" ry="2.2" fill="#5c3419"/>
+      <circle cx="94" cy="48" r="16" fill="rgba(186,230,253,0.42)" stroke="#d97706" stroke-width="4.5"/>
+      <circle cx="94" cy="48" r="18.2" fill="none" stroke="#231710" stroke-width="2"/>
+      <path d="M85 41a10 10 0 0 1 11-3" stroke="rgba(255,255,255,0.85)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <line x1="105" y1="60" x2="117" y2="77" stroke="#231710" stroke-width="8.5" stroke-linecap="round"/>
+      <line x1="105" y1="60" x2="117" y2="77" stroke="#92400e" stroke-width="4.8" stroke-linecap="round"/>
     </svg>`;
 }
 
@@ -264,19 +291,34 @@ export function renderBookshelfCabinet(tiersEl, {
 
   let spineGlobalIdx = 0;
   tiers.forEach((tier, tierIdx) => {
+    const mural = getSeasonSpineMural(tier.season);
+    const slices = mural ? computeSpineMuralSlices(tier.books, { totalSlots: mural.totalSlots }) : null;
+    const bookProgs = tier.books.map((b) => ({
+      book: b,
+      isLocked: (unlockMap[b.id] || { unlocked: true }).unlocked === false,
+      prog: getBookProgress(b)
+    }));
+    const doneCount = bookProgs.filter((x) => !x.isLocked && x.prog.isComplete).length;
+    const muralComplete = Boolean(mural && doneCount >= mural.totalSlots);
+    const unlockedInTier = bookProgs.filter((x) => !x.isLocked).length;
+
     const tierEl = document.createElement('section');
-    tierEl.className = 'shelf-tier';
+    tierEl.className = `shelf-tier${mural ? ' has-mural' : ''}${muralComplete ? ' is-mural-complete' : ''}`;
     tierEl.dataset.season = String(tier.season);
     tierEl.style.setProperty('--tier-idx', String(tierIdx));
     tierEl.setAttribute('aria-label', tier.title);
 
-    const unlockedInTier = tier.books.filter((b) => unlockMap[b.id]?.unlocked !== false).length;
+    const plaqueMetaText = muralComplete
+      ? '★ Sammelbild komplett'
+      : mural
+        ? `🎨 ${doneCount}/${mural.totalSlots} aufgedeckt`
+        : `${unlockedInTier}/${tier.books.length} offen`;
     const plaque = document.createElement('div');
     plaque.className = 'shelf-plaque';
     plaque.innerHTML = `
       <span class="shelf-plaque-rivet" aria-hidden="true"></span>
       <span class="shelf-plaque-title">${esc(tier.title)}</span>
-      <span class="shelf-plaque-meta">${unlockedInTier}/${tier.books.length} offen</span>
+      <span class="shelf-plaque-meta">${esc(plaqueMetaText)}</span>
       <span class="shelf-plaque-rivet" aria-hidden="true"></span>
     `;
     tierEl.appendChild(plaque);
@@ -288,11 +330,11 @@ export function renderBookshelfCabinet(tiersEl, {
     booksRow.className = 'shelf-books-row';
     booksRow.setAttribute('role', 'list');
 
-    tier.books.forEach((b) => {
+    bookProgs.forEach(({ book: b, isLocked, prog }, idxInTier) => {
       const unlockInfo = unlockMap[b.id] || { unlocked: true };
-      const isLocked = unlockInfo.unlocked === false;
       const isActive = b.id === activeBookId;
-      const prog = getBookProgress(b);
+      const isDone = !isLocked && Boolean(prog.isComplete);
+      const isInProgress = !isLocked && !isDone;
       const isUpdated = !isLocked && Boolean(hasBookUpdate(b));
       const spineW = getBookSpineWidthPx(b.sceneCount || b.scenes?.length || 1);
       const primary = b.primaryColor || '#881337';
@@ -302,23 +344,29 @@ export function renderBookshelfCabinet(tiersEl, {
       const statusText = isLocked
         ? 'gesperrt'
         : `${prog.found}/${prog.total}`;
+      const slice = slices ? slices[idxInTier] : null;
+      const muralArtHtml = mural && slice
+        ? `<span class="book-spine-art" aria-hidden="true" style="background-image:url('${esc(mural.image)}');background-size:${slice.bgSizeX}% 100%;background-position:${slice.bgPosX}% 0%;"></span>`
+        : '';
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `book-spine${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}${prog.isComplete && !isLocked ? ' is-done' : ''}${isUpdated ? ' has-update' : ''}`;
+      btn.className = `book-spine${mural ? ' has-mural' : ''}${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : isDone ? ' is-done' : isInProgress ? ' is-in-progress' : ''}${isUpdated ? ' has-update' : ''}`;
       btn.dataset.bookId = b.id;
       btn.dataset.locked = isLocked ? 'true' : 'false';
+      btn.dataset.muralState = isLocked ? 'locked' : isDone ? 'done' : 'in-progress';
       btn.style.setProperty('--spine-primary', primary);
       btn.style.setProperty('--spine-accent', accent);
-      btn.style.setProperty('--spine-w', `${spineW}px`);
+      if (!mural) btn.style.setProperty('--spine-w', `${spineW}px`);
       btn.style.setProperty('--spine-idx', String(spineGlobalIdx++));
       btn.setAttribute('role', 'listitem');
-      btn.setAttribute('aria-label', `${b.title || b.id}${isLocked ? ' (gesperrt)' : `, ${prog.found} von ${prog.total} gefunden`}`);
+      btn.setAttribute('aria-label', `${b.title || b.id}${isLocked ? ' (gesperrt)' : isDone ? ' (100% abgeschlossen)' : `, ${prog.found} von ${prog.total} gefunden`}`);
       btn.title = isLocked
         ? `${b.title || b.id} — gesperrt`
         : `${b.title || b.id} (${prog.found}/${prog.total})`;
 
       btn.innerHTML = `
+        ${muralArtHtml}
         <span class="book-spine-sheen" aria-hidden="true"></span>
         ${isUpdated ? '<span class="book-spine-ribbon" aria-label="Aktualisiert">✨ NEU</span>' : ''}
         <span class="book-spine-band book-spine-band-top" aria-hidden="true"></span>
@@ -328,7 +376,7 @@ export function renderBookshelfCabinet(tiersEl, {
         <span class="book-spine-foot">
           ${isLocked
             ? '<span class="book-spine-lock" aria-hidden="true">🔒</span>'
-            : prog.isComplete
+            : isDone
               ? '<span class="book-spine-check" aria-hidden="true">✓</span>'
               : `<span class="book-spine-prog-bar"><span style="width:${prog.pct}%"></span></span><span class="book-spine-prog-txt">${esc(statusText)}</span>`}
         </span>

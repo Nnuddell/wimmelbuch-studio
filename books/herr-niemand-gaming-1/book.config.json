@@ -2,12 +2,12 @@
   "id": "herr-niemand-gaming-1",
   "meta": {
     "season": 2,
-    "seasonTitle": "Staffel 2: Gaming",
+    "seasonTitle": "Staffel II · Die Glitch-Akten",
     "order": 1,
     "devOnly": true,
-    "title": "Herr Niemand: Spieler Eins",
-    "subtitle": "Buch 1 · Retro & Fantasy · Pixar-3D-Look in 2D",
-    "author": "Wimmelbuch Studio · Staffel 2",
+    "title": "Herr Niemand – Spieler Eins (Ohne Handbuch)",
+    "subtitle": "8 Gaming-Welten zwischen Retro-Rennstrecke & Götter-Prügelei",
+    "author": "Wimmelbuch Studio · Patch 01",
     "dedication": "Für alle, die schon auf der ersten Regenbogen-Kurve den blauen Panzer abbekommen.",
     "language": "de"
   },
@@ -19,9 +19,9 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "full",
-    "badgeText": "STAFFEL 2 · BUCH 1",
+    "badgeText": "PATCH 01 · RETRO & FANTASY",
     "spineTitle": "Spieler Eins",
-    "spineTag": "GAMING 1"
+    "spineTag": "PATCH 01"
   },
   "intro": {
     "heading": "Willkommen im Spielmodul!",

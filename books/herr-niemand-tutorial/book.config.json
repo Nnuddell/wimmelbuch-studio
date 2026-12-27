@@ -1,11 +1,13 @@
 {
   "id": "herr-niemand-tutorial",
   "meta": {
+    "season": 1,
+    "seasonTitle": "Staffel I · Die Bademantel-Akten",
     "order": 1,
     "isTutorial": true,
-    "title": "Herr Niemand: Tag 1 (Tutorial)",
-    "subtitle": "Prolog im Treppenhaus & vor der Haustür · Schneller Einstieg",
-    "author": "Wimmelbuch Studio · Prolog",
+    "title": "Herr Niemand – Flucht durchs Treppenhaus",
+    "subtitle": "Prolog im Altbau · 6 Suchziele zum Warmwerden",
+    "author": "Wimmelbuch Studio · Akte 00",
     "dedication": "Für alle, die schon im Treppenhaus beschließen, heute gar nichts ernst zu nehmen.",
     "language": "de"
   },
@@ -17,9 +19,9 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "spread-wrap",
-    "badgeText": "BUCH 1 · PROLOG & TUTORIAL",
-    "spineTitle": "Tag 1: Treppenhaus",
-    "spineTag": "TUTORIAL"
+    "badgeText": "AKTE 00 · PROLOG",
+    "spineTitle": "Flucht durchs Treppenhaus",
+    "spineTag": "AKTE 00"
   },
   "intro": {
     "heading": "Tag 1: Im Treppenhaus",
