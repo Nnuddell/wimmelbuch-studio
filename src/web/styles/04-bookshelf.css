@@ -10,9 +10,9 @@
 .season-tab-btn {
   flex: 1 1 auto;
   min-width: fit-content;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 23, 42, 0.72);
-  color: rgba(226, 232, 240, 0.85);
+  border: 1px solid rgba(213, 171, 89, 0.35);
+  background: rgba(28, 21, 15, 0.78);
+  color: var(--apt-linen, #faf5ec);
   border-radius: 999px;
   padding: 7px 14px;
   font-size: 12px;
@@ -22,24 +22,24 @@
 }
 
 .season-tab-btn.is-active {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
-  border-color: rgba(196, 181, 253, 0.75);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32);
+  background: linear-gradient(180deg, var(--apt-brass-bright, #ecd08e), var(--apt-brass, #d5ab59));
+  border-color: var(--apt-brass-bright, #ecd08e);
+  color: var(--apt-espresso, #261a11);
+  box-shadow: 0 4px 14px rgba(24, 16, 9, 0.32);
 }
 
 /* =====================================================================
- * Bücherregal-Hauptmenü, Aufbau-Ladebildschirm & Doppelseiten-Buchreader
+ * Bücherregal-Hauptmenü — 1:1 im Stil des 3D-Stahl/Eichen/Walnuss-Regals
  * ===================================================================== */
 
 #view-overview.active {
   position: relative;
   min-height: 100dvh;
-  background: #d6ba93;
+  background: #8f9570;
   overflow-x: hidden;
 }
 
-/* Ruhiger moderner Urban-Jungle-Wohnzimmer-Hintergrund */
+/* Exakte 3D-Wohnung ohne Abdunklung (Desktop 16:9 / Portrait 9:16) */
 .library-room-stage {
   position: fixed;
   inset: 0;
@@ -51,10 +51,14 @@
 .library-room-pan {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(35, 23, 14, 0.06) 0%, rgba(35, 23, 14, 0.18) 100%),
-    url('../assets/shelf/apartment-bg.webp') center center / cover no-repeat;
+  background: url('../assets/shelf/apartment-bg.webp') center center / cover no-repeat;
   transform: none;
+}
+
+@media (orientation: portrait) {
+  .library-room-pan {
+    background-image: url('../assets/shelf/apartment-bg-mobile.webp');
+  }
 }
 
 .library-wrap {
@@ -65,7 +69,7 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    max(12px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-top, 0px))
     max(12px, env(safe-area-inset-right, 0px))
     max(20px, env(safe-area-inset-bottom, 0px))
     max(12px, env(safe-area-inset-left, 0px));
@@ -75,95 +79,148 @@
   gap: 14px;
 }
 
-@media (min-width: 900px) {
-  body:not(.is-dev-channel) .library-wrap {
-    padding-bottom: clamp(48px, 10vh, 110px);
-  }
+/* 1:1-Einpassung exakt über der Position des leeren 3D-Regals aus Clip 1 (f375) */
+#view-overview.is-cover-locked .library-wrap {
+  position: relative;
+  max-width: none;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: hidden;
 }
 
-body.is-dev-channel .library-wrap {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 34px);
+#view-overview.is-cover-locked .shelf-whats-new {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  max-height: 44dvh;
+  overflow-y: auto;
+  margin: 0;
+}
+
+#view-overview.is-cover-locked .bookshelf-cabinet {
+  position: absolute;
+  left: var(--shelf-cover-left);
+  top: var(--shelf-cover-top);
+  width: var(--shelf-cover-w);
+  height: var(--shelf-cover-h);
+  display: flex;
+  flex-direction: column;
+}
+
+body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 38px);
 }
 
 .shelf-whats-new {
-  border: 2px solid #231710;
-  background: linear-gradient(135deg, rgba(42, 27, 17, 0.94), rgba(29, 19, 12, 0.96));
-  color: #fef3c7;
+  border: 1px solid var(--apt-brass, #d5ab59);
+  background: linear-gradient(155deg, rgba(250, 245, 236, 0.96), rgba(242, 234, 220, 0.97));
+  color: var(--apt-espresso, #261a11);
 }
 
 .shelf-whats-new .whats-new-head h2 {
-  color: #fffbeb;
+  color: var(--apt-espresso, #261a11);
 }
 
-/* Comic honey-oak bookshelf cabinet matching Ligne-Claire book style */
+/* Mattschwarzer Stahlrahmen + geölte Eiche + geriffelte Walnuss-Lamellen */
 .bookshelf-cabinet {
-  background:
-    repeating-linear-gradient(90deg, rgba(64, 34, 14, 0.08) 0 4px, transparent 4px 16px),
-    linear-gradient(180deg, #d79c5e 0%, #b7773c 100%);
-  border: 3px solid #231710;
-  border-radius: 16px;
-  padding: 0 clamp(6px, 1.4vw, 12px) 10px;
-  box-shadow:
-    0 14px 0 rgba(35, 23, 16, 0.2),
-    0 24px 48px rgba(24, 14, 7, 0.42),
-    inset 0 2px 0 rgba(255, 241, 212, 0.55);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
   overflow: visible;
   transform-origin: center center;
 }
 
+/* Mattschwarze Stahlpfosten-Überstände oben (wie f375: h=2.18m vs. oberes Brett z=2.10m) */
+.bookshelf-cabinet::before,
+.bookshelf-cabinet::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(7px, 0.8vw, 10px);
+  background: linear-gradient(90deg, #0f0e0c 0%, #2a2621 38%, #171512 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 244, 224, 0.14),
+    0 12px 24px rgba(18, 12, 7, 0.28);
+  z-index: 6;
+  pointer-events: none;
+  border-radius: 1.5px 1.5px 0 0;
+}
+
+.bookshelf-cabinet::before { left: 0; }
+.bookshelf-cabinet::after { right: 0; }
+
+/* Schlanke obere Eichen-Abschlussplatte + schwebender ⚙️-Button oben rechts */
 .bookshelf-crown {
   position: relative;
   z-index: 25;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 calc(clamp(6px, 1.4vw, 12px) * -1);
-  padding: 10px clamp(10px, 2.2vw, 18px);
-  background: linear-gradient(180deg, #e5af73 0%, #c68545 100%);
-  border-bottom: 3px solid #231710;
-  border-radius: 13px 13px 0 0;
-  box-shadow: inset 0 2px 0 rgba(255, 243, 216, 0.6);
+  height: clamp(11px, 1.8vh, 15px);
+  margin: clamp(8px, 1.4vh, 14px) clamp(7px, 0.8vw, 10px) 0;
+  padding: 0;
+  background:
+    linear-gradient(180deg, #e0a868 0%, var(--apt-oak-top, #c88d50) 32%, var(--apt-oak-mid, #a86c34) 80%, var(--apt-oak-edge, #7b4a1f) 100%);
+  border-top: 1px solid rgba(255, 238, 206, 0.45);
+  border-bottom: 1px solid rgba(52, 29, 12, 0.55);
+  box-shadow:
+    0 4px 10px rgba(24, 14, 7, 0.35),
+    inset 0 1px 0 rgba(255, 244, 220, 0.48);
+  flex-shrink: 0;
 }
 
 .bookshelf-crown-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
+  position: relative;
 }
 
 .bookshelf-crown-actions {
+  position: absolute;
+  right: 0;
+  top: -54px;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  z-index: 40;
 }
 
 .shelf-settings-btn {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #fde68a 0%, #e1a83c 60%, #b97d1d 100%);
-  border: 2px solid #231710;
-  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  font-size: 1.15rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(38, 32, 26, 0.92) 0%, rgba(22, 18, 14, 0.94) 100%);
+  border: 1px solid rgba(213, 171, 89, 0.62);
+  box-shadow:
+    0 6px 18px rgba(18, 12, 7, 0.38),
+    inset 0 1px 0 rgba(255, 243, 214, 0.22);
+  color: var(--apt-brass-bright, #ecd08e);
+  font-size: 1.08rem;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.14s ease;
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
 }
 
 .shelf-settings-btn:hover {
   transform: translateY(-1px);
+  border-color: var(--apt-brass-bright, #ecd08e);
+  filter: brightness(1.08);
 }
 
 .shelf-settings-btn:focus-visible {
   transform: translateY(-1px);
-  outline: 2.5px solid #fde68a;
+  outline: 2px solid var(--apt-brass-bright, #ecd08e);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(35, 23, 16, 0.72), 0 3px 0 rgba(35, 23, 16, 0.45);
+  box-shadow: 0 0 0 4px rgba(28, 22, 16, 0.55), 0 6px 18px rgba(18, 12, 7, 0.38);
 }
 
 .shelf-settings-btn:active {
@@ -177,111 +234,168 @@ body.is-dev-channel .library-wrap {
   max-width: min(300px, calc(100vw - 24px));
 }
 
-.bookshelf-crown-title {
-  color: #2a180b;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 800;
-  font-size: clamp(0.95rem, 2.3vw, 1.18rem);
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.7);
-  line-height: 1.15;
-}
-
-.bookshelf-crown-hint {
-  color: #3f2410;
-  font-size: 0.69rem;
-  font-weight: 700;
-  background: rgba(255, 247, 226, 0.68);
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1.5px solid #231710;
-}
-
+/* Geriffelte 18-Lamellen-Walnuss-Rückwand (wie 3D-Regal & Sideboard) */
 .bookshelf-tiers {
   position: relative;
   z-index: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 10px clamp(6px, 1.5vw, 12px) 4px;
+  margin: 0 clamp(7px, 0.8vw, 10px);
+  padding: 0;
   background:
-    repeating-linear-gradient(180deg, rgba(255, 232, 198, 0.04) 0 1px, transparent 1px 18px),
-    linear-gradient(90deg, rgba(35, 19, 8, 0.3), transparent 8%, transparent 92%, rgba(35, 19, 8, 0.3)),
-    linear-gradient(180deg, #6e4526 0%, #52321b 100%);
-  border-left: 2.5px solid #231710;
-  border-right: 2.5px solid #231710;
-  border-radius: 0 0 8px 8px;
+    linear-gradient(90deg, rgba(16, 9, 4, 0.42) 0%, transparent 9%, transparent 91%, rgba(16, 9, 4, 0.42) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #3a2210 0px,
+      #3a2210 3px,
+      #6a4324 3px,
+      #7c512d 8px,
+      #59371c 13px,
+      #321d0d 16px
+    );
+  box-shadow:
+    inset 0 8px 18px rgba(20, 11, 5, 0.42),
+    0 14px 32px rgba(20, 12, 6, 0.32);
+}
+
+#view-overview.is-cover-locked .bookshelf-tiers {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .shelf-tier {
+  position: relative;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  padding-top: 8px;
+  justify-content: flex-end;
+  padding-top: 0;
 }
 
+#view-overview.is-cover-locked .shelf-tier {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Warmweiße indirekte LED-Leiste unter jedem oberen Eichenboden */
+.shelf-led-bar {
+  position: absolute;
+  top: 0;
+  left: 2%;
+  right: 2%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, rgba(255, 240, 204, 0.72) 0%, var(--apt-led-core, #fff9e8) 12%, var(--apt-led-core, #fff9e8) 88%, rgba(255, 240, 204, 0.72) 100%);
+  box-shadow:
+    0 1px 6px 1px rgba(255, 232, 178, 0.85),
+    0 10px 28px 6px var(--apt-led-glow, rgba(255, 198, 108, 0.44)),
+    0 24px 48px 12px rgba(255, 190, 92, 0.16);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Dezente Rauchbronze-/Messing-Staffelplakette */
 .shelf-plaque {
-  align-self: flex-start;
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 11px;
-  margin-bottom: 8px;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #fde68a 0%, #e1a83c 55%, #b97d1d 100%);
-  border: 2px solid #231710;
-  color: #231405;
-  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  gap: 5px;
+  padding: 1.5px 7px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(36, 26, 18, 0.86) 0%, rgba(22, 16, 11, 0.92) 100%);
+  border: 1px solid rgba(213, 171, 89, 0.56);
+  color: var(--apt-linen, #faf5ec);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34);
+  max-width: calc(100% - 14px);
+  backdrop-filter: blur(4px);
+}
+
+.shelf-plaque.is-quiet-plaque {
+  background: rgba(28, 20, 14, 0.62);
+  border-color: rgba(213, 171, 89, 0.34);
+  color: rgba(250, 245, 236, 0.82);
 }
 
 .shelf-tier.is-mural-complete .shelf-plaque {
-  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #d97706 100%);
-  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), 0 0 14px rgba(251, 191, 36, 0.6);
+  border-color: #f3d284;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36), 0 0 12px rgba(236, 208, 142, 0.45);
 }
 
 .shelf-plaque-rivet {
-  width: 5px;
-  height: 5px;
+  width: 3.5px;
+  height: 3.5px;
   border-radius: 50%;
-  background: #231710;
-  opacity: 0.65;
+  background: var(--apt-brass, #d5ab59);
+  opacity: 0.72;
   flex-shrink: 0;
 }
 
 .shelf-plaque-title {
-  font-weight: 800;
-  font-size: clamp(0.72rem, 1.7vw, 0.86rem);
-  letter-spacing: 0.015em;
+  font-weight: 700;
+  font-size: clamp(0.58rem, 0.95vw, 0.7rem);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shelf-plaque-meta {
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding-left: 7px;
-  border-left: 1.5px solid rgba(35, 20, 5, 0.35);
+  font-size: clamp(0.55rem, 0.88vw, 0.66rem);
+  font-weight: 700;
+  color: var(--apt-brass-bright, #ecd08e);
+  padding-left: 5px;
+  border-left: 1px solid rgba(213, 171, 89, 0.38);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shelf-tier.is-mural-complete .shelf-plaque-meta {
-  color: #14532d;
+  color: #b7e1c2;
 }
 
 .shelf-bay {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  min-height: 156px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
-  padding: 12px clamp(8px, 1.8vw, 16px) 0;
-  min-height: 214px;
-  background: linear-gradient(180deg, rgba(20, 11, 5, 0.28) 0%, rgba(20, 11, 5, 0.06) 68%, rgba(20, 11, 5, 0.22) 100%);
-  border-radius: 8px 8px 0 0;
+  gap: 8px;
+  padding: 34px clamp(6px, 1vw, 14px) 0;
+  background: linear-gradient(180deg, rgba(255, 204, 120, 0.14) 0%, rgba(255, 198, 110, 0.04) 44%, rgba(16, 9, 4, 0.24) 100%);
   overflow-x: auto;
+  overflow-y: visible;
   scrollbar-width: thin;
+}
+
+#view-overview.is-cover-locked .shelf-bay {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 32px;
+}
+
+.shelf-bay.is-empty-bay {
+  justify-content: flex-end;
+  padding-top: 24px;
+  min-height: 112px;
+}
+
+#view-overview.is-cover-locked .shelf-bay.is-empty-bay {
+  min-height: 0;
 }
 
 .shelf-books-row {
   display: flex;
   align-items: flex-end;
-  gap: clamp(6px, 1.2vw, 10px);
-  padding-top: 16px;
+  gap: clamp(4px, 0.8vw, 8px);
+  height: 100%;
+  min-height: 0;
 }
 
 /* Flush Collector's Spine Mural layout */
@@ -290,58 +404,62 @@ body.is-dev-channel .library-wrap {
 }
 
 .shelf-tier.has-mural .book-spine {
-  width: clamp(78px, 23vw, 96px);
-  height: clamp(216px, 32vw, 256px);
-  border: 2px solid #231710;
+  width: clamp(68px, 18vw, 86px);
+  height: calc(100% - 2px);
+  min-height: 82px;
+  max-height: 158px;
+  border: 1px solid rgba(24, 15, 8, 0.72);
   border-bottom: none;
-  border-radius: 5px 5px 0 0;
+  border-radius: 4px 4px 0 0;
   background: #1f140d;
-  padding: 8px 3px 8px;
+  padding: 4px 3px 4px;
 }
 
 /* Individual vertical book spine */
 .book-spine {
   position: relative;
-  width: var(--spine-w, 58px);
-  height: clamp(182px, 26vw, 212px);
-  padding: 10px 4px 10px;
+  width: var(--spine-w, 68px);
+  height: calc(100% - 2px);
+  min-height: 82px;
+  max-height: 154px;
+  padding: 4px 3px 4px;
   border: 1px solid rgba(0, 0, 0, 0.55);
   border-bottom: none;
-  border-radius: 6px 6px 1px 1px;
+  border-radius: 4px 4px 0 0;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0%, rgba(255, 255, 255, 0.2) 20%, rgba(255, 255, 255, 0.05) 38%, rgba(0, 0, 0, 0.14) 72%, rgba(0, 0, 0, 0.48) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0%, rgba(255, 255, 255, 0.18) 20%, rgba(255, 255, 255, 0.04) 38%, rgba(0, 0, 0, 0.14) 72%, rgba(0, 0, 0, 0.48) 100%),
     var(--spine-primary, #881337);
   color: #fffdf5;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  gap: 3px;
   cursor: pointer;
   flex-shrink: 0;
   box-shadow:
-    3px 0 10px rgba(0, 0, 0, 0.45),
-    inset 0 2px 0 rgba(255, 255, 255, 0.22);
-  transition: transform 0.26s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
+    3px 0 8px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 244, 220, 0.24);
+  transition: transform 0.24s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
   transform-origin: center bottom;
 }
 
 .book-spine:hover,
 .book-spine:focus-visible {
-  transform: translateY(-12px) scale(1.045);
+  transform: translateY(-8px) scale(1.03);
   box-shadow:
-    0 18px 26px rgba(0, 0, 0, 0.62),
-    inset 0 2px 0 rgba(255, 255, 255, 0.35),
-    0 0 0 2px var(--spine-accent, #fbbf24);
-  z-index: 4;
+    0 14px 22px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 244, 220, 0.38),
+    0 0 0 1.5px var(--apt-brass-bright, #ecd08e);
+  z-index: 8;
   outline: none;
 }
 
 .book-spine.is-active {
-  transform: translateY(-6px);
+  transform: translateY(-4px);
   box-shadow:
-    0 10px 20px rgba(0, 0, 0, 0.55),
-    0 0 0 2px #fde68a;
+    0 8px 16px rgba(0, 0, 0, 0.5),
+    0 0 0 1.5px var(--apt-brass-bright, #ecd08e);
 }
 
 .book-spine.is-locked:not(.has-mural) {
@@ -354,7 +472,7 @@ body.is-dev-channel .library-wrap {
 }
 
 .book-spine.is-locked:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 
 .book-spine-art {
@@ -382,8 +500,8 @@ body.is-dev-channel .library-wrap {
 
 .book-spine.has-mural.is-done {
   box-shadow:
-    0 0 0 2px #fbbf24,
-    0 0 16px rgba(251, 191, 36, 0.48),
+    0 0 0 1.5px var(--apt-brass, #d5ab59),
+    0 0 14px rgba(213, 171, 89, 0.48),
     3px 0 10px rgba(0, 0, 0, 0.4);
   z-index: 1;
 }
@@ -407,23 +525,33 @@ body.is-dev-channel .library-wrap {
   z-index: 1;
 }
 
+.book-spine.has-mural .book-spine-band {
+  display: none;
+}
+
 .book-spine.has-mural .book-spine-title {
-  background: rgba(20, 12, 7, 0.62);
-  border: 1px solid rgba(254, 243, 199, 0.28);
-  border-radius: 4px;
-  padding: 6px 3px;
+  writing-mode: horizontal-tb;
+  transform: none;
+  background: rgba(20, 12, 7, 0.72);
+  border: 1px solid rgba(250, 245, 236, 0.24);
+  border-radius: 3px;
+  padding: 3px 3px;
+  width: 100%;
   max-height: none;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-height: 0;
-  font-size: clamp(0.58rem, 1.15vw, 0.68rem);
-  line-height: 1.06;
-  overflow: visible;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+  font-size: clamp(0.43rem, 0.68vw, 0.51rem);
+  line-height: 1.08;
+  letter-spacing: 0;
+  overflow-wrap: normal;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
 .book-spine.has-mural.is-done .book-spine-title {
   background: rgba(20, 12, 7, 0.48);
-  border-color: rgba(251, 191, 36, 0.65);
+  border-color: rgba(213, 171, 89, 0.65);
 }
 
 .book-spine.is-shake {
@@ -434,51 +562,54 @@ body.is-dev-channel .library-wrap {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.14) 18%, transparent 40%, rgba(0, 0, 0, 0.22) 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0%, rgba(255, 248, 230, 0.14) 18%, transparent 40%, rgba(0, 0, 0, 0.22) 100%);
   pointer-events: none;
   z-index: 1;
 }
 
 .book-spine-band {
   width: 82%;
-  height: 4px;
+  height: 3px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255, 232, 150, 0.28), var(--spine-accent, #fbbf24), rgba(255, 232, 150, 0.28));
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(90deg, rgba(255, 232, 165, 0.22), var(--apt-brass, #d5ab59), rgba(255, 232, 165, 0.22));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
   flex-shrink: 0;
 }
 
 .book-spine-tag {
-  font-size: 0.5rem;
+  font-size: 0.44rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: #1f1408;
-  background: linear-gradient(180deg, #fde68a, #d97706);
-  padding: 2px 3px;
-  border-radius: 3px;
-  max-width: 96%;
+  color: var(--apt-espresso, #261a11);
+  background: linear-gradient(180deg, var(--apt-brass-bright, #ecd08e), var(--apt-brass, #d5ab59));
+  padding: 1px 3px;
+  border-radius: 2px;
+  max-width: 94%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
 }
 
 .book-spine-title {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  writing-mode: horizontal-tb;
+  transform: none;
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 700;
-  font-size: clamp(0.7rem, 1.35vw, 0.82rem);
-  line-height: 1.1;
-  letter-spacing: 0.03em;
-  color: #fef3c7;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
-  flex: 1;
+  font-size: clamp(0.5rem, 0.8vw, 0.6rem);
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  color: var(--apt-linen, #faf5ec);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.78);
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  max-height: 118px;
+  width: 100%;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
   text-align: center;
 }
 
@@ -486,46 +617,46 @@ body.is-dev-channel .library-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   width: 84%;
   flex-shrink: 0;
 }
 
 .book-spine-prog-bar {
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.48);
   overflow: hidden;
 }
 
 .book-spine-prog-bar > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #fbbf24, #fde68a);
+  background: linear-gradient(90deg, var(--apt-brass, #d5ab59), var(--apt-brass-bright, #ecd08e));
 }
 
 .book-spine-prog-txt {
-  font-size: 0.56rem;
+  font-size: 0.48rem;
   font-weight: 700;
-  color: rgba(254, 243, 199, 0.9);
+  color: rgba(250, 245, 236, 0.9);
 }
 
 .book-spine-check {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #16a34a;
-  color: #ffffff;
-  font-size: 0.72rem;
+  background: var(--apt-sage, #3d6349);
+  color: var(--apt-linen, #faf5ec);
+  font-size: 0.62rem;
   font-weight: 900;
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
 .book-spine-lock {
-  font-size: 0.95rem;
+  font-size: 0.76rem;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
 }
 
@@ -533,48 +664,49 @@ body.is-dev-channel .library-wrap {
   position: absolute;
   left: -1px;
   right: -1px;
-  bottom: 30px;
-  height: 10px;
-  background: linear-gradient(180deg, #6b4122, #361f0f);
-  border-top: 1.5px solid #231710;
-  border-bottom: 1.5px solid #231710;
+  bottom: 20px;
+  height: 7px;
+  background: linear-gradient(180deg, #5d391e, #2f1b0d);
+  border-top: 1px solid #1c120a;
+  border-bottom: 1px solid #1c120a;
   pointer-events: none;
   z-index: 1;
 }
 
 .book-spine-ribbon {
   position: absolute;
-  top: -12px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 6px;
+  padding: 1px 5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #f59e0b, #ef4444);
+  background: linear-gradient(90deg, var(--apt-brass, #d5ab59), #c2410c);
   color: #fff;
-  font-size: 0.54rem;
+  font-size: 0.43rem;
   font-weight: 800;
+  line-height: 1.25;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-  z-index: 2;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  z-index: 6;
 }
 
 .book-spine-ribbon.is-starter-ribbon {
-  background: linear-gradient(90deg, #d97706, #b45309);
-  border: 1px solid #fef3c7;
-  color: #fffbeb;
+  background: linear-gradient(90deg, #c99238, #9c6a1f);
+  border: 1px solid #faf5ec;
+  color: #fffdf7;
 }
 
 .book-spine-ribbon.is-fresh-unlock-ribbon {
-  background: linear-gradient(90deg, #fbbf24, #d97706);
-  border: 1px solid #fffbeb;
-  color: #451a03;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.72), 0 4px 10px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(90deg, #f3d284, #c99238);
+  border: 1px solid #fffdf7;
+  color: var(--apt-espresso, #261a11);
+  box-shadow: 0 0 12px rgba(213, 171, 89, 0.72), 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
 .book-spine.is-starter-hint {
   box-shadow:
-    0 0 0 2px rgba(251, 191, 36, 0.78),
-    0 0 18px rgba(251, 191, 36, 0.42),
+    0 0 0 1.5px rgba(236, 208, 142, 0.85),
+    0 0 14px rgba(213, 171, 89, 0.42),
     3px 0 10px rgba(0, 0, 0, 0.42);
   animation: spineStarterGlow 2.4s ease-in-out infinite;
   z-index: 2;
@@ -582,8 +714,8 @@ body.is-dev-channel .library-wrap {
 
 .book-spine.is-fresh-unlock {
   box-shadow:
-    0 0 0 2.5px #fde047,
-    0 0 26px rgba(251, 191, 36, 0.75),
+    0 0 0 2px #f6e2b3,
+    0 0 22px rgba(213, 171, 89, 0.75),
     3px 0 12px rgba(0, 0, 0, 0.45);
   animation: spineFreshUnlockGlow 1.5s ease-in-out infinite;
   z-index: 3;
@@ -591,54 +723,83 @@ body.is-dev-channel .library-wrap {
 
 @keyframes spineStarterGlow {
   0%, 100% {
-    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 0 14px rgba(251, 191, 36, 0.3), 3px 0 10px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 0 0 1.5px rgba(213, 171, 89, 0.65), 0 0 12px rgba(213, 171, 89, 0.28), 3px 0 10px rgba(0, 0, 0, 0.42);
   }
   50% {
-    box-shadow: 0 0 0 2.5px rgba(253, 224, 71, 0.92), 0 0 22px rgba(251, 191, 36, 0.58), 3px 0 12px rgba(0, 0, 0, 0.44);
+    box-shadow: 0 0 0 2px rgba(246, 226, 179, 0.94), 0 0 18px rgba(213, 171, 89, 0.56), 3px 0 12px rgba(0, 0, 0, 0.44);
   }
 }
 
 @keyframes spineFreshUnlockGlow {
   0%, 100% {
     transform: translateY(0);
-    box-shadow: 0 0 0 2.5px #fde047, 0 0 18px rgba(251, 191, 36, 0.58), 3px 0 12px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px #ecd08e, 0 0 16px rgba(213, 171, 89, 0.55), 3px 0 12px rgba(0, 0, 0, 0.45);
   }
   50% {
     transform: translateY(-4px);
-    box-shadow: 0 0 0 3px #fef08a, 0 0 32px rgba(251, 191, 36, 0.92), 3px 4px 16px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 0 0 2.5px #fff3c7, 0 0 26px rgba(236, 208, 142, 0.9), 3px 4px 14px rgba(0, 0, 0, 0.48);
   }
 }
 
 .shelf-prop {
   flex-shrink: 0;
-  padding-right: 4px;
+  padding-right: 2px;
   display: flex;
   align-items: flex-end;
   opacity: 0.95;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 5px 8px rgba(18, 11, 5, 0.42));
+}
+
+.shelf-prop.is-empty-prop {
+  opacity: 0.88;
 }
 
 .shelf-prop-svg {
-  width: clamp(66px, 9vw, 94px);
+  width: clamp(54px, 7vw, 84px);
   height: auto;
   display: block;
 }
 
+.shelf-prop-svg.is-subtle-prop {
+  width: clamp(68px, 8.5vw, 96px);
+}
+
+/* Dicke geölte Eichenböden (4 Böden wie im 3D-Regal: z=0.24/0.86/1.48/2.10m) */
 .shelf-plank {
-  height: 18px;
-  margin: 0 -8px;
-  background: linear-gradient(180deg, #e5af73 0%, #c18244 50%, #945c27 100%);
-  border-top: 2.5px solid #231710;
-  border-bottom: 3px solid #231710;
-  box-shadow: inset 0 2px 0 rgba(255, 240, 206, 0.52), 0 8px 16px rgba(24, 14, 7, 0.38);
+  position: relative;
+  z-index: 4;
+  height: clamp(10px, 1.8vh, 14px);
+  margin: 0 -1px;
+  background:
+    linear-gradient(180deg, #e0a868 0%, var(--apt-oak-top, #c88d50) 30%, var(--apt-oak-mid, #a86c34) 76%, var(--apt-oak-edge, #7b4a1f) 100%);
+  border-top: 1px solid rgba(255, 240, 208, 0.46);
+  border-bottom: 1px solid rgba(40, 22, 10, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 220, 0.42),
+    0 5px 12px rgba(18, 10, 4, 0.34);
+  flex-shrink: 0;
 }
 
+/* Offener Zwischenraum unter dem untersten Boden — zwei schlanke schwarze Stahlbeine auf Parkett */
 .bookshelf-base {
-  height: 8px;
-  background: linear-gradient(180deg, #a66931, #7d4c20);
+  position: relative;
+  height: var(--shelf-leg-h, 46px);
+  background: transparent;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
-/* Ruhiges Einblenden des Bücherregals (~1,35s) */
+.bookshelf-base::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  height: 10px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(16, 10, 5, 0.46) 0%, rgba(16, 10, 5, 0.14) 55%, transparent 78%);
+}
+
+/* Direktstart-Einblenden (bleibt kompatibel zu Boot-2-Tip-Skip Smoke-Test) */
 .bookshelf-cabinet.is-booting {
   opacity: 0;
   transform: translateY(14px);
@@ -654,7 +815,7 @@ body.is-dev-channel .library-wrap {
 
 .bookshelf-cabinet.is-booting .shelf-prop {
   opacity: 0;
-  transform: scale(0.86) translateY(6px);
+  transform: scale(0.88) translateY(6px);
   animation: shelfPropIn 0.3s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
   animation-delay: calc(0.28s + var(--tier-idx, 0) * 0.08s);
 }
@@ -664,6 +825,34 @@ body.is-dev-channel .library-wrap {
   transform: translateY(-28px) rotate(-3deg);
   animation: bookSpineDropIn 0.36s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
   animation-delay: calc(0.32s + var(--spine-idx, 0) * 0.09s);
+}
+
+/* Entscheidung #3: Nahtloser Übergang nach Clip 1 — Rahmen 100 % starr, Bücher fallen elastisch ins Fach */
+.bookshelf-cabinet.is-video-handoff {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.bookshelf-cabinet.is-video-handoff .shelf-tier,
+.bookshelf-cabinet.is-video-handoff .shelf-plank,
+.bookshelf-cabinet.is-video-handoff .shelf-led-bar,
+.bookshelf-cabinet.is-video-handoff .shelf-plaque {
+  opacity: 1;
+  transform: none;
+}
+
+.bookshelf-cabinet.is-video-handoff .shelf-prop {
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  animation: shelfPropSoftFade 0.34s ease-out forwards;
+  animation-delay: calc(0.12s + var(--tier-idx, 0) * 0.09s);
+}
+
+.bookshelf-cabinet.is-video-handoff .book-spine {
+  opacity: 0;
+  transform: translateY(-26px) scaleY(0.96);
+  animation: bookSpineElasticDrop 0.44s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+  animation-delay: calc(0.08s + var(--spine-idx, 0) * 0.07s);
 }
 
 @keyframes shelfCabinetIn {
@@ -677,14 +866,26 @@ body.is-dev-channel .library-wrap {
 }
 
 @keyframes shelfPropIn {
-  from { opacity: 0; transform: scale(0.86) translateY(6px); }
+  from { opacity: 0; transform: scale(0.88) translateY(6px); }
   to { opacity: 0.95; transform: scale(1) translateY(0); }
+}
+
+@keyframes shelfPropSoftFade {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 0.95; transform: translateY(0) scale(1); }
 }
 
 @keyframes bookSpineDropIn {
   0% { opacity: 0; transform: translateY(-28px) rotate(-3deg); }
   72% { opacity: 1; transform: translateY(2px) rotate(0.5deg); }
   100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes bookSpineElasticDrop {
+  0% { opacity: 0; transform: translateY(-28px) scaleY(0.94); }
+  62% { opacity: 1; transform: translateY(4px) scaleY(0.97); }
+  82% { opacity: 1; transform: translateY(-2px) scaleY(1.015); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
 }
 
 @keyframes bookSpineShake {

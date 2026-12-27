@@ -16,6 +16,29 @@
   --shadow: 0 10px 30px rgba(30, 41, 59, 0.08);
   --shadow-sm: 0 4px 12px rgba(30, 41, 59, 0.06);
   --topbar-h: 62px;
+
+  /* 3D-Wohnung Design-Tokens (Urban Jungle · Goldene Stunde) */
+  --apt-steel: #1c1a17;
+  --apt-steel-soft: #2a2621;
+  --apt-steel-edge: rgba(255, 244, 224, 0.16);
+  --apt-oak-top: #c88d50;
+  --apt-oak-mid: #a86c34;
+  --apt-oak-edge: #7b4a1f;
+  --apt-walnut-dark: #4f3119;
+  --apt-walnut-slat: #6c4424;
+  --apt-walnut-shadow: #331e0e;
+  --apt-led-core: #fff9e8;
+  --apt-led-glow: rgba(255, 198, 108, 0.44);
+  --apt-brass: #d5ab59;
+  --apt-brass-bright: #ecd08e;
+  --apt-brass-dark: #8c6628;
+  --apt-linen: #faf5ec;
+  --apt-linen-alt: #f2eadc;
+  --apt-linen-border: #ddd0ba;
+  --apt-sage: #3d6349;
+  --apt-sage-soft: #e8efe9;
+  --apt-espresso: #261a11;
+  --apt-taupe: #6b5b49;
 }
 
 * {
@@ -36,6 +59,18 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 .w-full {

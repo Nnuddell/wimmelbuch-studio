@@ -81,10 +81,10 @@ html.room-door-boot #view-overview .library-room-stage {
   gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1.5px solid rgba(236, 207, 142, 0.55);
-  background: rgba(24, 18, 14, 0.76);
+  border: 1px solid rgba(213, 171, 89, 0.56);
+  background: rgba(28, 22, 16, 0.78);
   backdrop-filter: blur(8px);
-  color: #f8efd8;
+  color: var(--apt-linen, #faf5ec);
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -94,22 +94,22 @@ html.room-door-boot #view-overview .library-room-stage {
 .room-door-enter-btn {
   width: 100%;
   padding: 15px 28px;
-  border-radius: 16px;
-  border: 2px solid #2a1c10;
-  background: linear-gradient(180deg, #f3d284 0%, #d4a145 55%, #b57e27 100%);
-  color: #20140a;
-  font-size: 1.08rem;
+  border-radius: 14px;
+  border: 1px solid var(--apt-steel, #1c1a17);
+  background: linear-gradient(180deg, var(--apt-brass-bright, #ecd08e) 0%, var(--apt-brass, #d5ab59) 58%, #b38435 100%);
+  color: var(--apt-espresso, #261a11);
+  font-size: 1.06rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.45),
-    inset 0 2px 0 rgba(255, 248, 224, 0.75);
+    0 12px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 248, 228, 0.8);
   transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
 }
 
 .room-door-enter-btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.05);
   transform: translateY(-1px);
 }
 
@@ -121,19 +121,20 @@ html.room-door-boot #view-overview .library-room-stage {
 .room-door-direct-btn {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 245, 222, 0.34);
-  background: rgba(24, 18, 14, 0.48);
-  color: #f3e8cf;
+  border: 1px solid rgba(250, 245, 236, 0.34);
+  background: rgba(28, 22, 16, 0.52);
+  color: var(--apt-linen, #faf5ec);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   backdrop-filter: blur(6px);
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .room-door-direct-btn:hover {
-  background: rgba(24, 18, 14, 0.72);
-  color: #fffbeb;
+  background: rgba(28, 22, 16, 0.78);
+  border-color: rgba(213, 171, 89, 0.55);
+  color: #fffdf7;
 }
 
 #room-tour-skip-hint {

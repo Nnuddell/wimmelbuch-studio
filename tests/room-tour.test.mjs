@@ -14,6 +14,11 @@ import {
   shouldPlaySitAnimation,
   parseByteRangeHeader
 } from '../src/web/room-tour.js';
+import {
+  computeBookshelfCoverLayout,
+  buildShelfTierSlots,
+  createBookshelfBootController
+} from '../src/web/bookshelf-ui.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -63,11 +68,14 @@ test('parseByteRangeHeader parses standard, open-ended, suffix, and invalid rang
   assert.equal(parseByteRangeHeader('bytes=0-10', 0), null);
 });
 
-test('build-pages.mjs precaches room-tour.js & door posters (not mp4s) and handles Range/206', async () => {
+test('build-pages.mjs precaches room-tour.js, door posters & UI backdrops (not mp4s) and handles Range/206', async () => {
   const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
   assert.match(code, /'\.\/room-tour\.js'/);
+  assert.match(code, /apartment-bg-mobile\.webp/);
   assert.match(code, /door-poster-mobile\.webp/);
   assert.match(code, /door-poster-desktop\.webp/);
+  assert.match(code, /sit-bg-desktop\.webp/);
+  assert.match(code, /sit-bg-mobile\.webp/);
   assert.match(code, /Content-Range/);
   assert.match(code, /status:\s*206/);
   assert.match(code, /status\s*===\s*200/);
@@ -90,4 +98,64 @@ test('index.html wires door startscreen, room-tour video stage, and 3 room-tour 
   ]) {
     assert.equal(html.includes(`id="${id}"`), true, `index.html must include #${id}`);
   }
+});
+
+test('computeBookshelfCoverLayout aligns 1:1 on desktop/portrait and disables on short landscape', () => {
+  const d = computeBookshelfCoverLayout({ viewportW: 1280, viewportH: 720 });
+  assert.equal(d.useCoverLock, true);
+  assert.equal(d.variant, 'desktop');
+  assert.ok(d.left >= 6 && d.left + d.width <= 1274);
+  assert.ok(d.top >= 8 && d.top + d.height <= 714);
+  assert.ok(d.legHeight >= 18);
+
+  const m = computeBookshelfCoverLayout({ viewportW: 390, viewportH: 844 });
+  assert.equal(m.useCoverLock, true);
+  assert.equal(m.variant, 'mobile');
+  assert.ok(m.left >= 6 && m.left + m.width <= 384);
+  assert.ok(m.top >= 8 && m.top + m.height <= 838);
+
+  const land = computeBookshelfCoverLayout({ viewportW: 844, viewportH: 390 });
+  assert.equal(land.useCoverLock, false);
+});
+
+test('buildShelfTierSlots always pads to 3 illuminated compartments without leaking dev assets', () => {
+  const prodSlots = buildShelfTierSlots([
+    { id: 'herr-niemand-tutorial', season: 1, order: 1, title: 'Treppenhaus' }
+  ], { minTiers: 3 });
+  assert.equal(prodSlots.length, 3);
+  assert.equal(prodSlots[0].isEmpty, false);
+  assert.equal(prodSlots[1].isEmpty, true);
+  assert.equal(prodSlots[1].title, 'Staffel II · Demnächst');
+  assert.equal(prodSlots[2].isEmpty, true);
+  assert.equal(prodSlots[1].books.length, 0);
+
+  const devSlots = buildShelfTierSlots([
+    { id: 'b1', season: 1, order: 1 },
+    { id: 'b2', season: 2, order: 1 },
+    { id: 'b3', season: 99, order: 1 }
+  ], { minTiers: 3 });
+  assert.equal(devSlots.length, 3);
+  assert.equal(devSlots.every((s) => !s.isEmpty), true);
+});
+
+test('createBookshelfBootController supports video-handoff mode and settles cleanly', () => {
+  const makeCls = () => {
+    const set = new Set();
+    return {
+      add: (...xs) => xs.forEach((x) => set.add(x)),
+      remove: (...xs) => xs.forEach((x) => set.delete(x)),
+      has: (x) => set.has(x)
+    };
+  };
+  const overviewEl = { classList: makeCls() };
+  const cabinetEl = { classList: makeCls() };
+  const ctrl = createBookshelfBootController({ durationMs: 1200, reducedMotion: false, instant: false });
+  ctrl.start({ overviewEl, cabinetEl, mode: 'video-handoff' });
+  assert.equal(cabinetEl.classList.has('is-video-handoff'), true);
+  assert.equal(cabinetEl.classList.has('is-booting'), false);
+  assert.equal(overviewEl.classList.has('is-camera-settled'), true);
+
+  ctrl.skip({ overviewEl, cabinetEl });
+  assert.equal(cabinetEl.classList.has('is-video-handoff'), false);
+  assert.equal(cabinetEl.classList.has('is-ready'), true);
 });

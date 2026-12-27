@@ -14,6 +14,7 @@ if _PARENT_DIR not in sys.path:
 from room_tour.cameras import (
     log_camera_smoothness,
     render_apartment_bg_without_bookshelf,
+    render_sit_backdrop,
     setup_clip1_desktop,
     setup_clip1_mobile,
     setup_clip2_desktop,
@@ -33,7 +34,7 @@ def _parse_args():
     parser.add_argument("--out-dir", required=True)
     parser.add_argument(
         "--mode",
-        choices=["keyframes", "testclip", "clip1", "clip2", "both", "desktop-keyframes", "desktop-bg", "desktop-both"],
+        choices=["keyframes", "testclip", "clip1", "clip2", "both", "desktop-keyframes", "desktop-bg", "desktop-both", "ui-backdrops"],
         default="keyframes",
     )
     parser.add_argument("--width", type=int, default=720)
@@ -82,8 +83,9 @@ def main():
     cam1, _ = setup_clip1_mobile(scene, col_cams)
     cam2, _ = setup_clip2_mobile(scene, col_cams)
     is_desktop_mode = args.mode.startswith("desktop-")
+    is_ui_backdrops = args.mode == "ui-backdrops"
     cam1_d = cam2_d = None
-    if is_desktop_mode:
+    if is_desktop_mode or is_ui_backdrops:
         cam1_d, _ = setup_clip1_desktop(scene, col_cams)
         cam2_d, _ = setup_clip2_desktop(scene, col_cams)
 
@@ -104,6 +106,27 @@ def main():
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
         print(f"[room_tour] Saved updated blend with cameras: {blend_path}", flush=True)
+
+    if args.mode == "ui-backdrops":
+        t0 = time.time()
+        render_apartment_bg_without_bookshelf(
+            scene,
+            col_cams,
+            os.path.join(out_dir, "apartment-bg-mobile.png"),
+            width=900,
+            height=1600,
+            samples=96,
+            lens_mm=21.0,
+            sensor_fit="AUTO",
+            cam_name="Cam_ApartmentBg_Mobile",
+        )
+        render_sit_backdrop(scene, cam2_d, os.path.join(out_dir, "sit-bg-desktop.png"), width=1280, height=720, samples=96, frame=550)
+        render_sit_backdrop(scene, cam2, os.path.join(out_dir, "sit-bg-mobile.png"), width=720, height=1280, samples=96, frame=550)
+        # Reference frames WITH bookshelf for pixel-exact shelf bounding box measurement
+        render_sit_backdrop(scene, cam1_d, os.path.join(out_dir, "ref_desktop_f375.png"), width=1280, height=720, samples=24, frame=375)
+        render_sit_backdrop(scene, cam1, os.path.join(out_dir, "ref_mobile_f375.png"), width=720, height=1280, samples=24, frame=375)
+        print(f"[room_tour] ui-backdrops done in {time.time() - t0:.2f}s", flush=True)
+        return
 
     if args.mode == "desktop-bg":
         t0 = time.time()

@@ -330,11 +330,21 @@ def setup_clip2_desktop(scene, col, lens_mm=17.5):
     return cam, None
 
 
-def render_apartment_bg_without_bookshelf(scene, col, out_path, width=1920, height=1080, samples=96, lens_mm=17.5):
-    """Render bookshelf-free 16:9 apartment backdrop aligned pixel-for-pixel to Clip 1's end pose."""
-    _remove_obj_if_exists("Cam_ApartmentBg_Desktop")
-    cam = _create_direct_camera("Cam_ApartmentBg_Desktop", "Cam_ApartmentBg_Desktop_Target", col, lens_mm=lens_mm)
-    cam.data.sensor_fit = "HORIZONTAL"
+def render_apartment_bg_without_bookshelf(
+    scene,
+    col,
+    out_path,
+    width=1920,
+    height=1080,
+    samples=96,
+    lens_mm=17.5,
+    sensor_fit="HORIZONTAL",
+    cam_name="Cam_ApartmentBg_Desktop",
+):
+    """Render bookshelf-free apartment backdrop aligned pixel-for-pixel to Clip 1's end pose."""
+    _remove_obj_if_exists(cam_name)
+    cam = _create_direct_camera(cam_name, f"{cam_name}_Target", col, lens_mm=lens_mm)
+    cam.data.sensor_fit = sensor_fit
     cam.location = (0.00, 2.42, 1.22)
     cam.rotation_euler = _euler_from_pitch_yaw(-1.5, 0.0)
 
@@ -372,10 +382,26 @@ def render_apartment_bg_without_bookshelf(scene, col, out_path, width=1920, heig
         scene.frame_set(375)
         scene.render.filepath = out_path
         bpy.ops.render.render(write_still=True)
-        print(f"[room_tour] Rendered bookshelf-free apartment-bg ({len(saved_hide)} nodes hidden): {out_path}", flush=True)
+        print(f"[room_tour] Rendered bookshelf-free backdrop ({len(saved_hide)} nodes hidden): {out_path}", flush=True)
     finally:
         for node, prev_hidden in saved_hide:
             node.hide_render = prev_hidden
         scene.camera = prev_cam
         scene.frame_set(prev_frame)
     return cam
+
+
+def render_sit_backdrop(scene, cam, out_path, width, height, samples=96, frame=550):
+    """Render seated Cloud-Armchair backdrop aligned pixel-for-pixel to Clip 2's end frame."""
+    prev_cam = scene.camera
+    prev_frame = scene.frame_current
+    try:
+        setup_cycles_video_render(scene, width=width, height=height, samples=samples, fps=30)
+        scene.camera = cam
+        scene.frame_set(frame)
+        scene.render.filepath = out_path
+        bpy.ops.render.render(write_still=True)
+        print(f"[room_tour] Rendered sit backdrop {width}x{height} f{frame}: {out_path}", flush=True)
+    finally:
+        scene.camera = prev_cam
+        scene.frame_set(prev_frame)

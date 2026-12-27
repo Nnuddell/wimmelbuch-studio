@@ -360,16 +360,16 @@ async function buildPages() {
   if (!isDev) {
     await fs.rm(path.join(OUT_DIR, 'assets', 'shelf', 'season2-spines.webp'), { force: true });
   }
-  for (const shelfAsset of ['apartment-bg.webp', 'season1-spines.webp', ...(isDev ? ['season2-spines.webp'] : [])]) {
+  for (const shelfAsset of ['apartment-bg.webp', 'apartment-bg-mobile.webp', 'season1-spines.webp', ...(isDev ? ['season2-spines.webp'] : [])]) {
     const shelfRel = `assets/shelf/${shelfAsset}`;
     if (await exists(path.join(OUT_DIR, shelfRel))) {
       precacheUrls.add(`./${shelfRel}`);
     }
   }
-  for (const posterAsset of ['door-poster-mobile.webp', 'door-poster-desktop.webp']) {
-    const posterRel = `assets/room-tour/${posterAsset}`;
-    if (await exists(path.join(OUT_DIR, posterRel))) {
-      precacheUrls.add(`./${posterRel}`);
+  for (const tourAsset of ['door-poster-mobile.webp', 'door-poster-desktop.webp', 'sit-bg-desktop.webp', 'sit-bg-mobile.webp']) {
+    const tourRel = `assets/room-tour/${tourAsset}`;
+    if (await exists(path.join(OUT_DIR, tourRel))) {
+      precacheUrls.add(`./${tourRel}`);
     }
   }
 

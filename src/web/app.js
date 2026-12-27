@@ -21,6 +21,7 @@ import { createBossController } from './boss-controller.js';
 import { escapeHtml, stripLeadingStars } from './utils/html.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
+  computeBookshelfCoverLayout,
   createBookshelfBootController,
   buildBookSpreads,
   clampSpreadIndex,
@@ -1524,18 +1525,25 @@ function ensureRoomTour() {
       requestAppFullscreen();
       markRoomTourPlayedThisSession();
     },
-    onEnterComplete: () => {
+    onEnterComplete: (meta) => {
       state.roomTourWaitingForDoor = false;
+      syncBookshelfCoverLayout();
+      if (meta?.skipped || meta?.fallback) {
+        skipBookshelfBoot();
+        return;
+      }
       const boot = ensureBookshelfBoot();
       if (!boot.hasCompleted() && !boot.isRunning()) {
         boot.start({
           ...getBookshelfBootDom(),
+          mode: 'video-handoff',
           onComplete: () => hideBootSkipHint()
         });
       }
     },
     onDirectShelf: () => {
       state.roomTourWaitingForDoor = false;
+      syncBookshelfCoverLayout();
       skipBookshelfBoot();
     }
   });
@@ -1547,6 +1555,31 @@ function getBookshelfBootDom() {
     overviewEl: document.getElementById('view-overview'),
     cabinetEl: document.getElementById('bookshelf-cabinet')
   };
+}
+
+function syncBookshelfCoverLayout() {
+  const overviewEl = document.getElementById('view-overview');
+  const cabinetEl = document.getElementById('bookshelf-cabinet');
+  if (!overviewEl || !cabinetEl) return;
+  const layout = computeBookshelfCoverLayout({
+    viewportW: window.innerWidth || 1280,
+    viewportH: window.innerHeight || 720,
+    isDevChannel: document.body.classList.contains('is-dev-channel')
+  });
+  overviewEl.classList.toggle('is-cover-locked', layout.useCoverLock);
+  if (layout.useCoverLock) {
+    overviewEl.style.setProperty('--shelf-cover-left', `${layout.left}px`);
+    overviewEl.style.setProperty('--shelf-cover-top', `${layout.top}px`);
+    overviewEl.style.setProperty('--shelf-cover-w', `${layout.width}px`);
+    overviewEl.style.setProperty('--shelf-cover-h', `${layout.height}px`);
+    overviewEl.style.setProperty('--shelf-leg-h', `${layout.legHeight}px`);
+  } else {
+    overviewEl.style.removeProperty('--shelf-cover-left');
+    overviewEl.style.removeProperty('--shelf-cover-top');
+    overviewEl.style.removeProperty('--shelf-cover-w');
+    overviewEl.style.removeProperty('--shelf-cover-h');
+    overviewEl.style.removeProperty('--shelf-leg-h');
+  }
 }
 
 function ensureBookshelfBoot() {
@@ -1725,6 +1758,7 @@ function turnBookSpread(nextIdx, direction = 'forward') {
 function renderBooksShelf() {
   const tiersEl = document.getElementById('bookshelf-tiers');
   if (!tiersEl) return;
+  syncBookshelfCoverLayout();
   const shelfBooks = getShelfBooksList();
   recomputeBookUnlocks({ persistNewlyEarned: false });
   const tutorialMeta = shelfBooks.find((b) => b.id === 'herr-niemand-tutorial');
@@ -2827,7 +2861,23 @@ async function init() {
       if (state.bookReaderOpen) closeBookReader();
       if (state.currentView !== 'overview') switchView('overview', { keepBookOpen: false });
       markRoomTourPlayedThisSession();
-      ensureRoomTour().playClip('intro', { onFinished: () => {} });
+      ensureRoomTour().playClip('intro', {
+        onFinished: (meta) => {
+          syncBookshelfCoverLayout();
+          if (!meta?.skipped && !meta?.fallback) {
+            const { cabinetEl } = getBookshelfBootDom();
+            if (cabinetEl) {
+              cabinetEl.classList.remove('is-ready', 'is-booting', 'is-video-handoff');
+              void cabinetEl.offsetWidth;
+              cabinetEl.classList.add('is-video-handoff');
+              window.setTimeout(() => {
+                cabinetEl.classList.remove('is-video-handoff');
+                cabinetEl.classList.add('is-ready');
+              }, 1050);
+            }
+          }
+        }
+      });
     },
     onOpenLoot: () => openLootInventoryModal(),
     onResetProgress: () => {
@@ -3126,7 +3176,10 @@ async function init() {
   }
   syncFullscreenButtonVisibility();
 
-  window.addEventListener('resize', () => applyStoryDrawerUi());
+  window.addEventListener('resize', () => {
+    applyStoryDrawerUi();
+    syncBookshelfCoverLayout();
+  }, { passive: true });
 
   document.getElementById('btn-toggle-solutions')?.addEventListener('click', (e) => {
     state.showSolutions = !state.showSolutions;
