@@ -366,12 +366,34 @@ export function showIntroComic({
       else finish();
     }
   });
+  wrapEl?.addEventListener('pointercancel', () => {
+    pointerStartX = null;
+  });
 
   document.addEventListener('keydown', onKeyDown);
   renderPage(0, 1, false);
 
   return {
     close: cleanup,
+    handleBackTap: () => {
+      if (closed) return true;
+      const res = skipGuard.tap();
+      if (res.confirmed) {
+        disarmSkip();
+        cleanup();
+        return true;
+      }
+      if (skipBtn) {
+        skipBtn.classList.add('is-armed');
+        skipBtn.textContent = 'Nochmal? ✕';
+        skipBtn.setAttribute('aria-label', 'Nochmal tippen zum Überspringen');
+      }
+      if (skipArmTimer) window.clearTimeout(skipArmTimer);
+      skipArmTimer = window.setTimeout(() => {
+        disarmSkip();
+      }, skipWindowMs);
+      return false;
+    },
     goTo: (i) => renderPage(i, i >= currentIdx ? 1 : -1, false)
   };
 }

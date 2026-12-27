@@ -50,8 +50,9 @@
   text-transform: uppercase;
   box-shadow: 2px 2px 0 #1e293b;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: break-word;
   white-space: nowrap;
   flex-shrink: 1;
 }
@@ -479,10 +480,11 @@
     gap: 5px;
   }
   .intro-comic-tag {
-    white-space: nowrap;
+    white-space: normal;
+    line-height: 1.18;
     font-size: 9.5px;
     padding: 3px 7px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
   }
   .intro-comic-mini-btn {
     min-width: 26px;

@@ -11,20 +11,49 @@ const BOOKS_DIR = path.join(PROJECT_ROOT, 'books');
 const PORT = Number(process.env.PORT || 3000);
 const MAX_BODY_BYTES = 30 * 1024 * 1024;
 
-const MIME_TYPES = {
+export const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
+  '.glb': 'model/gltf-binary',
   '.pdf': 'application/pdf',
   '.ico': 'image/x-icon'
 };
+
+export function isAllowedLocalOrigin(originHeader) {
+  if (!originHeader) return true;
+  try {
+    const u = new URL(String(originHeader));
+    return (u.protocol === 'http:' || u.protocol === 'https:')
+      && (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]');
+  } catch {
+    return false;
+  }
+}
+
+export function validateMutatingRequest(req, { requireJsonContentType = true } = {}) {
+  const origin = req?.headers?.origin;
+  if (origin && !isAllowedLocalOrigin(origin)) {
+    return { ok: false, status: 403, error: 'Unzulässiger Origin-Header.' };
+  }
+  if (requireJsonContentType) {
+    const ct = String(req?.headers?.['content-type'] || '').toLowerCase();
+    if (!ct.includes('application/json')) {
+      return { ok: false, status: 415, error: 'Content-Type application/json erforderlich.' };
+    }
+  }
+  return { ok: true };
+}
 
 function sendJson(res, status, data) {
   const payload = JSON.stringify(data);
@@ -204,6 +233,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (method === 'PUT') {
+        const guard = validateMutatingRequest(req, { requireJsonContentType: true });
+        if (!guard.ok) return sendError(res, guard.status, guard.error);
         const body = await readJsonBody(req);
         if (!body || typeof body !== 'object' || !body.meta?.title || !Array.isArray(body.characters) || !Array.isArray(body.scenes)) {
           return sendError(res, 400, 'Ungültige Buchkonfiguration: meta.title, characters und scenes erforderlich.');
@@ -216,6 +247,8 @@ const server = http.createServer(async (req, res) => {
 
     const uploadMatch = pathname.match(/^\/api\/books\/([^/]+)\/upload$/);
     if (uploadMatch && method === 'POST') {
+      const guard = validateMutatingRequest(req, { requireJsonContentType: true });
+      if (!guard.ok) return sendError(res, guard.status, guard.error);
       const bookId = sanitizeId(uploadMatch[1]);
       if (!bookId) return sendError(res, 400, 'Ungültige Buch-ID.');
       const body = await readJsonBody(req);
@@ -252,6 +285,8 @@ const server = http.createServer(async (req, res) => {
 
     const duplicateMatch = pathname.match(/^\/api\/books\/([^/]+)\/duplicate$/);
     if (duplicateMatch && method === 'POST') {
+      const guard = validateMutatingRequest(req, { requireJsonContentType: true });
+      if (!guard.ok) return sendError(res, guard.status, guard.error);
       const sourceId = sanitizeId(duplicateMatch[1]);
       if (!sourceId) return sendError(res, 400, 'Ungültige Quell-Buch-ID.');
       const body = await readJsonBody(req);
@@ -282,6 +317,8 @@ const server = http.createServer(async (req, res) => {
 
     const pdfMatch = pathname.match(/^\/api\/books\/([^/]+)\/build-pdf$/);
     if (pdfMatch && method === 'POST') {
+      const guard = validateMutatingRequest(req, { requireJsonContentType: false });
+      if (!guard.ok) return sendError(res, guard.status, guard.error);
       const bookId = sanitizeId(pdfMatch[1]);
       if (!bookId) return sendError(res, 400, 'Ungültige Buch-ID.');
       const result = await buildPdf(bookId, { preview: false });
@@ -323,7 +360,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\nWimmelbuch Studio läuft auf http://localhost:${PORT}`);
-  console.log(`Buch-Ordner: ${BOOKS_DIR}\n`);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`\nWimmelbuch Studio läuft auf http://localhost:${PORT}`);
+    console.log(`Buch-Ordner: ${BOOKS_DIR}\n`);
+  });
+}

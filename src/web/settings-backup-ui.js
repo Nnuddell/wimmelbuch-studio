@@ -876,6 +876,33 @@ export function createSettingsBackupController({
       }
       importBackupCode(code);
     });
+    document.getElementById('btn-backup-copy-auto')?.addEventListener('click', async () => {
+      let code = '';
+      try {
+        code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+      } catch {
+        code = '';
+      }
+      if (!code) {
+        showToast('Keine automatische Sicherung gefunden.', 'error');
+        return;
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(code);
+          showToast('Automatische Sicherung in die Zwischenablage kopiert!', 'success');
+          return;
+        }
+      } catch {
+        // Fallback below
+      }
+      const importTa = document.getElementById('backup-import-text');
+      if (importTa) {
+        importTa.value = code;
+        importTa.select();
+      }
+      showToast('Code unten eingefügt – bitte manuell kopieren.', 'info');
+    });
 
     document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
       onResetProgress?.();

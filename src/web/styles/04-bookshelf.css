@@ -155,10 +155,15 @@ body.is-dev-channel .library-wrap {
   transition: transform 0.14s ease;
 }
 
-.shelf-settings-btn:hover,
+.shelf-settings-btn:hover {
+  transform: translateY(-1px);
+}
+
 .shelf-settings-btn:focus-visible {
   transform: translateY(-1px);
-  outline: none;
+  outline: 2.5px solid #fde68a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(35, 23, 16, 0.72), 0 3px 0 rgba(35, 23, 16, 0.45);
 }
 
 .shelf-settings-btn:active {

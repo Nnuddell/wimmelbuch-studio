@@ -1,6 +1,16 @@
 /* ============================================================================
    Etappe 4: Wohnungstür-Startscreen & 3D-Kamerafahrten (Clip 1 + Clip 2)
    ============================================================================ */
+html.room-door-boot #view-overview {
+  background: #171310;
+}
+
+html.room-door-boot #view-overview .library-wrap,
+html.room-door-boot #view-overview .library-room-stage {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
 .room-door-screen,
 .room-tour-stage {
   position: fixed;

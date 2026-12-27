@@ -1,3 +1,5 @@
+import { encodeProgressBackup, isBackupStorageKey } from './updates.js';
+
 export const TRILOGY_ORDER = [
   'herr-niemand-tutorial',
   'herr-niemand',
@@ -63,29 +65,40 @@ export function parseProgressionQueryFlags(search = '') {
 }
 
 export function runTrilogyFreshStartMigration(storage, { search = '', studioMode = false } = {}) {
-  if (!storage || studioMode) return { migrated: false, removedKeysCount: 0, reason: studioMode ? 'studio' : 'no-storage' };
+  if (!storage || studioMode) return { migrated: false, removedKeysCount: 0, autoBackupSaved: false, reason: studioMode ? 'studio' : 'no-storage' };
   const flags = parseProgressionQueryFlags(search);
-  if (flags.skipMigration) return { migrated: false, removedKeysCount: 0, reason: 'skip-flag' };
+  if (flags.skipMigration) return { migrated: false, removedKeysCount: 0, autoBackupSaved: false, reason: 'skip-flag' };
 
   try {
     if (storage.getItem(TRILOGY_MIGRATION_KEY) === '1') {
-      return { migrated: false, removedKeysCount: 0, reason: 'already-migrated' };
+      return { migrated: false, removedKeysCount: 0, autoBackupSaved: false, reason: 'already-migrated' };
     }
     const keysToRemove = [];
+    const backupSnapshot = {};
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
-      if (!k) continue;
+      if (!k || k === PRE_V3_AUTO_BACKUP_KEY) continue;
+      const val = storage.getItem(k);
+      if (isBackupStorageKey(k) && typeof val === 'string') {
+        backupSnapshot[k] = val;
+      }
       if (MIGRATION_CLEAR_EXACT.has(k) || MIGRATION_CLEAR_PREFIXES.some((p) => k.startsWith(p))) {
         keysToRemove.push(k);
       }
+    }
+    let autoBackupSaved = false;
+    if (Object.keys(backupSnapshot).length > 0 && !storage.getItem(PRE_V3_AUTO_BACKUP_KEY)) {
+      const autoCode = encodeProgressBackup(backupSnapshot);
+      storage.setItem(PRE_V3_AUTO_BACKUP_KEY, autoCode);
+      autoBackupSaved = true;
     }
     for (const k of keysToRemove) {
       storage.removeItem(k);
     }
     storage.setItem(TRILOGY_MIGRATION_KEY, '1');
-    return { migrated: true, removedKeysCount: keysToRemove.length, reason: 'fresh-start' };
+    return { migrated: true, removedKeysCount: keysToRemove.length, autoBackupSaved, reason: 'fresh-start' };
   } catch {
-    return { migrated: false, removedKeysCount: 0, reason: 'storage-error' };
+    return { migrated: false, removedKeysCount: 0, autoBackupSaved: false, reason: 'storage-error' };
   }
 }
 

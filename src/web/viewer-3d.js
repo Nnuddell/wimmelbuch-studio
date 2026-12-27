@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
+import { escapeHtml } from './utils/html.js';
 
 const ECO_STORAGE_KEY = 'wimmelbuch_3d_eco_mode';
 const TARGET_CLAMP = {
@@ -538,7 +539,7 @@ export class SceneViewer3D {
       btn.type = 'button';
       btn.className = 'zone-pill-btn';
       btn.dataset.zoneId = z.id;
-      btn.innerHTML = `${z.emoji ? `<span aria-hidden="true">${z.emoji}</span> ` : ''}${z.label || z.id}`;
+      btn.innerHTML = `${z.emoji ? `<span aria-hidden="true">${escapeHtml(z.emoji)}</span> ` : ''}${escapeHtml(z.label || z.id)}`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.flyToZone(z.id);

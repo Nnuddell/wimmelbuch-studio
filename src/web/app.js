@@ -17,7 +17,7 @@ import { createFullscreenController } from './fullscreen.js';
 import { createOverlayManager } from './overlay-manager.js';
 import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
-import { escapeHtml } from './utils/html.js';
+import { escapeHtml, stripLeadingStars } from './utils/html.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   createBookshelfBootController,
@@ -121,6 +121,7 @@ const state = {
   resetModalOpen: false,
   bookUnlockModalOpen: false,
   bookReaderOpen: false,
+  bookReaderTriggerEl: null,
   bookSpreadIdx: 0,
   bookshelfBoot: null,
   roomTour: null,
@@ -146,6 +147,8 @@ const state = {
   qaTapCount: 0,
   qaLastTapAt: 0,
   introComicHandle: null,
+  introComicMode: 'replay',
+  introComicFinishPostTutorial: null,
   worldIntroHandle: null,
   seenIntros: new Set(),
   tutorialCoach: null,
@@ -176,7 +179,7 @@ const state = {
   didAutoTestBlackHole: false
 };
 
-const fullscreen = createFullscreenController({ respectManualExit: false });
+const fullscreen = createFullscreenController({ respectManualExit: true });
 let overlays = null;
 let settingsBackup = null;
 let bossCtrl = null;
@@ -478,7 +481,18 @@ function openQaPinModal({ nx, ny }) {
   const wasOpen = state.qaPinModalOpen;
   state.qaPinModalOpen = true;
   modal.classList.remove('hidden');
-  if (!wasOpen) state.nav?.push('overlay', { id: 'qa-pin' });
+  if (!wasOpen) {
+    overlays?.openOverlay('qa-pin', {
+      element: modal,
+      autoFocus: true,
+      onClose: () => {
+        state.qaPinModalOpen = false;
+        state.qaPendingPin = null;
+        modal.classList.add('hidden');
+        wakeSearchHud();
+      }
+    });
+  }
   wakeSearchHud();
 }
 
@@ -488,7 +502,11 @@ function closeQaPinModal({ fromHistory = false } = {}) {
   state.qaPendingPin = null;
   if (!state.qaPinModalOpen) return;
   state.qaPinModalOpen = false;
-  if (!fromHistory) state.nav?.popFromUi();
+  if (overlays?.isOpen('qa-pin')) {
+    overlays.closeOverlay('qa-pin', { fromHistory, invokeOnClose: false });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
   wakeSearchHud();
 }
 
@@ -578,7 +596,17 @@ function openQaReportModal() {
   const wasOpen = state.qaReportModalOpen;
   state.qaReportModalOpen = true;
   modal.classList.remove('hidden');
-  if (!wasOpen) state.nav?.push('overlay', { id: 'qa-report' });
+  if (!wasOpen) {
+    overlays?.openOverlay('qa-report', {
+      element: modal,
+      autoFocus: true,
+      onClose: () => {
+        state.qaReportModalOpen = false;
+        modal.classList.add('hidden');
+        wakeSearchHud();
+      }
+    });
+  }
   wakeSearchHud();
 }
 
@@ -587,7 +615,11 @@ function closeQaReportModal({ fromHistory = false } = {}) {
   modal?.classList.add('hidden');
   if (!state.qaReportModalOpen) return;
   state.qaReportModalOpen = false;
-  if (!fromHistory) state.nav?.popFromUi();
+  if (overlays?.isOpen('qa-report')) {
+    overlays.closeOverlay('qa-report', { fromHistory, invokeOnClose: false });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
   wakeSearchHud();
 }
 
@@ -1061,7 +1093,17 @@ function openBookUnlockModal(bookId) {
   const wasOpen = state.bookUnlockModalOpen;
   state.bookUnlockModalOpen = true;
   modal.classList.remove('hidden');
-  if (!wasOpen) state.nav?.push('overlay', { id: 'book-unlock' });
+  if (!wasOpen) {
+    overlays?.openOverlay('book-unlock', {
+      element: modal,
+      autoFocus: true,
+      onClose: () => {
+        state.bookUnlockModalOpen = false;
+        modal.classList.add('hidden');
+        wakeSearchHud();
+      }
+    });
+  }
   playCelebrationFanfare();
   vibrateFeedback([50, 40, 120]);
   launchUnlockConfetti(document.getElementById('book-unlock-confetti'));
@@ -1076,13 +1118,18 @@ function closeBookUnlockModal({ fromHistory = false } = {}) {
   }
   state.bookUnlockModalOpen = false;
   modal.classList.add('hidden');
-  if (!fromHistory) state.nav?.popFromUi();
+  if (overlays?.isOpen('book-unlock')) {
+    overlays.closeOverlay('book-unlock', { fromHistory, invokeOnClose: false });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
   wakeSearchHud();
 }
 
-function openIntroComicOverlay({ mode = 'replay', unlockBookId = '' } = {}) {
+function openIntroComicOverlay({ mode = 'replay', unlockBookId = '', fromSettings = false } = {}) {
   skipBookshelfBoot();
   const isPostTutorial = mode === 'post-tutorial';
+  state.introComicMode = isPostTutorial ? 'post-tutorial' : 'replay';
   const panelUrls = Array.isArray(window.__OFFLINE_BUNDLE__?.introAssets) && window.__OFFLINE_BUNDLE__.introAssets.some(Boolean)
     ? window.__OFFLINE_BUNDLE__.introAssets
     : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
@@ -1093,19 +1140,66 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '' } = {}) {
       // Storage optional
     }
   };
-  const finishPostTutorial = () => {
+  let postTutorialDone = false;
+  const finishPostTutorial = ({ fromHistory = false } = {}) => {
+    if (postTutorialDone) return;
+    postTutorialDone = true;
     markSeen();
     state.introComicHandle = null;
-    state.nav?.popFromUi();
+    state.introComicFinishPostTutorial = null;
+    if (overlays?.isOpen('intro-comic')) {
+      overlays.closeOverlay('intro-comic', { fromHistory: true, invokeOnClose: false });
+    }
     state.freshUnlockBookId = unlockBookId || 'herr-niemand';
     state.bookReaderOpen = false;
     document.getElementById('book-reader-stage')?.classList.add('hidden');
-    switchView('overview', { keepBookOpen: false });
+    if (!fromHistory) {
+      state.nav?.replaceCurrent('overview', null);
+    }
+    switchView('overview', { fromHistory: true, keepBookOpen: false });
     playCelebrationFanfare();
     vibrateFeedback([50, 40, 120]);
     showToast('✨ Akte 01 freigeschaltet – zieh sie aus dem Regal!', 'success');
   };
-  state.nav?.push('overlay', { id: 'intro-comic' });
+  state.introComicFinishPostTutorial = isPostTutorial ? finishPostTutorial : null;
+
+  const closeReplay = ({ fromHistory = false } = {}) => {
+    markSeen();
+    state.introComicHandle = null;
+    state.introComicFinishPostTutorial = null;
+    if (overlays?.isOpen('intro-comic')) {
+      overlays.closeOverlay('intro-comic', { fromHistory, invokeOnClose: false });
+    } else if (!fromHistory) {
+      state.nav?.popFromUi();
+    }
+    wakeSearchHud();
+  };
+
+  const overlayOpts = {
+    allowEscape: true,
+    handleEscape: (e) => {
+      e?.preventDefault?.();
+      if (state.introComicHandle?.handleBackTap?.()) {
+        if (isPostTutorial) finishPostTutorial({ fromHistory: false });
+        else closeReplay({ fromHistory: false });
+      }
+    },
+    onClose: () => {
+      if (state.introComicHandle) {
+        const h = state.introComicHandle;
+        state.introComicHandle = null;
+        h.close();
+      }
+    }
+  };
+
+  if (fromSettings && overlays?.isOpen('settings-popover')) {
+    overlays.transitionOverlay('settings-popover', 'intro-comic', overlayOpts);
+  } else {
+    setSettingsOpen(false, { fromHistory: true });
+    overlays?.openOverlay('intro-comic', overlayOpts);
+  }
+
   state.introComicHandle = showIntroComic({
     panelUrls,
     voiceUrls: [1, 2, 3, 4].map((n) => `./assets/intro/voice-${n}.mp3`),
@@ -1118,22 +1212,16 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '' } = {}) {
     },
     onFinish: () => {
       if (isPostTutorial) {
-        finishPostTutorial();
+        finishPostTutorial({ fromHistory: false });
       } else {
-        markSeen();
-        state.introComicHandle = null;
-        state.nav?.popFromUi();
-        wakeSearchHud();
+        closeReplay({ fromHistory: false });
       }
     },
     onClose: () => {
       if (isPostTutorial) {
-        finishPostTutorial();
+        finishPostTutorial({ fromHistory: false });
       } else {
-        markSeen();
-        state.introComicHandle = null;
-        state.nav?.popFromUi();
-        wakeSearchHud();
+        closeReplay({ fromHistory: false });
       }
     }
   });
@@ -1269,7 +1357,6 @@ function updateLootInventoryUi() {
 }
 
 function openLootInventoryModal() {
-  setSettingsOpen(false, { fromHistory: true });
   const modal = document.getElementById('loot-inventory-modal');
   const list = document.getElementById('loot-inventory-list');
   const summary = document.getElementById('loot-inventory-summary');
@@ -1278,7 +1365,7 @@ function openLootInventoryModal() {
   if (summary) {
     summary.textContent = trophies.length
       ? `${trophies.length} ${trophies.length === 1 ? 'Müll-Trophäe' : 'Müll-Trophäen'} gesammelt · Gesamtwert: 0,00 €.`
-      : 'Sammle versteckte Legendäre Lootboxen in den 3D-Welten, um absurde Müll-Trophäen freizuschalten.';
+      : 'Sammle versteckte Legendäre Lootboxen in den Gaming-Welten, um absurde Müll-Trophäen freizuschalten.';
   }
   if (!trophies.length) {
     list.innerHTML = '<div class="loot-inventory-empty">Noch keine Lootbox geöffnet. Halt in Staffel 2 die Augen offen! 🎁</div>';
@@ -1295,7 +1382,21 @@ function openLootInventoryModal() {
   }
   modal.classList.remove('hidden');
   state.lootModalOpen = true;
-  state.nav?.push('overlay', { id: 'loot-modal' });
+  const overlayOpts = {
+    element: modal,
+    autoFocus: true,
+    onClose: () => {
+      modal.classList.add('hidden');
+      state.lootModalOpen = false;
+      wakeSearchHud();
+    }
+  };
+  if (overlays?.isOpen('settings-popover')) {
+    overlays.transitionOverlay('settings-popover', 'loot-modal', overlayOpts);
+  } else {
+    setSettingsOpen(false, { fromHistory: true });
+    overlays?.openOverlay('loot-modal', overlayOpts);
+  }
 }
 
 function closeLootInventoryModal({ fromHistory = false } = {}) {
@@ -1303,7 +1404,11 @@ function closeLootInventoryModal({ fromHistory = false } = {}) {
   if (!modal || !state.lootModalOpen) return;
   modal.classList.add('hidden');
   state.lootModalOpen = false;
-  if (!fromHistory) state.nav?.popFromUi();
+  if (overlays?.isOpen('loot-modal')) {
+    overlays.closeOverlay('loot-modal', { fromHistory, invokeOnClose: false });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
   wakeSearchHud();
 }
 
@@ -1463,9 +1568,12 @@ function hideBootSkipHint() {
   document.getElementById('boot-skip-hint')?.classList.add('hidden');
 }
 
-function skipBookshelfBoot() {
+function skipBookshelfBoot({ fromUserTap = false } = {}) {
   hideBootSkipHint();
   state.bookshelfBoot?.skip(getBookshelfBootDom());
+  if (fromUserTap) {
+    overlays?.suppressNextClick(350);
+  }
 }
 
 function getActiveBookSpreads() {
@@ -1562,16 +1670,23 @@ function renderCurrentBookReader() {
   });
 }
 
-function openBookReader({ spreadIdx = 0, fromHistory = false } = {}) {
+function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null } = {}) {
   if (!state.config) return;
   skipBookshelfBoot();
   const wasOpen = state.bookReaderOpen;
+  if (!wasOpen) {
+    state.bookReaderTriggerEl = triggerEl || (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+  }
   state.bookReaderOpen = true;
   const spreads = getActiveBookSpreads();
   state.bookSpreadIdx = clampSpreadIndex(spreadIdx, spreads.length);
   const stageEl = document.getElementById('book-reader-stage');
   stageEl?.classList.remove('hidden');
   renderCurrentBookReader();
+  if (!wasOpen) {
+    const closeBtn = document.getElementById('btn-close-book-reader');
+    closeBtn?.focus?.({ preventScroll: true });
+  }
   if (!fromHistory && !wasOpen) {
     state.nav?.push('book-open', { bookId: state.bookId });
   }
@@ -1581,6 +1696,15 @@ function closeBookReader({ fromHistory = false } = {}) {
   if (!state.bookReaderOpen) return;
   state.bookReaderOpen = false;
   document.getElementById('book-reader-stage')?.classList.add('hidden');
+  const prevTrigger = state.bookReaderTriggerEl;
+  state.bookReaderTriggerEl = null;
+  if (prevTrigger && prevTrigger.isConnected !== false) {
+    try {
+      prevTrigger.focus?.({ preventScroll: true });
+    } catch {
+      // Focus restore optional
+    }
+  }
   if (!fromHistory) {
     state.nav?.popFromUi();
   }
@@ -1722,6 +1846,7 @@ function renderOverview() {
       });
     }
   }
+  document.documentElement.classList.remove('room-door-boot');
 }
 
 function startTimer() {
@@ -1820,7 +1945,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
     variantPill.classList.toggle('hidden', !scene.variantTag);
   }
   document.getElementById('scene-stars').textContent = renderStars(scene.difficulty);
-  document.getElementById('scene-diff-label').textContent = scene.difficultyLabel || '';
+  document.getElementById('scene-diff-label').textContent = stripLeadingStars(scene.difficultyLabel || '');
   document.getElementById('scene-story').textContent = scene.story || '';
   const hasVoiceIntro = Boolean(scene.storyIntro?.lines?.length);
   document.getElementById('btn-replay-story-intro')?.classList.toggle('hidden', !hasVoiceIntro);
@@ -1871,7 +1996,10 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
       });
       state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
     } catch {
-      showToast('Szenenbild konnte nicht geladen werden.', 'error');
+      const offlineMsg = typeof navigator !== 'undefined' && navigator.onLine === false
+        ? 'Du bist offline – diese Welt wurde noch nicht in voller Auflösung gespeichert.'
+        : 'Szenenbild konnte nicht geladen werden.';
+      showToast(offlineMsg, 'error');
     }
   }
 
@@ -2287,8 +2415,19 @@ async function init() {
           return;
         }
         if (oid === 'intro-comic' && state.introComicHandle) {
+          if (state.introComicMode === 'post-tutorial') {
+            const confirmed = state.introComicHandle.handleBackTap?.();
+            if (!confirmed) {
+              state.nav?.push('overlay', { id: 'intro-comic' });
+              showToast('Nochmal zurück zum Überspringen', 'info');
+              return;
+            }
+            state.introComicFinishPostTutorial?.({ fromHistory: true });
+            return;
+          }
           state.introComicHandle.close();
           state.introComicHandle = null;
+          overlays?.closeOverlay('intro-comic', { fromHistory: true, invokeOnClose: false });
           wakeSearchHud();
           return;
         }
@@ -2350,7 +2489,7 @@ async function init() {
     switchView,
     enterSearchFullscreen,
     isQaAllowed,
-    replaceBackupOnImport: false,
+    replaceBackupOnImport: true,
     onFreeplayToggled: () => {
       recomputeBookUnlocks({ persistNewlyEarned: false });
       renderBooksShelf();
@@ -2425,6 +2564,24 @@ async function init() {
   state.viewer = state.viewer2d;
   updateSoundUi();
   updateFoundMarkersButtonUi();
+  readRoomTourSettings();
+  updateRoomTourSettingsUi();
+
+  // Frühe synchrone Tür-Prüfung vor asynchronen Fetches (verhindert Bücherregal-Blitzer!)
+  const earlyReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  if (
+    !window.__OFFLINE_BUNDLE__ &&
+    shouldShowDoorStartscreen({
+      directToShelf: state.directToShelf,
+      alreadyPlayedThisSession: hasPlayedRoomTourThisSession(),
+      reducedMotion: earlyReducedMotion,
+      offlineBundle: false,
+      hasDeepLink: hasRoomTourDeepLink()
+    })
+  ) {
+    state.roomTourWaitingForDoor = true;
+    ensureRoomTour().showDoor();
+  }
 
   // Einzeldatei-Offline-Bundle direkt laden (kein fetch, funktioniert per file:// auf Handy & PC!)
   if (window.__OFFLINE_BUNDLE__) {
@@ -2487,10 +2644,23 @@ async function init() {
       await loadBook(initialId);
     } else {
       state.staticMode = true;
-      runTrilogyFreshStartMigration(
+      const migRes = runTrilogyFreshStartMigration(
         typeof localStorage !== 'undefined' ? localStorage : null,
         { search: window.location.search, studioMode: false }
       );
+      if (migRes.migrated && migRes.removedKeysCount > 0) {
+        window.setTimeout(() => {
+          showToast(
+            'Neustart zur finalen Staffel 1 – dein bisheriger Spielstand wurde automatisch gesichert und lässt sich bei Bedarf unter ⚙️ → Spielstand sichern / laden wiederherstellen.',
+            'info',
+            null,
+            {
+              label: 'Sicherung öffnen',
+              onClick: () => settingsBackup?.openBackupModal({ useTransition: false })
+            }
+          );
+        }, 450);
+      }
       state.freeplayAll = isQaAllowed() && (readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll);
       updateFreeplayUi();
       if (isQaAllowed()) {
@@ -2547,9 +2717,10 @@ async function init() {
     if (state.bookshelfBoot?.isRunning()) {
       e.stopPropagation();
       e.preventDefault();
+      overlays?.suppressNextClick(350);
       const res = state.bootSkipGuard.tap();
       if (res.confirmed) {
-        skipBookshelfBoot();
+        skipBookshelfBoot({ fromUserTap: true });
       } else {
         document.getElementById('boot-skip-hint')?.classList.remove('hidden');
         if (state.bootSkipHintTimer) window.clearTimeout(state.bootSkipHintTimer);
@@ -2633,11 +2804,10 @@ async function init() {
 
   settingsBackup.bindSettingsEvents({
     onReplayIntro: () => {
-      setSettingsOpen(false, { fromHistory: true });
-      openIntroComicOverlay({ mode: 'replay' });
+      openIntroComicOverlay({ mode: 'replay', fromSettings: true });
     },
     onReplayRoomTour: () => {
-      setSettingsOpen(false, { fromHistory: true });
+      setSettingsOpen(false);
       unlockStoryAudio();
       if (state.bookReaderOpen) closeBookReader();
       if (state.currentView !== 'overview') switchView('overview', { keepBookOpen: false });
@@ -2978,6 +3148,7 @@ async function init() {
 }
 
 init().catch((err) => {
+  document.documentElement.classList.remove('room-door-boot');
   console.error(err);
   showToast(`Startfehler: ${err.message}`, 'error');
 });

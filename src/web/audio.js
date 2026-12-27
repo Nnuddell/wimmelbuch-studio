@@ -16,11 +16,10 @@ export function setSoundEnabled(enabled) {
 }
 
 export function getSharedAudioCtx() {
+  if (sharedAudioCtx) return sharedAudioCtx;
   if (typeof window === 'undefined') return null;
-  if (!sharedAudioCtx) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) sharedAudioCtx = new Ctx();
-  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) sharedAudioCtx = new Ctx();
   return sharedAudioCtx;
 }
 

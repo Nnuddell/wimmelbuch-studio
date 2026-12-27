@@ -11,6 +11,22 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Wimmelbuch Studio</title>
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var hasDeepLink = Boolean(params.get('book') || params.get('scene') || params.get('qa') === '1');
+        var direct = localStorage.getItem('wimmelbuch_room_direct_shelf_v1') === '1';
+        var played = sessionStorage.getItem('wimmelbuch_room_intro_played_v1') === '1';
+        var reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!window.__OFFLINE_BUNDLE__ && !hasDeepLink && !direct && !played && !reduced) {
+          document.documentElement.classList.add('room-door-boot');
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    })();
+  </script>
   <!-- DEV-ONLY:START:three-importmap -->
   <script type="importmap">
   {
@@ -93,6 +109,11 @@
                       <span class="settings-row-icon" id="btn-sound-icon" aria-hidden="true">🔊</span>
                       <span class="settings-row-label">Sound &amp; Haptik</span>
                       <span class="settings-row-state" id="btn-sound-state">An</span>
+                    </button>
+                    <button class="settings-row hidden" id="btn-toggle-fullscreen" type="button" role="menuitem" title="Vollbildmodus umschalten" aria-label="Vollbildmodus umschalten" aria-pressed="false">
+                      <span class="settings-row-icon" aria-hidden="true">⛶</span>
+                      <span class="settings-row-label">Vollbildmodus</span>
+                      <span class="settings-row-state" id="btn-fullscreen-state">Aus</span>
                     </button>
                     <button class="settings-row hidden" id="btn-notifications" type="button" role="menuitem" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">
                       <span class="settings-row-icon" id="btn-notifications-icon" aria-hidden="true">🔕</span>
@@ -403,6 +424,14 @@
         <button class="btn-ghost btn-xs" id="btn-close-backup-modal" type="button" aria-label="Schließen">✕</button>
       </div>
       <p class="modal-intro">Sichere deinen kompletten Fortschritt als Code (z.&nbsp;B. für einen Handywechsel) – komplett offline ohne Account.</p>
+      <div class="backup-section backup-auto-section hidden" id="backup-auto-section">
+        <label class="backup-label">Automatische Sicherung vor Staffel-1-Neustart</label>
+        <p class="backup-auto-hint">Dein Spielstand vor dem Neustart wurde automatisch lokal gesichert.</p>
+        <div class="backup-auto-actions">
+          <button type="button" class="btn-primary btn-sm" id="btn-backup-restore-auto">♻️ Alten Spielstand wiederherstellen</button>
+          <button type="button" class="btn-ghost btn-sm" id="btn-backup-copy-auto">📋 Sicherung kopieren</button>
+        </div>
+      </div>
       <div class="backup-section">
         <label class="backup-label" for="backup-export-text">Export-Code (alle Bücher &amp; Boss-Rekorde)</label>
         <textarea class="backup-textarea" id="backup-export-text" rows="3" readonly></textarea>
@@ -490,7 +519,7 @@
         </div>
         <button class="btn-ghost btn-xs" id="btn-close-loot-modal" type="button" aria-label="Schließen">✕</button>
       </div>
-      <p class="modal-intro" id="loot-inventory-summary">Sammle versteckte Legendäre Lootboxen in den 3D-Welten, um absurde Müll-Trophäen freizuschalten.</p>
+      <p class="modal-intro" id="loot-inventory-summary">Sammle versteckte Legendäre Lootboxen in den Gaming-Welten, um absurde Müll-Trophäen freizuschalten.</p>
       <div class="loot-inventory-grid" id="loot-inventory-list"></div>
     </div>
   </div>
