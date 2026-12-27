@@ -14,7 +14,7 @@ import {
   computeBookCompletion,
   computeBookUnlockMap,
   pickInitialBookId,
-  shouldAutoShowIntro
+  shouldAutoShowPostTutorialIntro
 } from '../src/web/progression.js';
 
 function createMemoryStorage(initial = {}) {
@@ -169,7 +169,7 @@ test('sortBooksInCampaignOrder and computeBookUnlockMap enforce strict 100% prog
   assert.equal(mBoss['herr-niemand'].unlocked, false);
 });
 
-test('pickInitialBookId respects locks and shouldAutoShowIntro skips deep links', () => {
+test('pickInitialBookId respects locks and shouldAutoShowPostTutorialIntro only triggers on Akte 01 unlock', () => {
   const lockedMap = computeBookUnlockMap(SAMPLE_BOOKS, {});
   assert.equal(
     pickInitialBookId(SAMPLE_BOOKS, lockedMap, { requestedBookId: 'herr-niemand-weltreise' }),
@@ -192,13 +192,16 @@ test('pickInitialBookId respects locks and shouldAutoShowIntro skips deep links'
     book: 'herr-niemand'
   });
 
-  assert.equal(shouldAutoShowIntro({ introSeen: false }), true);
-  assert.equal(shouldAutoShowIntro({ introSeen: true }), false);
-  assert.equal(shouldAutoShowIntro({ introSeen: false, studioMode: true }), false);
-  assert.equal(shouldAutoShowIntro({ introSeen: false, offlineBundle: true }), false);
-  assert.equal(shouldAutoShowIntro({ introSeen: false, search: '?book=herr-niemand-weltreise' }), false);
-  assert.equal(shouldAutoShowIntro({ introSeen: false, search: '?testBlackHole=1' }), false);
-  assert.equal(shouldAutoShowIntro({ introSeen: false, search: '?noIntro=1' }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false }), true);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: [], introSeen: false }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand-weltreise'], introSeen: false }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: true }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, studioMode: true }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, offlineBundle: true }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, search: '?testBlackHole=1' }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, search: '?unlockBoss=1' }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, search: '?noIntro=1' }), false);
+  assert.equal(shouldAutoShowPostTutorialIntro({ newlyUnlockedIds: ['herr-niemand'], introSeen: false, search: '?book=herr-niemand-tutorial' }), true);
 
   // Ensure constants exported cleanly for backup sync
   assert.ok(UNLOCKED_BOOKS_KEY && FREEPLAY_ALL_KEY && LAST_BOOK_KEY);

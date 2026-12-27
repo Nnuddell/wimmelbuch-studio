@@ -256,15 +256,19 @@ export function pickInitialBookId(
   return firstOpen ? firstOpen.id : ordered[0].id;
 }
 
-export function shouldAutoShowIntro({
+export function shouldAutoShowPostTutorialIntro({
+  newlyUnlockedIds = [],
   introSeen = false,
   studioMode = false,
   offlineBundle = false,
   search = ''
 } = {}) {
+  if (!Array.isArray(newlyUnlockedIds) || !newlyUnlockedIds.includes('herr-niemand')) {
+    return false;
+  }
   if (introSeen || studioMode || offlineBundle) return false;
   const flags = parseProgressionQueryFlags(search);
-  if (flags.noIntro || flags.testBlackHole || flags.unlockBoss || flags.book) {
+  if (flags.noIntro || flags.testBlackHole || flags.unlockBoss) {
     return false;
   }
   return true;

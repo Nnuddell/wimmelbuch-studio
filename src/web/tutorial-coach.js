@@ -22,7 +22,7 @@ const STEPS = [
   {
     id: 'finish',
     title: 'Schritt 4/4 · Markierungen & Zurück',
-    text: 'Mit „👁“ blendest du Fund-Kreise aus, und mit „←“ (oder Zurückwischen) kommst du zurück. Finde alle 6 Ziele, um Buch 2 freizuschalten!',
+    text: 'Mit „👁“ blendest du Fund-Kreise aus, und mit „←“ (oder Zurückwischen) kommst du zurück. Finde alle 6 Ziele, um Akte 01 freizuschalten!',
     actionLabel: 'Los geht’s! ✓'
   }
 ];

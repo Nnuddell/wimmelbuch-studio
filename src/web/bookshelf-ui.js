@@ -254,6 +254,8 @@ export function createBookshelfBootController({
 export function renderBookshelfCabinet(tiersEl, {
   books = [],
   activeBookId = '',
+  starterBookId = '',
+  freshUnlockBookId = '',
   unlockMap = {},
   getBookProgress = () => ({ found: 0, total: 0, pct: 0, isComplete: false }),
   hasBookUpdate = () => false,
@@ -311,6 +313,8 @@ export function renderBookshelfCabinet(tiersEl, {
       const isDone = !isLocked && Boolean(prog.isComplete);
       const isInProgress = !isLocked && !isDone;
       const isUpdated = !isLocked && Boolean(hasBookUpdate(b));
+      const isFreshUnlock = !isLocked && Boolean(freshUnlockBookId && b.id === freshUnlockBookId);
+      const isStarterHint = !isLocked && !isFreshUnlock && Boolean(starterBookId && b.id === starterBookId && prog.found === 0);
       const spineW = getBookSpineWidthPx(b.sceneCount || b.scenes?.length || 1);
       const primary = b.primaryColor || '#881337';
       const accent = b.accentColor || '#D97706';
@@ -323,10 +327,17 @@ export function renderBookshelfCabinet(tiersEl, {
       const muralArtHtml = mural && slice
         ? `<span class="book-spine-art" aria-hidden="true" style="background-image:url('${esc(mural.image)}');background-size:${slice.bgSizeX}% 100%;background-position:${slice.bgPosX}% 0%;"></span>`
         : '';
+      const ribbonHtml = isFreshUnlock
+        ? '<span class="book-spine-ribbon is-fresh-unlock-ribbon" aria-label="Frisch freigeschaltet">✨ FREI</span>'
+        : isStarterHint
+          ? '<span class="book-spine-ribbon is-starter-ribbon" aria-label="Hier starten">▶ START</span>'
+          : isUpdated
+            ? '<span class="book-spine-ribbon" aria-label="Aktualisiert">✨ NEU</span>'
+            : '';
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `book-spine${mural ? ' has-mural' : ''}${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : isDone ? ' is-done' : isInProgress ? ' is-in-progress' : ''}${isUpdated ? ' has-update' : ''}`;
+      btn.className = `book-spine${mural ? ' has-mural' : ''}${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : isDone ? ' is-done' : isInProgress ? ' is-in-progress' : ''}${isUpdated ? ' has-update' : ''}${isFreshUnlock ? ' is-fresh-unlock' : ''}${isStarterHint ? ' is-starter-hint' : ''}`;
       btn.dataset.bookId = b.id;
       btn.dataset.locked = isLocked ? 'true' : 'false';
       btn.dataset.muralState = isLocked ? 'locked' : isDone ? 'done' : 'in-progress';
@@ -343,7 +354,7 @@ export function renderBookshelfCabinet(tiersEl, {
       btn.innerHTML = `
         ${muralArtHtml}
         <span class="book-spine-sheen" aria-hidden="true"></span>
-        ${isUpdated ? '<span class="book-spine-ribbon" aria-label="Aktualisiert">✨ NEU</span>' : ''}
+        ${ribbonHtml}
         <span class="book-spine-band book-spine-band-top" aria-hidden="true"></span>
         ${spineTag ? `<span class="book-spine-tag">${esc(spineTag)}</span>` : ''}
         <span class="book-spine-title">${esc(spineTitle)}</span>

@@ -17,36 +17,36 @@ const RETRY_DELAYS_MS = [12000, 22000, 35000, 50000];
 
 export const INTRO_COMIC_VOICE_LINES = [
   {
-    id: 'monday',
+    id: 'doorstep',
     audio: 'src/web/assets/intro/voice-1.mp3',
     voice: 'de-de-storyteller-8',
-    style: 'dry, world-weary, deadpan sardonic German baritone narrator, unhurried',
-    text: 'Montag, 08:01. Aktenberge, Dauerregen, Wartemarke 4712. Reicht jetzt.',
-    ttsText: 'Montag, acht Uhr eins. <sigh> Aktenberge, Dauerregen, Wartemarke viertausendsiebenhundertzwölf. <short pause> Reicht jetzt.'
+    style: 'dry, wryly satisfied, relaxed deadpan German baritone narrator, unhurried',
+    text: 'Treppenhaus überlebt, Kehrwoche abgeschüttelt. Kaffee warm, Bademantel sitzt – jetzt noch ein ruhiger Montagmorgen.',
+    ttsText: 'Treppenhaus überlebt, Kehrwoche abgeschüttelt. <short pause> Kaffee warm, Bademantel sitzt – <short pause> jetzt noch ein ruhiger Montagmorgen.'
   },
   {
-    id: 'bathrobe',
+    id: 'thermos_hum',
     audio: 'src/web/assets/intro/voice-2.mp3',
     voice: 'de-de-storyteller-8',
-    style: 'dry, wryly satisfied, relaxed deadpan German baritone narrator, unhurried',
-    text: 'Krawatte ab, Bademantel an. Kaffee, Alukoffer und die brummende gelbe Thermoskanne – mehr braucht kein Mensch.',
-    ttsText: 'Krawatte ab, Bademantel an. <short pause> Kaffee, Alukoffer und die brummende gelbe Thermoskanne – <short pause> mehr braucht kein Mensch.'
+    style: 'dry, conspiratorial, deadpan noir German baritone narrator, calmly amused then mildly wary',
+    text: 'Taube 47 landet lässig neben mir. Sonnenbrille sitzt, Blick sagt alles – nur die gelbe Thermoskanne fängt plötzlich verdächtig an zu brummen.',
+    ttsText: 'Taube siebenundvierzig landet lässig neben mir. <short pause> Sonnenbrille sitzt, Blick sagt alles – <short pause> nur die gelbe Thermoskanne fängt plötzlich verdächtig an zu brummen.'
   },
   {
-    id: 'pigeon',
+    id: 'rift',
     audio: 'src/web/assets/intro/voice-3.mp3',
     voice: 'de-de-storyteller-8',
-    style: 'dry, conspiratorial, deadpan noir German baritone narrator, calmly amused',
-    text: 'Vor der Haustür landet Taube 47. Sonnenbrille auf, Blick sagt alles – wir sind im Geschäft.',
-    ttsText: 'Vor der Haustür landet Taube siebenundvierzig. <short pause> Sonnenbrille auf, Blick sagt alles – <short pause> wir sind im Geschäft.'
+    style: 'dry, deadpan amused, understated sardonic German baritone narrator',
+    text: 'Niemals öffnen, stand drauf. Tja – zu spät. Mitten auf der Straße reißt ein Zeitriss auf und zieht die halbe Welt durcheinander.',
+    ttsText: 'Niemals öffnen, stand drauf. <short pause> Tja – zu spät. <short pause> Mitten auf der Straße reißt ein Zeitriss auf und zieht die halbe Welt durcheinander.'
   },
   {
-    id: 'portal',
+    id: 'step_in',
     audio: 'src/web/assets/intro/voice-4.mp3',
     voice: 'de-de-storyteller-8',
-    style: 'dry, resignedly ironic, understated deadpan German baritone narrator',
-    text: 'Und dann reißt dieser Zeitriss auf. Na wunderbar – auf durch alle Epochen. Fangen wir erstmal im Treppenhaus an.',
-    ttsText: 'Und dann reißt dieser Zeitriss auf. <sigh> Na wunderbar – auf durch alle Epochen. <short pause> Fangen wir erstmal im Treppenhaus an.'
+    style: 'dry, resignedly ironic, calm confident deadpan German baritone narrator',
+    text: 'Na wunderbar. Noch ein letzter Schluck Kaffee, ein Nicken zu Taube 47 – und ab mitten rein ins Chaos. Akte 01 wartet im Regal.',
+    ttsText: 'Na wunderbar. <sigh> Noch ein letzter Schluck Kaffee, ein Nicken zu Taube siebenundvierzig – <short pause> und ab mitten rein ins Chaos. <short pause> Akte eins wartet im Regal.'
   }
 ];
 
