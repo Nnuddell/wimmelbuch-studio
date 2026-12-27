@@ -1,4 +1,4 @@
-import { escapeHtml } from './updates.js';
+import { escapeHtml } from './utils/html.js';
 
 export const LOOT_INVENTORY_STORAGE_KEY = 'wimmelbuch_loot_inventory_v1';
 

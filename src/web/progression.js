@@ -15,6 +15,7 @@ export function getBookSeason(book) {
 }
 
 export const TRILOGY_MIGRATION_KEY = 'wimmelbuch_trilogy_v3_migrated';
+export const PRE_V3_AUTO_BACKUP_KEY = 'wimmelbuch_pre_v3_auto_backup';
 export const UNLOCKED_BOOKS_KEY = 'wimmelbuch_unlocked_books';
 export const FREEPLAY_ALL_KEY = 'wimmelbuch_freeplay_all';
 export const LAST_BOOK_KEY = 'wimmelbuch_last_book';

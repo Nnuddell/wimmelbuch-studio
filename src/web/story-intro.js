@@ -1,4 +1,9 @@
-import { escapeHtml } from './updates.js';
+import { escapeHtml } from './utils/html.js';
+import {
+  getSharedAudioCtx as getHubAudioCtx,
+  unlockStoryAudio as unlockHubStoryAudio,
+  playShortTone
+} from './audio.js';
 
 export const SEEN_INTROS_STORAGE_KEY = 'wimmelbuch-seen-intros-v1';
 
@@ -44,46 +49,12 @@ export function estimateReadingDurationMs(text) {
   return Math.max(2200, Math.min(5200, 1400 + len * 42));
 }
 
-let sharedAudioCtx = null;
-
 export function getSharedAudioCtx() {
-  if (typeof window === 'undefined') return null;
-  if (!sharedAudioCtx) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) sharedAudioCtx = new Ctx();
-  }
-  return sharedAudioCtx;
+  return getHubAudioCtx();
 }
 
 export function unlockStoryAudio() {
-  try {
-    const ctx = getSharedAudioCtx();
-    if (!ctx) return null;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    return ctx;
-  } catch {
-    return null;
-  }
-}
-
-function playShortTone(ctx, f0, f1, start, dur, wave = 'sine', vol = 0.08) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = wave;
-  osc.frequency.setValueAtTime(f0, start);
-  if (f1 !== f0) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), start + dur);
-  }
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(vol, start + 0.014);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + dur + 0.03);
-  return osc;
+  return unlockHubStoryAudio();
 }
 
 export function playPigeonCooSfx(enabled = true) {

@@ -1,0 +1,570 @@
+.settings-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(290px, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+}
+
+.settings-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.settings-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-row {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.settings-row:hover {
+  border-color: var(--primary);
+  background: #f0fdfa;
+}
+
+.settings-row.is-active {
+  border-color: var(--primary);
+  background: #e6f4f1;
+}
+
+.settings-row.is-checking .settings-row-icon {
+  display: inline-block;
+  animation: wb-spin 0.9s linear infinite;
+}
+
+.settings-row.is-danger {
+  color: var(--danger);
+}
+
+.settings-row.is-danger:hover {
+  border-color: var(--danger);
+  background: #fef2f2;
+}
+
+.settings-row-icon {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.settings-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-row-state {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.settings-row.is-active .settings-row-state {
+  color: var(--primary-dark);
+  border-color: var(--primary);
+}
+
+.backup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.backup-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.backup-textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--paper);
+  resize: vertical;
+  word-break: break-all;
+}
+
+.app-version-label {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* WAS IST NEU? */
+.whats-new-panel {
+  margin-top: 22px;
+  background: linear-gradient(145deg, #fffdf7 0%, #fef9e7 100%);
+  border: 1.5px solid #f59e0b;
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.whats-new-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.whats-new-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b45309;
+  margin-bottom: 2px;
+}
+
+.whats-new-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.whats-new-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.whats-new-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #fde68a;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.12s;
+}
+
+.whats-new-item:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.whats-new-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.whats-new-item-main strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.whats-new-item-main span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.whats-new-pill {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.whats-new-pill.is-new {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.whats-new-pill.is-updated {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.whats-new-arrow {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+/* RESET-DIALOG MODAL */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+
+.modal-card {
+  max-width: 520px;
+  width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b45309;
+  margin-bottom: 2px;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.modal-intro {
+  margin: 10px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.reset-scene-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reset-scene-item {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reset-scene-item h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.reset-scene-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.38;
+}
+
+.reset-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* BUCH-FREISCHALT-MODAL */
+.book-unlock-confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.book-unlock-card {
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid #d97706;
+  background: linear-gradient(165deg, #fffdf7 0%, #fef3c7 100%);
+}
+
+.book-unlock-eyebrow {
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.book-unlock-cover-wrap {
+  width: min(300px, 78vw);
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid #1e293b;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+  background: #e2e8f0;
+}
+
+.book-unlock-cover-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-unlock-cover-wrap.is-spread-wrap img {
+  object-position: right center;
+}
+
+.book-unlock-card h2 {
+  margin: 0;
+  font-size: 21px;
+  color: #7f1d1d;
+}
+
+.book-unlock-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.book-unlock-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.book-unlock-actions .btn-primary {
+  width: 100%;
+}
+
+/* Legendäre Lootbox Reveal-Overlay */
+.lootbox-reveal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 10, 22, 0.76);
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s ease;
+}
+
+.lootbox-reveal-overlay.is-closing {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.lootbox-reveal-card {
+  width: 100%;
+  max-width: 390px;
+  text-align: center;
+  padding: 24px 22px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #2e1065 0%, #17152e 55%, #0f172a 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.45), 0 22px 54px rgba(0, 0, 0, 0.65);
+  color: #f8fafc;
+}
+
+.lootbox-reveal-eyebrow {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde047;
+}
+
+.lootbox-reveal-subvalue {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.72);
+  margin-top: 2px;
+}
+
+.lootbox-reveal-emoji {
+  font-size: 56px;
+  line-height: 1.15;
+  margin: 14px 0 8px;
+  filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.5));
+}
+
+.lootbox-rarity-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef3c7;
+  background: rgba(168, 85, 247, 0.35);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+}
+
+.lootbox-reveal-title {
+  margin: 10px 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.lootbox-reveal-flavor {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: rgba(241, 245, 249, 0.88);
+  line-height: 1.45;
+}
+
+.lootbox-reveal-world {
+  font-size: 12px;
+  color: #c4b5fd;
+  margin-bottom: 14px;
+}
+
+.lootbox-reveal-btn {
+  width: 100%;
+}
+
+/* Loot-Inventar Modal */
+.loot-inventory-card {
+  max-width: 560px;
+}
+
+.loot-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-top: 4px;
+}
+
+.loot-trophy-card {
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(30, 27, 75, 0.72);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loot-trophy-emoji {
+  font-size: 28px;
+}
+
+.loot-trophy-name {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.loot-trophy-rarity {
+  font-size: 11px;
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+.loot-trophy-flavor {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.82);
+  line-height: 1.35;
+}
+
+.loot-trophy-world {
+  font-size: 11px;
+  color: rgba(196, 181, 253, 0.8);
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.loot-inventory-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.75);
+}

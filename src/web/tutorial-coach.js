@@ -1,4 +1,4 @@
-import { escapeHtml } from './updates.js';
+import { escapeHtml } from './utils/html.js';
 
 const STEPS = [
   {

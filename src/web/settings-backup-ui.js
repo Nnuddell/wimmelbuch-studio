@@ -1,0 +1,913 @@
+/**
+ * Einstellungs-Popover (inkl. Raumfahrt-Optionen & Vollbild), Backup-Dialog,
+ * Reset-Dialog für geänderte Welten, Was-ist-neu-Panel und PWA-Update-UI.
+ */
+
+import { escapeHtml } from './utils/html.js';
+import {
+  NOTIFY_OPTIN_KEY,
+  SEEN_SNAPSHOT_KEY,
+  getBadgesStorageKey,
+  buildBooksSnapshot,
+  diffBooksSnapshot,
+  findChangedPlayedScenes,
+  applySceneResetChoice,
+  mergeSceneBadges,
+  buildUpdateBannerText,
+  encodeProgressBackup,
+  decodeProgressBackup,
+  isBackupStorageKey
+} from './updates.js';
+import {
+  TRILOGY_MIGRATION_KEY,
+  FREEPLAY_ALL_KEY,
+  PRE_V3_AUTO_BACKUP_KEY
+} from './progression.js';
+import {
+  ROOM_TOUR_DIRECT_SHELF_KEY,
+  ROOM_TOUR_SIT_ANIM_KEY
+} from './room-tour.js';
+
+export function formatBuiltAt(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(d);
+  } catch {
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+}
+
+export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
+  const appChannel =
+    document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') ||
+    initialMeta?.channel ||
+    'prod';
+  const isDevChannel = appChannel === 'dev';
+  const currentVersion =
+    document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') ||
+    initialMeta?.version ||
+    '';
+  const builtAt =
+    document.querySelector('meta[name="wimmelbuch-built-at"]')?.getAttribute('content') ||
+    initialMeta?.builtAt ||
+    '';
+
+  if (isDevChannel) {
+    document.body.classList.add('is-dev-channel');
+    if (!document.getElementById('dev-channel-pill')) {
+      const pill = document.createElement('div');
+      pill.id = 'dev-channel-pill';
+      pill.className = 'dev-channel-pill';
+      pill.setAttribute('aria-label', 'Entwicklerversion');
+      pill.textContent = 'DEV';
+      document.body.appendChild(pill);
+    }
+  }
+
+  const checkBtn = document.getElementById('btn-check-update');
+  const notifyBtn = document.getElementById('btn-notifications');
+  const versionLabel = document.getElementById('app-version-label');
+  const banner = document.getElementById('update-banner');
+  const bannerText = document.getElementById('update-banner-text');
+  const applyBtn = document.getElementById('btn-apply-update');
+  const dismissBtn = document.getElementById('btn-dismiss-update');
+
+  checkBtn?.classList.remove('hidden');
+  notifyBtn?.classList.remove('hidden');
+  if (versionLabel) {
+    const devPrefix = isDevChannel ? 'DEV · ' : '';
+    const formattedDate = formatBuiltAt(builtAt);
+    if (formattedDate) {
+      versionLabel.textContent = `${devPrefix}Installierter Stand: ${formattedDate}`;
+      versionLabel.classList.remove('hidden');
+    } else if (currentVersion) {
+      versionLabel.textContent = `${devPrefix}Installierte Version: ${currentVersion}`;
+      versionLabel.classList.remove('hidden');
+    }
+  }
+
+  let swRegistration = null;
+  let isCheckingUpdate = false;
+  let isApplyingUpdate = false;
+  let lastAutoCheckAt = 0;
+  let dismissedVersion = null;
+  let lastHiddenNotifiedVersion = null;
+  const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+
+  function isNotifyOptedIn() {
+    try {
+      return (
+        localStorage.getItem(NOTIFY_OPTIN_KEY) === '1' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function updateNotifyButtonUi() {
+    if (!notifyBtn) return;
+    const enabled = isNotifyOptedIn();
+    const icon = document.getElementById('btn-notifications-icon');
+    const stateLbl = document.getElementById('btn-notifications-state');
+    if (icon) icon.textContent = enabled ? '🔔' : '🔕';
+    if (stateLbl) stateLbl.textContent = enabled ? 'An' : 'Aus';
+    notifyBtn.classList.toggle('is-active', enabled);
+    notifyBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    notifyBtn.title = enabled
+      ? 'Update-Benachrichtigungen aktiv (zum Deaktivieren tippen)'
+      : 'Update-Benachrichtigungen aktivieren';
+  }
+
+  async function syncPeriodicRegistration(enable) {
+    const reg = swRegistration || (await navigator.serviceWorker?.ready?.catch(() => null));
+    if (!reg || !('periodicSync' in reg)) return false;
+    try {
+      if (enable) {
+        await reg.periodicSync.register('wimmelbuch-version-check', {
+          minInterval: 12 * 60 * 60 * 1000
+        });
+      } else {
+        await reg.periodicSync.unregister('wimmelbuch-version-check');
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function toggleNotifications() {
+    if (isNotifyOptedIn()) {
+      try {
+        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+      } catch {
+        // Storage optional
+      }
+      await syncPeriodicRegistration(false);
+      updateNotifyButtonUi();
+      showToast('Update-Benachrichtigungen deaktiviert.');
+      return;
+    }
+
+    if (typeof Notification === 'undefined') {
+      showToast(
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Du siehst Updates aber immer direkt als Banner & Badge beim Öffnen.',
+        'info'
+      );
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        permission = 'denied';
+      }
+    }
+
+    if (permission !== 'granted') {
+      try {
+        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+      } catch {
+        // Storage optional
+      }
+      updateNotifyButtonUi();
+      showToast('Benachrichtigungen blockiert – in den Browser-Einstellungen freigeben. In-App-Badges bleiben aktiv.', 'error');
+      return;
+    }
+
+    try {
+      localStorage.setItem(NOTIFY_OPTIN_KEY, '1');
+    } catch {
+      // Storage optional
+    }
+    updateNotifyButtonUi();
+
+    const periodicOk = await syncPeriodicRegistration(true);
+    if (periodicOk) {
+      showToast('Update-Benachrichtigungen aktiviert! (Hintergrund-Prüfung ca. 1–2× täglich)', 'success');
+    } else {
+      showToast(
+        'Benachrichtigungen erlaubt! Hinweis: Safari/iOS unterstützt keine automatische Hintergrund-Prüfung – In-App-Banner & „NEU“-Badges erscheinen beim Öffnen.',
+        'info'
+      );
+    }
+  }
+
+  updateNotifyButtonUi();
+
+  function showUpdateBanner(remote = null) {
+    if (!banner) return;
+    if (remote?.version && remote.version === dismissedVersion) return;
+    if (bannerText) {
+      bannerText.textContent = buildUpdateBannerText(remote, getCurrentSnapshot());
+    }
+    banner.classList.remove('hidden');
+    if (remote?.version) banner.dataset.remoteVersion = remote.version;
+  }
+
+  async function maybeNotifyHiddenUpdate(remote) {
+    if (!remote?.version || remote.version === lastHiddenNotifiedVersion) return;
+    if (document.visibilityState !== 'hidden' || !isNotifyOptedIn()) return;
+    if (!swRegistration?.showNotification) return;
+    lastHiddenNotifiedVersion = remote.version;
+    try {
+      const msg = buildUpdateBannerText(remote, getCurrentSnapshot());
+      await swRegistration.showNotification('Wimmelbuch Studio · Update', {
+        body: msg,
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: 'wimmelbuch-update',
+        data: { url: './', version: remote.version }
+      });
+    } catch {
+      // Optional
+    }
+  }
+
+  async function applyAppUpdate({ forceClear = false } = {}) {
+    if (isApplyingUpdate) return;
+    isApplyingUpdate = true;
+    try {
+      const probe = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (!probe.ok) throw new Error(`HTTP ${probe.status}`);
+    } catch {
+      isApplyingUpdate = false;
+      showToast('Keine Verbindung – Offline-Daten bleiben geschützt.', 'error');
+      return;
+    }
+
+    showToast('App wird aktualisiert…', 'info');
+    try {
+      if (swRegistration?.waiting) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+      if (forceClear && 'caches' in window) {
+        const keys = await caches.keys();
+        const channelKeys = keys.filter((k) =>
+          isDevChannel
+            ? k.startsWith('wimmelbuch-pwa-dev-')
+            : k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')
+        );
+        await Promise.all(channelKeys.map((k) => caches.delete(k)));
+      }
+      await swRegistration?.update().catch(() => {});
+    } catch {
+      // Reload holt aktuelle App-Shell über Network-First nach
+    }
+    window.location.reload();
+  }
+
+  async function checkForAppUpdate({ manual = false } = {}) {
+    if (isCheckingUpdate || isApplyingUpdate) return;
+    if (!navigator.onLine) {
+      if (manual) {
+        showToast('Du bist offline – zum Aktualisieren kurz mit dem Internet verbinden.', 'error');
+      }
+      return;
+    }
+
+    isCheckingUpdate = true;
+    lastAutoCheckAt = Date.now();
+    checkBtn?.classList.add('is-checking');
+
+    try {
+      const [, remote] = await Promise.all([
+        swRegistration?.update().catch(() => {}),
+        fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      ]);
+
+      const versionChanged = Boolean(remote?.version && currentVersion && remote.version !== currentVersion);
+      const hasWaitingWorker = Boolean(swRegistration?.waiting);
+
+      if (versionChanged || hasWaitingWorker) {
+        if (manual) {
+          await applyAppUpdate({ forceClear: true });
+        } else {
+          showUpdateBanner(remote);
+          await maybeNotifyHiddenUpdate(remote);
+        }
+      } else if (manual) {
+        showToast('App ist bereits auf dem neuesten Stand.', 'success', null, {
+          label: 'Trotzdem neu laden',
+          onClick: () => applyAppUpdate({ forceClear: true })
+        });
+      }
+    } finally {
+      isCheckingUpdate = false;
+      checkBtn?.classList.remove('is-checking');
+    }
+  }
+
+  notifyBtn?.addEventListener('click', () => toggleNotifications());
+  checkBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
+  applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: true }));
+  dismissBtn?.addEventListener('click', () => {
+    dismissedVersion = banner?.dataset?.remoteVersion || dismissedVersion;
+    banner?.classList.add('hidden');
+  });
+
+  if (
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        swRegistration = reg;
+        if (isNotifyOptedIn()) {
+          syncPeriodicRegistration(true);
+        }
+        if (reg.waiting && hadController) {
+          showUpdateBanner();
+        }
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && hadController) {
+              showUpdateBanner();
+            }
+          });
+        });
+      })
+      .catch(() => {});
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !isApplyingUpdate) {
+        showUpdateBanner();
+      }
+    });
+  }
+
+  setTimeout(() => checkForAppUpdate({ manual: false }), 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAutoCheckAt >= 30000) {
+      checkForAppUpdate({ manual: false });
+    }
+  });
+  window.addEventListener('online', () => {
+    checkForAppUpdate({ manual: false });
+  });
+}
+
+export function applyProgressBackupToStorage(storage, entries, { replaceExisting = false } = {}) {
+  if (!storage) return false;
+  if (replaceExisting) {
+    const keysToRemove = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && isBackupStorageKey(k)) keysToRemove.push(k);
+    }
+    for (const k of keysToRemove) {
+      storage.removeItem(k);
+    }
+  }
+  for (const [k, v] of Object.entries(entries || {})) {
+    storage.setItem(k, v);
+  }
+  storage.setItem(TRILOGY_MIGRATION_KEY, '1');
+  return true;
+}
+
+export function createSettingsBackupController({
+  state,
+  overlays,
+  showToast,
+  wakeSearchHud,
+  readJsonStorage,
+  writeJsonStorage,
+  saveProgress,
+  saveHashes,
+  saveBadges,
+  clearAppBadgeIfAllRead,
+  renderOverview,
+  openScene,
+  loadBook,
+  getMainScenes,
+  switchView,
+  enterSearchFullscreen,
+  isQaAllowed,
+  onAfterBackupImport,
+  onFreeplayToggled,
+  replaceBackupOnImport = false
+}) {
+  function setSettingsOpen(open, { fromHistory = false } = {}) {
+    const pop = document.getElementById('settings-popover');
+    const btn = document.getElementById('btn-settings-menu');
+    if (!pop || !btn) return;
+    const next = Boolean(open);
+    if (state.settingsOpen === next) return;
+    state.settingsOpen = next;
+    pop.classList.toggle('hidden', !next);
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next) {
+      overlays.openOverlay('settings-popover', {
+        element: pop,
+        triggerEl: btn,
+        onClose: ({ fromHistory: fh } = {}) => {
+          state.settingsOpen = false;
+          pop.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+          if (!fh) wakeSearchHud();
+        }
+      });
+    } else if (overlays.isOpen('settings-popover')) {
+      overlays.closeOverlay('settings-popover', { fromHistory, invokeOnClose: false });
+    }
+  }
+
+  function updateSoundUi() {
+    const icon = document.getElementById('btn-sound-icon');
+    const label = document.getElementById('btn-sound-state');
+    const btn = document.getElementById('btn-sound');
+    if (icon) icon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    if (label) label.textContent = state.soundEnabled ? 'An' : 'Aus';
+    if (btn) {
+      btn.classList.toggle('is-active', state.soundEnabled);
+      btn.setAttribute('aria-pressed', state.soundEnabled ? 'true' : 'false');
+    }
+  }
+
+  function readRoomTourSettings() {
+    try {
+      state.directToShelf = localStorage.getItem(ROOM_TOUR_DIRECT_SHELF_KEY) === '1';
+      const rawSit = localStorage.getItem(ROOM_TOUR_SIT_ANIM_KEY);
+      state.sitAnimEnabled = rawSit === null ? true : rawSit !== '0';
+    } catch {
+      state.directToShelf = false;
+      state.sitAnimEnabled = true;
+    }
+  }
+
+  function updateRoomTourSettingsUi() {
+    const directBtn = document.getElementById('btn-toggle-direct-shelf');
+    const directState = document.getElementById('btn-direct-shelf-state');
+    if (directBtn) directBtn.setAttribute('aria-pressed', state.directToShelf ? 'true' : 'false');
+    if (directState) directState.textContent = state.directToShelf ? 'An' : 'Aus';
+
+    const sitBtn = document.getElementById('btn-toggle-sit-anim');
+    const sitState = document.getElementById('btn-sit-anim-state');
+    if (sitBtn) sitBtn.setAttribute('aria-pressed', state.sitAnimEnabled ? 'true' : 'false');
+    if (sitState) sitState.textContent = state.sitAnimEnabled ? 'An' : 'Aus';
+  }
+
+  function readFreeplayAll() {
+    if (!isQaAllowed()) return false;
+    try {
+      return localStorage.getItem(FREEPLAY_ALL_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function updateFreeplayUi() {
+    const btn = document.getElementById('btn-toggle-freeplay');
+    const icon = document.getElementById('btn-freeplay-icon');
+    const stateLbl = document.getElementById('btn-freeplay-state');
+    if (btn) btn.classList.toggle('hidden', !isQaAllowed());
+    if (icon) icon.textContent = state.freeplayAll ? '🔓' : '🔒';
+    if (stateLbl) stateLbl.textContent = state.freeplayAll ? 'An' : 'Aus';
+    if (btn) {
+      btn.classList.toggle('is-active', state.freeplayAll);
+      btn.setAttribute('aria-pressed', state.freeplayAll ? 'true' : 'false');
+    }
+  }
+
+  function refreshAutoBackupUi() {
+    const section = document.getElementById('backup-auto-section');
+    if (!section) return;
+    let code = '';
+    try {
+      code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+    } catch {
+      code = '';
+    }
+    section.classList.toggle('hidden', !code);
+  }
+
+  function openBackupModal({ useTransition = true } = {}) {
+    const modal = document.getElementById('backup-modal');
+    const exportTa = document.getElementById('backup-export-text');
+    const importTa = document.getElementById('backup-import-text');
+    if (!modal) return;
+    const storageObj = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) storageObj[k] = localStorage.getItem(k);
+      }
+    } catch {
+      // Storage optional
+    }
+    if (exportTa) exportTa.value = encodeProgressBackup(storageObj);
+    if (importTa) importTa.value = '';
+    refreshAutoBackupUi();
+
+    const wasOpen = state.backupModalOpen;
+    state.backupModalOpen = true;
+    modal.classList.remove('hidden');
+
+    const overlayOpts = {
+      element: modal,
+      autoFocus: true,
+      onClose: () => {
+        state.backupModalOpen = false;
+        modal.classList.add('hidden');
+        wakeSearchHud();
+      }
+    };
+
+    if (useTransition && overlays.isOpen('settings-popover')) {
+      overlays.transitionOverlay('settings-popover', 'backup-modal', overlayOpts);
+    } else {
+      setSettingsOpen(false, { fromHistory: true });
+      if (!wasOpen) {
+        overlays.openOverlay('backup-modal', overlayOpts);
+      }
+    }
+    wakeSearchHud();
+  }
+
+  function closeBackupModal({ fromHistory = false } = {}) {
+    const modal = document.getElementById('backup-modal');
+    if (!modal || !state.backupModalOpen) {
+      modal?.classList.add('hidden');
+      return;
+    }
+    state.backupModalOpen = false;
+    modal.classList.add('hidden');
+    if (overlays.isOpen('backup-modal')) {
+      overlays.closeOverlay('backup-modal', { fromHistory, invokeOnClose: false });
+    }
+    wakeSearchHud();
+  }
+
+  function importBackupCode(rawCode) {
+    const res = decodeProgressBackup(rawCode || '');
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return false;
+    }
+    try {
+      applyProgressBackupToStorage(localStorage, res.entries, {
+        replaceExisting: replaceBackupOnImport
+      });
+    } catch {
+      showToast('Speichern fehlgeschlagen (Speicher voll/gesperrt).', 'error');
+      return false;
+    }
+    onAfterBackupImport?.(res);
+    closeBackupModal();
+    showToast(`Spielstand geladen (${res.stats.totalFound} Funde wiederhergestellt)!`, 'success');
+    return true;
+  }
+
+  function renderWhatsNewPanel() {
+    const panel = document.getElementById('whats-new-panel');
+    const list = document.getElementById('whats-new-list');
+    if (!panel || !list) return;
+
+    if (!Array.isArray(state.whatsNewItems) || state.whatsNewItems.length === 0) {
+      panel.classList.add('hidden');
+      list.innerHTML = '';
+      return;
+    }
+
+    list.innerHTML = '';
+    for (const item of state.whatsNewItems) {
+      const li = document.createElement('li');
+      const isNew = item.status === 'new';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'whats-new-item';
+      btn.innerHTML = `
+        <span class="whats-new-pill ${isNew ? 'is-new' : 'is-updated'}">${isNew ? 'NEU' : 'AKTUALISIERT'}</span>
+        <span class="whats-new-item-main">
+          <strong>${escapeHtml(item.sceneTitle)}</strong>
+          <span>${escapeHtml(item.bookTitle)}</span>
+        </span>
+        <span class="whats-new-arrow" aria-hidden="true">→</span>
+      `;
+      btn.addEventListener('click', async () => {
+        enterSearchFullscreen();
+        if (item.bookId && item.bookId !== state.bookId) {
+          await loadBook(item.bookId);
+        }
+        const targetIdx = getMainScenes().findIndex((s) => s.id === item.sceneId);
+        if (targetIdx >= 0) {
+          state.currentSceneIdx = targetIdx;
+          switchView('search');
+        }
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+    panel.classList.remove('hidden');
+  }
+
+  function closeResetModal({ fromHistory = false } = {}) {
+    const modal = document.getElementById('scene-reset-modal');
+    modal?.classList.add('hidden');
+    if (!state.resetModalOpen) return;
+    state.resetModalOpen = false;
+    if (overlays.isOpen('reset-modal')) {
+      overlays.closeOverlay('reset-modal', { fromHistory, invokeOnClose: false });
+    }
+    wakeSearchHud();
+  }
+
+  function renderResetModal(changedScenes) {
+    const modal = document.getElementById('scene-reset-modal');
+    const list = document.getElementById('reset-scene-list');
+    if (!modal || !list) return;
+
+    state.pendingChangedScenes = changedScenes;
+    if (!changedScenes || changedScenes.length === 0) {
+      list.innerHTML = '';
+      closeResetModal();
+      return;
+    }
+
+    list.innerHTML = '';
+    for (const item of changedScenes) {
+      const scene = (state.config?.scenes || []).find((s) => s.id === item.sceneId);
+      if (!scene) continue;
+      const card = document.createElement('div');
+      card.className = 'reset-scene-item';
+      const detailParts = [`${item.foundCount} / ${item.totalTargets} bisher gefunden`];
+      if (item.removedCount > 0) detailParts.push(`${item.removedCount} entfernt`);
+      if (item.remainingTargets > 0) detailParts.push(`${item.remainingTargets} noch offen`);
+      card.innerHTML = `
+        <div>
+          <h3>${escapeHtml(item.title)}</h3>
+          <p class="reset-scene-meta">${escapeHtml(detailParts.join(' · '))}</p>
+        </div>
+        <div class="reset-scene-actions">
+          <button type="button" class="btn-primary btn-sm" data-scene-id="${escapeHtml(item.sceneId)}" data-choice="reset-scene">Welt zurücksetzen</button>
+          <button type="button" class="btn-secondary btn-sm" data-scene-id="${escapeHtml(item.sceneId)}" data-choice="keep-progress">Fortschritt behalten</button>
+        </div>
+      `;
+      card.querySelectorAll('button[data-choice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const choice = btn.dataset.choice;
+          const next = applySceneResetChoice(state.foundByScene, state.hashesByScene, scene, choice);
+          state.foundByScene = next.foundByScene;
+          state.hashesByScene = next.storedHashes;
+          saveProgress();
+          saveHashes();
+
+          if (state.badgesByScene[scene.id] === 'updated') {
+            delete state.badgesByScene[scene.id];
+            saveBadges();
+          }
+          state.whatsNewItems = state.whatsNewItems.filter(
+            (w) => !(w.bookId === state.bookId && w.sceneId === scene.id)
+          );
+          clearAppBadgeIfAllRead();
+
+          showToast(
+            choice === 'reset-scene'
+              ? `„${scene.title}“ zurückgesetzt – viel Spaß beim Neuentdecken!`
+              : `Fortschritt für „${scene.title}“ aktualisiert und behalten.`,
+            'success'
+          );
+
+          const remaining = state.pendingChangedScenes.filter((c) => c.sceneId !== scene.id);
+          renderResetModal(remaining);
+          renderOverview();
+          if (state.currentView === 'search') {
+            const curScene = state.config?.scenes?.[state.currentSceneIdx];
+            if (curScene && curScene.id === scene.id) {
+              openScene(state.currentSceneIdx, { skipResetPrompt: true });
+            }
+          }
+        });
+      });
+      list.appendChild(card);
+    }
+    const wasOpen = state.resetModalOpen;
+    state.resetModalOpen = true;
+    modal.classList.remove('hidden');
+    if (!wasOpen) {
+      overlays.openOverlay('reset-modal', {
+        element: modal,
+        autoFocus: true,
+        onClose: () => {
+          state.resetModalOpen = false;
+          modal.classList.add('hidden');
+          wakeSearchHud();
+        }
+      });
+    }
+    wakeSearchHud();
+  }
+
+  function checkAndPromptChangedScenes(onlySceneId = null) {
+    if (!state.config?.scenes) return;
+    let changed = findChangedPlayedScenes(state.config.scenes, state.foundByScene, state.hashesByScene);
+    if (onlySceneId) {
+      changed = changed.filter((c) => c.sceneId === onlySceneId);
+    }
+    if (changed.length > 0) {
+      renderResetModal(changed);
+    }
+  }
+
+  function processStartupSnapshot(staticMeta) {
+    if (!Array.isArray(staticMeta?.books) || staticMeta.books.length === 0) return;
+    const currentVersion =
+      document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') ||
+      staticMeta.version ||
+      '';
+    const prevSnapshot = readJsonStorage(SEEN_SNAPSHOT_KEY, null);
+    const diff = diffBooksSnapshot(prevSnapshot, staticMeta.books);
+    const nextSnapshot = buildBooksSnapshot(currentVersion, staticMeta.books);
+    state.currentSnapshot = nextSnapshot;
+    writeJsonStorage(SEEN_SNAPSHOT_KEY, nextSnapshot);
+
+    if (!diff.isInitial && diff.totalChanges > 0) {
+      const affectedBooks = new Set([
+        ...diff.newScenes.map((x) => x.bookId),
+        ...diff.updatedScenes.map((x) => x.bookId)
+      ]);
+      for (const bId of affectedBooks) {
+        const existing = readJsonStorage(getBadgesStorageKey(bId), {});
+        const merged = mergeSceneBadges(existing, diff, bId);
+        writeJsonStorage(getBadgesStorageKey(bId), merged);
+        if (bId === state.bookId) state.badgesByScene = merged;
+      }
+      state.whatsNewItems = [...diff.newScenes, ...diff.updatedScenes];
+      renderOverview();
+    }
+    clearAppBadgeIfAllRead();
+  }
+
+  function bindSettingsEvents({
+    onReplayIntro,
+    onReplayRoomTour,
+    onOpenLoot,
+    onResetProgress
+  }) {
+    document.getElementById('btn-settings-menu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSettingsOpen(!state.settingsOpen);
+    });
+    document.getElementById('btn-close-settings')?.addEventListener('click', () => setSettingsOpen(false));
+    document.addEventListener('click', (e) => {
+      if (!state.settingsOpen) return;
+      const wrap = e.target.closest?.('.settings-menu-wrap');
+      if (!wrap) setSettingsOpen(false);
+    });
+
+    document.getElementById('btn-sound')?.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundUi();
+      showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
+    });
+
+    document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
+      onReplayIntro?.();
+    });
+
+    document.getElementById('btn-replay-room-tour')?.addEventListener('click', () => {
+      onReplayRoomTour?.();
+    });
+
+    document.getElementById('btn-toggle-direct-shelf')?.addEventListener('click', () => {
+      state.directToShelf = !state.directToShelf;
+      try {
+        localStorage.setItem(ROOM_TOUR_DIRECT_SHELF_KEY, state.directToShelf ? '1' : '0');
+      } catch {
+        // Storage optional
+      }
+      updateRoomTourSettingsUi();
+      showToast(
+        state.directToShelf
+          ? '🚪 Beim Start geht es direkt ans Bücherregal.'
+          : '🚪 Beim Start erscheint wieder die Wohnungstür.',
+        'info'
+      );
+    });
+
+    document.getElementById('btn-toggle-sit-anim')?.addEventListener('click', () => {
+      state.sitAnimEnabled = !state.sitAnimEnabled;
+      try {
+        localStorage.setItem(ROOM_TOUR_SIT_ANIM_KEY, state.sitAnimEnabled ? '1' : '0');
+      } catch {
+        // Storage optional
+      }
+      updateRoomTourSettingsUi();
+      showToast(
+        state.sitAnimEnabled
+          ? '🛋️ Sessel-Fahrt beim Buch-Öffnen aktiviert.'
+          : '🛋️ Bücher öffnen sich jetzt sofort ohne Sessel-Fahrt.',
+        'info'
+      );
+    });
+
+    document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
+      if (!isQaAllowed()) return;
+      state.freeplayAll = !state.freeplayAll;
+      try {
+        localStorage.setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
+      } catch {
+        // Storage optional
+      }
+      updateFreeplayUi();
+      onFreeplayToggled?.();
+      showToast(
+        state.freeplayAll
+          ? '🔓 Freispiel-Modus aktiv – alle Bücher freigeschaltet!'
+          : '🔒 Freispiel-Modus aus – Bücher folgen wieder der Reihe nach.',
+        state.freeplayAll ? 'success' : 'info'
+      );
+    });
+
+    document.getElementById('btn-loot-inventory')?.addEventListener('click', () => onOpenLoot?.());
+
+    document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
+    document.getElementById('btn-close-backup-modal')?.addEventListener('click', () => closeBackupModal());
+    document.getElementById('backup-modal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeBackupModal();
+    });
+    document.getElementById('btn-backup-copy')?.addEventListener('click', async () => {
+      const ta = document.getElementById('backup-export-text');
+      if (!ta) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(ta.value);
+        } else {
+          ta.select();
+          document.execCommand('copy');
+        }
+        showToast('Backup-Code in die Zwischenablage kopiert!', 'success');
+      } catch {
+        ta.select();
+        showToast('Bitte den markierten Code manuell kopieren.', 'info');
+      }
+    });
+    document.getElementById('btn-backup-import')?.addEventListener('click', () => {
+      const ta = document.getElementById('backup-import-text');
+      importBackupCode(ta?.value || '');
+    });
+    document.getElementById('btn-backup-restore-auto')?.addEventListener('click', () => {
+      let code = '';
+      try {
+        code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+      } catch {
+        code = '';
+      }
+      if (!code) {
+        showToast('Keine automatische Sicherung gefunden.', 'error');
+        return;
+      }
+      importBackupCode(code);
+    });
+
+    document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
+      onResetProgress?.();
+    });
+
+    document.getElementById('btn-dismiss-whats-new')?.addEventListener('click', () => {
+      state.whatsNewItems = [];
+      renderWhatsNewPanel();
+      clearAppBadgeIfAllRead();
+    });
+
+    document.getElementById('btn-close-reset-modal')?.addEventListener('click', () => closeResetModal());
+    document.getElementById('scene-reset-modal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeResetModal();
+    });
+  }
+
+  return {
+    setSettingsOpen,
+    updateSoundUi,
+    readRoomTourSettings,
+    updateRoomTourSettingsUi,
+    readFreeplayAll,
+    updateFreeplayUi,
+    openBackupModal,
+    closeBackupModal,
+    importBackupCode,
+    renderWhatsNewPanel,
+    renderResetModal,
+    closeResetModal,
+    checkAndPromptChangedScenes,
+    processStartupSnapshot,
+    bindSettingsEvents
+  };
+}

@@ -209,6 +209,30 @@ export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = fals
   return out;
 }
 
+export async function bundleCssImports(cssEntryPath) {
+  const dir = path.dirname(cssEntryPath);
+  const raw = await fs.readFile(cssEntryPath, 'utf8');
+  const importRe = /^[ \t]*@import\s+['"](\.\/[^'"]+\.css)['"]\s*;\s*$/gm;
+  const chunks = [];
+  let lastIndex = 0;
+  for (const match of raw.matchAll(importRe)) {
+    const before = raw.slice(lastIndex, match.index);
+    if (before.trim()) chunks.push(before.trimEnd());
+    const relImport = match[1];
+    const targetPath = path.resolve(dir, relImport);
+    const relCheck = path.relative(dir, targetPath);
+    if (relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+      throw new Error(`Ungültiger CSS-Import außerhalb von src/web/: ${relImport}`);
+    }
+    const partial = await fs.readFile(targetPath, 'utf8');
+    chunks.push(`/* === ${relImport} === */\n${partial.trimEnd()}`);
+    lastIndex = match.index + match[0].length;
+  }
+  const tail = raw.slice(lastIndex);
+  if (tail.trim()) chunks.push(tail.trimEnd());
+  return `${chunks.join('\n\n')}\n`;
+}
+
 async function buildPages() {
   const { channel, isDev } = BUILD_OPTS;
   await fs.rm(OUT_DIR, { recursive: true, force: true });
@@ -223,7 +247,7 @@ async function buildPages() {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'preview' || entry.name === 'previews') continue;
+      if (entry.name === 'preview' || entry.name === 'previews' || entry.name === 'styles') continue;
       if (entry.name === 'vendor') {
         if (!isDev) continue;
         const copied = await copyDirFiltered(s, d, entry.name);
@@ -232,9 +256,15 @@ async function buildPages() {
         }
         continue;
       }
-      await copyDirFiltered(s, d);
+      const copied = await copyDirFiltered(s, d, entry.name);
+      for (const rel of copied) {
+        if (rel.endsWith('.js')) copiedWebJs.push(rel);
+      }
     } else if (entry.name === 'index.html') {
       rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
+    } else if (entry.name === 'styles.css') {
+      const bundledCss = await bundleCssImports(s);
+      await fs.writeFile(d, bundledCss, 'utf8');
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
       continue;
@@ -271,6 +301,12 @@ async function buildPages() {
     './',
     './index.html',
     './styles.css',
+    './utils/html.js',
+    './audio.js',
+    './fullscreen.js',
+    './overlay-manager.js',
+    './settings-backup-ui.js',
+    './boss-controller.js',
     './updates.js',
     './progression.js',
     './intro-comic.js',

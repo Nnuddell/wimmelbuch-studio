@@ -1,11 +1,4 @@
-function esc(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { escapeHtml as esc } from './utils/html.js';
 
 function renderStars(count) {
   const n = Math.max(0, Math.min(5, Math.round(Number(count) || 0)));
