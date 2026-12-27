@@ -59,6 +59,19 @@ body {
   border-bottom: 1.5px solid var(--border);
 }
 
+/* Obere Anzeige in der Spieler-App ausblenden (nur im lokalen Studio sichtbar) */
+body:not(.in-studio-mode) .topbar {
+  display: none !important;
+}
+
+body:not(.in-studio-mode) #app-main {
+  min-height: 100dvh;
+}
+
+#update-banner {
+  margin-top: env(safe-area-inset-top, 0px);
+}
+
 /* Globales Vollbild im Suchmodus (auch Desktop & Querformat-Handys > 920px!) */
 body.in-search-view .topbar {
   display: none !important;
@@ -5089,92 +5102,66 @@ body.in-search-view .viewer-hud-top-left {
  * ===================================================================== */
 
 #view-overview.active {
-  background:
-    linear-gradient(180deg, rgba(35, 23, 14, 0.1) 0%, rgba(35, 23, 14, 0.24) 100%),
-    url('./assets/shelf/apartment-bg.webp') center center / cover no-repeat fixed,
-    linear-gradient(180deg, #e8d7bc 0%, #c89a66 100%);
-  min-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px));
+  position: relative;
+  min-height: 100dvh;
+  background: #d6ba93;
+  overflow-x: hidden;
 }
 
-.library-wrap {
-  max-width: 760px;
-  margin: 0 auto;
-  padding:
-    clamp(14px, 3vw, 28px)
-    max(clamp(10px, 2.5vw, 24px), env(safe-area-inset-right, 0px))
-    max(32px, env(safe-area-inset-bottom, 0px))
-    max(clamp(10px, 2.5vw, 24px), env(safe-area-inset-left, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* Boot progress HUD */
-.bookshelf-boot-bar {
+/* Bewegte Altbau-Zimmer-Bühne für die Kamerafahrt beim App-Start */
+.library-room-stage {
   position: fixed;
-  inset: auto 0 calc(18px + env(safe-area-inset-bottom, 0px)) 0;
-  z-index: 65;
-  display: flex;
-  justify-content: center;
-  padding: 0 16px;
-  cursor: pointer;
-  transition: opacity 0.28s ease, transform 0.28s ease;
-}
-
-.bookshelf-boot-bar.is-done {
-  opacity: 0;
-  transform: translateY(10px);
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.bookshelf-boot-card {
-  width: min(440px, 100%);
-  background: rgba(24, 16, 11, 0.92);
-  border: 1px solid rgba(217, 155, 56, 0.5);
-  border-radius: 14px;
-  padding: 12px 16px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
+.library-room-pan {
+  position: absolute;
+  inset: -6%;
+  background:
+    linear-gradient(180deg, rgba(35, 23, 14, 0.08) 0%, rgba(35, 23, 14, 0.22) 100%),
+    url('./assets/shelf/apartment-bg.webp') center center / cover no-repeat;
+  transform-origin: center center;
+  will-change: transform;
+  transform: scale(1.02);
+}
+
+#view-overview.is-camera-panning .library-room-pan {
+  animation: roomCameraGlide 2.7s cubic-bezier(0.24, 0.08, 0.22, 1) forwards;
+}
+
+@keyframes roomCameraGlide {
+  0% { transform: scale(1.38) translate(10%, -3%); }
+  45% { transform: scale(1.22) translate(-4.5%, 1.5%); }
+  100% { transform: scale(1.02) translate(0%, 0%); }
+}
+
+.library-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 820px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding:
+    max(12px, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  justify-content: center;
+  gap: 14px;
 }
 
-.bookshelf-boot-title {
-  color: #fef3c7;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.bookshelf-boot-track {
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-}
-
-.bookshelf-boot-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #b45309, #fbbf24, #fde68a);
-  transition: width 0.08s linear;
-}
-
-.bookshelf-boot-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.74rem;
-  color: #d6c5ae;
-}
-
-.bookshelf-boot-skip {
-  opacity: 0.8;
+body.is-dev-channel .library-wrap {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 34px);
 }
 
 .shelf-whats-new {
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  border: 2px solid #231710;
   background: linear-gradient(135deg, rgba(42, 27, 17, 0.94), rgba(29, 19, 12, 0.96));
   color: #fef3c7;
 }
@@ -5195,43 +5182,94 @@ body.in-search-view .viewer-hud-top-left {
     0 14px 0 rgba(35, 23, 16, 0.2),
     0 24px 48px rgba(24, 14, 7, 0.42),
     inset 0 2px 0 rgba(255, 241, 212, 0.55);
-  overflow: hidden;
-  transform-origin: center top;
+  overflow: visible;
+  transform-origin: center center;
 }
 
 .bookshelf-crown {
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
   margin: 0 calc(clamp(6px, 1.4vw, 12px) * -1);
-  padding: 11px clamp(12px, 2.5vw, 22px);
+  padding: 10px clamp(10px, 2.2vw, 18px);
   background: linear-gradient(180deg, #e5af73 0%, #c68545 100%);
   border-bottom: 3px solid #231710;
+  border-radius: 13px 13px 0 0;
   box-shadow: inset 0 2px 0 rgba(255, 243, 216, 0.6);
+}
+
+.bookshelf-crown-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bookshelf-crown-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.shelf-settings-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fde68a 0%, #e1a83c 60%, #b97d1d 100%);
+  border: 2px solid #231710;
+  box-shadow: 0 3px 0 rgba(35, 23, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  font-size: 1.15rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.shelf-settings-btn:hover,
+.shelf-settings-btn:focus-visible {
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.shelf-settings-btn:active {
+  transform: translateY(1px);
+}
+
+.bookshelf-crown .settings-popover {
+  z-index: 80;
+  right: 0;
+  top: calc(100% + 8px);
+  max-width: min(300px, calc(100vw - 24px));
 }
 
 .bookshelf-crown-title {
   color: #2a180b;
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 800;
-  font-size: clamp(0.98rem, 2.3vw, 1.2rem);
+  font-size: clamp(0.95rem, 2.3vw, 1.18rem);
   letter-spacing: 0.01em;
   text-shadow: 0 1px 0 rgba(255, 244, 214, 0.7);
+  line-height: 1.15;
 }
 
 .bookshelf-crown-hint {
   color: #3f2410;
-  font-size: 0.74rem;
+  font-size: 0.69rem;
   font-weight: 700;
   background: rgba(255, 247, 226, 0.68);
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   border: 1.5px solid #231710;
 }
 
 .bookshelf-tiers {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -5619,41 +5657,36 @@ body.in-search-view .viewer-hud-top-left {
   background: linear-gradient(180deg, #a66931, #7d4c20);
 }
 
-@media (max-width: 760px) {
-  #view-overview.active {
-    background-attachment: scroll;
-    background-position: center top;
-  }
-}
-
-/* Staged bookshelf boot animation (~2.6s) */
+/* Kamerafahrt-Anfahrt des Bücherregals (~2,75s) */
 .bookshelf-cabinet.is-booting {
-  animation: shelfCabinetIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 0;
+  transform: scale(0.84) translateY(34px);
+  animation: shelfCabinetIn 0.85s 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .bookshelf-cabinet.is-booting .shelf-tier {
   opacity: 0;
-  transform: translateY(26px);
-  animation: shelfTierIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(0.42s + var(--tier-idx, 0) * 0.2s);
+  transform: translateY(24px);
+  animation: shelfTierIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(1.12s + var(--tier-idx, 0) * 0.16s);
 }
 
 .bookshelf-cabinet.is-booting .shelf-prop {
   opacity: 0;
   transform: scale(0.75) translateY(10px);
-  animation: shelfPropIn 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
-  animation-delay: calc(0.86s + var(--tier-idx, 0) * 0.18s);
+  animation: shelfPropIn 0.4s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  animation-delay: calc(1.42s + var(--tier-idx, 0) * 0.14s);
 }
 
 .bookshelf-cabinet.is-booting .book-spine {
   opacity: 0;
-  transform: translateY(-48px) rotate(-6deg);
-  animation: bookSpineDropIn 0.48s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
-  animation-delay: calc(1.02s + var(--spine-idx, 0) * 0.14s);
+  transform: translateY(-44px) rotate(-5deg);
+  animation: bookSpineDropIn 0.46s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+  animation-delay: calc(1.52s + var(--spine-idx, 0) * 0.12s);
 }
 
 @keyframes shelfCabinetIn {
-  from { opacity: 0; transform: scale(0.96) translateY(16px); }
+  from { opacity: 0; transform: scale(0.84) translateY(34px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -6427,9 +6460,53 @@ body.in-search-view .viewer-hud-top-left {
   .shelf-bay {
     min-height: 196px;
   }
+
+  /* Vollflächiges Bücherregal auf Smartphones */
+  .library-wrap {
+    padding:
+      max(8px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-right, 0px))
+      max(10px, env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
+    justify-content: flex-start;
+  }
+
+  body.is-dev-channel .library-wrap {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 32px);
+  }
+
+  .bookshelf-cabinet {
+    min-height: calc(100dvh - max(20px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.is-dev-channel .bookshelf-cabinet {
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 42px);
+  }
+
+  .bookshelf-tiers {
+    flex: 1;
+    justify-content: space-evenly;
+  }
+
+  .shelf-tier.has-mural .shelf-bay {
+    gap: 6px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .shelf-tier.has-mural .shelf-prop {
+    padding-right: 0;
+  }
+
+  .shelf-tier.has-mural .shelf-prop-svg {
+    width: clamp(46px, 14vw, 70px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #view-overview.is-camera-panning .library-room-pan,
   .bookshelf-cabinet.is-booting,
   .bookshelf-cabinet.is-booting .shelf-tier,
   .bookshelf-cabinet.is-booting .shelf-prop,

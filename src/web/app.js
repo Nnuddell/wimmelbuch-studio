@@ -2345,10 +2345,8 @@ function getShelfBooksList() {
 
 function getBookshelfBootDom() {
   return {
-    cabinetEl: document.getElementById('bookshelf-cabinet'),
-    bootBarEl: document.getElementById('bookshelf-boot-bar'),
-    fillEl: document.getElementById('bookshelf-boot-fill'),
-    pctEl: document.getElementById('bookshelf-boot-pct')
+    overviewEl: document.getElementById('view-overview'),
+    cabinetEl: document.getElementById('bookshelf-cabinet')
   };
 }
 
@@ -2356,7 +2354,7 @@ function ensureBookshelfBoot() {
   if (state.bookshelfBoot) return state.bookshelfBoot;
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   state.bookshelfBoot = createBookshelfBootController({
-    durationMs: 2650,
+    durationMs: 2750,
     reducedMotion,
     instant: Boolean(window.__OFFLINE_BUNDLE__)
   });
@@ -3210,6 +3208,7 @@ async function init() {
     }
 
     if (state.studioMode) {
+      document.body.classList.add('in-studio-mode');
       const { StudioEditor } = await import('./editor.js');
       document.getElementById('nav-editor')?.classList.remove('hidden');
       document.getElementById('btn-quick-pdf')?.classList.remove('hidden');
@@ -3309,8 +3308,14 @@ async function init() {
   }
   updateFreeplayUi();
 
-  // Events
-  document.getElementById('bookshelf-boot-bar')?.addEventListener('click', () => skipBookshelfBoot());
+  // Events: Tippen irgendwo im Zimmer überspringt die laufende Kamerafahrt sofort
+  document.getElementById('view-overview')?.addEventListener('pointerdown', (e) => {
+    if (state.bookshelfBoot?.isRunning()) {
+      e.stopPropagation();
+      e.preventDefault();
+      skipBookshelfBoot();
+    }
+  }, { capture: true });
   document.getElementById('book-reader-backdrop')?.addEventListener('click', () => closeBookReader());
   document.getElementById('btn-book-prev-page')?.addEventListener('click', () => {
     turnBookSpread(state.bookSpreadIdx - 1, 'backward');

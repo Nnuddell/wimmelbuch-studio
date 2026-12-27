@@ -45,63 +45,6 @@
         📄 Druck-PDF erstellen
       </button>
       <!-- STUDIO-ONLY:END:quick-pdf -->
-      <div class="settings-menu-wrap">
-        <button class="icon-btn" id="btn-settings-menu" type="button" title="Einstellungen" aria-label="Einstellungen öffnen" aria-expanded="false" aria-controls="settings-popover">⚙️</button>
-        <div class="settings-popover hidden" id="settings-popover" role="menu">
-          <div class="settings-popover-head">
-            <strong>Einstellungen</strong>
-            <button class="btn-ghost btn-xs" id="btn-close-settings" type="button" aria-label="Einstellungen schließen">✕</button>
-          </div>
-          <div class="settings-popover-list">
-            <button class="settings-row" id="btn-sound" type="button" role="menuitem" title="Sound &amp; Haptik an/aus" aria-label="Sound und Haptik umschalten">
-              <span class="settings-row-icon" id="btn-sound-icon" aria-hidden="true">🔊</span>
-              <span class="settings-row-label">Sound &amp; Haptik</span>
-              <span class="settings-row-state" id="btn-sound-state">An</span>
-            </button>
-            <button class="settings-row hidden" id="btn-notifications" type="button" role="menuitem" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">
-              <span class="settings-row-icon" id="btn-notifications-icon" aria-hidden="true">🔕</span>
-              <span class="settings-row-label">Update-Hinweise</span>
-              <span class="settings-row-state" id="btn-notifications-state">Aus</span>
-            </button>
-            <button class="settings-row hidden" id="btn-check-update" type="button" role="menuitem" title="Nach App-Updates suchen" aria-label="Nach App-Updates suchen">
-              <span class="settings-row-icon" aria-hidden="true">🔄</span>
-              <span class="settings-row-label">Nach Updates suchen</span>
-            </button>
-            <button class="settings-row" id="btn-replay-intro" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">🎬</span>
-              <span class="settings-row-label">Intro-Comic abspielen</span>
-            </button>
-            <!-- DEV-ONLY:START:freeplay -->
-            <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
-              <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
-              <span class="settings-row-label">Alle Bücher freischalten</span>
-              <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
-            </button>
-            <!-- DEV-ONLY:END:freeplay -->
-            <button class="settings-row hidden" id="btn-loot-inventory" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">🎁</span>
-              <span class="settings-row-label">Loot-Inventar</span>
-              <span class="settings-row-state" id="btn-loot-inventory-count">0</span>
-            </button>
-            <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">💾</span>
-              <span class="settings-row-label">Spielstand sichern / laden</span>
-            </button>
-            <!-- DEV-ONLY:START:qa-settings -->
-            <button class="settings-row hidden" id="btn-toggle-qa" type="button" role="menuitem" aria-pressed="false">
-              <span class="settings-row-icon" aria-hidden="true">🛠️</span>
-              <span class="settings-row-label">Prüf-Modus</span>
-              <span class="settings-row-state" id="btn-qa-state">Aus</span>
-            </button>
-            <!-- DEV-ONLY:END:qa-settings -->
-            <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
-              <span class="settings-row-icon" aria-hidden="true">🗑️</span>
-              <span class="settings-row-label">Fortschritt zurücksetzen</span>
-            </button>
-          </div>
-          <p class="app-version-label" id="app-version-label" role="button" tabindex="0">Wimmelbuch Studio · Info</p>
-        </div>
-      </div>
     </div>
   </header>
 
@@ -116,18 +59,10 @@
   <main id="app-main">
     <!-- ÜBERSICHT / BÜCHERREGAL & DOPPELSEITEN-BUCH -->
     <section id="view-overview" class="view active">
+      <div class="library-room-stage" id="library-room-stage" aria-hidden="true">
+        <div class="library-room-pan" id="library-room-pan"></div>
+      </div>
       <div class="library-wrap">
-        <div class="bookshelf-boot-bar hidden" id="bookshelf-boot-bar" role="status" aria-live="polite">
-          <div class="bookshelf-boot-card">
-            <span class="bookshelf-boot-title">📚 Bibliothek wird aufgebaut…</span>
-            <div class="bookshelf-boot-track"><div class="bookshelf-boot-fill" id="bookshelf-boot-fill"></div></div>
-            <div class="bookshelf-boot-meta">
-              <span id="bookshelf-boot-pct">0%</span>
-              <span class="bookshelf-boot-skip">Tippen zum Überspringen</span>
-            </div>
-          </div>
-        </div>
-
         <section class="whats-new-panel shelf-whats-new hidden" id="whats-new-panel" aria-live="polite">
           <div class="whats-new-head">
             <div>
@@ -140,9 +75,70 @@
         </section>
 
         <div class="bookshelf-cabinet" id="bookshelf-cabinet" aria-label="Wimmelbuch-Bibliothek">
-          <div class="bookshelf-crown" aria-hidden="true">
-            <span class="bookshelf-crown-title">🏠 Herr Niemands Bücherregal</span>
-            <span class="bookshelf-crown-hint">Finde 100 % pro Band für das Sammelbild</span>
+          <div class="bookshelf-crown">
+            <div class="bookshelf-crown-copy">
+              <span class="bookshelf-crown-title">🏠 Herr Niemands Bücherregal</span>
+              <span class="bookshelf-crown-hint">Finde 100 % pro Band für das Sammelbild</span>
+            </div>
+            <div class="bookshelf-crown-actions">
+              <div class="settings-menu-wrap">
+                <button class="icon-btn shelf-settings-btn" id="btn-settings-menu" type="button" title="Einstellungen" aria-label="Einstellungen öffnen" aria-expanded="false" aria-controls="settings-popover">⚙️</button>
+                <div class="settings-popover hidden" id="settings-popover" role="menu">
+                  <div class="settings-popover-head">
+                    <strong>Einstellungen</strong>
+                    <button class="btn-ghost btn-xs" id="btn-close-settings" type="button" aria-label="Einstellungen schließen">✕</button>
+                  </div>
+                  <div class="settings-popover-list">
+                    <button class="settings-row" id="btn-sound" type="button" role="menuitem" title="Sound &amp; Haptik an/aus" aria-label="Sound und Haptik umschalten">
+                      <span class="settings-row-icon" id="btn-sound-icon" aria-hidden="true">🔊</span>
+                      <span class="settings-row-label">Sound &amp; Haptik</span>
+                      <span class="settings-row-state" id="btn-sound-state">An</span>
+                    </button>
+                    <button class="settings-row hidden" id="btn-notifications" type="button" role="menuitem" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">
+                      <span class="settings-row-icon" id="btn-notifications-icon" aria-hidden="true">🔕</span>
+                      <span class="settings-row-label">Update-Hinweise</span>
+                      <span class="settings-row-state" id="btn-notifications-state">Aus</span>
+                    </button>
+                    <button class="settings-row hidden" id="btn-check-update" type="button" role="menuitem" title="Nach App-Updates suchen" aria-label="Nach App-Updates suchen">
+                      <span class="settings-row-icon" aria-hidden="true">🔄</span>
+                      <span class="settings-row-label">Nach Updates suchen</span>
+                    </button>
+                    <button class="settings-row" id="btn-replay-intro" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">🎬</span>
+                      <span class="settings-row-label">Intro-Comic abspielen</span>
+                    </button>
+                    <!-- DEV-ONLY:START:freeplay -->
+                    <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
+                      <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
+                      <span class="settings-row-label">Alle Bücher freischalten</span>
+                      <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
+                    </button>
+                    <!-- DEV-ONLY:END:freeplay -->
+                    <button class="settings-row hidden" id="btn-loot-inventory" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">🎁</span>
+                      <span class="settings-row-label">Loot-Inventar</span>
+                      <span class="settings-row-state" id="btn-loot-inventory-count">0</span>
+                    </button>
+                    <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">💾</span>
+                      <span class="settings-row-label">Spielstand sichern / laden</span>
+                    </button>
+                    <!-- DEV-ONLY:START:qa-settings -->
+                    <button class="settings-row hidden" id="btn-toggle-qa" type="button" role="menuitem" aria-pressed="false">
+                      <span class="settings-row-icon" aria-hidden="true">🛠️</span>
+                      <span class="settings-row-label">Prüf-Modus</span>
+                      <span class="settings-row-state" id="btn-qa-state">Aus</span>
+                    </button>
+                    <!-- DEV-ONLY:END:qa-settings -->
+                    <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">🗑️</span>
+                      <span class="settings-row-label">Fortschritt zurücksetzen</span>
+                    </button>
+                  </div>
+                  <p class="app-version-label" id="app-version-label" role="button" tabindex="0">Wimmelbuch Studio · Info</p>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="bookshelf-tiers" id="bookshelf-tiers"></div>
           <div class="bookshelf-base" aria-hidden="true"></div>

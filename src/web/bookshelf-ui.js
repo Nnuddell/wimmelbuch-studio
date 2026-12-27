@@ -191,37 +191,26 @@ function getShelfPropSvg(season) {
 }
 
 export function createBookshelfBootController({
-  durationMs = 2650,
+  durationMs = 2750,
   reducedMotion = false,
   instant = false
 } = {}) {
   let completed = Boolean(instant || reducedMotion);
   let running = false;
-  let rafId = null;
   let timerId = null;
   let finishCb = null;
 
-  function settle(cabinetEl, bootBarEl, fillEl, pctEl) {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+  function settle(overviewEl, cabinetEl) {
     if (timerId !== null) {
       clearTimeout(timerId);
       timerId = null;
     }
     running = false;
     completed = true;
+    overviewEl?.classList.remove('is-camera-panning');
+    overviewEl?.classList.add('is-camera-settled');
     cabinetEl?.classList.remove('is-booting');
     cabinetEl?.classList.add('is-ready');
-    if (fillEl) fillEl.style.width = '100%';
-    if (pctEl) pctEl.textContent = '100%';
-    bootBarEl?.classList.add('is-done');
-    if (bootBarEl) {
-      setTimeout(() => {
-        bootBarEl.classList.add('hidden');
-      }, 280);
-    }
     const cb = finishCb;
     finishCb = null;
     cb?.();
@@ -234,44 +223,30 @@ export function createBookshelfBootController({
     isRunning() {
       return running;
     },
-    start({ cabinetEl, bootBarEl, fillEl, pctEl, onComplete } = {}) {
+    start({ overviewEl, cabinetEl, onComplete } = {}) {
       if (completed) {
+        overviewEl?.classList.remove('is-camera-panning');
+        overviewEl?.classList.add('is-camera-settled');
         cabinetEl?.classList.remove('is-booting');
         cabinetEl?.classList.add('is-ready');
-        bootBarEl?.classList.add('hidden');
         onComplete?.();
         return;
       }
       if (running) return;
       running = true;
       finishCb = onComplete || null;
+      overviewEl?.classList.remove('is-camera-settled');
+      overviewEl?.classList.add('is-camera-panning');
       cabinetEl?.classList.remove('is-ready');
       cabinetEl?.classList.add('is-booting');
-      bootBarEl?.classList.remove('hidden', 'is-done');
 
-      const startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      const tick = () => {
-        if (!running) return;
-        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const t = Math.max(0, Math.min(1, (now - startedAt) / durationMs));
-        const eased = 1 - Math.pow(1 - t, 2.2);
-        const pct = Math.round(eased * 100);
-        if (fillEl) fillEl.style.width = `${pct}%`;
-        if (pctEl) pctEl.textContent = `${pct}%`;
-        if (t >= 1) {
-          settle(cabinetEl, bootBarEl, fillEl, pctEl);
-          return;
-        }
-        rafId = requestAnimationFrame(tick);
-      };
-      rafId = requestAnimationFrame(tick);
       timerId = setTimeout(() => {
-        if (running) settle(cabinetEl, bootBarEl, fillEl, pctEl);
-      }, durationMs + 160);
+        if (running) settle(overviewEl, cabinetEl);
+      }, durationMs);
     },
-    skip({ cabinetEl, bootBarEl, fillEl, pctEl } = {}) {
+    skip({ overviewEl, cabinetEl } = {}) {
       if (!running && completed) return;
-      settle(cabinetEl, bootBarEl, fillEl, pctEl);
+      settle(overviewEl, cabinetEl);
     }
   };
 }

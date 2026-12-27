@@ -13,7 +13,8 @@ import {
   clampSpreadIndex,
   getInitialSpreadForBook,
   getBookSpineWidthPx,
-  isDarkPaperColor
+  isDarkPaperColor,
+  createBookshelfBootController
 } from '../src/web/bookshelf-ui.js';
 import { createNavStackController } from '../src/web/nav-history.js';
 
@@ -113,4 +114,39 @@ test('getSeasonSpineMural and computeSpineMuralSlices map 3 collector spines sea
   ]);
   const single = computeSpineMuralSlices([{ id: 'p1' }], { totalSlots: 3 });
   assert.deepEqual(single, [{ slotIndex: 0, totalSlots: 3, bgSizeX: 300, bgPosX: 0 }]);
+});
+
+test('createBookshelfBootController drives room camera pan classes and skips cleanly', () => {
+  const makeEl = () => {
+    const set = new Set();
+    return {
+      classList: {
+        add: (...c) => c.forEach((x) => set.add(x)),
+        remove: (...c) => c.forEach((x) => set.delete(x)),
+        contains: (c) => set.has(c)
+      }
+    };
+  };
+  const overviewEl = makeEl();
+  const cabinetEl = makeEl();
+  const ctrl = createBookshelfBootController({ durationMs: 5000, reducedMotion: false, instant: false });
+  let done = false;
+  ctrl.start({ overviewEl, cabinetEl, onComplete: () => { done = true; } });
+  assert.equal(ctrl.isRunning(), true);
+  assert.equal(overviewEl.classList.contains('is-camera-panning'), true);
+  assert.equal(cabinetEl.classList.contains('is-booting'), true);
+  ctrl.skip({ overviewEl, cabinetEl });
+  assert.equal(done, true);
+  assert.equal(ctrl.hasCompleted(), true);
+  assert.equal(overviewEl.classList.contains('is-camera-settled'), true);
+  assert.equal(cabinetEl.classList.contains('is-ready'), true);
+});
+
+test('index.html removes boot bar and embeds settings menu inside bookshelf cabinet', async () => {
+  const html = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  assert.equal(html.includes('bookshelf-boot-bar'), false);
+  const cabIdx = html.indexOf('id="bookshelf-cabinet"');
+  const setIdx = html.indexOf('id="btn-settings-menu"');
+  assert.ok(cabIdx > 0 && setIdx > cabIdx, 'settings menu button must live inside #bookshelf-cabinet');
+  assert.match(html, /id="library-room-pan"/);
 });
