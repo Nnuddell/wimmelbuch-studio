@@ -52,7 +52,6 @@ import {
   INTRO_SEEN_KEY,
   TUTORIAL_COACH_DONE_KEY,
   getBookSeason,
-  getSeasonGroups,
   parseProgressionQueryFlags,
   runTrilogyFreshStartMigration,
   sortBooksInCampaignOrder,
@@ -1974,20 +1973,22 @@ function recomputeBookUnlocks({ persistNewlyEarned = false } = {}) {
 function playCelebrationFanfare() {
   if (!state.soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    const now = audioCtx.currentTime;
+    const ctx = getSharedAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') return;
+    const now = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + i * 0.09);
       gain.gain.setValueAtTime(0.0001, now + i * 0.09);
       gain.gain.exponentialRampToValueAtTime(0.15, now + i * 0.09 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.34);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(now + i * 0.09);
       osc.stop(now + i * 0.09 + 0.36);
     });

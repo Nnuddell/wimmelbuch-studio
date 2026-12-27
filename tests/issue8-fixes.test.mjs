@@ -32,10 +32,9 @@ test('blender scripts contain zero hardcoded personal paths or session IDs', asy
   }
 });
 
-test('parsePublishedPreviewNames parses explicit allow-list and repo PUBLISH is empty', async () => {
+test('parsePublishedPreviewNames parses explicit allow-list and legacy previews/ is removed', async () => {
   assert.deepEqual([...parsePublishedPreviewNames('# comment\n\nfoo\n  bar \n../bad\n')], ['foo', 'bar']);
-  const repoPublish = await fs.readFile(path.join(PROJECT_ROOT, 'previews', 'PUBLISH'), 'utf8');
-  assert.deepEqual([...parsePublishedPreviewNames(repoPublish)], []);
+  await assert.rejects(fs.access(path.join(PROJECT_ROOT, 'previews')));
 });
 
 test('getPrintableScenes excludes secretBonus boss scene from Book 3 print PDF', async () => {
