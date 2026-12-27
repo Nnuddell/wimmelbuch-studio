@@ -174,11 +174,14 @@ export function createOverlayManager({
     const top = getTopOverlay();
     if (!top) return false;
     if (typeof top.handleEscape === 'function') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
       top.handleEscape(e);
       return true;
     }
     if (top.allowEscape === false) return false;
     if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
     closeOverlay(top.id, { fromHistory: false });
     return true;
   }

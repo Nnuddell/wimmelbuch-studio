@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml } from './utils/html.js';
+import { setSoundEnabled } from './audio.js';
 import {
   NOTIFY_OPTIN_KEY,
   SEEN_SNAPSHOT_KEY,
@@ -430,6 +431,7 @@ export function createSettingsBackupController({
   }
 
   function updateSoundUi() {
+    setSoundEnabled(state.soundEnabled);
     const icon = document.getElementById('btn-sound-icon');
     const label = document.getElementById('btn-sound-state');
     const btn = document.getElementById('btn-sound');

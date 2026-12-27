@@ -53,7 +53,7 @@
   inset: 0;
   background:
     linear-gradient(180deg, rgba(35, 23, 14, 0.06) 0%, rgba(35, 23, 14, 0.18) 100%),
-    url('./assets/shelf/apartment-bg.webp') center center / cover no-repeat;
+    url('../assets/shelf/apartment-bg.webp') center center / cover no-repeat;
   transform: none;
 }
 

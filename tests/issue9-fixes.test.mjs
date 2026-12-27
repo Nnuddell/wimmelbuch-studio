@@ -23,10 +23,11 @@ import { applyProgressBackupToStorage } from '../src/web/settings-backup-ui.js';
 import {
   MIME_TYPES,
   isAllowedLocalOrigin,
-  validateMutatingRequest
+  validateMutatingRequest,
+  server as studioServer
 } from '../src/server.mjs';
 import { resolveInside, sanitizeHexColor } from '../src/pdf/build-pdf.mjs';
-import { bundleCssImports } from '../src/scripts/build-pages.mjs';
+import { bundleCssImports, rewriteCssPartialUrls } from '../src/scripts/build-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -156,17 +157,51 @@ test('overlay-manager.js avoids ghost history on transitionOverlay, handles Esca
   assert.equal(overlays.isOpen('settings-popover'), false);
   assert.equal(overlays.isOpen('backup-modal'), true);
 
-  // Escape closes top overlay and returns straight to overview (no ghost settings entry!)
+  // Escape closes top overlay, stops immediate propagation, and returns straight to overview (no ghost settings entry!)
   let prevented = false;
+  let stoppedImmediate = false;
+  let secondListenerCalled = false;
+  fakeDoc.addEventListener('keydown', (ev) => {
+    if (!ev.defaultPrevented) secondListenerCalled = true;
+  });
   fakeDoc.dispatch('keydown', {
     key: 'Escape',
-    preventDefault: () => {
+    defaultPrevented: false,
+    preventDefault() {
       prevented = true;
+      this.defaultPrevented = true;
+    },
+    stopImmediatePropagation() {
+      stoppedImmediate = true;
     }
   });
   assert.equal(prevented, true);
+  assert.equal(stoppedImmediate, true);
+  assert.equal(secondListenerCalled, false);
   assert.equal(backupClosed, 1);
   assert.equal(nav.getCurrent()?.level, 'overview');
+
+  // Custom handleEscape also stops immediate propagation (protects 2-tap skip from double-counting)
+  let customEscapes = 0;
+  let customStopped = false;
+  overlays.openOverlay('intro-comic', {
+    handleEscape: () => {
+      customEscapes += 1;
+    }
+  });
+  fakeDoc.dispatch('keydown', {
+    key: 'Escape',
+    defaultPrevented: false,
+    preventDefault() {
+      this.defaultPrevented = true;
+    },
+    stopImmediatePropagation() {
+      customStopped = true;
+    }
+  });
+  assert.equal(customEscapes, 1);
+  assert.equal(customStopped, true);
+  overlays.closeOverlay('intro-comic', { fromHistory: true, invokeOnClose: false });
 
   // suppressNextClick blocks synthetic click
   suppressNextClick(500, fakeDoc);
@@ -296,11 +331,39 @@ test('build-pdf.mjs resolveInside prevents traversal & prefix bypass and sanitiz
   assert.equal(sanitizeHexColor('javascript:alert(1)', '#F97316'), '#F97316');
 });
 
-test('CSS partial bundler resolves @import manifest cleanly and legacy previews/ stays absent', async () => {
+test('CSS partial bundler rewrites ../assets URLs cleanly, Studio server serves apartment-bg 200, and legacy previews/ stays absent', async () => {
+  const rewritten = rewriteCssPartialUrls(
+    `a{background:url('../assets/a.webp')} b{background:url("../assets/b.webp")} c{background:url(../assets/c.webp)} d{background:url(data:image/png;base64,AA)}`,
+    '/repo/src/web/styles',
+    '/repo/src/web'
+  );
+  assert.match(rewritten, /url\('\.\/assets\/a\.webp'\)/);
+  assert.match(rewritten, /url\("\.\/assets\/b\.webp"\)/);
+  assert.match(rewritten, /url\(\.\/assets\/c\.webp\)/);
+  assert.match(rewritten, /url\(data:image\/png;base64,AA\)/);
+
+  const partialCss = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'styles', '04-bookshelf.css'), 'utf8');
+  assert.match(partialCss, /url\('\.\.\/assets\/shelf\/apartment-bg\.webp'\)/);
+
   const bundled = await bundleCssImports(path.join(PROJECT_ROOT, 'src', 'web', 'styles.css'));
   assert.ok(bundled.length > 80_000);
   assert.doesNotMatch(bundled, /^@import\s+/m);
+  assert.doesNotMatch(bundled, /url\(['"]?\.\.\/assets\//);
+  assert.match(bundled, /url\('\.\/assets\/shelf\/apartment-bg\.webp'\)/);
   assert.match(bundled, /\.room-door-screen/);
   assert.match(bundled, /html\.room-door-boot/);
   await assert.rejects(fs.access(path.join(PROJECT_ROOT, 'previews')));
+
+  // Verify local Studio server resolves /styles/04-bookshelf.css and /assets/shelf/apartment-bg.webp with HTTP 200
+  await new Promise((resolve) => studioServer.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = studioServer.address();
+    const cssRes = await fetch(`http://127.0.0.1:${port}/styles/04-bookshelf.css`);
+    assert.equal(cssRes.status, 200);
+    const bgRes = await fetch(`http://127.0.0.1:${port}/assets/shelf/apartment-bg.webp`);
+    assert.equal(bgRes.status, 200);
+    assert.equal(bgRes.headers.get('content-type'), 'image/webp');
+  } finally {
+    await new Promise((resolve) => studioServer.close(resolve));
+  }
 });

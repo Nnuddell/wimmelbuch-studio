@@ -9,6 +9,7 @@ import {
 } from './story-intro.js';
 import {
   unlockStoryAudio,
+  setSoundEnabled,
   playChime as playHubChime,
   playCelebrationFanfare as playHubFanfare,
   vibrateFeedback as vibrateHub
@@ -131,7 +132,6 @@ const state = {
   freshUnlockBookId: '',
   bootSkipGuard: createTwoTapSkipGuard({ windowMs: 2600 }),
   bootSkipHintTimer: 0,
-  userExitedFullscreen: false,
   sceneLoadSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
@@ -279,6 +279,7 @@ function setSettingsOpen(open, opts) {
 }
 
 function updateSoundUi() {
+  setSoundEnabled(state.soundEnabled);
   settingsBackup?.updateSoundUi();
 }
 
@@ -2648,7 +2649,7 @@ async function init() {
         typeof localStorage !== 'undefined' ? localStorage : null,
         { search: window.location.search, studioMode: false }
       );
-      if (migRes.migrated && migRes.removedKeysCount > 0) {
+      if (migRes.migrated && migRes.autoBackupSaved) {
         window.setTimeout(() => {
           showToast(
             'Neustart zur finalen Staffel 1 – dein bisheriger Spielstand wurde automatisch gesichert und lässt sich bei Bedarf unter ⚙️ → Spielstand sichern / laden wiederherstellen.',
@@ -2659,6 +2660,10 @@ async function init() {
               onClick: () => settingsBackup?.openBackupModal({ useTransition: false })
             }
           );
+        }, 450);
+      } else if (migRes.migrated && migRes.removedKeysCount > 0) {
+        window.setTimeout(() => {
+          showToast('Neustart zur finalen Staffel 1 – viel Spaß beim Neuentdecken!', 'info');
         }, 450);
       }
       state.freeplayAll = isQaAllowed() && (readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll);
@@ -2765,8 +2770,18 @@ async function init() {
   }
 
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || overlays?.hasAnyOpen?.()) return;
     if (state.currentView !== 'overview' || !state.bookReaderOpen) return;
-    if (state.introComicHandle || state.settingsOpen || state.backupModalOpen || state.lootModalOpen || state.bookUnlockModalOpen) return;
+    if (
+      state.introComicHandle ||
+      state.settingsOpen ||
+      state.backupModalOpen ||
+      state.lootModalOpen ||
+      state.bookUnlockModalOpen ||
+      state.resetModalOpen ||
+      state.qaPinModalOpen ||
+      state.qaReportModalOpen
+    ) return;
     if (e.key === 'ArrowRight') {
       turnBookSpread(state.bookSpreadIdx + 1, 'forward');
     } else if (e.key === 'ArrowLeft') {

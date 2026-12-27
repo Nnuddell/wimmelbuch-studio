@@ -379,7 +379,73 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       }
     });
 
-    // 5) Offline PWA: SW precache activates and bookshelf renders offline with 0 broken images
+    // 5) Escape behavior: 1x Escape arms 2-tap skip in intro-comic (2nd closes); 1x Escape over Book Reader closes ONLY modal
+    await t.test('Escape honors 2-tap skip in intro-comic and closes only topmost modal over open Book Reader', async () => {
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage();
+      try {
+        await page.setViewport({ width: 1280, height: 720 });
+        const errs = attachErrorCollectors(page);
+        await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
+        });
+        await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+        await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
+
+        // Open Story-Intro-Comic from Settings
+        await page.click('#btn-settings-menu');
+        await page.waitForSelector('#settings-popover:not(.hidden)', { timeout: 5000 });
+        await page.click('#btn-replay-intro');
+        await page.waitForSelector('#intro-comic-overlay', { timeout: 5000 });
+
+        // 1st Escape MUST only arm 2-tap skip, NOT close overlay
+        await page.keyboard.press('Escape');
+        await new Promise((r) => setTimeout(r, 120));
+        const afterFirstEsc = await page.evaluate(() => {
+          const ov = document.getElementById('intro-comic-overlay');
+          const skipBtn = document.getElementById('btn-intro-skip');
+          return {
+            stillOpen: Boolean(ov && !ov.classList.contains('is-closing')),
+            armed: Boolean(skipBtn?.classList.contains('is-armed'))
+          };
+        });
+        assert.equal(afterFirstEsc.stillOpen, true, '1st Escape must keep #intro-comic-overlay open');
+        assert.equal(afterFirstEsc.armed, true, '1st Escape must arm 2-tap skip button');
+
+        // 2nd Escape closes #intro-comic-overlay cleanly
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.getElementById('intro-comic-overlay'), { timeout: 5000 });
+
+        // Open Book Reader, then open Backup modal over Book Reader
+        await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
+        await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 5000 });
+        await page.evaluate(() => {
+          document.getElementById('btn-backup-open')?.click();
+        });
+        await page.waitForSelector('#backup-modal:not(.hidden)', { timeout: 5000 });
+
+        // 1st Escape MUST close ONLY #backup-modal and keep #book-reader-stage open
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#backup-modal.hidden', { timeout: 5000 });
+        const readerStillOpen = await page.evaluate(
+          () => !document.getElementById('book-reader-stage')?.classList.contains('hidden')
+        );
+        assert.equal(readerStillOpen, true, '1st Escape must leave Book Reader open when closing topmost modal');
+
+        // 2nd Escape now closes Book Reader
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
+
+        assert.deepEqual(errs.pageErrors, []);
+        assert.deepEqual(errs.consoleErrors, []);
+        assert.deepEqual(errs.httpErrors, []);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    // 6) Offline PWA: SW precache activates and bookshelf renders offline with 0 broken images
     await t.test('Offline PWA renders bookshelf with 0 broken images after SW activation', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();

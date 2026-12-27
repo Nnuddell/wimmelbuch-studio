@@ -209,6 +209,21 @@ export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = fals
   return out;
 }
 
+export function rewriteCssPartialUrls(cssText, partialDir, entryDir) {
+  const relDir = path.posix.relative(
+    entryDir.split(path.sep).join('/'),
+    partialDir.split(path.sep).join('/')
+  );
+  if (!relDir || relDir === '.') return cssText;
+  return String(cssText || '').replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (full, quote, rawUrl) => {
+    const trimmed = rawUrl.trim();
+    if (/^(?:data:|https?:|#|\/)/i.test(trimmed)) return full;
+    const resolved = path.posix.normalize(path.posix.join(relDir, trimmed));
+    const outUrl = resolved.startsWith('.') ? resolved : `./${resolved}`;
+    return `url(${quote}${outUrl}${quote})`;
+  });
+}
+
 export async function bundleCssImports(cssEntryPath) {
   const dir = path.dirname(cssEntryPath);
   const raw = await fs.readFile(cssEntryPath, 'utf8');
@@ -224,7 +239,11 @@ export async function bundleCssImports(cssEntryPath) {
     if (relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
       throw new Error(`Ungültiger CSS-Import außerhalb von src/web/: ${relImport}`);
     }
-    const partial = await fs.readFile(targetPath, 'utf8');
+    const partial = rewriteCssPartialUrls(
+      await fs.readFile(targetPath, 'utf8'),
+      path.dirname(targetPath),
+      dir
+    );
     chunks.push(`/* === ${relImport} === */\n${partial.trimEnd()}`);
     lastIndex = match.index + match[0].length;
   }

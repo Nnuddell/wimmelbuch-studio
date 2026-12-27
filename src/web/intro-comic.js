@@ -270,7 +270,7 @@ export function showIntroComic({
   };
 
   const onKeyDown = (e) => {
-    if (closed) return;
+    if (closed || e.defaultPrevented) return;
     if (e.key === 'ArrowRight' || e.key === ' ') {
       e.preventDefault();
       if (currentIdx < INTRO_PAGES.length - 1) renderPage(currentIdx + 1, 1, true);
