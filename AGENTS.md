@@ -1,91 +1,110 @@
 # AGENTS.md — Projekt-Leitplanken `wimmelbuch-studio`
 
-> **Status:** Verbindliche Projekt-Leitplanken und Quality Gates (abgestimmt zwischen Owner & PO). Regeln mit dem Hinweis *(Zielbild / Umsetzung folgt)* sind verbindlich beschlossen, werden aber erst in Folge-PRs im Code umgesetzt — bis dahin nicht als bereits implementiert voraussetzen.
+> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Issue #9, abgestimmt zwischen Owner & PO).
 
 ## 1. Projekt & Rollengrenzen
 
 `wimmelbuch-studio` erzeugt aus denselben Buch-Konfigurationen (`books/<id>/book.config.json`) drei Zielsysteme:
 
 1. **Lokaler Studio-Editor** — `src/server.mjs` (Express-freier Node-HTTP-Server für lokale Vorschau, Editor-API und PDF-Trigger).
-2. **Statische GitHub-Pages-PWA** — `src/scripts/build-pages.mjs` → `dist/pages/` (deployt über `.github/workflows/deploy-pages.yml`).
-3. **Export-Pipelines** — Druck-PDF (`src/pdf/build-pdf.mjs`) und Einzeldatei-Offline-HTML (`src/scripts/build-offline.mjs`).
+2. **Statische GitHub-Pages-PWA** — `src/scripts/build-pages.mjs` → `dist/pages/` (Prod über `main`, Dev-Vorschau über `dev` via `.github/workflows/deploy-pages.yml`).
+3. **Druck-Export** — A4-Querformat-PDF-Generator (`src/pdf/build-pdf.mjs`).
 
 **Rollengrenze:** Produktentscheidungen, Features, Inhalte, Buchtexte, Badges und Suchziele liegen beim **PO**. Technische Aufgaben passen Code, Build oder Qualitätssicherung an — bestehende Produkttexte und Feature-Umfänge bleiben ohne ausdrückliche PO-Freigabe unverändert.
 
-## 2. Verbindliche technische Konventionen & Fallen (Ist-Stand)
+## 2. Architektur-Landkarte
+
+### Web-App (`src/web/`)
+- `index.html` — App-Shell inkl. frühem synchronem Tür-Boot-Guard (`room-door-boot`) und Kanal-Markern (`DEV-ONLY`, `STUDIO-ONLY`).
+- `app.js` — Zentraler Einstiegspunkt, App-State, Buch-/Szenen-Orchestrierung & View-Routing.
+- `utils/html.js` — Zentrales `escapeHtml()`, `stripLeadingStars()` und sicheres `renderAllowedBoldHtml()` (ausschließlich literale `<b>...</b>`-Tags).
+- `audio.js` — **Einziger gemeinsamer `AudioContext`-Hub** (`getSharedAudioCtx`, `unlockStoryAudio`, `playShortTone`, `playChime`, `playCelebrationFanfare`, `vibrateFeedback`).
+- `fullscreen.js` — Zentraler Vollbild-Controller (`isFullscreenSupported`, `isFullscreenActive`, `createFullscreenController` inkl. Respektierung manueller Vollbild-Ausstiege via `fullscreenchange`).
+- `overlay-manager.js` — Zentraler Modal-/Popover-Stack auf Basis von `nav-history.js` (`openOverlay`, `closeOverlay`, `transitionOverlay` ohne Ghost-History, globales `Escape`, Fokus-Management, `suppressNextClick`).
+- `settings-backup-ui.js` — Einstellungs-Popover (inkl. 3 Raumfahrt-Optionen & Vollbild-Schalter), Backup-Modal (Replace-Import & v3-Auto-Backup-Wiederherstellung), Reset-Modal, Was-ist-neu-Panel und PWA-Update-Lifecycle (`initPwaUpdater`).
+- `boss-controller.js` — Bosskampf-Orchestrierung (HUD, Phasenwechsel, Intro, Sieg-Zertifikat, Speicherzustand).
+- `boss-logic.js` / `boss-mode.js` — Pure Boss-Spiellogik sowie Black-Hole-Intro, Gegenangriffe & Sieg-Overlay.
+- `bookshelf-ui.js` — Bücherregal-Rendering (Staffel-Ebenen, Sammelbild-Buchrücken, Doppelseiten-Buchreader, Boot-Animation).
+- `room-tour.js` — Wohnungstür-Startscreen, 3D-Kamerafahrten (Intro & Sessel-Fahrt), Byte-Range-Parser.
+- `viewer.js` — Hochauflösender 2D-Kachel-Canvas-Viewer (Zoom/Pan/Ellipsen/Rotation/QA-Overlays).
+- `intro-comic.js` — 4-Tafel-Story-Intro-Comic mit 2-Tip-Skip-Schutz & Sprachausgabe.
+- `story-intro.js` — Gesprochene Welt-Briefings & WebAudio-Stimmen-FX (re-exportiert `getSharedAudioCtx`/`unlockStoryAudio` aus `audio.js`).
+- `progression.js` — Kampagnen-Reihenfolge, Freischaltungen, Query-Flags & `v3`-Migration (inkl. automatischem `WB1-` Pre-Migration-Backup).
+- `updates.js` — Snapshot-Diff, Szenen-Hash-Abgleich, `WB1-` Backup-Codec & Re-Export von `escapeHtml`.
+- `nav-history.js` — History-API-Stack mit Android-Back- & Exit-Guard-Schutz.
+- `season2-mechanics.js` — Staffel-2-Suchketten & Lootbox-Trophäen.
+- `tutorial-coach.js` — Interaktiver Erststart-Tutorial-Coach.
+- **Dynamisch / Kanal-isoliert (nie statisch in Prod importieren!):**
+  - `editor.js` — Lokaler Studio-Editor (nur `studioMode`).
+  - `qa-mode.js` — In-App-Prüf-Modus (nur `dev` & `studioMode`).
+  - `viewer-3d.js` + `vendor/three/` — 3D-GLB-Viewer für das eingefrorene 3D-Archiv (nur `dev` & `studioMode`).
+
+### CSS-Partials (`src/web/styles/`)
+`src/web/styles.css` ist ein reines `@import`-Manifest für lokalen Dev-Betrieb (`src/server.mjs`). `src/scripts/build-pages.mjs` bündelt alle Partials beim Build in eine **einzige** `dist/pages/styles.css` (1 HTTP-Request, kein `dist/pages/styles/`-Ordner):
+- `01-tokens.css` — Design-Tokens, Reset, Grundhilfen.
+- `02-base-layout.css` — Topbar, Buttons, Views, gemeinsame Badges/Tags/Sterne, Toasts.
+- `03-room-tour.css` — Wohnungstür-Startscreen, `html.room-door-boot`-Blitzer-Schutz & 3D-Videobühne.
+- `04-bookshelf.css` — Urban-Jungle-Wohnraum, Bücherregal, Buchrücken-Sammelbild, Boot-Animation.
+- `05-book-reader.css` — Doppelseiten-Buchreader, Hardcover-Ansicht, Stammgäste, Seiten-Umblättern.
+- `06-search-viewer.css` — Suchansicht, Canvas-Viewer, Auto-Fade-HUD, Boss-HUD, 3D-Viewer.
+- `07-intro-story.css` — 4-Seiten-Comic-Intro, Tutorial-Coach, Welt-Briefings.
+- `08-modals-settings.css` — Einstellungs-Popover, Backup-Dialog (inkl. Auto-Backup), Was-ist-neu, Reset-, Freischalt- & Loot-Modals.
+- `09-editor-qa.css` — Studio-Editor & In-App-QA-Prüf-Modus.
+- `10-responsive.css` — Breakpoints inkl. Mobile Portrait (`390×844`), Mobile Landscape (`844×390`), `pointer: coarse` Touch-Targets & `prefers-reduced-motion`.
+
+### Build-, QA- & Pipeline-Skripte (`src/scripts/`)
+- `build-pages.mjs` — Multi-Book-PWA-Build (`--channel prod|dev`), CSS-Bundling, Asset-Optimierung, Static-Import-Precache-Prüfung, Service-Worker-Generierung (`SHELL_CACHE`, `MEDIA_CACHE`, `Range/206`).
+- `discover-books.mjs`, `validate-all.mjs`, `validate-book.mjs`, `scene-hash.mjs` — Dynamische Buch-Erkennung, Web/Full-Validierung & Content-Hashing.
+- `qa-audit.mjs`, `verify-crops.mjs`, `analyze-diff.mjs`, `patch-blend.mjs`, `slice-viewer-tiles.mjs`, `tile-upscale.mjs`, `generate-story-audio.mjs` — Bild-, Kachel-, Naht-, Audio- & QA-Werkzeuge.
+- `blender/` — Blender-Asset- & `room_tour`-Render-Skripte (strikte Plattform- & PII-Freiheit).
+
+## 3. Verbindliche technische Konventionen & Modul-Leitplanken
+
+### Modul-Leitplanken (verbindlich ab Issue #9)
+- **Weiches Größenlimit:** Neue oder refaktorierte Fachmodule unter `src/web/` bleiben deutlich unter **~500–600 Zeilen**; keine monolithische Rück-Expansion von `app.js` oder `styles.css`.
+- **Zentrale Dienste nutzen:**
+  - HTML-Escaping & sicheres Bold-Markup ausschließlich über `src/web/utils/html.js`.
+  - Sämtliche WebAudio-SFX und Haptik ausschließlich über `src/web/audio.js` (keine separaten `new AudioContext()`-Instanzen in Feature-Modulen; stets `ctx.state === 'running'` prüfen).
+  - Modals/Popovers über `src/web/overlay-manager.js` anbinden (`transitionOverlay` beim Übergang aus `#settings-popover`, globales `Escape`, Fokus-Rückführung, `suppressNextClick` gegen Click-Through).
+  - Vollbild-Aufrufe ausschließlich über `src/web/fullscreen.js`.
 
 ### Koordinatenkonvention
 - Suchziele verwenden normierte Koordinaten `x, y ∈ [0, 1]`.
-- `radius` skaliert einheitlich gegen die **Bildhöhe `H`** (`rPx = radius * H`, gültiger Bereich `[0.005, 0.25]`).
+- `radius` (bzw. `rx`, `ry`, optional `rot`) skaliert einheitlich gegen die **Bildhöhe `H`** (`rPx = radius * H`, gültiger Bereich `[0.005, 0.25]`).
 - `src/web/viewer.js`, `src/pdf/build-pdf.mjs`, `src/scripts/verify-crops.mjs` und `src/scripts/validate-book.mjs` teilen diese Formel — Änderungen an der Geometrie immer über alle vier Stellen abgleichen.
 
-### `.gitignore`-Grenze (Rohdaten vs. Web-Assets)
-- Hochauflösende 23-MP-`scene.png` (gekachelter Szenen), `base.png` und `niemand-sheet.png` bleiben lokal außerhalb von Git; im Repo liegen `4×2`-WebP-Kacheln (`tiles/`) plus `thumb.webp`.
-- Im frischen Clone stets `npm test` (`validate-all.mjs --web`) ausführen — `npm run validate:all` erwartet lokale Druck-Rohdaten und schlägt ohne sie fehl.
-
-### Offline-PWA-Invariante
-- Jede statisch importierte Datei unter `src/web/` muss in `PRECACHE_URLS` (`src/scripts/build-pages.mjs`) stehen, damit die installierte PWA vollständig offline startet.
-- Studio-only-Code (wie `src/web/editor.js`) nur dynamisch im Studio-Modus laden.
-- `version.json` bleibt im Service Worker und Client strikt `no-store` (Network-Only), damit Update-Prüfungen nie im Cache hängen bleiben.
+### `.gitignore`-Grenze & Offline-PWA-Invariante
+- Hochauflösende 23-MP-`scene.png`, `base.png`, `*-sheet.png`, `prompts.json`, `storyboard.json` und `assets-3d/**/*.blend` bleiben lokal außerhalb von Git; im Repo liegen `4×2`-WebP-Kacheln (`tiles/`) plus `thumb.webp`.
+- Jede statisch importierte Datei unter `src/web/` (inkl. `utils/*.js`) muss in `PRECACHE_URLS` (`src/scripts/build-pages.mjs`) stehen; der Build bricht andernfalls mit Fehler ab.
+- `editor.js`, `qa-mode.js`, `viewer-3d.js`, `vendor/three/`, `devOnly`-Bücher und `season2-spines.webp` dürfen niemals im `--channel prod`-Artefakt landen.
+- `version.json` bleibt im Service Worker und Client strikt `no-store` (Network-Only); `SHELL_CACHE` + `MEDIA_CACHE` inkl. `Range/206`-Support für MP4s bleiben erhalten.
 
 ### Security & Plattform
-- Dynamische Texte aus `book.config.json` im Web-UI stets über `escapeHtml()` ausgeben (analog zu `src/web/editor.js` und `src/pdf/build-pdf.mjs` — auch bei Änderungen in `src/web/app.js` einhalten).
-- Dateisystem-Zugriffe im lokalen Server immer über `path.relative` gegen Path-Traversal prüfen (`resolveInside()`-Muster in `src/server.mjs`).
-- Keine neuen Windows-only-Pfade ohne Linux/macOS-Fallback einführen (vgl. `CHROME_PATH` in `src/pdf/build-pdf.mjs`).
+- Dynamische Texte aus `book.config.json` stets über `escapeHtml()` (oder `renderAllowedBoldHtml()` für geprüfte Regeltexte) ausgeben; Theme-Farben im PDF per Hex-Regex `/^#[0-9a-fA-F]{3,8}$/` validieren.
+- Dateisystem-Zugriffe im lokalen Server (`src/server.mjs`) und PDF-Server (`src/pdf/build-pdf.mjs`) immer über `resolveInside()` via `path.relative` gegen Path-Traversal absichern; mutierende lokale API-Routen (`PUT`/`POST`) prüfen `Origin` (nur `localhost`/`127.0.0.1`) und `Content-Type`.
+- Keine Windows-only-Pfade ohne Linux/macOS-Fallback und keinerlei persönliche Pfade/Session-IDs in Skripten.
 
-### Buch-Erkennung & Editor-Integrität
-- Keine neuen hartkodierten `BOOKS`-Arrays anlegen — neue Skripte entdecken Bücher dynamisch über `books/*/book.config.json` (wie `listBooks()` in `src/server.mjs`, Standard-Buch `herr-niemand-weltreise`).
-- Bei Fehlerbehebungen in `src/web/editor.js` beim Szenenbild-Tausch `scene.tiles`/`scene.thumb` konsistent halten und beim Löschen von Figuren verwaiste `target.characterId`-Referenzen vermeiden.
+## 4. Quality Gates & Pflicht-Checks
 
-## 3. Quality Gates (abgestimmt)
+Vor jedem Commit/PR alle Gates ausführen und echte Ausgaben prüfen:
 
-Vor jedem Commit/PR alle **aktiven** Gates ausführen und echte Ausgaben prüfen. Ziel-Gates erst als Pflicht voraussetzen, sobald die zugehörigen Skripte im Repo existieren.
+1. **Lint & Syntax:**
+   - `npm run lint` (Biome Korrektheitsregeln inkl. `noUndeclaredVariables`, `noUnusedImports`, `noUnusedVariables`)
+   - `find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check`
+   - Bei Python-Änderungen: `PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile $(find src -name '*.py')`
+2. **Buch- & Asset-Validierung:**
+   - `npm test` (`validate-all.mjs --web`)
+3. **Unit-Tests:**
+   - `npm run test:unit` (Kernlogik, Geometrie, Progression, Migration, Audio/Overlay/Fullscreen, Security, Build-Isolierung)
+4. **PWA-Build & Headless-Browser-Smoke-Tests:**
+   - `node src/scripts/build-pages.mjs --channel prod` + `npm run test:smoke` (prüft Desktop `1280×720`, Mobile Portrait `390×844`, Mobile Landscape `844×390`, Blitzer-Freiheit vor `#room-door-screen`, Boot-2-Tip-Skip, v2→v3 Auto-Backup-Migration, Escape/Vollbild-UI und Offline-PWA)
+   - `node src/scripts/build-pages.mjs --channel dev` (Prüfung inkl. `devOnly`-Bücher & 3D-Archiv)
+5. **3-Stufen-Bild- & Rahmen-Kontrolle (bei neuen oder geänderten Welten):**
+   - `npm run qa:audit -- --book <id> --scene <sceneId>` (`targets-sheet.png`, `seams-top.png`, `interior-grid-1/2.jpg`).
 
-### Gate 1 — Statische Validierung & Syntax `[AKTIV]`
-- `npm test` (`src/scripts/validate-all.mjs --web`) läuft fehlerfrei durch.
-- Syntax-Check (`node --check`) auf allen `.js`- und `.mjs`-Dateien unter `src/`:
-  ```bash
-  find src -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} +
-  ```
+## 5. Verbindliche Produkt- & Betriebsregeln (PO-abgestimmt)
 
-### Gate 2 — PWA-Build & Artefakt-Prüfung `[AKTIV + AUSBAU GEPLANT]`
-- **Sofort aktiv:** `npm run build` (`src/scripts/build-pages.mjs`) baut fehlerfrei nach `dist/pages/`.
-- **Geplanter Ausbau** *(Zielbild / Umsetzung folgt)*: Automatische Prüfung auf `dist/pages/`:
-  - alle statischen ESM-Imports unter `src/web/` stehen in `sw.js` (`PRECACHE_URLS`),
-  - keine `*-sheet.png` (inkl. `leo-sheet.png`, `niemand-sheet.png`), keine `storyboard.json` und keine ungefragten Entwurfs-Previews im Produktiv-Artefakt bzw. PWA-Cache,
-  - Einhaltung der Asset-Größenbudgets aus Abschnitt 4.
-
-### Gate 3 — Automatisierte Kernlogik-Tests `[AKTIV]`
-- `npm run test:unit` (`node --test tests/*.test.mjs`) läuft fehlerfrei durch (inkl. Build-/Koordinaten-/Ellipsen-/Rotations-, Progression-, Update- und QA-Modus-Tests).
-
-### Gate 4 — Verbindliche 3-Stufen-Bild- & Rahmen-Kontrolle (Bestand & ab Buch 4) `[AKTIV]`
-- Vor jedem Release einer neuen oder geänderten Welt `npm run qa:audit -- --book <id> --scene <sceneId>` ausführen:
-  1. **Ziel-Kontaktblatt (`targets-sheet.png`):** Alle Erkennungsrahmen (inkl. `rx`, `ry`, optional `rot`), Fadenkreuze, Warn-Badges (`OVERLAP`, `EDGE-CLIP`, `BIG-CIRCLE`, `LOW-CONTRAST`) **und** den exakten deutschen `hint`-Text direkt unter jedem Crop visuell gegenprüfen.
-  2. **Naht-Anomalie-Scanner (`seams-top.png`):** Bei mehrteiligen Welten (`2×2`, `3×3`, `5×5`) die Top-8 Nahtstellen in 1:1-Vollauflösung prüfen; echte Übergänge per `patch-blend.mjs` chirurgisch heilen.
-  3. **100-%-Innenflächen-Raster (`interior-grid-1.jpg`, `interior-grid-2.jpg`):** Vollflächen-Prüfung auf KI-Bildfehler, Anatomie-Glitches, Geisterobjekte und unerwünschten Kauderwelsch-Text.
-- Nach dem Live-Deploy kann zusätzlich der geheime **In-App-Prüf-Modus** (5× Tippen auf die Versionszeile unten in `⚙️` oder `?qa=1`) genutzt werden, um Restpunkte punktgenau auf dem Handy zu pinnen und als Markdown/GitHub-Issue zu exportieren.
-
-## 4. Verbindliche Produkt-, Asset- & Betriebsregeln (PO-abgestimmt)
-
-### Asset-Größenbudgets (alle Bücher) *(Zielbild / Umsetzung folgt)*
-- Web-/Handy-Szenen werden einheitlich als `4×2`-WebP-Kacheln (bzw. WebP) plus `thumb.webp` statt großer Einzel-PNGs ausgeliefert — auch die bestehenden Alt-PNGs in `books/herr-niemand/` (derzeit 3–28 MB) werden auf WebP/Kacheln umgestellt.
-- Web-Cover werden als WebP `< 500 KB` ausgeliefert; hochauflösende Druck-Originale bleiben lokal für den PDF-Export erhalten.
-- Keine `*-sheet.png` (inkl. `leo-sheet.png` und `niemand-sheet.png`) im Produktiv-Artefakt `dist/pages/`.
-
-### Entwurfs-Previews *(Zielbild / Umsetzung folgt)*
-- Entwurfs-Vorschauen liegen in einem eigenen Ordner `previews/` außerhalb von `src/web/` mit bewusstem Opt-in, sodass sie nie versehentlich im Live-Build landen (`src/web/preview/welt6/` ist seit `4068480` bereits entfernt).
-- Das Opt-in ermöglicht gezielte Handy-Vorschauen (z. B. für Welt 7 & 8) über GitHub Pages — **strikt außerhalb des PWA-Offline-Caches (Service Worker)** und mit anschließendem Aufräumen nach Release der jeweiligen Welt.
-
-### Release- & Git-Workflow *(Zielbild / Umsetzung folgt)*
-- `.github/workflows/deploy-pages.yml` erhält eine automatische Vorab-Prüfung per `pull_request`-Trigger; das Live-Deploy bleibt ausschließlich auf `main` beschränkt.
-- `UPDATE-UND-HOCHLADEN.bat` wird gegen blindes `git add .` abgesichert.
-
-### Lokaler Studio-Editor & dynamische Buch-Liste
-- Der Produktionsablauf bleibt skript-/dateibasiert; `src/web/editor.js` wird **nicht aktiv weiterentwickelt**, bleibt aber minimal lauffähig.
-- `src/scripts/build-pages.mjs` und `src/scripts/validate-all.mjs` erkennen Bücher dynamisch aus `books/*/book.config.json` mit **`herr-niemand-weltreise`** als Standard-Buch — keine hartkodierten `BOOKS`-Listen *(Zielbild / Umsetzung folgt)*.
-
-### Produkt- & Betriebsregeln
-- **`depthLayers`, „+ 3D“- & „DIN-A0“-Labels (`books/herr-niemand/book.config.json`):** Der 3D-Effekt ist endgültig gestrichen; ungenutzte `depthLayers` sowie alte „+ 3D“- und „DIN-A0“-Labels werden vollständig bereinigt *(Zielbild / Umsetzung folgt)*.
-- **Welten-Angaben auf Cover/Badges:** Bei `herr-niemand-weltreise` (aktuell 6 Welten live inkl. Welt 6 *Der Dinosaurier-Freizeitpark (TÜV abgelaufen)*) bleibt der Zielstand „8 Welten“ vorerst bestehen (Welten 7 & 8 folgen zeitnah); bei den abgeschlossenen älteren Büchern (`wo-steckt-leo` = 1 Welt, `herr-niemand` = 7 Welten) gilt der reale Ist-Stand *(Zielbild / Umsetzung folgt)*.
-- **Backup der lokalen 23-MP-Druck-Rohdaten:** Erfolgt regelmäßig extern durch den PO (externe Festplatte / NAS / eigenes privates Archiv) und bleibt bewusst außerhalb von GitHub.
-- **`storyboard.json` rein lokal:** Aus dem öffentlichen Repository entfernen und per `.gitignore` rein lokal halten (keine Spoiler kommender Welten/Gags; sicherstellen, dass es nie in `dist/pages/` landet) *(Zielbild / Umsetzung folgt)*.
+- **Keine globalen Spielstand-Resets mehr ab Staffel 2 (PO-Entscheidung Issue #9):** Nach dem einmaligen `v3`-Neustart zu Staffel 1 (mit automatischem `WB1-` Pre-Migration-Backup unter `wimmelbuch_pre_v3_auto_backup` und 1-Klick-Wiederherstellung) werden ab Staffel 2 keine globalen Spielstand-Resets mehr durchgeführt.
+- **Legacy-`previews/` entfernt:** Der historische `previews/`-Ordner ist endgültig gelöscht. Vorab-Vorschauen laufen über den isolierten `dev`-Kanal (`wimmelbuch-studio-dev`).
+- **`books/herr-niemand-3d-prototyp/`:** Bleibt eingefrorenes `devOnly`-Archiv und wird nicht verändert.
+- **Backup der lokalen 23-MP-Druck-Rohdaten:** Erfolgt regelmäßig extern durch den PO und bleibt außerhalb von GitHub.

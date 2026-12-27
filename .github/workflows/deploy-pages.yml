@@ -80,6 +80,9 @@ jobs:
           fi
           grep -q 'MEDIA_CACHE' ./dist/pages/sw.js
 
+      - name: Run headless browser smoke tests
+        run: npm run test:smoke
+
       - name: Setup Pages (prod)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
