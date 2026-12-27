@@ -8,13 +8,14 @@ import { discoverBooks } from '../src/scripts/discover-books.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-const BOOK_DIR = path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1');
+const PROTO_DIR = path.join(PROJECT_ROOT, 'books', 'herr-niemand-3d-prototyp');
+const S2_2D_DIR = path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1');
 const GLB_REL = 'assets/scenes/01-pilzkoenigreich-kart-stau/world.glb';
 
-test('herr-niemand-gaming-1 config defines Season 2 devOnly 3D world accurately', async () => {
-  const cfg = JSON.parse(await fs.readFile(path.join(BOOK_DIR, 'book.config.json'), 'utf8'));
-  assert.equal(cfg.id, 'herr-niemand-gaming-1');
-  assert.equal(cfg.meta?.season, 2);
+test('herr-niemand-3d-prototyp config archives frozen devOnly 3D world accurately', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(PROTO_DIR, 'book.config.json'), 'utf8'));
+  assert.equal(cfg.id, 'herr-niemand-3d-prototyp');
+  assert.equal(cfg.meta?.season, 99);
   assert.equal(cfg.meta?.devOnly, true);
 
   const scene = cfg.scenes?.[0];
@@ -37,9 +38,30 @@ test('herr-niemand-gaming-1 config defines Season 2 devOnly 3D world accurately'
   assert.equal(first?.requiresTargetId, 'werfer');
 });
 
-test('world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
-  const cfg = JSON.parse(await fs.readFile(path.join(BOOK_DIR, 'book.config.json'), 'utf8'));
-  const glbBuf = await fs.readFile(path.join(BOOK_DIR, GLB_REL));
+test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurately', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(S2_2D_DIR, 'book.config.json'), 'utf8'));
+  assert.equal(cfg.id, 'herr-niemand-gaming-1');
+  assert.equal(cfg.meta?.season, 2);
+  assert.equal(cfg.meta?.devOnly, true);
+
+  const scene = cfg.scenes?.[0];
+  assert.ok(scene, 'missing first scene');
+  assert.equal(scene.type, undefined);
+  assert.equal(scene.tiles?.items?.length, 8);
+  assert.equal(scene.tiles?.width, 6400);
+  assert.equal(scene.tiles?.height, 3600);
+  assert.equal(scene.targets?.length, 12);
+
+  const lootbox = scene.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox?.lootTrophy?.id, 'sternen-tuev');
+
+  const first = scene.targets.find((t) => t.id === 'erstplatzierter');
+  assert.equal(first?.requiresTargetId, 'werfer');
+});
+
+test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(PROTO_DIR, 'book.config.json'), 'utf8'));
+  const glbBuf = await fs.readFile(path.join(PROTO_DIR, GLB_REL));
   assert.equal(glbBuf.subarray(0, 4).toString('ascii'), 'glTF');
   assert.ok(glbBuf.length < 15 * 1024 * 1024, `world.glb too big: ${glbBuf.length} bytes`);
 

@@ -26,7 +26,7 @@ import scenes.w01_pilzkoenigreich_diorama as w01_scene
 importlib.reload(w01_scene)
 
 W01_LIB_DIR = os.path.join(core_assets.PROJECT_ROOT, "assets-3d", "library", "w01-pilzkoenigreich")
-BOOK_DIR = os.path.join(core_assets.PROJECT_ROOT, "books", "herr-niemand-gaming-1")
+BOOK_DIR = os.path.join(core_assets.PROJECT_ROOT, "books", "herr-niemand-3d-prototyp")
 SCENE_DIR = os.path.join(BOOK_DIR, "assets", "scenes", "01-pilzkoenigreich-kart-stau")
 CHAR_DIR = os.path.join(BOOK_DIR, "assets", "characters")
 os.makedirs(W01_LIB_DIR, exist_ok=True)

@@ -6,7 +6,8 @@ Modulares Wimmelbuch-Studio für hochauflösende Suchbilder, druckfertige A4-Que
 - **Herr Niemand: Tag 1 (Tutorial)** (`herr-niemand-tutorial`, Staffel 1 · Buch 1)
 - **Wo ist Herr Niemand?** (`herr-niemand`, Staffel 1 · Buch 2)
 - **Herr Niemand 2.0: Durch Raum, Zeit & Bürokratie** (`herr-niemand-weltreise`, Staffel 1 · Buch 3 inkl. geheimem Endboss)
-- **Herr Niemand 3D: Spieler Eins** (`herr-niemand-gaming-1`, nur `dev`-Vorschau, 3D-Prototyp)
+- **Herr Niemand: Spieler Eins** (`herr-niemand-gaming-1`, Staffel 2 · 2D Pixar-3D-Look, nur `dev`-Vorschau)
+- **Herr Niemand 3D-Prototyp (Archiv)** (`herr-niemand-3d-prototyp`, eingefrorenes 3D-Experiment, nur `dev`-Vorschau)
 
 ## Wichtige Befehle
 - `npm run dev` – Lokales Studio inkl. Editor (`http://localhost:3000/?book=herr-niemand-weltreise`)

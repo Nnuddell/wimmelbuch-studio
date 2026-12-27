@@ -2,11 +2,11 @@
   "id": "herr-niemand-gaming-1",
   "meta": {
     "season": 2,
-    "seasonTitle": "Staffel 2: Gaming (3D)",
+    "seasonTitle": "Staffel 2: Gaming",
     "order": 1,
     "devOnly": true,
-    "title": "Herr Niemand 3D: Spieler Eins",
-    "subtitle": "Buch 1 · Retro & Fantasy · Interaktive 3D-Wimmelwelten",
+    "title": "Herr Niemand: Spieler Eins",
+    "subtitle": "Buch 1 · Retro & Fantasy · Pixar-3D-Look in 2D",
     "author": "Wimmelbuch Studio · Staffel 2",
     "dedication": "Für alle, die schon auf der ersten Regenbogen-Kurve den blauen Panzer abbekommen.",
     "language": "de"
@@ -19,20 +19,20 @@
   "cover": {
     "image": "assets/cover.png",
     "layout": "full",
-    "badgeText": "STAFFEL 2 · BUCH 1 · 3D"
+    "badgeText": "STAFFEL 2 · BUCH 1"
   },
   "intro": {
-    "heading": "Willkommen im 3D-Spielmodul!",
-    "rulesTitle": "So spielst du in 3D:",
-    "rules": "Drehe die Insel mit <b>1 Finger</b>, zoome &amp; verschiebe mit <b>2 Fingern</b> oder springe über die Zonen-Buttons direkt in jede Ecke. Tippe alle <b>14 Suchziele</b> an!"
+    "heading": "Willkommen im Spielmodul!",
+    "rulesTitle": "So spielst du:",
+    "rules": "Finde <b>Herr Niemand</b>, die <b>Glitch-Thermoskanne</b>, <b>Navi-Bot 404</b>, die <b>Legendäre ?-Lootbox</b> und <b>8 weitere Gaming-Gags</b> im riesigen <b>6400×3600</b>-Panorama!"
   },
   "characters": [
     {
       "id": "niemand",
       "role": "protagonist",
-      "name": "Herr Niemand (3D)",
+      "name": "Herr Niemand",
       "shortLabel": "Zielperson",
-      "description": "Im originalen burgunderroten Frottee-Bademantel mit Kaffee & 3-Streifen-Adiletten — jetzt in echtem 3D durchs Spielmodul geglitcht!",
+      "description": "Im burgunderroten Frottee-Bademantel mit Schachbrett-Ärmeln, Kaffee & 3-Streifen-Adiletten — mitten ins verbuggte Spielmodul geglitcht!",
       "avatar": "assets/characters/niemand-avatar.png",
       "markerColor": "#9F1239"
     },
@@ -41,7 +41,7 @@
       "role": "companion",
       "name": "Navi-Bot 404",
       "shortLabel": "Tutorial-Drohne",
-      "description": "Hyperaktive cyanfarbene Drohne auf einer Lakitu-Wolke. Schwatzt pausenlos Tipps und schielt auffällig oft auf Legendäre Lootboxen.",
+      "description": "Hyperaktive cyanfarbene Drohne auf einer weißen Wolke. Schwatzt pausenlos Tipps und schielt auffällig oft auf Legendäre Lootboxen.",
       "avatar": "assets/characters/navibot-avatar.png",
       "markerColor": "#06B6D4"
     },
@@ -50,7 +50,7 @@
       "role": "recurring_item",
       "name": "Glitch-Thermoskanne",
       "shortLabel": "Beweisstück",
-      "description": "Gelbe Metallkanne mit grünem Warp-Pipe-Kragen, !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss.",
+      "description": "Gelbe Metallkanne mit !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss, der quer durch die Spielewelten funkt.",
       "avatar": "assets/characters/thermos-avatar.png",
       "markerColor": "#EAB308"
     },
@@ -67,90 +67,72 @@
   "scenes": [
     {
       "id": "01-pilzkoenigreich-kart-stau",
-      "type": "3d-glb",
       "chapter": 1,
       "title": "Pilzkönigreich-Kart-Stau",
-      "world": "Retro-Renninsel 3D",
-      "style": "Pixar 3D · Interaktiv",
+      "world": "All-Star-Rundkurs",
+      "style": "Pixar-3D-Look · 2D",
       "difficulty": 2,
       "difficultyLabel": "★★☆☆☆ Staffel-Auftakt",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig verbuggte 3D-Renninsel gesaugt: Unten blockiert ein Baustellen-Trupp die Zielgerade, oben auf der Regenbogen-Brücke knallt es gewaltig — und irgendwo lauert sogar eine geklaute Poolleiter.",
-      "glb": "assets/scenes/01-pilzkoenigreich-kart-stau/world.glb",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig überdrehte Grand-Prix-Metropole gesaugt: Unten blockiert eine 99-%-Baustelle die Startgerade, oben jagt ein Regenbogen-Korkenzieher ums Stadion, und auf dem Marktplatz blüht ein dubioser Tränke-Schwarzmarkt.",
       "image": "assets/scenes/01-pilzkoenigreich-kart-stau/scene.png",
       "thumb": "assets/scenes/01-pilzkoenigreich-kart-stau/thumb.webp",
-      "cameraZones": [
-        {
-          "id": "overview",
-          "label": "Übersicht",
-          "emoji": "🌐",
-          "pos": [0.0, 11.8, 23.5],
-          "target": [0.0, 0.8, 0.5]
-        },
-        {
-          "id": "pitlane",
-          "label": "Boxengasse",
-          "emoji": "🔧",
-          "pos": [15.5, 5.2, 13.0],
-          "target": [8.2, 0.9, 3.5]
-        },
-        {
-          "id": "grandstand",
-          "label": "Tribüne",
-          "emoji": "🏟️",
-          "pos": [5.8, 6.2, -1.2],
-          "target": [5.8, 1.5, -8.8]
-        },
-        {
-          "id": "rainbow",
-          "label": "Brücke",
-          "emoji": "🌈",
-          "pos": [-2.6, 6.8, 7.8],
-          "target": [0.4, 3.6, -3.5]
-        },
-        {
-          "id": "village",
-          "label": "Dorf",
-          "emoji": "🍄",
-          "pos": [-16.2, 6.0, 11.5],
-          "target": [-8.2, 1.0, 2.0]
-        }
-      ],
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-0.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-1.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-2.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-3.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-0.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-1.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-2.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-3.webp"
+        ]
+      },
       "targets": [
         {
           "id": "niemand",
           "characterId": "niemand",
-          "nodeName": "TARGET_niemand",
-          "zoneId": "village",
           "label": "Herr Niemand",
           "markerColor": "#9F1239",
-          "x": 0.28,
-          "y": 0.58,
-          "radius": 0.05,
-          "hint": "Im burgunderroten Bademantel schlendert er entspannt mit Kaffee auf dem grauen Gehweg zwischen Dorf und Stau."
+          "tier": "hero",
+          "x": 0.397,
+          "y": 0.618,
+          "radius": 0.032,
+          "rx": 0.014,
+          "ry": 0.044,
+          "hint": "Mitten im trubeligen Marktplatz-Viertel (Mitte links) schlendert er im burgunderroten Bademantel mit Kaffee direkt neben dem lila Zelt."
         },
         {
           "id": "thermos",
           "characterId": "thermos",
-          "nodeName": "TARGET_thermos",
-          "zoneId": "pitlane",
           "label": "Glitch-Thermoskanne",
           "markerColor": "#EAB308",
-          "x": 0.80,
-          "y": 0.56,
-          "radius": 0.045,
-          "hint": "Sie funkt lila Pixel direkt auf der hölzernen Werkbank im vorderen Boxengassen-Pavillon."
+          "tier": "hero",
+          "x": 0.809,
+          "y": 0.347,
+          "radius": 0.020,
+          "rx": 0.009,
+          "ry": 0.022,
+          "hint": "Auf der freien Fläche rechts hinter den rot-weißen Boxengassen-Garagen funkt die gelbe Kanne lila Glitch-Pixel."
         },
         {
           "id": "lootbox",
           "characterId": "lootbox",
-          "nodeName": "TARGET_lootbox",
-          "zoneId": "village",
           "label": "Legendäre ?-Block-Lootbox",
           "markerColor": "#F59E0B",
-          "x": 0.14,
-          "y": 0.62,
-          "radius": 0.05,
-          "hint": "Ganz offen, aber gut im Dorfeck geparkt: hinter bzw. neben dem hölzernen Schwarzmarkt-Stand.",
+          "tier": "hero",
+          "x": 0.313,
+          "y": 0.675,
+          "radius": 0.026,
+          "rx": 0.023,
+          "ry": 0.026,
+          "hint": "Direkt links vor dem zwielichtigen lila Tränke-Zelt auf dem Marktplatz glänzt eine goldene ?-Truhe mit 99,99-€-Preisschild.",
           "lootTrophy": {
             "id": "sternen-tuev",
             "name": "Abgelaufener Sternen-TÜV-Aufkleber",
@@ -162,126 +144,113 @@
         {
           "id": "navibot",
           "characterId": "navibot",
-          "nodeName": "TARGET_navibot",
-          "zoneId": "overview",
           "label": "Navi-Bot 404",
           "markerColor": "#06B6D4",
-          "x": 0.56,
-          "y": 0.42,
-          "radius": 0.045,
-          "hint": "Schwebt auf seiner flauschigen weißen Wolke gleich rechts neben dem Start-/Zielbogen."
+          "tier": "hero",
+          "x": 0.616,
+          "y": 0.193,
+          "radius": 0.030,
+          "rx": 0.021,
+          "ry": 0.036,
+          "hint": "Zwischen dem leuchtenden Regenbogen-Looping und der großen Stadion-Tribüne schwebt er auf seiner weißen Wolke."
         },
         {
-          "id": "blue_shell_crash",
-          "nodeName": "TARGET_blue_shell_crash",
-          "zoneId": "overview",
-          "label": "Stachi-Panzer-Crash",
-          "markerColor": "#2563EB",
-          "x": 0.38,
-          "y": 0.72,
-          "radius": 0.06,
-          "hint": "Mitten im vorderen Kart-Stau fliegen zwei bunte Karts in einer gelben Explosionswolke auseinander."
-        },
-        {
-          "id": "schwarzmarkt",
-          "nodeName": "TARGET_schwarzmarkt",
-          "zoneId": "village",
-          "label": "Pilz-Schwarzmarkt-Stand",
-          "markerColor": "#7C3AED",
-          "x": 0.18,
-          "y": 0.52,
-          "radius": 0.065,
-          "hint": "Auf dem Dorfplatz verkauft ein zwielichtiger lila Pilz mit Sonnenbrille leuchtende Tränke und einen Super-Stern."
+          "id": "drachen-koenig",
+          "label": "Drachen-König im 99%-Stau",
+          "markerColor": "#EA580C",
+          "tier": "gag",
+          "x": 0.418,
+          "y": 0.890,
+          "radius": 0.032,
+          "rx": 0.030,
+          "ry": 0.034,
+          "hint": "Ganz hinten im 6-spurigen Stau vor dem 99-%-Zielbogen brüllt ein gepanzerter Riese aus seinem Flammen-Kart."
         },
         {
           "id": "prinzessin",
-          "nodeName": "TARGET_prinzessin",
-          "zoneId": "overview",
           "label": "Gefrustete Prinzessin am Mülleimer",
           "markerColor": "#EC4899",
-          "x": 0.61,
-          "y": 0.68,
-          "radius": 0.055,
-          "hint": "In Rosa reißt sie vor dem rechten Kart-Stau wütend die Arme hoch — die goldene Krone steckt schief in der Mülltonne daneben!"
+          "tier": "gag",
+          "x": 0.770,
+          "y": 0.468,
+          "radius": 0.028,
+          "rx": 0.026,
+          "ry": 0.030,
+          "hint": "Neben der schäumenden Kart-Waschstraße (Mitte rechts) fuchtelt sie wütend in Rosa — ihre goldene Krone steckt schief im Mülleimer."
         },
         {
-          "id": "piranha",
-          "nodeName": "TARGET_piranha",
-          "zoneId": "village",
-          "label": "Piranha-Pflanze in der Röhre",
-          "markerColor": "#DC2626",
-          "x": 0.27,
-          "y": 0.38,
-          "radius": 0.05,
-          "hint": "Neben dem Regenbogen-Aufgang schnappt eine rot-weiße Pflanze aus einer grünen Warp-Pipe."
+          "id": "bbq-bomben",
+          "label": "Bomben am BBQ-Grill",
+          "markerColor": "#334155",
+          "tier": "gag",
+          "x": 0.615,
+          "y": 0.922,
+          "radius": 0.030,
+          "rx": 0.032,
+          "ry": 0.024,
+          "hint": "Unten rechts auf der Picknick-Wiese stehen zwei laufende schwarze Aufzieh-Bomben gefährlich nah am rauchenden Grill."
         },
         {
-          "id": "baustelle",
-          "nodeName": "TARGET_baustelle",
-          "zoneId": "overview",
-          "label": "Baustellen-Pilz-Trupp",
-          "markerColor": "#F97316",
-          "x": 0.49,
-          "y": 0.56,
-          "radius": 0.055,
-          "hint": "Zwei Pilze mit gelben Bauhelmen blockieren mit Schranke und Pylonen genau die Zielgerade."
+          "id": "lila-rivale",
+          "label": "Wütender lila Rivale an der Schloss-Brücke",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.180,
+          "y": 0.442,
+          "radius": 0.022,
+          "rx": 0.015,
+          "ry": 0.024,
+          "hint": "Auf der gepflasterten Schloss-Brücke (Mitte links) fuchtelt ein langer Kerl in Lila wütend mit den Armen über dem Burggraben."
         },
         {
           "id": "tpose",
-          "nodeName": "TARGET_tpose",
-          "zoneId": "pitlane",
           "label": "Grauer T-Pose-Klempner",
           "markerColor": "#64748B",
-          "x": 0.80,
-          "y": 0.72,
-          "radius": 0.05,
-          "hint": "Ein völlig unbemalter grauer Kerl steht stocksteif in T-Pose direkt neben dem 99-%-Glitch-Schild."
+          "tier": "gag",
+          "x": 0.865,
+          "y": 0.361,
+          "radius": 0.028,
+          "rx": 0.019,
+          "ry": 0.032,
+          "hint": "Rechts am Wiesenrand vor der blau leuchtenden Anti-Gravity-Steilkurve steht ein völlig unbemalter grauer Kerl steif in T-Pose."
         },
         {
           "id": "creeper",
-          "nodeName": "TARGET_creeper",
-          "zoneId": "grandstand",
-          "label": "Verirrter Minecraft-Creeper",
+          "label": "Verirrter Block-Gast",
           "markerColor": "#16A34A",
-          "x": 0.68,
-          "y": 0.22,
-          "radius": 0.045,
-          "hint": "Schau mal ganz genau in die mittlere Sitzreihe der Zuschauer-Tribüne — ein eckiger grüner Fan passt dort gar nicht hin!"
-        },
-        {
-          "id": "poolleiter",
-          "nodeName": "TARGET_poolleiter",
-          "zoneId": "pitlane",
-          "label": "Geklaute Sims-Poolleiter",
-          "markerColor": "#10B981",
-          "x": 0.94,
-          "y": 0.64,
-          "radius": 0.05,
-          "hint": "Ganz rechts am Wiesenrand klemmt eine verdächtig bekannte Leiter an der riesigen grünen Warp-Pipe."
+          "tier": "micro",
+          "x": 0.771,
+          "y": 0.120,
+          "radius": 0.015,
+          "rx": 0.011,
+          "ry": 0.017,
+          "hint": "Such genau in der mittleren Sitzreihe der vollbesetzten Stadion-Tribüne oben rechts — ein eckiger grüner Fan passt dort gar nicht hin!"
         },
         {
           "id": "werfer",
-          "nodeName": "TARGET_werfer",
-          "zoneId": "rainbow",
           "label": "Schadenfroher Panzer-Werfer",
           "markerColor": "#0EA5E9",
-          "x": 0.52,
-          "y": 0.24,
-          "radius": 0.055,
-          "hint": "Mitten auf der leuchtenden Regenbogen-Brücke jubelt ein blauer Pilzfahrer — und hält einen blauen Stachi-Panzer hoch!"
+          "tier": "gag",
+          "x": 0.541,
+          "y": 0.180,
+          "radius": 0.034,
+          "rx": 0.024,
+          "ry": 0.041,
+          "hint": "Hoch oben auf dem leuchtenden Regenbogen-Korkenzieher hält ein grinsender Fahrer einen geflügelten blauen Stachi-Panzer über sich!"
         },
         {
           "id": "erstplatzierter",
-          "nodeName": "TARGET_erstplatzierter",
-          "zoneId": "village",
           "requiresTargetId": "werfer",
           "lockedLabel": "🔗 Bonus-Kette: Stachi-Panzer-Rache",
           "label": "Abgeschossener Erstplatzierter",
           "markerColor": "#EAB308",
-          "x": 0.06,
-          "y": 0.72,
-          "radius": 0.055,
-          "hint": "Dreh die Insel ganz nach links unten in den Außenbogen: Ein goldenes Kart raucht kopfüber im Gebüsch!"
+          "tier": "gag",
+          "x": 0.274,
+          "y": 0.806,
+          "radius": 0.028,
+          "rx": 0.028,
+          "ry": 0.028,
+          "hint": "Schau nach links unten vor den großen schwarzen Kettenhund: Dort raucht ein goldenes Kart kopfüber neben der Lava-Kurve!"
         }
       ],
       "storyIntro": {
@@ -289,10 +258,10 @@
           {
             "speakerId": "werfer",
             "speakerName": "Pilz-Rennfahrer",
-            "role": "Regenbogen-Brücke",
+            "role": "Regenbogen-Looping",
             "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/speaker-toad.png",
             "fx": "none",
-            "text": "Tschuldigung, Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
+            "text": "Tschuldigung, 99-%-Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
           },
           {
             "speakerId": "navibot",
@@ -300,7 +269,7 @@
             "role": "Tutorial-Drohne",
             "avatar": "assets/characters/navibot-avatar.png",
             "fx": "none",
-            "text": "HEY! HÖR ZU! Willkommen im 3D-Glitch! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
+            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
           },
           {
             "speakerId": "niemand",

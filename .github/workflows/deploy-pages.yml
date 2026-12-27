@@ -66,11 +66,13 @@ jobs:
             test ! -e ./dist/pages/viewer-3d.js
             test ! -e ./dist/pages/vendor
             test ! -e ./dist/pages/books/herr-niemand-gaming-1
+            test ! -e ./dist/pages/books/herr-niemand-3d-prototyp
             ! grep -qE 'three-importmap|type="importmap"' ./dist/pages/index.html
           else
             test -f ./dist/pages/viewer-3d.js
             test -f ./dist/pages/vendor/three/three.core.js
-            test -f ./dist/pages/books/herr-niemand-gaming-1/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb
+            test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb
+            test -f ./dist/pages/books/herr-niemand-gaming-1/assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-0.webp
           fi
           grep -q 'MEDIA_CACHE' ./dist/pages/sw.js
 
