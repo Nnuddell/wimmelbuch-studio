@@ -72,9 +72,13 @@ test('runTrilogyFreshStartMigration resets legacy progress once, keeps notify op
     'wimmelbuch_hashes_herr-niemand': '{"01":"h1"}',
     'wimmelbuch_scene_badges_herr-niemand': '{"01":"new"}',
     'wimmelbuch_seen_snapshot_v1': '{"version":"v1"}',
+    'wimmelbuch_trilogy_v2_migrated': '1',
+    'wimmelbuch-seen-intros-v1': '["herr-niemand:01-flohmarkt"]',
+    'wimmelbuch_loot_inventory_v1': '{"t1":true}',
     'boss_unlocked_herr_niemand_weltreise': '1',
     'boss_best_time_herr_niemand_weltreise': '12345',
     'wimmelbuch_notify_optin': '1',
+    'wimmelbuch_sound_enabled': '0',
     [INTRO_SEEN_KEY]: '1',
     [TUTORIAL_COACH_DONE_KEY]: '1'
   });
@@ -86,9 +90,14 @@ test('runTrilogyFreshStartMigration resets legacy progress once, keeps notify op
 
   const first = runTrilogyFreshStartMigration(store);
   assert.equal(first.migrated, true);
-  assert.equal(first.removedKeysCount, 9);
+  assert.equal(first.removedKeysCount, 12);
+  assert.equal(TRILOGY_MIGRATION_KEY, 'wimmelbuch_trilogy_v3_migrated');
   assert.equal(store.getItem(TRILOGY_MIGRATION_KEY), '1');
+  assert.equal(store.getItem('wimmelbuch_trilogy_v2_migrated'), null);
+  assert.equal(store.getItem('wimmelbuch-seen-intros-v1'), null);
+  assert.equal(store.getItem('wimmelbuch_loot_inventory_v1'), null);
   assert.equal(store.getItem('wimmelbuch_notify_optin'), '1');
+  assert.equal(store.getItem('wimmelbuch_sound_enabled'), '0');
   assert.equal(store.getItem('wimmelbuch-progress:wo-steckt-leo'), null);
   assert.equal(store.getItem(INTRO_SEEN_KEY), null);
 

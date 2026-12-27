@@ -47,11 +47,34 @@ jobs:
 
       - name: Build PWA bundle
         run: |
-          if [ "${{ github.ref }}" = "refs/heads/dev" ]; then
-            node src/scripts/build-pages.mjs --channel dev --out ./dist/pages
+          if [ "${{ github.ref }}" = "refs/heads/dev" ] || [ "${{ github.base_ref }}" = "dev" ]; then
+            CHANNEL="dev"
           else
-            node src/scripts/build-pages.mjs --channel prod --out ./dist/pages
+            CHANNEL="prod"
           fi
+          echo "PWA_CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+          node src/scripts/build-pages.mjs --channel "$CHANNEL" --out ./dist/pages
+
+      - name: Verify PWA bundle output
+        run: |
+          set -euo pipefail
+          test -f ./dist/pages/index.html
+          test -f ./dist/pages/static-mode.json
+          test -f ./dist/pages/sw.js
+          if [ "$PWA_CHANNEL" = "prod" ]; then
+            test ! -e ./dist/pages/qa-mode.js
+            test ! -e ./dist/pages/viewer-3d.js
+            test ! -e ./dist/pages/vendor
+            test ! -e ./dist/pages/books/herr-niemand-gaming-1
+            test ! -e ./dist/pages/books/herr-niemand-3d-prototyp
+            ! grep -qE 'three-importmap|type="importmap"' ./dist/pages/index.html
+          else
+            test -f ./dist/pages/viewer-3d.js
+            test -f ./dist/pages/vendor/three/three.core.js
+            test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb
+            test -f ./dist/pages/books/herr-niemand-gaming-1/assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-0.webp
+          fi
+          grep -q 'MEDIA_CACHE' ./dist/pages/sw.js
 
       - name: Setup Pages (prod)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

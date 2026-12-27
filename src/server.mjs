@@ -127,6 +127,8 @@ async function listBooks() {
       const totalTargets = mainScenes.reduce((sum, s) => sum + (Array.isArray(s.targets) ? s.targets.length : 0), 0);
       books.push({
         id: entry.name,
+        season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
+        seasonTitle: cfg.meta?.seasonTitle || '',
         order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
         isTutorial: Boolean(cfg.meta?.isTutorial),
         hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),
@@ -134,6 +136,13 @@ async function listBooks() {
         subtitle: cfg.meta?.subtitle || '',
         badgeText: cfg.cover?.badgeText || '',
         coverLayout: cfg.cover?.layout || 'full',
+        primaryColor: cfg.theme?.primaryColor || '#881337',
+        accentColor: cfg.theme?.accentColor || '#D97706',
+        paperColor: cfg.theme?.paperColor || '#FAF8F3',
+        spineTitle: cfg.cover?.spineTitle || cfg.meta?.title || entry.name,
+        spineTag: cfg.cover?.spineTag || '',
+        author: cfg.meta?.author || '',
+        devOnly: Boolean(cfg.meta?.devOnly),
         sceneCount: mainScenes.length,
         totalTargets,
         scenes: mainScenes.map((s) => ({ id: s.id })),
@@ -143,7 +152,7 @@ async function listBooks() {
       // Unvollständige Ordner überspringen
     }
   }
-  books.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'de'));
+  books.sort((a, b) => a.season - b.season || a.order - b.order || a.id.localeCompare(b.id, 'de'));
   return books;
 }
 

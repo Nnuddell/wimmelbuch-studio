@@ -1,0 +1,288 @@
+{
+  "id": "herr-niemand-gaming-1",
+  "meta": {
+    "season": 2,
+    "seasonTitle": "Staffel II · Die Glitch-Akten",
+    "order": 1,
+    "devOnly": true,
+    "title": "Herr Niemand – Spieler Eins (Ohne Handbuch)",
+    "subtitle": "8 Gaming-Welten zwischen Retro-Rennstrecke & Götter-Prügelei",
+    "author": "Wimmelbuch Studio · Patch 01",
+    "dedication": "Für alle, die schon auf der ersten Regenbogen-Kurve den blauen Panzer abbekommen.",
+    "language": "de"
+  },
+  "theme": {
+    "primaryColor": "#DC2626",
+    "accentColor": "#F59E0B",
+    "paperColor": "#0F172A"
+  },
+  "cover": {
+    "image": "assets/cover.png",
+    "layout": "full",
+    "badgeText": "PATCH 01 · RETRO & FANTASY",
+    "spineTitle": "Spieler Eins",
+    "spineTag": "PATCH 01"
+  },
+  "intro": {
+    "heading": "Willkommen im Spielmodul!",
+    "rulesTitle": "So spielst du:",
+    "rules": "Finde <b>Herr Niemand</b>, die <b>Glitch-Thermoskanne</b>, <b>Navi-Bot 404</b>, die <b>Legendäre ?-Lootbox</b> und <b>8 weitere Gaming-Gags</b> im riesigen <b>6400×3600</b>-Panorama!"
+  },
+  "characters": [
+    {
+      "id": "niemand",
+      "role": "protagonist",
+      "name": "Herr Niemand",
+      "shortLabel": "Zielperson",
+      "description": "Im burgunderroten Frottee-Bademantel mit Schachbrett-Ärmeln, Kaffee & 3-Streifen-Adiletten — mitten ins verbuggte Spielmodul geglitcht!",
+      "avatar": "assets/characters/niemand-avatar.png",
+      "markerColor": "#9F1239"
+    },
+    {
+      "id": "navibot",
+      "role": "companion",
+      "name": "Navi-Bot 404",
+      "shortLabel": "Tutorial-Drohne",
+      "description": "Hyperaktive cyanfarbene Drohne auf einer weißen Wolke. Schwatzt pausenlos Tipps und schielt auffällig oft auf Legendäre Lootboxen.",
+      "avatar": "assets/characters/navibot-avatar.png",
+      "markerColor": "#06B6D4"
+    },
+    {
+      "id": "thermos",
+      "role": "recurring_item",
+      "name": "Glitch-Thermoskanne",
+      "shortLabel": "Beweisstück",
+      "description": "Gelbe Metallkanne mit !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss, der quer durch die Spielewelten funkt.",
+      "avatar": "assets/characters/thermos-avatar.png",
+      "markerColor": "#EAB308"
+    },
+    {
+      "id": "lootbox",
+      "role": "recurring_item",
+      "name": "Legendäre ?-Block-Lootbox",
+      "shortLabel": "Schatztruhe",
+      "description": "Prunkvolle goldene ?-Block-Truhe mit 99,99-€-Preisschild. Beim Finden schenkt sie dir ein streng limitiertes Müll-Item!",
+      "avatar": "assets/characters/lootbox-avatar.png",
+      "markerColor": "#F59E0B"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "01-pilzkoenigreich-kart-stau",
+      "chapter": 1,
+      "title": "Pilzkönigreich-Kart-Stau",
+      "world": "All-Star-Rundkurs",
+      "style": "Pixar-3D-Look · 2D",
+      "difficulty": 2,
+      "difficultyLabel": "★★☆☆☆ Staffel-Auftakt",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig überdrehte Grand-Prix-Metropole gesaugt: Unten blockiert eine 99-%-Baustelle die Startgerade, oben jagt ein Regenbogen-Korkenzieher ums Stadion, und auf dem Marktplatz blüht ein dubioser Tränke-Schwarzmarkt.",
+      "image": "assets/scenes/01-pilzkoenigreich-kart-stau/scene.png",
+      "thumb": "assets/scenes/01-pilzkoenigreich-kart-stau/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-0.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-1.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-2.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-3.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-0.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-1.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-2.webp",
+          "assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.397,
+          "y": 0.618,
+          "radius": 0.032,
+          "rx": 0.014,
+          "ry": 0.044,
+          "hint": "Mitten im trubeligen Marktplatz-Viertel (Mitte links) schlendert er im burgunderroten Bademantel mit Kaffee direkt neben dem lila Zelt."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.761,
+          "y": 0.313,
+          "radius": 0.030,
+          "rx": 0.015,
+          "ry": 0.036,
+          "hint": "Direkt hinter den rot-weißen Boxengassen-Garagen steht die gelbe Kanne mit !-Warndreieck und funkt lila Glitch-Pixel."
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.313,
+          "y": 0.675,
+          "radius": 0.026,
+          "rx": 0.023,
+          "ry": 0.026,
+          "hint": "Direkt links vor dem zwielichtigen lila Tränke-Zelt auf dem Marktplatz glänzt eine goldene ?-Truhe mit 99,99-€-Preisschild.",
+          "lootTrophy": {
+            "id": "sternen-tuev",
+            "name": "Abgelaufener Sternen-TÜV-Aufkleber",
+            "rarity": "Legendär (wertlos)",
+            "emoji": "⭐",
+            "flavor": "Seit 1996 abgelaufen – berechtigt trotzdem zum Falschparken auf Regenbogen-Strecken."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.616,
+          "y": 0.193,
+          "radius": 0.030,
+          "rx": 0.021,
+          "ry": 0.036,
+          "hint": "Zwischen dem leuchtenden Regenbogen-Looping und der großen Stadion-Tribüne schwebt er auf seiner weißen Wolke."
+        },
+        {
+          "id": "drachen-koenig",
+          "label": "Drachen-König im 99%-Stau",
+          "markerColor": "#EA580C",
+          "tier": "gag",
+          "x": 0.418,
+          "y": 0.890,
+          "radius": 0.032,
+          "rx": 0.030,
+          "ry": 0.034,
+          "hint": "Ganz hinten im 6-spurigen Stau vor dem 99-%-Zielbogen brüllt ein gepanzerter Riese aus seinem Flammen-Kart."
+        },
+        {
+          "id": "prinzessin",
+          "label": "Gefrustete Prinzessin am Mülleimer",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.770,
+          "y": 0.468,
+          "radius": 0.028,
+          "rx": 0.026,
+          "ry": 0.030,
+          "hint": "Neben der schäumenden Kart-Waschstraße (Mitte rechts) fuchtelt sie wütend in Rosa — ihre goldene Krone steckt schief im Mülleimer."
+        },
+        {
+          "id": "bbq-bomben",
+          "label": "Bomben am BBQ-Grill",
+          "markerColor": "#334155",
+          "tier": "gag",
+          "x": 0.615,
+          "y": 0.922,
+          "radius": 0.030,
+          "rx": 0.032,
+          "ry": 0.024,
+          "hint": "Unten rechts auf der Picknick-Wiese stehen zwei laufende schwarze Aufzieh-Bomben gefährlich nah am rauchenden Grill."
+        },
+        {
+          "id": "lila-rivale",
+          "label": "Lila Rivale & Strafzettel-Polizist",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.172,
+          "y": 0.440,
+          "radius": 0.025,
+          "rx": 0.025,
+          "ry": 0.025,
+          "hint": "Auf der gepflasterten Schloss-Brücke (Mitte links) streitet ein langer Kerl in Lila mit einem Schildkröten-Polizisten, der ihm gerade ein Knöllchen schreibt."
+        },
+        {
+          "id": "tpose",
+          "label": "Grauer T-Pose-Klempner",
+          "markerColor": "#64748B",
+          "tier": "gag",
+          "x": 0.865,
+          "y": 0.361,
+          "radius": 0.028,
+          "rx": 0.019,
+          "ry": 0.032,
+          "hint": "Rechts am Wiesenrand vor der blau leuchtenden Anti-Gravity-Steilkurve steht ein völlig unbemalter grauer Kerl steif in T-Pose."
+        },
+        {
+          "id": "creeper",
+          "label": "Verirrter Block-Gast",
+          "markerColor": "#16A34A",
+          "tier": "micro",
+          "x": 0.771,
+          "y": 0.120,
+          "radius": 0.015,
+          "rx": 0.011,
+          "ry": 0.017,
+          "hint": "Such genau in der mittleren Sitzreihe der vollbesetzten Stadion-Tribüne oben rechts — ein eckiger grüner Fan passt dort gar nicht hin!"
+        },
+        {
+          "id": "werfer",
+          "label": "Schadenfroher Panzer-Werfer",
+          "markerColor": "#0EA5E9",
+          "tier": "gag",
+          "x": 0.541,
+          "y": 0.180,
+          "radius": 0.034,
+          "rx": 0.024,
+          "ry": 0.041,
+          "hint": "Hoch oben auf dem leuchtenden Regenbogen-Korkenzieher hält ein grinsender Fahrer einen geflügelten blauen Stachi-Panzer über sich!"
+        },
+        {
+          "id": "erstplatzierter",
+          "requiresTargetId": "werfer",
+          "lockedLabel": "🔗 Bonus-Kette: Stachi-Panzer-Rache",
+          "label": "Abgeschossener Erstplatzierter",
+          "markerColor": "#EAB308",
+          "tier": "gag",
+          "x": 0.274,
+          "y": 0.806,
+          "radius": 0.028,
+          "rx": 0.028,
+          "ry": 0.028,
+          "hint": "Schau nach links unten vor den großen schwarzen Kettenhund: Dort raucht ein goldenes Kart kopfüber neben der Lava-Kurve!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "werfer",
+            "speakerName": "Pilz-Rennfahrer",
+            "role": "Regenbogen-Looping",
+            "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/speaker-toad.png",
+            "fx": "none",
+            "text": "Tschuldigung, 99-%-Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/characters/navibot-avatar.png",
+            "fx": "none",
+            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/characters/niemand-avatar.png",
+            "fx": "none",
+            "text": "Mir egal, wer hier wen abschießt. Ich trinke erstmal meinen Kaffee im Bademantel aus."
+          }
+        ]
+      }
+    }
+  ]
+}

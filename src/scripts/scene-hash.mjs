@@ -14,11 +14,13 @@ function round4(value) {
  */
 export async function computeSceneContentHash(bookDir, scene) {
   const hash = createHash('sha256');
-  const tileItems = Array.isArray(scene?.tiles?.items) && scene.tiles.items.length > 0
-    ? scene.tiles.items
-    : scene?.image
-      ? [scene.image]
-      : [];
+  const tileItems = scene?.glb
+    ? [scene.glb]
+    : Array.isArray(scene?.tiles?.items) && scene.tiles.items.length > 0
+      ? scene.tiles.items
+      : scene?.image
+        ? [scene.image]
+        : [];
 
   for (const rel of tileItems) {
     hash.update(String(rel));
@@ -44,6 +46,8 @@ export async function computeSceneContentHash(bookDir, scene) {
       if (t?.rx !== undefined && t?.rx !== null) entry.rx = round4(t.rx);
       if (t?.ry !== undefined && t?.ry !== null) entry.ry = round4(t.ry);
       if (t?.rot !== undefined && t?.rot !== null && Number(t.rot) !== 0) entry.rot = round4(t.rot);
+      if (t?.nodeName) entry.nodeName = String(t.nodeName);
+      if (t?.zoneId) entry.zoneId = String(t.zoneId);
       return entry;
     })
     .sort((a, b) => a.id.localeCompare(b.id));

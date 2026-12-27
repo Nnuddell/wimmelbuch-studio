@@ -202,13 +202,14 @@ export function isBackupStorageKey(key) {
     k.startsWith('boss_victory_') ||
     k.startsWith('boss_best_time_') ||
     k.startsWith('wimmelbuch_boss_') ||
-    k === 'wimmelbuch_trilogy_v2_migrated' ||
+    /^wimmelbuch_trilogy_v\d+_migrated$/.test(k) ||
     k === 'wimmelbuch_unlocked_books' ||
     k === 'wimmelbuch_freeplay_all' ||
     k === 'wimmelbuch_last_book' ||
     k === 'wimmelbuch_intro_seen' ||
     k === 'wimmelbuch_tutorial_coach_done' ||
-    k === 'wimmelbuch-seen-intros-v1'
+    k === 'wimmelbuch-seen-intros-v1' ||
+    k === 'wimmelbuch_loot_inventory_v1'
   );
 }
 

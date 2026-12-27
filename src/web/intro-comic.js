@@ -1,30 +1,30 @@
 import { escapeHtml } from './updates.js';
 import { createStoryVoicePlayer, playPigeonCooSfx, unlockStoryAudio } from './story-intro.js';
 
-const INTRO_PAGES = [
+export const INTRO_PAGES = [
   {
     id: 'monday',
     tag: 'MONTAG · 08:01 UHR',
     title: 'Genug Bürokratie.',
-    copy: 'Aktenberge, Dauerregen und Wartemarke 4.712. Genau jetzt beschließt Herr Niemand: Das war’s.'
+    copy: 'Montag, 08:01. Aktenberge, Dauerregen, Wartemarke 4712. Reicht jetzt.'
   },
   {
     id: 'bathrobe',
     tag: 'MONTAG · 08:03 UHR',
     title: 'Dienstschluss für immer.',
-    copy: 'Krawatte weg, burgunderroter Bademantel an. Kaffee, leuchtender Alukoffer und eine seltsam brummende gelbe Thermoskanne – mehr braucht niemand.'
+    copy: 'Krawatte ab, Bademantel an. Kaffee, Alukoffer und die brummende gelbe Thermoskanne – mehr braucht kein Mensch.'
   },
   {
     id: 'pigeon',
     tag: 'MONTAG · 08:05 UHR',
     title: 'Komplizin gefunden.',
-    copy: 'Vor der Haustür landet Taube 47 mit verspiegelter Sonnenbrille auf seiner Schulter. Kein Wort nötig – der Pakt steht.'
+    copy: 'Vor der Haustür landet Taube 47. Sonnenbrille auf, Blick sagt alles – wir sind im Geschäft.'
   },
   {
     id: 'portal',
     tag: 'ZEITRISS · JETZT',
     title: 'Ab durch alle Epochen!',
-    copy: 'Plötzlich reißt ein wirbelnder Zeitriss das Trio mitten ins Wimmelbuch-Chaos. Schalte Buch für Buch frei – los geht’s mit dem Prolog!'
+    copy: 'Und dann reißt dieser Zeitriss auf. Na wunderbar – auf durch alle Epochen. Fangen wir erstmal im Treppenhaus an.'
   }
 ];
 

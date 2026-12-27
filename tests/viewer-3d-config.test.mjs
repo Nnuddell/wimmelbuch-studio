@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
+import { discoverBooks } from '../src/scripts/discover-books.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+const PROTO_DIR = path.join(PROJECT_ROOT, 'books', 'herr-niemand-3d-prototyp');
+const S2_2D_DIR = path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1');
+const GLB_REL = 'assets/scenes/01-pilzkoenigreich-kart-stau/world.glb';
+
+test('herr-niemand-3d-prototyp config archives frozen devOnly 3D world accurately', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(PROTO_DIR, 'book.config.json'), 'utf8'));
+  assert.equal(cfg.id, 'herr-niemand-3d-prototyp');
+  assert.equal(cfg.meta?.season, 99);
+  assert.equal(cfg.meta?.devOnly, true);
+
+  const scene = cfg.scenes?.[0];
+  assert.ok(scene, 'missing first scene');
+  assert.equal(scene.type, '3d-glb');
+  assert.equal(scene.glb, GLB_REL);
+  assert.equal(scene.cameraZones?.length, 5);
+  assert.equal(scene.targets?.length, 14);
+
+  const zoneIds = new Set(scene.cameraZones.map((z) => z.id));
+  for (const t of scene.targets) {
+    assert.ok(t.nodeName && t.nodeName.startsWith('TARGET_'), `bad nodeName for ${t.id}`);
+    assert.ok(zoneIds.has(t.zoneId), `unknown zoneId "${t.zoneId}" for ${t.id}`);
+  }
+
+  const lootbox = scene.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox?.lootTrophy?.id, 'sternen-tuev');
+
+  const first = scene.targets.find((t) => t.id === 'erstplatzierter');
+  assert.equal(first?.requiresTargetId, 'werfer');
+});
+
+test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurately', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(S2_2D_DIR, 'book.config.json'), 'utf8'));
+  assert.equal(cfg.id, 'herr-niemand-gaming-1');
+  assert.equal(cfg.meta?.season, 2);
+  assert.equal(cfg.meta?.devOnly, true);
+
+  const scene = cfg.scenes?.[0];
+  assert.ok(scene, 'missing first scene');
+  assert.equal(scene.type, undefined);
+  assert.equal(scene.tiles?.items?.length, 8);
+  assert.equal(scene.tiles?.width, 6400);
+  assert.equal(scene.tiles?.height, 3600);
+  assert.equal(scene.targets?.length, 12);
+
+  const lootbox = scene.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox?.lootTrophy?.id, 'sternen-tuev');
+
+  const first = scene.targets.find((t) => t.id === 'erstplatzierter');
+  assert.equal(first?.requiresTargetId, 'werfer');
+});
+
+test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
+  const cfg = JSON.parse(await fs.readFile(path.join(PROTO_DIR, 'book.config.json'), 'utf8'));
+  const glbBuf = await fs.readFile(path.join(PROTO_DIR, GLB_REL));
+  assert.equal(glbBuf.subarray(0, 4).toString('ascii'), 'glTF');
+  assert.ok(glbBuf.length < 15 * 1024 * 1024, `world.glb too big: ${glbBuf.length} bytes`);
+
+  const jsonChunkLen = glbBuf.readUInt32LE(12);
+  const jsonChunkType = glbBuf.subarray(16, 20).toString('ascii');
+  assert.equal(jsonChunkType, 'JSON');
+  const gltfJson = JSON.parse(glbBuf.subarray(20, 20 + jsonChunkLen).toString('utf8'));
+  assert.ok(gltfJson.extensionsUsed?.includes('EXT_texture_webp'), 'expected EXT_texture_webp');
+
+  const nodeNames = new Set((gltfJson.nodes || []).map((n) => n.name).filter(Boolean));
+  for (const t of cfg.scenes[0].targets) {
+    assert.ok(nodeNames.has(t.nodeName), `GLB missing node "${t.nodeName}"`);
+  }
+});
+
+test('3D viewer and Three.js vendor stay strictly isolated to dev channel', async () => {
+  const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
+  assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/viewer-3d\.js['"]/m);
+  assert.match(appCode, /import\(['"]\.\/viewer-3d\.js['"]\)/);
+
+  const rawHtml = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  const prodHtml = stripChannelOnlyHtml(rawHtml, { isDev: false, includeStudio: false });
+  const devHtml = stripChannelOnlyHtml(rawHtml, { isDev: true, includeStudio: false });
+  assert.equal(prodHtml.includes('three-importmap'), false);
+  assert.equal(prodHtml.includes('type="importmap"'), false);
+  assert.equal(devHtml.includes('type="importmap"'), true);
+
+  const books = await discoverBooks(PROJECT_ROOT);
+  assert.equal(books[0]?.id, 'herr-niemand-tutorial');
+
+  const vendorRoot = path.join(PROJECT_ROOT, 'src', 'web', 'vendor', 'three');
+  const requiredVendor = [
+    'three.core.js',
+    'three.module.js',
+    'addons/controls/OrbitControls.js',
+    'addons/environments/RoomEnvironment.js',
+    'addons/loaders/GLTFLoader.js',
+    'addons/utils/BufferGeometryUtils.js',
+    'addons/utils/SkeletonUtils.js'
+  ];
+  for (const rel of requiredVendor) {
+    await fs.access(path.join(vendorRoot, rel));
+  }
+});

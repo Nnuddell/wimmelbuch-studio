@@ -1,0 +1,67 @@
+{
+  "bookId": "herr-niemand-gaming-1",
+  "styleName": "Stil A — Theatrical 3D CGI Panorama (in 2D)",
+  "renderMedium": "2D high-resolution 6400x3600 (5x5 tiled + HD character patches)",
+  "styleAnchor": "Vibrant theatrical 3D CGI animated feature-film aesthetic with clean rounded proportions, rich tactile materials (soft terrycloth, glossy enameled plastic, brushed metal, woven canvas, painted cobblestone, plush foliage), crisp ambient occlusion, soft contact shadows, and consistent warm golden afternoon sunlight coming from the upper-left at 45 degrees. High micro-clarity, saturated yet balanced palette, zero painterly smears, zero flat 2D outlines.",
+  "lighting": {
+    "direction": "upper-left 45deg",
+    "temperature": "warm golden afternoon daylight",
+    "shadows": "soft crisp contact shadows pointing lower-right"
+  },
+  "palette": {
+    "dominant": ["#2563EB", "#16A34A", "#F59E0B", "#DC2626", "#9F1239", "#7C3AED"],
+    "neutrals": ["#F8FAFC", "#CBD5E1", "#334155", "#0F172A"]
+  },
+  "noTextRule": "Icons, symbols (?, !, stars, stripes, checkers) and bold numerals (99%, 404) only. No small letters, brand names, or gibberish signs.",
+  "uniqueHeroes": [
+    {
+      "id": "niemand",
+      "description": "single man in burgundy terrycloth bathrobe with checkerboard sleeve trim, dark turtleneck, retro sunglasses, white socks with 3-stripe slide sandals, holding a warm coffee mug"
+    },
+    {
+      "id": "thermos",
+      "description": "single yellow metallic thermos flask with black exclamation-triangle emblem and a glowing violet-cyan pixel crack"
+    },
+    {
+      "id": "lootbox",
+      "description": "single ornate golden question-mark treasure chest with a small hanging price tag"
+    },
+    {
+      "id": "navibot",
+      "description": "single hyperactive small cyan floating helper drone perched on a fluffy white cloud"
+    }
+  ],
+  "forbiddenPromptWords": [
+    "Mario",
+    "Luigi",
+    "Waluigi",
+    "Peach",
+    "Rosalina",
+    "Bowser",
+    "Donkey Kong",
+    "Diddy Kong",
+    "Toad",
+    "Shy Guy",
+    "Koopa",
+    "Creeper",
+    "Minecraft",
+    "Pixar",
+    "Nintendo",
+    "Disney",
+    "bomb",
+    "Bob-omb",
+    "explosion",
+    "gun",
+    "weapon",
+    "blood",
+    "nude"
+  ],
+  "qcThresholds": {
+    "maxSoftTiles": 0,
+    "maxOverlaps": 0,
+    "maxEdgeClips": 0,
+    "maxBigCircles": 0,
+    "maxLowContrast": 0,
+    "recommendedFeatherPx": 28
+  }
+}

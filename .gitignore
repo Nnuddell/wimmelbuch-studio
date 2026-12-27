@@ -12,3 +12,7 @@ scratch/
 Thumbs.db
 .env
 .env.*
+
+assets-3d/**/*.blend
+assets-3d/**/*.blend1
+books/*/prompts.json

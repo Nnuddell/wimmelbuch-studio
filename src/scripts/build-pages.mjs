@@ -62,6 +62,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
   const entries = await fs.readdir(src, { withFileTypes: true });
   const copied = [];
   const hasTilesDir = entries.some((e) => e.isDirectory() && e.name === 'tiles');
+  const hasGlb = entries.some((e) => !e.isDirectory() && e.name.toLowerCase().endsWith('.glb'));
 
   for (const entry of entries) {
     const srcPath = path.join(src, entry.name);
@@ -75,7 +76,7 @@ async function copyDirFiltered(src, dest, relPrefix = '') {
       if (entry.name === 'base.png' || entry.name.endsWith('-sheet.png') || entry.name.endsWith('.tmp.png')) {
         continue;
       }
-      if (entry.name === 'scene.png' && hasTilesDir) {
+      if (entry.name === 'scene.png' && (hasTilesDir || hasGlb)) {
         continue;
       }
       await fs.copyFile(srcPath, destPath);
@@ -181,7 +182,35 @@ function extractStaticRelativeImports(code) {
   return [...imports];
 }
 
+export function parsePublishedPreviewNames(content) {
+  const names = new Set();
+  for (const rawLine of String(content || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (!line.includes('..') && !line.includes('/') && !line.includes('\\')) {
+      names.add(line);
+    }
+  }
+  return names;
+}
+
+export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = false } = {}) {
+  let out = String(html || '');
+  const processGroup = (group, keep) => {
+    const blockRe = new RegExp(
+      `[ \\t]*<!--\\s*${group}:START:([\\w-]+)\\s*-->([\\s\\S]*?)<!--\\s*${group}:END:\\1\\s*-->[ \\t]*\\r?\\n?`,
+      'g'
+    );
+    out = out.replace(blockRe, (_, _name, inner) => (keep ? inner : ''));
+  };
+  processGroup('STUDIO-ONLY', includeStudio);
+  processGroup('DEV-ONLY', isDev);
+  out = out.replace(/\n{3,}/g, '\n\n');
+  return out;
+}
+
 async function buildPages() {
+  const { channel, isDev } = BUILD_OPTS;
   await fs.rm(OUT_DIR, { recursive: true, force: true });
   await fs.mkdir(OUT_DIR, { recursive: true });
 
@@ -189,16 +218,28 @@ async function buildPages() {
   const webSrc = path.join(PROJECT_ROOT, 'src', 'web');
   let rawIndexHtml = '';
   const copiedWebJs = [];
+  const copiedVendorJs = [];
   for (const entry of await fs.readdir(webSrc, { withFileTypes: true })) {
     const s = path.join(webSrc, entry.name);
     const d = path.join(OUT_DIR, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === 'preview' || entry.name === 'previews') continue;
+      if (entry.name === 'vendor') {
+        if (!isDev) continue;
+        const copied = await copyDirFiltered(s, d, entry.name);
+        for (const rel of copied) {
+          if (rel.endsWith('.js')) copiedVendorJs.push(rel);
+        }
+        continue;
+      }
       await copyDirFiltered(s, d);
     } else if (entry.name === 'index.html') {
-      rawIndexHtml = await fs.readFile(s, 'utf8');
+      rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
+      continue;
+    } else if ((entry.name === 'qa-mode.js' || entry.name === 'viewer-3d.js') && !isDev) {
+      // Prüf-Modus & 3D-Viewer werden im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
       await fs.copyFile(s, d);
@@ -206,17 +247,20 @@ async function buildPages() {
     }
   }
 
-  // 1b) Optionale Entwurfs-Vorschauen (previews/<slug>/ nur bei explizitem Opt-in, nie im SW-Precache)
+  // 1b) Optionale Entwurfs-Vorschauen (strikt NUR im DEV-Kanal & explizite Allow-List in previews/PUBLISH, nie im SW-Precache)
   const previewsDir = path.join(PROJECT_ROOT, 'previews');
-  const includePreviews =
-    process.argv.includes('--include-previews') ||
-    process.env.INCLUDE_PREVIEWS === '1' ||
-    (await exists(path.join(previewsDir, 'PUBLISH')));
-  if (includePreviews && (await exists(previewsDir))) {
+  const includeAllPreviews =
+    isDev && (process.argv.includes('--include-previews') || process.env.INCLUDE_PREVIEWS === '1');
+  const publishListPath = path.join(previewsDir, 'PUBLISH');
+  const allowedPreviewNames =
+    isDev && !includeAllPreviews && (await exists(publishListPath))
+      ? parsePublishedPreviewNames(await fs.readFile(publishListPath, 'utf8'))
+      : null;
+  if (isDev && (includeAllPreviews || (allowedPreviewNames && allowedPreviewNames.size > 0)) && (await exists(previewsDir))) {
     for (const entry of await fs.readdir(previewsDir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
-      }
+      if (!entry.isDirectory()) continue;
+      if (!includeAllPreviews && !allowedPreviewNames.has(entry.name)) continue;
+      await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
     }
   }
 
@@ -231,9 +275,11 @@ async function buildPages() {
     './progression.js',
     './intro-comic.js',
     './story-intro.js',
+    './season2-mechanics.js',
     './tutorial-coach.js',
-    './qa-mode.js',
+    ...(isDev ? ['./qa-mode.js', './viewer-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
+    './bookshelf-ui.js',
     './boss-logic.js',
     './boss-mode.js',
     './app.js',
@@ -254,7 +300,18 @@ async function buildPages() {
     }
   }
 
-  const discoveredBooks = await discoverBooks(PROJECT_ROOT);
+  // Regal- & Sammelbild-Assets: Wohnung + Staffel I überall, Staffel II strikt NUR in DEV
+  if (!isDev) {
+    await fs.rm(path.join(OUT_DIR, 'assets', 'shelf', 'season2-spines.webp'), { force: true });
+  }
+  for (const shelfAsset of ['apartment-bg.webp', 'season1-spines.webp', ...(isDev ? ['season2-spines.webp'] : [])]) {
+    const shelfRel = `assets/shelf/${shelfAsset}`;
+    if (await exists(path.join(OUT_DIR, shelfRel))) {
+      precacheUrls.add(`./${shelfRel}`);
+    }
+  }
+
+  const discoveredBooks = (await discoverBooks(PROJECT_ROOT)).filter((b) => isDev || !b.config?.meta?.devOnly);
   const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';
 
   for (const bookEntry of discoveredBooks) {
@@ -296,6 +353,8 @@ async function buildPages() {
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     booksMeta.push({
       id: bookId,
+      season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
+      seasonTitle: cfg.meta?.seasonTitle || '',
       order: Number.isFinite(Number(cfg.meta?.order)) ? Number(cfg.meta.order) : 99,
       isTutorial: Boolean(cfg.meta?.isTutorial),
       hasBoss: Boolean((cfg.scenes || []).some((s) => s?.secretBonus && s?.boss)),
@@ -304,6 +363,13 @@ async function buildPages() {
       badgeText: cfg.cover?.badgeText || '',
       cover: cfg.cover?.image ? `${basePrefix}/${cfg.cover.image}` : '',
       coverLayout: cfg.cover?.layout || 'full',
+      primaryColor: cfg.theme?.primaryColor || '#881337',
+      accentColor: cfg.theme?.accentColor || '#D97706',
+      paperColor: cfg.theme?.paperColor || '#FAF8F3',
+      spineTitle: cfg.cover?.spineTitle || cfg.meta?.title || bookId,
+      spineTag: cfg.cover?.spineTag || '',
+      author: cfg.meta?.author || '',
+      devOnly: Boolean(cfg.meta?.devOnly),
       sceneCount: scenesMeta.length,
       totalTargets: totalMainTargets,
       scenes: scenesMeta
@@ -341,15 +407,11 @@ async function buildPages() {
         if (line.avatar && (await exists(path.join(bookDest, line.avatar)))) {
           precacheUrls.add(`${basePrefix}/${line.avatar}`);
         }
-        if (line.audio && (await exists(path.join(bookDest, line.audio)))) {
-          precacheUrls.add(`${basePrefix}/${line.audio}`);
-        }
       }
     }
   }
 
   // 3) Versionierung, index.html, static-mode.json & version.json
-  const { channel, isDev } = BUILD_OPTS;
   const now = new Date();
   const builtAt = now.toISOString();
   const pad = (n) => String(n).padStart(2, '0');
@@ -406,7 +468,8 @@ async function buildPages() {
       short_name: isDev ? 'Niemand DEV' : 'Herr Niemand',
       description: 'Interaktive Wimmelbücher – auch offline im Vollbild spielbar.',
       lang: 'de',
-      display: 'standalone',
+      display: 'fullscreen',
+      display_override: ['fullscreen', 'standalone'],
       orientation: 'any',
       start_url: './',
       scope: './',
@@ -421,7 +484,7 @@ async function buildPages() {
   );
 
   // 5b) Sicherstellen, dass jeder statische relative ESM-Import der PWA-Laufzeit existiert und in PRECACHE_URLS steht
-  for (const jsFile of copiedWebJs) {
+  for (const jsFile of [...copiedWebJs, ...copiedVendorJs]) {
     const jsPath = path.join(OUT_DIR, jsFile);
     const code = await fs.readFile(jsPath, 'utf8');
     for (const relImport of extractStaticRelativeImports(code)) {
@@ -439,23 +502,26 @@ async function buildPages() {
     }
   }
 
-  // 6) Service Worker (Network-First für App-Shell & Configs, Network-Only für version.json, Cache-First für Bilder + Periodic Background Sync)
+  // 6) Service Worker (Zweistufiger Cache: SHELL_CACHE wird bei Updates erneuert, MEDIA_CACHE für Kacheln/MP3/GLB bleibt erhalten)
   const cachePrefix = isDev ? 'wimmelbuch-pwa-dev-' : 'wimmelbuch-pwa-';
+  const mediaCacheName = isDev ? 'wimmelbuch-media-dev-v1' : 'wimmelbuch-media-v1';
   const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
   const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
   const notifyTag = isDev ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
   const devBypassLine = isDev ? '' : "\n  if (url.pathname.includes('/dev/')) return;";
   const activateFilterExpr = isDev
-    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`
-    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== CACHE_NAME`;
+    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`
+    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`;
 
   const swSource = `const CHANNEL = ${JSON.stringify(channel)};
 const APP_VERSION = ${JSON.stringify(appVersion)};
 const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
-const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
+const SHELL_CACHE = CACHE_PREFIX + APP_VERSION;
+const MEDIA_CACHE = ${JSON.stringify(mediaCacheName)};
 const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
+const INSTALL_BATCH_SIZE = 8;
 
 function isNetworkFirstRequest(req, url) {
   if (req.mode === 'navigate') return true;
@@ -468,6 +534,32 @@ function isNetworkFirstRequest(req, url) {
     p.endsWith('/book.config.json') ||
     p.endsWith('/manifest.webmanifest')
   );
+}
+
+async function fetchWithRetry(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(new Request(url, { cache: 'reload' }));
+      if (res && res.ok) return res;
+    } catch {
+      // Kurz warten und 1× wiederholen
+    }
+  }
+  return null;
+}
+
+async function precacheInBatches(cache, urls) {
+  for (let i = 0; i < urls.length; i += INSTALL_BATCH_SIZE) {
+    const batch = urls.slice(i, i + INSTALL_BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (url) => {
+        const res = await fetchWithRetry(url);
+        if (res) {
+          await cache.put(url, res);
+        }
+      })
+    );
+  }
 }
 
 async function checkRemoteUpdateInBackground() {
@@ -502,17 +594,8 @@ async function checkRemoteUpdateInBackground() {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) =>
-        Promise.all(
-          PRECACHE_URLS.map(async (url) => {
-            const res = await fetch(new Request(url, { cache: 'reload' }));
-            if (res && res.ok) {
-              await cache.put(url, res);
-            }
-          })
-        )
-      )
+    caches.open(SHELL_CACHE)
+      .then((cache) => precacheInBatches(cache, PRECACHE_URLS))
       .then(() => self.skipWaiting())
   );
 });
@@ -577,12 +660,12 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, copy));
+            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
           }
           return res;
         })
         .catch(() =>
-          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+          caches.open(SHELL_CACHE).then((c) => c.match(req)).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
         )
     );
     return;
@@ -594,7 +677,7 @@ self.addEventListener('fetch', (event) => {
       return fetch(req).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          caches.open(MEDIA_CACHE).then((c) => c.put(req, copy));
         }
         return res;
       });
@@ -612,7 +695,9 @@ self.addEventListener('fetch', (event) => {
   console.log(`  ${OUT_DIR}`);
 }
 
-buildPages().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  buildPages().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

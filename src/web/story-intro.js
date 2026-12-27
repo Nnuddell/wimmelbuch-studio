@@ -46,7 +46,7 @@ export function estimateReadingDurationMs(text) {
 
 let sharedAudioCtx = null;
 
-function getSharedAudioCtx() {
+export function getSharedAudioCtx() {
   if (typeof window === 'undefined') return null;
   if (!sharedAudioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -87,18 +87,20 @@ function playShortTone(ctx, f0, f1, start, dur, wave = 'sine', vol = 0.08) {
 }
 
 export function playPigeonCooSfx(enabled = true) {
-  if (!enabled) return;
+  if (!enabled) return [];
   try {
     const ctx = unlockStoryAudio();
-    if (!ctx) return;
+    if (!ctx) return [];
     const now = ctx.currentTime;
     // Two-syllable playful pigeon "Gurr-guuu!"
-    playShortTone(ctx, 410, 560, now, 0.14, 'sine', 0.11);
-    playShortTone(ctx, 510, 390, now + 0.15, 0.18, 'sine', 0.10);
-    playShortTone(ctx, 430, 520, now + 0.37, 0.13, 'triangle', 0.07);
-    playShortTone(ctx, 490, 340, now + 0.49, 0.30, 'sine', 0.09);
+    return [
+      playShortTone(ctx, 410, 560, now, 0.14, 'sine', 0.11),
+      playShortTone(ctx, 510, 390, now + 0.15, 0.18, 'sine', 0.10),
+      playShortTone(ctx, 430, 520, now + 0.37, 0.13, 'triangle', 0.07),
+      playShortTone(ctx, 490, 340, now + 0.49, 0.30, 'sine', 0.09)
+    ];
   } catch {
-    // WebAudio optional
+    return [];
   }
 }
 
@@ -106,213 +108,206 @@ function playPreCue(ctx, fx) {
   const now = ctx.currentTime;
   if (fx === 'pa-intercom') {
     // Classic German rail ding-dong-ding pre-chime
-    playShortTone(ctx, 587.33, 587.33, now, 0.22, 'triangle', 0.07);
-    playShortTone(ctx, 493.88, 493.88, now + 0.20, 0.24, 'triangle', 0.065);
-    playShortTone(ctx, 392.0, 392.0, now + 0.41, 0.34, 'sine', 0.06);
-    return 0.62;
+    return {
+      delaySec: 0.62,
+      oscs: [
+        playShortTone(ctx, 587.33, 587.33, now, 0.22, 'triangle', 0.07),
+        playShortTone(ctx, 493.88, 493.88, now + 0.20, 0.24, 'triangle', 0.065),
+        playShortTone(ctx, 392.0, 392.0, now + 0.41, 0.34, 'sine', 0.06)
+      ]
+    };
   }
   if (fx === 'walkie-talkie') {
-    playShortTone(ctx, 1320, 980, now, 0.06, 'square', 0.045);
-    playShortTone(ctx, 980, 1480, now + 0.06, 0.05, 'square', 0.035);
-    return 0.14;
+    return {
+      delaySec: 0.14,
+      oscs: [
+        playShortTone(ctx, 1320, 980, now, 0.06, 'square', 0.045),
+        playShortTone(ctx, 980, 1480, now + 0.06, 0.05, 'square', 0.035)
+      ]
+    };
   }
   if (fx === 'cyber-intercom') {
-    playShortTone(ctx, 660, 1320, now, 0.09, 'sine', 0.045);
-    return 0.12;
+    return {
+      delaySec: 0.12,
+      oscs: [playShortTone(ctx, 660, 1320, now, 0.09, 'sine', 0.045)]
+    };
   }
-  return 0;
+  return { delaySec: 0, oscs: [] };
+}
+
+const reverbBufferCache = new Map();
+
+function getSoftReverbBuffer(ctx, durationSec = 0.55, decay = 2.6) {
+  const key = `${ctx.sampleRate}:${durationSec}:${decay}`;
+  if (reverbBufferCache.has(key)) return reverbBufferCache.get(key);
+  const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  // Deterministic soft pink-ish decaying noise for smooth, non-metallic room tone
+  let seed = Math.floor(durationSec * 10000) ^ Math.floor(decay * 1000);
+  let last = 0;
+  for (let i = 0; i < length; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const white = (seed / 0xffffffff) * 2 - 1;
+    last = last * 0.45 + white * 0.55;
+    const t = i / length;
+    const fadeIn = Math.min(1, i / Math.max(1, ctx.sampleRate * 0.008));
+    data[i] = last * fadeIn * Math.pow(1 - t, decay);
+  }
+  reverbBufferCache.set(key, buffer);
+  return buffer;
 }
 
 function buildVoiceFxChain(ctx, sourceNode, fx) {
   const cleanup = [];
-  const master = ctx.createGain();
+  const trackedNodes = [];
+  const track = (node) => {
+    trackedNodes.push(node);
+    return node;
+  };
+
+  const master = track(ctx.createGain());
   master.gain.value = 1.0;
   master.connect(ctx.destination);
 
-  const addEcho = (input, delaySec, feedbackAmt, wetAmt) => {
-    const delay = ctx.createDelay(1.0);
-    delay.delayTime.value = delaySec;
-    const fb = ctx.createGain();
-    fb.gain.value = feedbackAmt;
-    const wet = ctx.createGain();
+  const addReverb = (input, durationSec, decay, lpFreq, wetAmt) => {
+    const conv = track(ctx.createConvolver());
+    conv.buffer = getSoftReverbBuffer(ctx, durationSec, decay);
+    const lp = track(ctx.createBiquadFilter());
+    lp.type = 'lowpass';
+    lp.frequency.value = lpFreq;
+    const wet = track(ctx.createGain());
     wet.gain.value = wetAmt;
-    input.connect(delay);
-    delay.connect(fb);
-    fb.connect(delay);
-    delay.connect(wet);
+    input.connect(conv);
+    conv.connect(lp);
+    lp.connect(wet);
     wet.connect(master);
-    cleanup.push(() => {
-      try {
-        delay.disconnect();
-        fb.disconnect();
-        wet.disconnect();
-      } catch {}
-    });
+  };
+
+  const addFilter = (type, freq, q = 0.707, gain = 0) => {
+    const f = track(ctx.createBiquadFilter());
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    f.gain.value = gain;
+    return f;
   };
 
   if (fx === 'pa-intercom') {
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 340;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 3300;
-    const dry = ctx.createGain();
-    dry.gain.value = 0.92;
+    const hp = addFilter('highpass', 280);
+    const lp = addFilter('lowpass', 3800);
+    const peak = addFilter('peaking', 1800, 1.1, 2.5);
+    const dry = track(ctx.createGain());
+    dry.gain.value = 0.96;
     sourceNode.connect(hp);
     hp.connect(lp);
-    lp.connect(dry);
+    lp.connect(peak);
+    peak.connect(dry);
     dry.connect(master);
-    addEcho(lp, 0.115, 0.22, 0.16);
-    master.gain.value = 1.18;
+    addReverb(peak, 0.55, 2.8, 2200, 0.12);
+    master.gain.value = 1.10;
   } else if (fx === 'megaphone') {
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 540;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 2800;
-    const peak = ctx.createBiquadFilter();
-    peak.type = 'peaking';
-    peak.frequency.value = 1650;
-    peak.gain.value = 6.5;
-    peak.Q.value = 1.4;
+    const hp = addFilter('highpass', 420);
+    const lp = addFilter('lowpass', 3200);
+    const peak = addFilter('peaking', 1750, 1.3, 3.5);
     sourceNode.connect(hp);
     hp.connect(lp);
     lp.connect(peak);
     peak.connect(master);
-    addEcho(peak, 0.065, 0.12, 0.09);
-    master.gain.value = 1.15;
+    addReverb(peak, 0.35, 3.2, 2000, 0.07);
+    master.gain.value = 1.10;
   } else if (fx === 'walkie-talkie') {
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 520;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 2500;
-    const peak = ctx.createBiquadFilter();
-    peak.type = 'peaking';
-    peak.frequency.value = 1500;
-    peak.gain.value = 4.5;
+    const hp = addFilter('highpass', 420);
+    const lp = addFilter('lowpass', 2900);
+    const peak = addFilter('peaking', 1600, 1.2, 2.5);
     sourceNode.connect(hp);
     hp.connect(lp);
     lp.connect(peak);
     peak.connect(master);
-    master.gain.value = 1.18;
+    master.gain.value = 1.12;
   } else if (fx === 'space-comms') {
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 300;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 3600;
+    const hp = addFilter('highpass', 260);
+    const lp = addFilter('lowpass', 3800);
+    const peak = addFilter('peaking', 2200, 1.0, 2.0);
     sourceNode.connect(hp);
     hp.connect(lp);
-    lp.connect(master);
-    addEcho(lp, 0.042, 0.18, 0.14);
-    master.gain.value = 1.08;
+    lp.connect(peak);
+    peak.connect(master);
+    master.gain.value = 1.06;
   } else if (fx === 'outdoor-stage') {
-    const dry = ctx.createGain();
+    const dry = track(ctx.createGain());
     dry.gain.value = 0.94;
     sourceNode.connect(dry);
     dry.connect(master);
-    addEcho(sourceNode, 0.135, 0.18, 0.12);
-    master.gain.value = 1.05;
-  } else if (fx === 'hall' || fx === 'magic-reverb') {
-    const dry = ctx.createGain();
+    addReverb(sourceNode, 0.45, 3.0, 1800, 0.09);
+    master.gain.value = 1.02;
+  } else if (fx === 'hall') {
+    const dry = track(ctx.createGain());
     dry.gain.value = 0.90;
     sourceNode.connect(dry);
     dry.connect(master);
-    addEcho(sourceNode, fx === 'hall' ? 0.105 : 0.145, 0.28, fx === 'hall' ? 0.20 : 0.22);
-    master.gain.value = 1.04;
+    addReverb(sourceNode, 0.75, 2.6, 2400, 0.16);
+    master.gain.value = 1.02;
+  } else if (fx === 'magic-reverb') {
+    const dry = track(ctx.createGain());
+    dry.gain.value = 0.88;
+    sourceNode.connect(dry);
+    dry.connect(master);
+    addReverb(sourceNode, 1.15, 2.4, 3200, 0.20);
+    master.gain.value = 1.02;
   } else if (fx === 'helmet') {
-    const peak = ctx.createBiquadFilter();
-    peak.type = 'peaking';
-    peak.frequency.value = 420;
-    peak.gain.value = 5;
-    peak.Q.value = 1.6;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 2700;
-    sourceNode.connect(peak);
+    const low = addFilter('lowshelf', 220, 0.7, 2.5);
+    const peak = addFilter('peaking', 480, 1.4, 3.5);
+    const lp = addFilter('lowpass', 3200);
+    sourceNode.connect(low);
+    low.connect(peak);
     peak.connect(lp);
     lp.connect(master);
-    addEcho(lp, 0.055, 0.20, 0.16);
-    master.gain.value = 1.12;
-  } else if (fx === 'cyber-intercom') {
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 260;
-    const ringOsc = ctx.createOscillator();
-    ringOsc.type = 'sine';
-    ringOsc.frequency.value = 28;
-    const ringGain = ctx.createGain();
-    ringGain.gain.value = 0.0;
-    const dry = ctx.createGain();
-    dry.gain.value = 0.85;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.18;
-    sourceNode.connect(hp);
-    hp.connect(dry);
-    dry.connect(master);
-    hp.connect(ringGain);
-    ringOsc.connect(ringGain.gain);
-    ringGain.connect(wet);
-    wet.connect(master);
-    ringOsc.start();
-    addEcho(hp, 0.048, 0.15, 0.12);
-    cleanup.push(() => {
-      try {
-        ringOsc.stop();
-        ringOsc.disconnect();
-        ringGain.disconnect();
-      } catch {}
-    });
+    addReverb(lp, 0.18, 3.5, 1900, 0.10);
     master.gain.value = 1.08;
+  } else if (fx === 'cyber-intercom') {
+    const hp = addFilter('highpass', 240);
+    const lp = addFilter('lowpass', 4200);
+    const shelf = addFilter('highshelf', 3000, 0.7, 2.5);
+    sourceNode.connect(hp);
+    hp.connect(lp);
+    lp.connect(shelf);
+    shelf.connect(master);
+    addReverb(shelf, 0.35, 2.8, 3400, 0.10);
+    master.gain.value = 1.05;
   } else if (fx === 'mecha-robot') {
-    const bass = ctx.createBiquadFilter();
-    bass.type = 'lowshelf';
-    bass.frequency.value = 145;
-    bass.gain.value = 5.5;
-    const dry = ctx.createGain();
-    dry.gain.value = 0.82;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.24;
-    const ringGain = ctx.createGain();
-    ringGain.gain.value = 0;
-    const modOsc = ctx.createOscillator();
-    modOsc.type = 'sawtooth';
-    modOsc.frequency.value = 42;
-    const modScale = ctx.createGain();
-    modScale.gain.value = 0.85;
+    const bass = addFilter('lowshelf', 150, 0.7, 5.0);
+    const presence = addFilter('peaking', 2600, 1.1, 2.0);
+    const dry = track(ctx.createGain());
+    dry.gain.value = 0.92;
+    // Feedback-free subtle 14 ms slap doubler for cinematic boss weight
+    const doubler = track(ctx.createDelay(0.05));
+    doubler.delayTime.value = 0.014;
+    const doublerGain = track(ctx.createGain());
+    doublerGain.gain.value = 0.12;
     sourceNode.connect(bass);
-    bass.connect(dry);
+    bass.connect(presence);
+    presence.connect(dry);
     dry.connect(master);
-    bass.connect(ringGain);
-    modOsc.connect(modScale);
-    modScale.connect(ringGain.gain);
-    ringGain.connect(wet);
-    wet.connect(master);
-    modOsc.start();
-    addEcho(bass, 0.032, 0.24, 0.16);
-    cleanup.push(() => {
-      try {
-        modOsc.stop();
-        modOsc.disconnect();
-        modScale.disconnect();
-        ringGain.disconnect();
-      } catch {}
-    });
-    master.gain.value = 1.12;
+    presence.connect(doubler);
+    doubler.connect(doublerGain);
+    doublerGain.connect(master);
+    addReverb(presence, 0.65, 2.5, 2100, 0.14);
+    master.gain.value = 1.08;
   } else {
     sourceNode.connect(master);
   }
 
+  cleanup.push(() => {
+    for (const node of trackedNodes) {
+      try {
+        node.disconnect();
+      } catch {}
+    }
+  });
+
   return () => {
     for (const fn of cleanup) fn();
-    try {
-      master.disconnect();
-    } catch {}
   };
 }
 
@@ -362,6 +357,7 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     let timerId = 0;
     let sourceNode = null;
     let cleanupFx = null;
+    let activeOscs = [];
 
     let resolveDone;
     const done = new Promise((resolve) => {
@@ -375,6 +371,13 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
         window.clearTimeout(timerId);
         timerId = 0;
       }
+      for (const osc of activeOscs) {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {}
+      }
+      activeOscs = [];
       if (sourceNode) {
         try {
           sourceNode.onended = null;
@@ -405,7 +408,12 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     }
 
     if (line?.sfx === 'pigeon-coo') {
-      playPigeonCooSfx(true);
+      const ctxCoo = unlockStoryAudio();
+      if (!ctxCoo) {
+        fallbackTimer(estimateReadingDurationMs(line?.text));
+        return { done, stop: () => finish('stopped') };
+      }
+      activeOscs = playPigeonCooSfx(true);
       if (typeof onStart === 'function') onStart(true);
       timerId = window.setTimeout(() => finish('ended'), 1750);
       return { done, stop: () => finish('stopped') };
@@ -424,26 +432,41 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     }
 
     loadBuffer(audioUrl)
-      .then((audioBuf) => {
+      .then(async (audioBuf) => {
         if (settled || activeToken !== myToken) return;
         if (!audioBuf) {
           fallbackTimer(estimateReadingDurationMs(line?.text));
           return;
         }
+        if (ctx.state === 'suspended') {
+          await Promise.race([
+            ctx.resume().catch(() => {}),
+            new Promise((r) => window.setTimeout(r, 250))
+          ]);
+        }
+        if (settled || activeToken !== myToken) return;
+        if (ctx.state !== 'running') {
+          fallbackTimer(estimateReadingDurationMs(line?.text));
+          return;
+        }
         const fx = line?.fx || 'none';
-        const delaySec = playPreCue(ctx, fx);
+        const preCue = playPreCue(ctx, fx);
+        const delaySec = preCue.delaySec;
+        activeOscs.push(...preCue.oscs);
         sourceNode = ctx.createBufferSource();
         sourceNode.buffer = audioBuf;
         cleanupFx = buildVoiceFxChain(ctx, sourceNode, fx);
         sourceNode.onended = () => {
           if (settled || activeToken !== myToken) return;
           if (fx === 'walkie-talkie') {
-            playShortTone(ctx, 1180, 620, ctx.currentTime, 0.06, 'square', 0.035);
+            activeOscs.push(playShortTone(ctx, 1180, 620, ctx.currentTime, 0.06, 'square', 0.035));
           }
           finish('ended');
         };
         if (typeof onStart === 'function') onStart(true);
         sourceNode.start(ctx.currentTime + delaySec);
+        const watchdogMs = Math.ceil((audioBuf.duration + delaySec + 1.5) * 1000);
+        timerId = window.setTimeout(() => finish('ended'), watchdogMs);
       })
       .catch(() => {
         if (settled || activeToken !== myToken) return;
@@ -702,12 +725,7 @@ export function showWorldIntroBriefing({
     }
     soundBtn.textContent = curSound ? '🔊' : '🔇';
     soundBtn.setAttribute('aria-pressed', curSound ? 'true' : 'false');
-    if (!curSound) {
-      player.stop();
-      setSpeaking(false);
-    } else {
-      showLine(curIdx, true);
-    }
+    showLine(curIdx, true);
   });
 
   skipBtn?.addEventListener('click', (e) => {

@@ -52,6 +52,12 @@ async function validateBook(bookId, { web = false } = {}) {
   if (!config.id || typeof config.id !== 'string') errors.push('Feld "id" fehlt oder ist kein String.');
   if (!config.meta?.title) errors.push('Feld "meta.title" fehlt.');
   if (!config.meta?.subtitle) errors.push('Feld "meta.subtitle" fehlt.');
+  if (config.meta?.season !== undefined) {
+    const sn = Number(config.meta.season);
+    if (!Number.isInteger(sn) || sn < 1) {
+      errors.push(`Ungültige meta.season: "${config.meta.season}" (erlaubt: positive Ganzzahl >= 1).`);
+    }
+  }
   if (!config.cover?.image) errors.push('Feld "cover.image" fehlt.');
   if (!Array.isArray(config.characters) || config.characters.length === 0) {
     errors.push('Feld "characters" fehlt oder ist leer.');
@@ -153,6 +159,7 @@ async function validateBook(bookId, { web = false } = {}) {
     }
 
     const hasTiles = Array.isArray(scene.tiles?.items) && scene.tiles.items.length > 0;
+    const is3dScene = scene.type === '3d-glb';
     const imgPath = path.join(bookDir, scene.image);
     const imgExists = await exists(imgPath);
 
@@ -196,6 +203,23 @@ async function validateBook(bookId, { web = false } = {}) {
           `${(scene.targets || []).length} Ziele`
         ]);
       }
+    } else if (web && is3dScene) {
+      if (!scene.thumb) {
+        errors.push(`Thumbnail fehlt in 3D-Szene "${scene.id}" (Feld "thumb").`);
+      } else {
+        const thumbPath = path.join(bookDir, scene.thumb);
+        if (!(await exists(thumbPath))) {
+          errors.push(`Thumbnail fehlt für "${scene.id}": ${scene.thumb}`);
+        } else {
+          try {
+            const tm = await sharp(thumbPath).metadata();
+            if (!tm.width || !tm.height) errors.push(`Thumbnail nicht lesbar für "${scene.id}": ${scene.thumb}`);
+            else summaryRows.push([`Szene: ${scene.title}`, scene.thumb, `${tm.width}x${tm.height}`, `${(scene.targets || []).length} Ziele`]);
+          } catch (err) {
+            errors.push(`Thumbnail nicht lesbar für "${scene.id}": ${err.message}`);
+          }
+        }
+      }
     } else if (!imgExists) {
       errors.push(`Szenenbild fehlt für "${scene.id}": ${scene.image}`);
     } else {
@@ -226,6 +250,65 @@ async function validateBook(bookId, { web = false } = {}) {
       const basePath = path.join(bookDir, scene.baseImage);
       if (!(await exists(basePath))) {
         warnings.push(`Basisbild (baseImage) fehlt für "${scene.id}": ${scene.baseImage}`);
+      }
+    }
+
+    const validZoneIds = new Set();
+    if (is3dScene) {
+      if (!scene.glb || typeof scene.glb !== 'string') {
+        errors.push(`3D-Szene "${scene.id}" braucht ein "glb"-Feld.`);
+      } else {
+        const glbPath = path.join(bookDir, scene.glb);
+        if (!(await exists(glbPath))) {
+          errors.push(`GLB-Datei fehlt für 3D-Szene "${scene.id}": ${scene.glb}`);
+        } else {
+          const st = await fs.stat(glbPath);
+          if (st.size <= 50_000) {
+            errors.push(`GLB-Datei zu klein für "${scene.id}": ${st.size} Bytes (${scene.glb}).`);
+          }
+          const fh = await fs.open(glbPath, 'r');
+          try {
+            const magicBuf = Buffer.alloc(4);
+            await fh.read(magicBuf, 0, 4, 0);
+            if (magicBuf.toString('ascii') !== 'glTF') {
+              errors.push(`GLB-Datei hat keinen gültigen glTF-Header: ${scene.glb}`);
+            }
+          } finally {
+            await fh.close();
+          }
+          summaryRows.push([
+            `3D-Modell: ${scene.title}`,
+            scene.glb,
+            `${(st.size / (1024 * 1024)).toFixed(2)} MB`,
+            'OK'
+          ]);
+        }
+      }
+
+      if (!Array.isArray(scene.cameraZones) || scene.cameraZones.length === 0) {
+        errors.push(`3D-Szene "${scene.id}" braucht ein nicht-leeres "cameraZones"-Array.`);
+      } else {
+        for (let zi = 0; zi < scene.cameraZones.length; zi++) {
+          const z = scene.cameraZones[zi];
+          if (!z?.id || !String(z.id).trim()) {
+            errors.push(`3D-Szene "${scene.id}": cameraZones[${zi}] hat keine "id".`);
+            continue;
+          }
+          if (validZoneIds.has(z.id)) {
+            errors.push(`3D-Szene "${scene.id}": doppelte cameraZones-ID "${z.id}".`);
+          }
+          validZoneIds.add(z.id);
+          if (!z.label || !String(z.label).trim()) {
+            errors.push(`3D-Szene "${scene.id}": cameraZones[${zi}] ("${z.id}") hat kein "label".`);
+          }
+          const okVec3 = (arr) => Array.isArray(arr) && arr.length === 3 && arr.every((v) => typeof v === 'number' && Number.isFinite(v));
+          if (!okVec3(z.pos)) {
+            errors.push(`3D-Szene "${scene.id}": cameraZones["${z.id}"].pos muss 3 endliche Zahlen enthalten.`);
+          }
+          if (!okVec3(z.target)) {
+            errors.push(`3D-Szene "${scene.id}": cameraZones["${z.id}"].target muss 3 endliche Zahlen enthalten.`);
+          }
+        }
       }
     }
 
@@ -334,11 +417,24 @@ async function validateBook(bookId, { web = false } = {}) {
       if (t.characterId && !charIds.has(t.characterId)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
       }
+      if (is3dScene) {
+        if (!t.nodeName || !String(t.nodeName).trim()) {
+          errors.push(`3D-Ziel "${t.id}" in "${scene.id}" braucht ein "nodeName".`);
+        }
+        if (!t.zoneId || !validZoneIds.has(t.zoneId)) {
+          errors.push(`3D-Ziel "${t.id}" in "${scene.id}" hat eine ungültige zoneId "${t.zoneId}".`);
+        }
+      }
       if (t.tier !== undefined && !['hero', 'gag', 'micro', 'boss-weakpoint', 'final-blow'].includes(t.tier)) {
         errors.push(`Ungültiges target.tier "${t.tier}" in Szene "${scene.id}" (erlaubt: "hero", "gag", "micro", "boss-weakpoint", "final-blow").`);
       }
       if (t.phase !== undefined && ![1, 2, 3].includes(Number(t.phase))) {
         errors.push(`Ungültiges target.phase "${t.phase}" in Szene "${scene.id}" (erlaubt: 1, 2, 3).`);
+      }
+      if (t.lootTrophy !== undefined) {
+        if (!t.lootTrophy || typeof t.lootTrophy !== 'object' || !String(t.lootTrophy.id || '').trim() || !String(t.lootTrophy.name || '').trim()) {
+          errors.push(`Ziel "${t.id}" in "${scene.id}": lootTrophy braucht nicht-leeres "id" und "name".`);
+        }
       }
       if (t.avatar) {
         const targetAvatarPath = path.join(bookDir, t.avatar);
@@ -354,6 +450,30 @@ async function validateBook(bookId, { web = false } = {}) {
             errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${err.message}`);
           }
         }
+      }
+    }
+
+    // Bonus-Suchketten (requiresTargetId) prüfen: Ziel existiert, keine Selbstreferenz, kein Zyklus
+    const targetById = new Map(scene.targets.filter((t) => t?.id).map((t) => [t.id, t]));
+    for (const t of scene.targets) {
+      if (!t?.id || t.requiresTargetId === undefined || t.requiresTargetId === '') continue;
+      if (t.requiresTargetId === t.id) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": requiresTargetId darf nicht auf sich selbst zeigen.`);
+        continue;
+      }
+      if (!targetById.has(t.requiresTargetId)) {
+        errors.push(`Ziel "${t.id}" in "${scene.id}": requiresTargetId "${t.requiresTargetId}" existiert nicht in dieser Szene.`);
+        continue;
+      }
+      const seen = new Set([t.id]);
+      let cur = t.requiresTargetId;
+      while (cur) {
+        if (seen.has(cur)) {
+          errors.push(`Zyklische requiresTargetId-Kette bei Ziel "${t.id}" in "${scene.id}".`);
+          break;
+        }
+        seen.add(cur);
+        cur = targetById.get(cur)?.requiresTargetId || '';
       }
     }
   }

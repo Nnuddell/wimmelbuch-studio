@@ -3,6 +3,7 @@ import { createNavStackController } from './nav-history.js';
 import { showIntroComic } from './intro-comic.js';
 import {
   SEEN_INTROS_STORAGE_KEY,
+  getSharedAudioCtx,
   hasSeenWorldIntro,
   markWorldIntroSeen,
   unlockStoryAudio,
@@ -10,18 +11,31 @@ import {
 } from './story-intro.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
-  QA_UNLOCKED_KEY,
-  QA_ENABLED_KEY,
-  QA_PINS_KEY,
-  QA_REVIEWED_KEY,
-  QA_CATEGORIES,
-  parseQaQueryFlag,
-  findNearestTargetForQa,
-  formatQaReportMarkdown,
-  isQaIssueUrlTruncated,
-  buildGitHubIssueUrl,
-  getSceneReviewKey
-} from './qa-mode.js';
+  createBookshelfBootController,
+  buildBookSpreads,
+  clampSpreadIndex,
+  renderBookshelfCabinet,
+  renderBookReaderContent,
+  triggerBookPageTurnFx
+} from './bookshelf-ui.js';
+let qaMod = null;
+
+function getAppChannel() {
+  if (state.studioMode) return 'studio';
+  return document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') || 'prod';
+}
+
+function isQaAllowed() {
+  return state.studioMode || getAppChannel() === 'dev';
+}
+
+async function ensureQaModule() {
+  if (!isQaAllowed()) return null;
+  if (!qaMod) {
+    qaMod = await import('./qa-mode.js');
+  }
+  return qaMod;
+}
 import {
   TRILOGY_MIGRATION_KEY,
   UNLOCKED_BOOKS_KEY,
@@ -29,6 +43,8 @@ import {
   LAST_BOOK_KEY,
   INTRO_SEEN_KEY,
   TUTORIAL_COACH_DONE_KEY,
+  getBookSeason,
+  getSeasonGroups,
   parseProgressionQueryFlags,
   runTrilogyFreshStartMigration,
   sortBooksInCampaignOrder,
@@ -37,6 +53,15 @@ import {
   pickInitialBookId,
   shouldAutoShowIntro
 } from './progression.js';
+import {
+  LOOT_INVENTORY_STORAGE_KEY,
+  isTargetChainUnlocked,
+  getUnlockedSceneTargets,
+  getNewlyUnlockedChainTargets,
+  collectLootTrophy,
+  listCollectedLootTrophies,
+  showLootboxRevealOverlay
+} from './season2-mechanics.js';
 import {
   SEEN_SNAPSHOT_KEY,
   NOTIFY_OPTIN_KEY,
@@ -96,8 +121,16 @@ const state = {
   showFoundMarkers: true,
   settingsOpen: false,
   backupModalOpen: false,
+  lootModalOpen: false,
+  lootRevealHandle: null,
+  lootInventory: {},
   resetModalOpen: false,
   bookUnlockModalOpen: false,
+  bookReaderOpen: false,
+  bookSpreadIdx: 0,
+  bookshelfBoot: null,
+  userExitedFullscreen: false,
+  sceneLoadSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
   qaShowFrames: true,
@@ -125,6 +158,9 @@ const state = {
   timerInterval: null,
   elapsedSeconds: 0,
   viewer: null,
+  viewer2d: null,
+  viewer3d: null,
+  is3dScene: false,
   editor: null,
   bossScene: null,
   bossUnlocked: false,
@@ -139,23 +175,22 @@ const state = {
   didAutoTestBlackHole: false
 };
 
-let audioCtx = null;
-
 function playChime() {
   if (!state.soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const now = audioCtx.currentTime;
+    const ctx = unlockStoryAudio() || getSharedAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
     const playTone = (freq, start, dur) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(start);
       osc.stop(start + dur);
     };
@@ -177,51 +212,71 @@ function vibrateFeedback(pattern) {
   }
 }
 
-function isStandalonePwa() {
-  try {
-    return (
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      window.navigator?.standalone === true
-    );
-  } catch {
-    return false;
-  }
+function getFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 
-function enterSearchFullscreen() {
+function isFullscreenSupported() {
+  const el = document.documentElement;
+  return Boolean(
+    (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+    (el?.requestFullscreen || el?.webkitRequestFullscreen)
+  );
+}
+
+function requestAppFullscreen({ force = false } = {}) {
   try {
-    if (
-      document.fullscreenEnabled &&
-      document.documentElement?.requestFullscreen &&
-      !document.fullscreenElement &&
-      !isStandalonePwa()
-    ) {
-      document.documentElement.requestFullscreen().catch(() => {});
+    if (!force && state.userExitedFullscreen) return;
+    if (!isFullscreenSupported() || getFullscreenElement()) return;
+    const el = document.documentElement;
+    if (typeof el.requestFullscreen === 'function') {
+      const p = el.requestFullscreen({ navigationUI: 'hide' });
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          try {
+            const p2 = el.requestFullscreen();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+          } catch {
+            // Silent fallback
+          }
+        });
+      }
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      el.webkitRequestFullscreen();
     }
   } catch {
     // Silent fallback (iOS Safari / restricted embeds)
   }
 }
 
-function exitSearchFullscreen() {
+function exitAppFullscreen() {
   try {
-    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-      document.exitFullscreen().catch(() => {});
+    if (!getFullscreenElement()) return;
+    if (typeof document.exitFullscreen === 'function') {
+      const p = document.exitFullscreen();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else if (typeof document.webkitExitFullscreen === 'function') {
+      document.webkitExitFullscreen();
     }
   } catch {
     // Silent fallback
   }
 }
 
+function enterSearchFullscreen() {
+  requestAppFullscreen();
+}
+
 function syncFullscreenButtonVisibility() {
   const fsBtn = document.getElementById('btn-fullscreen');
   if (!fsBtn) return;
-  const supported = Boolean(document.fullscreenEnabled && document.documentElement?.requestFullscreen);
-  const active = Boolean(document.fullscreenElement);
-  const shouldShow = supported && !isStandalonePwa() && !active;
-  fsBtn.classList.toggle('hidden', !shouldShow);
+  const supported = isFullscreenSupported();
+  const active = Boolean(getFullscreenElement());
+  fsBtn.classList.toggle('hidden', !supported);
   fsBtn.classList.toggle('active', active);
   fsBtn.textContent = active ? '⤓' : '⛶';
+  fsBtn.title = active ? 'Vollbild beenden' : 'Vollbild aktivieren';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
 }
 
 function clearHudIdleTimer() {
@@ -243,6 +298,8 @@ function wakeSearchHud() {
     sidebarOpen ||
     state.resetModalOpen ||
     state.backupModalOpen ||
+    state.lootModalOpen ||
+    Boolean(state.lootRevealHandle) ||
     state.bookUnlockModalOpen ||
     state.qaPinModalOpen ||
     state.qaReportModalOpen ||
@@ -260,6 +317,8 @@ function wakeSearchHud() {
       !openNow &&
       !state.resetModalOpen &&
       !state.backupModalOpen &&
+      !state.lootModalOpen &&
+      !state.lootRevealHandle &&
       !state.bookUnlockModalOpen &&
       !state.qaPinModalOpen &&
       !state.qaReportModalOpen &&
@@ -386,29 +445,40 @@ function closeBackupModal({ fromHistory = false } = {}) {
 }
 
 function loadQaState() {
+  if (!isQaAllowed() || !qaMod) {
+    state.qaUnlocked = false;
+    state.qaEnabled = false;
+    state.qaPinMode = false;
+    state.qaPins = [];
+    state.qaReviewed = {};
+    return;
+  }
+  const hasFlag = qaMod.parseQaQueryFlag(window.location.search);
   try {
-    state.qaUnlocked = localStorage.getItem(QA_UNLOCKED_KEY) === '1' || parseQaQueryFlag(window.location.search);
-    state.qaEnabled = parseQaQueryFlag(window.location.search) || (state.qaUnlocked && localStorage.getItem(QA_ENABLED_KEY) === '1');
-    if (parseQaQueryFlag(window.location.search)) {
-      localStorage.setItem(QA_UNLOCKED_KEY, '1');
-      localStorage.setItem(QA_ENABLED_KEY, '1');
+    state.qaUnlocked = localStorage.getItem(qaMod.QA_UNLOCKED_KEY) === '1' || hasFlag;
+    state.qaEnabled = hasFlag || (state.qaUnlocked && localStorage.getItem(qaMod.QA_ENABLED_KEY) === '1');
+    if (hasFlag) {
+      localStorage.setItem(qaMod.QA_UNLOCKED_KEY, '1');
+      localStorage.setItem(qaMod.QA_ENABLED_KEY, '1');
     }
   } catch {
-    state.qaUnlocked = parseQaQueryFlag(window.location.search);
+    state.qaUnlocked = hasFlag;
     state.qaEnabled = state.qaUnlocked;
   }
-  const pins = readJsonStorage(QA_PINS_KEY, []);
+  const pins = readJsonStorage(qaMod.QA_PINS_KEY, []);
   state.qaPins = Array.isArray(pins) ? pins : [];
-  const rev = readJsonStorage(QA_REVIEWED_KEY, {});
+  const rev = readJsonStorage(qaMod.QA_REVIEWED_KEY, {});
   state.qaReviewed = rev && typeof rev === 'object' ? rev : {};
 }
 
 function saveQaPins() {
-  writeJsonStorage(QA_PINS_KEY, state.qaPins);
+  if (!isQaAllowed() || !qaMod) return;
+  writeJsonStorage(qaMod.QA_PINS_KEY, state.qaPins);
 }
 
 function saveQaReviewed() {
-  writeJsonStorage(QA_REVIEWED_KEY, state.qaReviewed);
+  if (!isQaAllowed() || !qaMod) return;
+  writeJsonStorage(qaMod.QA_REVIEWED_KEY, state.qaReviewed);
 }
 
 function getCurrentSceneIdForQa() {
@@ -433,28 +503,38 @@ function syncQaUi() {
   }
   if (settingsState) settingsState.textContent = state.qaEnabled ? 'An' : 'Aus';
 
-  toolbar?.classList.toggle('hidden', !state.qaEnabled);
+  toolbar?.classList.toggle('hidden', !state.qaEnabled || state.is3dScene);
   framesBtn?.classList.toggle('is-active', state.qaShowFrames);
   seamsBtn?.classList.toggle('is-active', state.qaShowSeams);
   pinBtn?.classList.toggle('is-active', state.qaPinMode);
   const sceneId = getCurrentSceneIdForQa();
-  const revKey = sceneId ? getSceneReviewKey(state.bookId, sceneId) : '';
+  const revKey = (sceneId && qaMod) ? qaMod.getSceneReviewKey(state.bookId, sceneId) : '';
   revBtn?.classList.toggle('is-active', Boolean(revKey && state.qaReviewed[revKey]));
   if (countEl) countEl.textContent = String(state.qaPins.length);
 
   const scenePins = sceneId
     ? state.qaPins.filter((p) => p.bookId === state.bookId && p.sceneId === sceneId)
     : [];
-  state.viewer?.setQaState?.({
-    active: state.qaEnabled,
-    showAllFrames: state.qaShowFrames,
-    showSeams: state.qaShowSeams,
-    pinMode: state.qaPinMode,
-    pins: scenePins
-  });
+  const activeSc = !state.inBossMode ? getMainScenes()[state.currentSceneIdx] : null;
+  if (activeSc && !state.inBossMode) {
+    const foundSet = new Set(state.foundByScene[activeSc.id] || []);
+    state.viewer?.updateState?.({
+      targets: getEffectiveSceneTargets(activeSc, foundSet)
+    });
+  }
+  if (!state.is3dScene) {
+    state.viewer?.setQaState?.({
+      active: state.qaEnabled,
+      showAllFrames: state.qaShowFrames,
+      showSeams: state.qaShowSeams,
+      pinMode: state.qaPinMode,
+      pins: scenePins
+    });
+  }
 }
 
 function openQaPinModal({ nx, ny }) {
+  if (!isQaAllowed() || !qaMod) return;
   const modal = document.getElementById('qa-pin-modal');
   if (!modal) return;
   const activeSc = state.inBossMode && state.bossScene
@@ -463,7 +543,7 @@ function openQaPinModal({ nx, ny }) {
   if (!activeSc) return;
   const W = state.viewer?.naturalW || 1344;
   const H = state.viewer?.naturalH || 756;
-  const nearest = findNearestTargetForQa(activeSc.targets || [], nx, ny, W, H);
+  const nearest = qaMod.findNearestTargetForQa(activeSc.targets || [], nx, ny, W, H);
   const thumb = state.viewer?.captureRegionDataUrl?.(nx, ny, 88) || '';
 
   state.qaPendingPin = {
@@ -496,7 +576,7 @@ function openQaPinModal({ nx, ny }) {
   }
   if (noteEl) noteEl.value = '';
   if (catGrid) {
-    catGrid.innerHTML = QA_CATEGORIES.map((c) => `
+    catGrid.innerHTML = qaMod.QA_CATEGORIES.map((c) => `
       <button type="button" class="qa-cat-btn${c.id === state.qaPendingPin.category ? ' is-active' : ''}" data-qa-cat="${escapeHtml(c.id)}">
         ${escapeHtml(c.icon)} ${escapeHtml(c.label)}
       </button>
@@ -538,6 +618,7 @@ function getActiveQaReportPins() {
 }
 
 function openQaReportModal() {
+  if (!isQaAllowed() || !qaMod) return;
   const modal = document.getElementById('qa-report-modal');
   const list = document.getElementById('qa-pins-list');
   const issueLink = document.getElementById('btn-qa-github-issue');
@@ -565,14 +646,14 @@ function openQaReportModal() {
 
   const visiblePins = getActiveQaReportPins();
   const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-  if (issueLink) issueLink.href = buildGitHubIssueUrl(visiblePins, { appVersion });
+  if (issueLink) issueLink.href = qaMod.buildGitHubIssueUrl(visiblePins, { appVersion });
 
   if (!visiblePins.length) {
     list.innerHTML = state.qaReportScope === 'scene' && state.qaPins.length
       ? '<div class="qa-empty-state">In dieser Welt gibt es noch keine Pins. Wechsle auf <strong>Alle</strong>, um alle gespeicherten Pins zu sehen.</div>'
       : '<div class="qa-empty-state">Noch keine Fehler-Pins gesetzt. Aktiviere oben <strong>📌 Pinnen</strong> und tippe direkt auf eine fehlerhafte Stelle im Bild.</div>';
   } else {
-    const catMap = new Map(QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
+    const catMap = new Map(qaMod.QA_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
     list.innerHTML = '';
     visiblePins.forEach((p, idx) => {
       const row = document.createElement('div');
@@ -1361,6 +1442,7 @@ function teardownBossMode() {
   document.getElementById('boss-hud')?.classList.add('hidden');
   document.getElementById('boss-phase-banner')?.classList.add('hidden');
   document.getElementById('search-viewer-shell')?.classList.remove('boss-shake');
+  state.viewer3d?.pause();
   state.viewer?.setOverlayDrawer?.(null, { animated: false });
 }
 
@@ -1402,69 +1484,9 @@ function initBossStateForCurrentBook() {
 }
 
 function renderSecretBossSlot() {
-  const slot = document.getElementById('secret-boss-slot');
-  if (!slot) return;
-  if (!state.bossScene || !state.bossUnlocked) {
-    slot.classList.add('hidden');
-    slot.innerHTML = '';
-    return;
+  if (state.bookReaderOpen) {
+    renderCurrentBookReader();
   }
-  const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
-  const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
-  const hasBest = victorious && Number.isFinite(bestMs) && bestMs > 0;
-  const thumbHtml = state.bossScene.thumb
-    ? `<div class="secret-boss-thumb"><img src="${escapeHtml(assetUrl(state.bossScene.thumb))}" alt="${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}"></div>`
-    : '';
-  slot.classList.remove('hidden');
-  slot.innerHTML = `
-    <article class="secret-boss-card">
-      ${thumbHtml}
-      <div class="secret-boss-content">
-        <span class="secret-boss-eyebrow">⚡ Geheime Bonus-Welt 9 · Freigeschaltet</span>
-        <h3>${escapeHtml(state.bossScene.title || 'MECHA-TAUBE 4700')}</h3>
-        <p>${escapeHtml(state.bossScene.subtitle || 'Plot-Twist aus der Thermoskanne · 3-Phasen-Bosskampf')}</p>
-        ${hasBest ? `<span class="secret-boss-record">🏆 Bestzeit: ${escapeHtml(formatBossDuration(bestMs))}</span>` : ''}
-      </div>
-      <div class="secret-boss-actions">
-        <button type="button" class="btn-primary btn-sm" id="btn-secret-boss-start">⚔️ Bosskampf starten</button>
-        <button type="button" class="btn-secondary btn-sm" id="btn-secret-boss-intro">🌀 Intro nochmal abspielen</button>
-        ${victorious ? '<button type="button" class="btn-ghost btn-sm" id="btn-secret-boss-cert">📜 Urkunde ansehen</button>' : ''}
-      </div>
-    </article>
-  `;
-  slot.querySelector('#btn-secret-boss-start')?.addEventListener('click', () => {
-    enterSearchFullscreen();
-    startBossBattle();
-  });
-  slot.querySelector('#btn-secret-boss-intro')?.addEventListener('click', () => triggerBossIntro());
-  slot.querySelector('#btn-secret-boss-cert')?.addEventListener('click', async () => {
-    const mod = await loadBossModule();
-    const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-    state.nav?.push('overlay', { id: 'boss-victory' });
-    state.bossVictoryHandle = mod.showBossVictoryOverlay({
-      elapsedMs: bestMs || 0,
-      bestMs: bestMs || 0,
-      isNewRecord: false,
-      totalMainTargets: total || 106,
-      soundEnabled: state.soundEnabled,
-      onReplayFight: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        enterSearchFullscreen();
-        startBossBattle();
-      },
-      onReplayIntro: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        triggerBossIntro();
-      },
-      onBackOverview: () => {
-        state.bossVictoryHandle = null;
-        state.nav?.popFromUi();
-        switchView('overview');
-      }
-    });
-  });
 }
 
 function loadSeenIntros() {
@@ -1531,6 +1553,7 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
 
 async function triggerBossIntro() {
   if (!state.bossScene) return;
+  stopTimer();
   const mod = await loadBossModule();
   const thermosChar = (state.config?.characters || []).find((c) => c.id === 'thermos');
   const thermosImgUrl = thermosChar?.avatar ? assetUrl(thermosChar.avatar) : '';
@@ -1659,7 +1682,8 @@ async function startBossBattle() {
   clearActiveHint();
   state.bossBattle = createBossBattleState(state.bossScene);
 
-  document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
+  const solBtn = document.getElementById('btn-toggle-solutions');
+  if (solBtn) solBtn.textContent = '👁 Alle Lösungen zeigen';
   document.getElementById('scene-complete-banner').classList.add('hidden');
   wakeSearchHud();
 
@@ -1681,6 +1705,7 @@ async function startBossBattle() {
   document.getElementById('btn-prev-scene').disabled = true;
   document.getElementById('btn-next-scene').disabled = true;
 
+  activateViewerMode(false);
   state.viewer?.handleResize();
   const hasRealArt = !state.bossScene.isPrototype && Boolean(state.bossScene.tiles?.items?.length || state.bossScene.image);
   let bossSrc = '';
@@ -1858,6 +1883,7 @@ function savePersistedUnlockedBooks(ids) {
 }
 
 function readFreeplayAll() {
+  if (!isQaAllowed()) return false;
   try {
     return localStorage.getItem(FREEPLAY_ALL_KEY) === '1';
   } catch {
@@ -1908,9 +1934,9 @@ function recomputeBookUnlocks({ persistNewlyEarned = false } = {}) {
     progressByBook: collectProgressByBook(),
     bossVictoryByBook: collectBossVictoryByBook(),
     persistedUnlocked: persisted,
-    freeplayAll: state.freeplayAll,
+    freeplayAll: isQaAllowed() ? state.freeplayAll : false,
     studioMode: state.studioMode,
-    search: window.location.search
+    search: isQaAllowed() ? window.location.search : ''
   });
   state.bookUnlockMap = unlockMap;
 
@@ -2041,6 +2067,7 @@ function closeBookUnlockModal({ fromHistory = false } = {}) {
 }
 
 function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
+  skipBookshelfBoot();
   const panelUrls = Array.isArray(window.__OFFLINE_BUNDLE__?.introAssets) && window.__OFFLINE_BUNDLE__.introAssets.some(Boolean)
     ? window.__OFFLINE_BUNDLE__.introAssets
     : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
@@ -2067,9 +2094,9 @@ function openIntroComicOverlay({ isFirstLaunch = false } = {}) {
       state.introComicHandle = null;
       state.nav?.popFromUi();
       if (isFirstLaunch) {
+        requestAppFullscreen();
         const firstBook = state.books[0]?.id || 'herr-niemand-tutorial';
         if (state.bookId !== firstBook) await loadBook(firstBook);
-        enterSearchFullscreen();
         state.currentSceneIdx = 0;
         switchView('search');
       } else {
@@ -2127,7 +2154,7 @@ function ensureTutorialCoach(scene, { force = false } = {}) {
   state.tutorialCoach.start({ startStep: 0 });
 }
 
-function switchView(viewName, { fromHistory = false } = {}) {
+function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}) {
   const prevView = state.currentView;
   setSettingsOpen(false, { fromHistory: true });
   closeWorldIntroIfOpen({ silent: true, fromHistory: true });
@@ -2140,14 +2167,23 @@ function switchView(viewName, { fromHistory = false } = {}) {
   if (viewName === 'overview') {
     stopTimer();
     teardownBossMode();
+    state.viewer3d?.pause();
     state.tutorialCoach?.destroy();
     clearHudIdleTimer();
     clearActiveHint();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
-    exitSearchFullscreen();
+    if (!keepBookOpen && state.bookReaderOpen) {
+      state.bookReaderOpen = false;
+      document.getElementById('book-reader-stage')?.classList.add('hidden');
+    } else if (keepBookOpen && state.bookReaderOpen) {
+      const spreads = getActiveBookSpreads();
+      const targetSpread = spreads.findIndex((sp) => sp.type === 'scene' && sp.sceneIndex === state.currentSceneIdx);
+      if (targetSpread >= 0) state.bookSpreadIdx = targetSpread;
+      document.getElementById('book-reader-stage')?.classList.remove('hidden');
+    }
     if (!fromHistory && prevView === 'search') {
-      state.nav?.replaceCurrent('overview', null);
+      state.nav?.replaceCurrent(state.bookReaderOpen ? 'book-open' : 'overview', state.bookReaderOpen ? { bookId: state.bookId } : null);
     }
     renderOverview();
   } else if (viewName === 'search') {
@@ -2159,6 +2195,7 @@ function switchView(viewName, { fromHistory = false } = {}) {
     state.storyExpanded = false;
     applyStoryDrawerUi();
     requestAnimationFrame(() => {
+      activateViewerMode(false);
       state.viewer?.handleResize();
       syncFullscreenButtonVisibility();
     });
@@ -2167,8 +2204,10 @@ function switchView(viewName, { fromHistory = false } = {}) {
   } else if (viewName === 'editor' && state.studioMode) {
     stopTimer();
     teardownBossMode();
+    state.viewer3d?.pause();
     clearHudIdleTimer();
-    exitSearchFullscreen();
+    state.bookReaderOpen = false;
+    document.getElementById('book-reader-stage')?.classList.add('hidden');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
     if (state.editor) state.editor.load(state.bookId, state.config, state.currentSceneIdx);
   }
@@ -2185,140 +2224,312 @@ function computeBookStoredProgress(bookMeta) {
   return computeBookCompletion(bookMeta, stored);
 }
 
-function renderBooksShelf() {
-  const section = document.getElementById('books-shelf-section');
-  const shelf = document.getElementById('books-shelf');
-  const countEl = document.getElementById('books-shelf-count');
-  if (!section || !shelf) return;
+function getEffectiveSceneTargets(scene, foundSet) {
+  if (!scene) return [];
+  if (state.showSolutions || (state.qaEnabled && state.qaShowFrames)) {
+    return scene.targets || [];
+  }
+  return getUnlockedSceneTargets(scene, foundSet);
+}
 
-  if (!Array.isArray(state.books) || state.books.length <= 1) {
-    section.classList.add('hidden');
-    shelf.innerHTML = '';
+function updateLootInventoryUi() {
+  const btn = document.getElementById('btn-loot-inventory');
+  const countEl = document.getElementById('btn-loot-inventory-count');
+  const trophies = listCollectedLootTrophies(state.lootInventory);
+  const inSeason2 = getBookSeason(state.config) >= 2 || getBookSeason(state.books?.find((b) => b.id === state.bookId)) >= 2;
+  if (btn) btn.classList.toggle('hidden', !inSeason2 && trophies.length === 0);
+  if (countEl) countEl.textContent = String(trophies.length);
+}
+
+function openLootInventoryModal() {
+  setSettingsOpen(false, { fromHistory: true });
+  const modal = document.getElementById('loot-inventory-modal');
+  const list = document.getElementById('loot-inventory-list');
+  const summary = document.getElementById('loot-inventory-summary');
+  if (!modal || !list) return;
+  const trophies = listCollectedLootTrophies(state.lootInventory);
+  if (summary) {
+    summary.textContent = trophies.length
+      ? `${trophies.length} ${trophies.length === 1 ? 'Müll-Trophäe' : 'Müll-Trophäen'} gesammelt · Gesamtwert: 0,00 €.`
+      : 'Sammle versteckte Legendäre Lootboxen in den 3D-Welten, um absurde Müll-Trophäen freizuschalten.';
+  }
+  if (!trophies.length) {
+    list.innerHTML = '<div class="loot-inventory-empty">Noch keine Lootbox geöffnet. Halt in Staffel 2 die Augen offen! 🎁</div>';
+  } else {
+    list.innerHTML = trophies.map((t) => `
+      <div class="loot-trophy-card">
+        <span class="loot-trophy-emoji" aria-hidden="true">${escapeHtml(t.emoji || '🎁')}</span>
+        <strong class="loot-trophy-name">${escapeHtml(t.name)}</strong>
+        <span class="loot-trophy-rarity">${escapeHtml(t.rarity || 'Legendär (wertlos)')}</span>
+        <p class="loot-trophy-flavor">${escapeHtml(t.flavor || '')}</p>
+        ${t.worldTitle ? `<span class="loot-trophy-world">${escapeHtml(t.worldTitle)}</span>` : ''}
+      </div>
+    `).join('');
+  }
+  modal.classList.remove('hidden');
+  state.lootModalOpen = true;
+  state.nav?.push('overlay', { id: 'loot-modal' });
+}
+
+function closeLootInventoryModal({ fromHistory = false } = {}) {
+  const modal = document.getElementById('loot-inventory-modal');
+  if (!modal || !state.lootModalOpen) return;
+  modal.classList.add('hidden');
+  state.lootModalOpen = false;
+  if (!fromHistory) state.nav?.popFromUi();
+  wakeSearchHud();
+}
+
+function openLootboxReveal(entry, { onAfterClose = null } = {}) {
+  if (!entry) {
+    if (typeof onAfterClose === 'function') onAfterClose();
     return;
   }
+  closeLootboxReveal({ fromHistory: true });
+  let closedByNav = false;
+  let afterCalled = false;
+  const handle = showLootboxRevealOverlay(entry, {
+    onClose: () => {
+      if (state.lootRevealHandle === handle) state.lootRevealHandle = null;
+      if (!closedByNav) state.nav?.popFromUi();
+      wakeSearchHud();
+      if (!afterCalled) {
+        afterCalled = true;
+        if (typeof onAfterClose === 'function') onAfterClose();
+      }
+    }
+  });
+  state.lootRevealHandle = {
+    closeFromHistory: () => {
+      closedByNav = true;
+      handle.close();
+    }
+  };
+  state.nav?.push('overlay', { id: 'loot-reveal' });
+  wakeSearchHud();
+}
 
+function closeLootboxReveal({ fromHistory = false } = {}) {
+  if (!state.lootRevealHandle) return;
+  const h = state.lootRevealHandle;
+  state.lootRevealHandle = null;
+  if (fromHistory) {
+    h.closeFromHistory();
+  }
+  wakeSearchHud();
+}
+
+function getShelfBooksList() {
+  if (Array.isArray(state.books) && state.books.length > 0) return state.books;
+  if (!state.config) return [];
+  const mainScenes = getMainScenes();
+  const totalTargets = mainScenes.reduce((acc, s) => acc + (s.targets?.length || 0), 0);
+  return [{
+    id: state.bookId,
+    season: getBookSeason(state.config),
+    seasonTitle: state.config.meta?.seasonTitle || '',
+    order: Number.isFinite(Number(state.config.meta?.order)) ? Number(state.config.meta.order) : 1,
+    isTutorial: Boolean(state.config.meta?.isTutorial),
+    title: state.config.meta?.title || state.bookId,
+    spineTitle: state.config.cover?.spineTitle || state.config.meta?.title || state.bookId,
+    spineTag: state.config.cover?.spineTag || '',
+    primaryColor: state.config.theme?.primaryColor || '#881337',
+    accentColor: state.config.theme?.accentColor || '#D97706',
+    paperColor: state.config.theme?.paperColor || '#FAF8F3',
+    devOnly: Boolean(state.config.meta?.devOnly),
+    sceneCount: mainScenes.length,
+    totalTargets,
+    scenes: mainScenes.map((s) => ({ id: s.id }))
+  }];
+}
+
+function getBookshelfBootDom() {
+  return {
+    overviewEl: document.getElementById('view-overview'),
+    cabinetEl: document.getElementById('bookshelf-cabinet')
+  };
+}
+
+function ensureBookshelfBoot() {
+  if (state.bookshelfBoot) return state.bookshelfBoot;
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  state.bookshelfBoot = createBookshelfBootController({
+    durationMs: 1450,
+    reducedMotion,
+    instant: Boolean(window.__OFFLINE_BUNDLE__)
+  });
+  return state.bookshelfBoot;
+}
+
+function skipBookshelfBoot() {
+  state.bookshelfBoot?.skip(getBookshelfBootDom());
+}
+
+function getActiveBookSpreads() {
+  return buildBookSpreads(state.config, {
+    bossScene: state.bossScene,
+    bossUnlocked: state.bossUnlocked
+  });
+}
+
+function renderCurrentBookReader() {
+  const stageEl = document.getElementById('book-reader-stage');
+  if (!stageEl || !state.config) return;
+  const spreads = getActiveBookSpreads();
+  state.bookSpreadIdx = clampSpreadIndex(state.bookSpreadIdx, spreads.length);
+  const victorious = readBossStorage(BOSS_VICTORY_PREFIX) === '1';
+  const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
+  const bossBestText = victorious && Number.isFinite(bestMs) && bestMs > 0 ? formatBossDuration(bestMs) : '';
+
+  renderBookReaderContent({
+    stageEl,
+    config: state.config,
+    spreads,
+    spreadIdx: state.bookSpreadIdx,
+    foundByScene: state.foundByScene,
+    badgesByScene: state.badgesByScene,
+    selectedCharId: state.selectedCharId,
+    qaReviewed: state.qaReviewed,
+    qaEnabled: Boolean(state.qaEnabled && qaMod),
+    getReviewKey: qaMod ? (sceneId) => qaMod.getSceneReviewKey(state.bookId, sceneId) : null,
+    bossUnlocked: state.bossUnlocked,
+    bossVictorious: victorious,
+    bossBestText,
+    resumeInfo: getResumeTargetScene(),
+    assetUrl,
+    onOpenSpread: (nextIdx, direction) => turnBookSpread(nextIdx, direction),
+    onClose: () => closeBookReader(),
+    onOpenScene: (sceneIdx) => {
+      unlockStoryAudio();
+      enterSearchFullscreen();
+      state.currentSceneIdx = sceneIdx;
+      switchView('search');
+    },
+    onSelectChar: (charId) => {
+      state.selectedCharId = state.selectedCharId === charId ? null : charId;
+      renderCurrentBookReader();
+    },
+    onThermosTap: () => {
+      if (!state.bossScene) return;
+      const now = Date.now();
+      if (now - state.thermosLastTapAt > 2500) {
+        state.thermosTapCount = 0;
+      }
+      state.thermosLastTapAt = now;
+      state.thermosTapCount += 1;
+      if (state.thermosTapCount >= 5) {
+        state.thermosTapCount = 0;
+        unlockBossAndPersist();
+        triggerBossIntro();
+      }
+    },
+    onStartBoss: () => {
+      enterSearchFullscreen();
+      startBossBattle();
+    },
+    onReplayBossIntro: () => triggerBossIntro(),
+    onShowBossCert: async () => {
+      const mod = await loadBossModule();
+      const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
+      state.nav?.push('overlay', { id: 'boss-victory' });
+      state.bossVictoryHandle = mod.showBossVictoryOverlay({
+        elapsedMs: bestMs || 0,
+        bestMs: bestMs || 0,
+        isNewRecord: false,
+        totalMainTargets: total || 106,
+        soundEnabled: state.soundEnabled,
+        onReplayFight: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          enterSearchFullscreen();
+          startBossBattle();
+        },
+        onReplayIntro: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          triggerBossIntro();
+        },
+        onBackOverview: () => {
+          state.bossVictoryHandle = null;
+          state.nav?.popFromUi();
+          switchView('overview', { keepBookOpen: false });
+        }
+      });
+    }
+  });
+}
+
+function openBookReader({ spreadIdx = 0, fromHistory = false } = {}) {
+  if (!state.config) return;
+  skipBookshelfBoot();
+  const wasOpen = state.bookReaderOpen;
+  state.bookReaderOpen = true;
+  const spreads = getActiveBookSpreads();
+  state.bookSpreadIdx = clampSpreadIndex(spreadIdx, spreads.length);
+  const stageEl = document.getElementById('book-reader-stage');
+  stageEl?.classList.remove('hidden');
+  renderCurrentBookReader();
+  if (!fromHistory && !wasOpen) {
+    state.nav?.push('book-open', { bookId: state.bookId });
+  }
+}
+
+function closeBookReader({ fromHistory = false } = {}) {
+  if (!state.bookReaderOpen) return;
+  state.bookReaderOpen = false;
+  document.getElementById('book-reader-stage')?.classList.add('hidden');
+  if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
+}
+
+function turnBookSpread(nextIdx, direction = 'forward') {
+  const spreads = getActiveBookSpreads();
+  const clamped = clampSpreadIndex(nextIdx, spreads.length);
+  if (clamped === state.bookSpreadIdx) return;
+  const dir = direction || (clamped > state.bookSpreadIdx ? 'forward' : 'backward');
+  state.bookSpreadIdx = clamped;
+  const stageEl = document.getElementById('book-reader-stage');
+  triggerBookPageTurnFx(stageEl, dir);
+  renderCurrentBookReader();
+}
+
+function renderBooksShelf() {
+  const tiersEl = document.getElementById('bookshelf-tiers');
+  if (!tiersEl) return;
+  const shelfBooks = getShelfBooksList();
   recomputeBookUnlocks({ persistNewlyEarned: false });
 
-  section.classList.remove('hidden');
-  const unlockedCount = state.books.filter((b) => state.bookUnlockMap[b.id]?.unlocked !== false).length;
-  if (countEl) countEl.textContent = `${unlockedCount} / ${state.books.length} freigeschaltet`;
-  shelf.innerHTML = '';
-
-  let activeCard = null;
-  state.books.forEach((b, idx) => {
-    const isActive = b.id === state.bookId;
-    const unlockInfo = state.bookUnlockMap[b.id] || { unlocked: true };
-    const isLocked = unlockInfo.unlocked === false;
-    const prog = computeBookStoredProgress(b);
-    const sceneCount = Number(b.sceneCount || b.scenes?.length || 0);
-    const sceneLabel = `${sceneCount} ${sceneCount === 1 ? 'Welt' : 'Welten'}`;
-    const coverSrc = b.cover || '';
-
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = `book-shelf-card${isActive ? ' is-active' : ''}${isLocked ? ' is-locked' : ''}`;
-    card.dataset.bookId = b.id;
-    card.dataset.locked = isLocked ? 'true' : 'false';
-    card.setAttribute('role', 'tab');
-    card.setAttribute('aria-selected', isActive ? 'true' : 'false');
-    card.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
-
-    const pillHtml = isLocked
-      ? '<span class="book-shelf-pill is-locked">🔒 Gesperrt</span>'
-      : isActive
-        ? '<span class="book-shelf-pill is-active">Aktiv</span>'
-        : (prog.total > 0 && prog.found === prog.total ? '<span class="book-shelf-pill is-done">✓</span>' : '');
-
-    const metaText = isLocked
-      ? (unlockInfo.requiresBoss
-        ? `Erst Endboss in Buch ${idx} besiegen`
-        : `Erst Buch ${idx} (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}) abschließen`)
-      : `${sceneLabel}${prog.total > 0 ? ` · ${prog.found}/${prog.total}` : ''}`;
-
-    card.innerHTML = `
-      <div class="book-shelf-thumb${b.coverLayout === 'spread-wrap' ? ' is-spread-wrap' : ''}">
-        ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(b.title || b.id)}" loading="lazy">` : ''}
-        ${pillHtml}
-      </div>
-      <div class="book-shelf-body">
-        <span class="book-shelf-title">${escapeHtml(b.title || b.id)}</span>
-        <span class="book-shelf-meta">${escapeHtml(metaText)}</span>
-        <div class="book-shelf-track"><div class="book-shelf-fill" style="width:${isLocked ? 0 : prog.pct}%"></div></div>
-      </div>
-    `;
-    card.addEventListener('click', () => {
-      if (isLocked) {
-        card.classList.remove('is-shake');
-        void card.offsetWidth;
-        card.classList.add('is-shake');
-        vibrateFeedback([30, 40, 30]);
-        showToast(
-          unlockInfo.requiresBoss
-            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“ – oder aktiviere den Freispiel-Modus unter ⚙️.`
-            : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal}). Oder aktiviere den Freispiel-Modus unter ⚙️.`,
-          'info'
-        );
-        return;
-      }
+  renderBookshelfCabinet(tiersEl, {
+    books: shelfBooks,
+    activeBookId: state.bookId,
+    unlockMap: state.bookUnlockMap,
+    getBookProgress: (b) => computeBookStoredProgress(b),
+    hasBookUpdate: (b) => state.whatsNewItems.some((w) => w.bookId === b.id)
+      || (b.id === state.bookId && Object.keys(state.badgesByScene || {}).length > 0),
+    onLockedTap: (b, unlockInfo) => {
+      vibrateFeedback([30, 40, 30]);
+      const freeplayHint = isQaAllowed() ? ' – oder aktiviere den Freispiel-Modus unter ⚙️.' : '.';
+      showToast(
+        unlockInfo.requiresBoss
+          ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“${freeplayHint}`
+          : `🔒 Erst „${unlockInfo.requiresBookTitle}“ zu 100 % abschließen (${unlockInfo.requiresFound}/${unlockInfo.requiresTotal})${freeplayHint}`,
+        'info'
+      );
+    },
+    onSelectBook: async (b) => {
+      skipBookshelfBoot();
       if (b.id !== state.bookId) {
         try {
           localStorage.setItem(LAST_BOOK_KEY, b.id);
         } catch {
           // Storage optional
         }
-        loadBook(b.id);
+        await loadBook(b.id);
       }
-    });
-    if (isActive) activeCard = card;
-    shelf.appendChild(card);
-
-    if (idx < state.books.length - 1) {
-      const nextBook = state.books[idx + 1];
-      const nextUnlocked = state.bookUnlockMap[nextBook.id]?.unlocked !== false;
-      const arrow = document.createElement('span');
-      arrow.className = `shelf-arrow${nextUnlocked ? ' is-unlocked' : ' is-locked'}`;
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '→';
-      shelf.appendChild(arrow);
+      openBookReader({ spreadIdx: 0 });
     }
   });
-
-  if (activeCard && typeof activeCard.scrollIntoView === 'function') {
-    requestAnimationFrame(() => {
-      activeCard.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    });
-  }
-}
-
-function renderCharacterDetailDrawer() {
-  const drawer = document.getElementById('character-detail-drawer');
-  if (!drawer) return;
-  const ch = (state.config?.characters || []).find((c) => c.id === state.selectedCharId);
-  if (!ch) {
-    drawer.classList.add('hidden');
-    drawer.innerHTML = '';
-    return;
-  }
-  drawer.innerHTML = `
-    <div class="char-detail-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
-      <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
-    </div>
-    <div class="char-detail-copy">
-      <span class="char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
-      <h3>${escapeHtml(ch.name)}</h3>
-      <p>${escapeHtml(ch.description || '')}</p>
-    </div>
-    <button type="button" class="btn-ghost btn-xs char-detail-close" id="btn-close-char-detail" aria-label="Steckbrief schließen">✕</button>
-  `;
-  drawer.querySelector('#btn-close-char-detail')?.addEventListener('click', () => {
-    state.selectedCharId = null;
-    document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
-      el.classList.remove('is-selected');
-      el.setAttribute('aria-expanded', 'false');
-    });
-    renderCharacterDetailDrawer();
-  });
-  drawer.classList.remove('hidden');
 }
 
 function renderOverview() {
@@ -2329,136 +2540,16 @@ function renderOverview() {
   document.getElementById('topbar-title').textContent = cfg.meta.title;
 
   renderBooksShelf();
-
-  const heroBanner = document.getElementById('hero-banner');
-  if (heroBanner) heroBanner.classList.toggle('is-spread-wrap', cfg.cover?.layout === 'spread-wrap');
-  document.getElementById('cover-img').src = assetUrl(cfg.cover?.image || '');
-  document.getElementById('cover-badge').textContent = cfg.cover?.badgeText || `${getMainScenes().length} Welten`;
-  document.getElementById('meta-author').textContent = cfg.meta.author || 'Wimmelbuch Studio';
-  document.getElementById('meta-title').textContent = cfg.meta.title;
-  document.getElementById('meta-subtitle').textContent = cfg.meta.subtitle;
-  document.getElementById('meta-dedication').textContent = cfg.meta.dedication || '';
-
-  const prog = computeMainProgress(cfg.scenes, state.foundByScene);
-  const heroPct = prog.total > 0 ? Math.round((prog.found / prog.total) * 100) : 0;
-  const heroFill = document.getElementById('hero-progress-fill');
-  const heroLbl = document.getElementById('hero-progress-label');
-  if (heroFill) heroFill.style.width = `${heroPct}%`;
-  if (heroLbl) heroLbl.textContent = `${prog.found} / ${prog.total} gefunden`;
-
-  const charGrid = document.getElementById('characters-grid');
-  charGrid.innerHTML = '';
-  if (state.selectedCharId && !(cfg.characters || []).some((c) => c.id === state.selectedCharId)) {
-    state.selectedCharId = null;
-  }
-  for (const ch of cfg.characters || []) {
-    const isSelected = ch.id === state.selectedCharId;
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = `char-chip${isSelected ? ' is-selected' : ''}`;
-    chip.dataset.charId = ch.id || '';
-    chip.setAttribute('aria-expanded', isSelected ? 'true' : 'false');
-    chip.innerHTML = `
-      <span class="char-chip-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
-        <img src="${escapeHtml(assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
-      </span>
-      <span class="char-chip-name">${escapeHtml(ch.name)}</span>
-    `;
-    chip.addEventListener('click', () => {
-      if (ch.id === 'thermos' && state.bossScene) {
-        const now = Date.now();
-        if (now - state.thermosLastTapAt > 2500) {
-          state.thermosTapCount = 0;
-        }
-        state.thermosLastTapAt = now;
-        state.thermosTapCount += 1;
-        if (state.thermosTapCount >= 5) {
-          state.thermosTapCount = 0;
-          unlockBossAndPersist();
-          triggerBossIntro();
-          return;
-        }
-      }
-      state.selectedCharId = state.selectedCharId === ch.id ? null : ch.id;
-      document.querySelectorAll('#characters-grid .char-chip').forEach((el) => {
-        const active = el.dataset.charId === state.selectedCharId;
-        el.classList.toggle('is-selected', active);
-        el.setAttribute('aria-expanded', active ? 'true' : 'false');
-      });
-      renderCharacterDetailDrawer();
-    });
-    charGrid.appendChild(chip);
-  }
-  renderCharacterDetailDrawer();
-
   renderWhatsNewPanel();
-
-  const sceneGrid = document.getElementById('scenes-grid');
-  sceneGrid.innerHTML = '';
-  getMainScenes().forEach((scene, mainIdx) => {
-    const targets = scene.targets || [];
-    const foundSet = new Set(state.foundByScene[scene.id] || []);
-    const foundCount = targets.filter((t) => foundSet.has(t.id)).length;
-    const pct = targets.length > 0 ? Math.round((foundCount / targets.length) * 100) : 0;
-    const done = targets.length > 0 && foundCount === targets.length;
-    const badgeState = state.badgesByScene?.[scene.id] || '';
-    const updateBadgeHtml = badgeState === 'new'
-      ? '<span class="scene-update-badge is-new">NEU</span>'
-      : badgeState === 'updated'
-        ? '<span class="scene-update-badge is-updated">AKTUALISIERT</span>'
-        : '';
-    const qaDone = state.qaEnabled && Boolean(state.qaReviewed[getSceneReviewKey(state.bookId, scene.id)]);
-    const qaBadgeHtml = qaDone ? '<span class="scene-qa-badge">✓ QA</span>' : '';
-
-    const card = document.createElement('article');
-    card.className = 'scene-card';
-    card.dataset.sceneId = scene.id;
-    card.innerHTML = `
-      <div class="scene-thumb">
-        <img src="${escapeHtml(assetUrl(scene.thumb || scene.image))}" alt="${escapeHtml(scene.title)}">
-        <span class="scene-num-badge">Szene ${mainIdx + 1}</span>
-        ${done ? '<span class="scene-done-badge">✓ Komplett</span>' : ''}
-        ${updateBadgeHtml}
-        ${qaBadgeHtml}
-      </div>
-      <div class="scene-card-body">
-        <div class="scene-card-tags">
-          <span class="meta-tag">${escapeHtml(scene.world || 'Welt')}</span>
-          <span class="meta-tag meta-tag-soft">${escapeHtml(scene.style || 'Wimmelbild')}</span>
-        </div>
-        <h3>${escapeHtml(scene.title)}</h3>
-        <div class="scene-stars-row">
-          <span class="stars">${renderStars(scene.difficulty)}</span>
-          <span class="scene-count-label">${foundCount} / ${targets.length}</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-      </div>
-    `;
-    card.addEventListener('click', () => {
-      unlockStoryAudio();
-      enterSearchFullscreen();
-      state.currentSceneIdx = mainIdx;
-      switchView('search');
-    });
-    sceneGrid.appendChild(card);
-  });
-
-  const startBtn = document.getElementById('btn-start-first');
-  if (startBtn) {
-    const resume = getResumeTargetScene();
-    if (!resume.scene) {
-      startBtn.textContent = '🔍 Jetzt suchen';
-    } else if (resume.allDone) {
-      startBtn.textContent = '🔍 Nochmal erkunden';
-    } else if (resume.anyFound) {
-      startBtn.textContent = `🔍 Weiter in Szene ${resume.idx + 1} (${resume.foundCount}/${resume.total})`;
-    } else {
-      startBtn.textContent = '🔍 Jetzt suchen';
-    }
+  if (state.bookReaderOpen) {
+    renderCurrentBookReader();
   }
-
-  renderSecretBossSlot();
   updateGlobalProgress();
+
+  const boot = ensureBookshelfBoot();
+  if (!boot.hasCompleted() && !boot.isRunning() && !state.introComicHandle && !state.bookReaderOpen) {
+    boot.start(getBookshelfBootDom());
+  }
 }
 
 function startTimer() {
@@ -2479,7 +2570,39 @@ function stopTimer() {
   }
 }
 
+async function ensureViewer3D() {
+  if (state.viewer3d) return state.viewer3d;
+  const host = document.getElementById('search-viewer-3d');
+  if (!host) return null;
+  const { SceneViewer3D } = await import('./viewer-3d.js');
+  state.viewer3d = new SceneViewer3D(host, {
+    onTargetHit: handleTargetHit,
+    onZoomChange: (pct) => {
+      const readout = document.getElementById('zoom-readout');
+      if (readout) readout.textContent = `${pct}%`;
+    },
+    onUserActivity: () => wakeSearchHud()
+  });
+  return state.viewer3d;
+}
+
+function activateViewerMode(is3d) {
+  state.is3dScene = Boolean(is3d);
+  document.getElementById('search-viewer')?.classList.toggle('hidden', state.is3dScene);
+  document.getElementById('search-viewer-3d')?.classList.toggle('hidden', !state.is3dScene);
+  document.getElementById('viewer-3d-zones')?.classList.toggle('hidden', !state.is3dScene);
+  document.getElementById('search-viewer-shell')?.classList.toggle('is-3d-scene', state.is3dScene);
+  if (state.is3dScene && state.viewer3d) {
+    state.viewer = state.viewer3d;
+    state.viewer3d.resume();
+  } else {
+    state.viewer3d?.pause();
+    if (state.viewer2d) state.viewer = state.viewer2d;
+  }
+}
+
 async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {}) {
+  const mySeq = ++state.sceneLoadSeq;
   unlockStoryAudio();
   const scenes = getMainScenes();
   if (!scenes.length) return;
@@ -2510,7 +2633,8 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
   clearActiveHint();
   state.storyExpanded = false;
   applyStoryDrawerUi();
-  document.getElementById('btn-toggle-solutions').textContent = '👁 Alle Lösungen zeigen';
+  const solBtn = document.getElementById('btn-toggle-solutions');
+  if (solBtn) solBtn.textContent = '👁 Alle Lösungen zeigen';
   document.getElementById('scene-complete-banner').classList.add('hidden');
   wakeSearchHud();
 
@@ -2540,21 +2664,46 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
     checkAndPromptChangedScenes(scene.id);
   }
 
-  const resolvedTiles = scene.tiles?.items?.length
-    ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
-    : null;
+  const is3d = scene.type === '3d-glb' && Boolean(scene.glb);
+  if (is3d) {
+    try {
+      const viewer3d = await ensureViewer3D();
+      if (!viewer3d) throw new Error('3D-Container fehlt.');
+      activateViewerMode(true);
+      await viewer3d.setScene(assetUrl(scene.glb), getEffectiveSceneTargets(scene, foundSet), {
+        foundIds: foundSet,
+        showAllSolutions: false,
+        getColor: getColorForTarget,
+        zones: scene.cameraZones || [],
+        zonesEl: document.getElementById('viewer-3d-zones'),
+        isDev: isQaAllowed()
+      });
+      viewer3d.setShowFoundMarkers?.(state.showFoundMarkers);
+    } catch (err) {
+      console.error('3D-Viewer-Fehler:', err);
+      activateViewerMode(false);
+      showToast('3D-Welt konnte nicht geladen werden.', 'error');
+    }
+  } else {
+    activateViewerMode(false);
+    const resolvedTiles = scene.tiles?.items?.length
+      ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
+      : null;
 
-  try {
-    await state.viewer.setScene(assetUrl(scene.thumb || scene.image), scene.targets || [], {
-      foundIds: foundSet,
-      showAllSolutions: false,
-      getColor: getColorForTarget,
-      tiles: resolvedTiles
-    });
-    state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
-  } catch {
-    showToast('Szenenbild konnte nicht geladen werden.', 'error');
+    try {
+      await state.viewer.setScene(assetUrl(scene.thumb || scene.image), getEffectiveSceneTargets(scene, foundSet), {
+        foundIds: foundSet,
+        showAllSolutions: false,
+        getColor: getColorForTarget,
+        tiles: resolvedTiles
+      });
+      state.viewer.setShowFoundMarkers?.(state.showFoundMarkers);
+    } catch {
+      showToast('Szenenbild konnte nicht geladen werden.', 'error');
+    }
   }
+
+  if (mySeq !== state.sceneLoadSeq || state.currentView !== 'search' || state.inBossMode) return;
 
   const allDone = scene.targets.length > 0 && scene.targets.every((t) => foundSet.has(t.id));
   const afterSceneReady = () => {
@@ -2623,10 +2772,27 @@ function renderTargetChecklist(scene, foundSet) {
 
   for (const t of ordered) {
     const isFound = foundSet.has(t.id);
+    const isLockedChain = !isFound && !isTargetChainUnlocked(t, foundSet);
     const ch = t.characterId ? charMap.get(t.characterId) : null;
     const avatarRel = t.avatar || ch?.avatar;
     const color = getColorForTarget(t);
     const stage = state.hintStages[t.id] || 0;
+
+    if (isLockedChain) {
+      const reqTarget = targets.find((x) => x.id === t.requiresTargetId);
+      const lockedItem = document.createElement('div');
+      lockedItem.className = 'target-item is-chain-locked';
+      lockedItem.dataset.targetId = t.id;
+      lockedItem.innerHTML = `
+        <div class="target-icon" style="border-color:rgba(168,85,247,0.55)">🔒</div>
+        <div class="target-info">
+          <span class="target-name">${escapeHtml(t.lockedLabel || 'Bonus-Suchkette')}</span>
+          <span class="target-status">Finde zuerst „${escapeHtml(reqTarget?.label || 'Hinweis')}“</span>
+        </div>
+      `;
+      list.appendChild(lockedItem);
+      continue;
+    }
 
     const item = document.createElement('div');
     item.className = `target-item ${isFound ? 'found' : ''}`;
@@ -2653,7 +2819,11 @@ function renderTargetChecklist(scene, foundSet) {
           state.viewer.setShowFoundMarkers?.(true);
           updateFoundMarkersButtonUi();
         }
-        state.viewer.flyTo(t.x, t.y, 3.0);
+        if (state.is3dScene) {
+          state.viewer.flyToTarget?.(t);
+        } else {
+          state.viewer.flyTo(t.x, t.y, 3.0);
+        }
         state.viewer.triggerFoundFlash?.(t);
         wakeSearchHud();
       };
@@ -2697,16 +2867,23 @@ function triggerHint(scene, target) {
   if (next === 1) {
     title.textContent = `Tipp 1/3 · ${target.label}`;
     text.textContent = target.hint || 'Halte die Augen offen!';
-    state.viewer.updateState({ hintTargetId: null });
+    state.viewer.updateState({ hintTargetId: null, hintStage: 1 });
   } else if (next === 2) {
     title.textContent = `Tipp 2/3 · Suchbereich für ${target.label}`;
     text.textContent = `${target.hint || ''} Der pulsierende Kreis zeigt dir den ungefähren Bereich!`;
-    state.viewer.updateState({ hintTargetId: target.id });
+    state.viewer.updateState({ hintTargetId: target.id, hintStage: 2 });
+    if (state.is3dScene && target.zoneId) {
+      state.viewer.flyToZone?.(target.zoneId);
+    }
   } else {
     title.textContent = `Tipp 3/3 · Direkt-Zoom auf ${target.label}`;
     text.textContent = 'Die Kamera zoomt dich direkt heran – schau in den Kreis!';
-    state.viewer.updateState({ hintTargetId: target.id });
-    state.viewer.flyTo(target.x, target.y, 3.2);
+    state.viewer.updateState({ hintTargetId: target.id, hintStage: 3 });
+    if (state.is3dScene) {
+      state.viewer.flyToTarget?.(target);
+    } else {
+      state.viewer.flyTo(target.x, target.y, 3.2);
+    }
   }
 
   renderFloatingHintChip(scene, target);
@@ -2729,7 +2906,12 @@ function handleTargetHit(target) {
   if (!scene) return;
 
   if (!Array.isArray(state.foundByScene[scene.id])) state.foundByScene[scene.id] = [];
-  if (!state.foundByScene[scene.id].includes(target.id)) {
+  const prevFoundSet = new Set(state.foundByScene[scene.id]);
+  if (!isTargetChainUnlocked(target, prevFoundSet)) {
+    showToast('🔒 Finde zuerst den zugehörigen Hinweis dieser Bonus-Kette!', 'info');
+    return;
+  }
+  if (!prevFoundSet.has(target.id)) {
     state.foundByScene[scene.id].push(target.id);
     saveProgress();
   }
@@ -2744,12 +2926,40 @@ function handleTargetHit(target) {
   }
 
   const foundSet = new Set(state.foundByScene[scene.id]);
-  state.viewer.updateState({ foundIds: foundSet, hintTargetId: state.activeHintTargetId });
+  const newlyUnlockedChain = getNewlyUnlockedChainTargets(scene, prevFoundSet, foundSet);
+  state.viewer.updateState({
+    targets: getEffectiveSceneTargets(scene, foundSet),
+    foundIds: foundSet,
+    hintTargetId: state.activeHintTargetId
+  });
   state.viewer.triggerFoundFlash?.(target);
   renderTargetChecklist(scene, foundSet);
   playChime();
   vibrateFeedback(25);
   showToast(`Gefunden: ${target.label}!`, 'success');
+  for (const unlocked of newlyUnlockedChain) {
+    showToast(`🔗 Bonus-Kette freigeschaltet: ${unlocked.label}!`, 'info');
+  }
+  let openedLootReveal = false;
+  let lootAfterClose = null;
+  if (target.lootTrophy) {
+    const lootRes = collectLootTrophy(state.lootInventory, state.bookId, scene.id, target.lootTrophy, {
+      worldTitle: scene.title
+    });
+    if (lootRes.isNew) {
+      state.lootInventory = lootRes.inventory;
+      writeJsonStorage(LOOT_INVENTORY_STORAGE_KEY, state.lootInventory);
+      updateLootInventoryUi();
+      openedLootReveal = true;
+      window.setTimeout(() => {
+        openLootboxReveal(lootRes.entry, {
+          onAfterClose: () => {
+            if (typeof lootAfterClose === 'function') lootAfterClose();
+          }
+        });
+      }, 280);
+    }
+  }
   state.tutorialCoach?.notifyFound(target);
   wakeSearchHud();
 
@@ -2759,7 +2969,11 @@ function handleTargetHit(target) {
   if (state.bossScene && !state.bossUnlocked && computeMainProgress(state.config?.scenes, state.foundByScene).allFound) {
     unlockBossAndPersist();
     showToast('⚡ Geheime Bonus-Welt 9 freigeschaltet!', 'success');
-    window.setTimeout(() => triggerBossIntro(), 500);
+    if (openedLootReveal) {
+      lootAfterClose = () => triggerBossIntro();
+    } else {
+      window.setTimeout(() => triggerBossIntro(), 500);
+    }
     return;
   }
 
@@ -2777,9 +2991,13 @@ function handleTargetHit(target) {
 
   if (newlyUnlockedIds.length > 0) {
     const nextBookId = newlyUnlockedIds[0];
-    window.setTimeout(() => {
-      openBookUnlockModal(nextBookId);
-    }, 600);
+    if (openedLootReveal) {
+      lootAfterClose = () => openBookUnlockModal(nextBookId);
+    } else {
+      window.setTimeout(() => {
+        openBookUnlockModal(nextBookId);
+      }, 600);
+    }
   }
 }
 
@@ -2815,6 +3033,7 @@ async function loadBook(bookId) {
   loadProgress();
   state.bossScene = resolveBossScene(state.bookId, state.config?.scenes);
   state.selectedCharId = null;
+  updateLootInventoryUi();
   renderOverview();
   initBossStateForCurrentBook();
   if (!window.__OFFLINE_BUNDLE__ && state.currentView === 'overview') {
@@ -2849,6 +3068,14 @@ async function init() {
         }
         if (oid === 'backup-modal') {
           closeBackupModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'loot-modal') {
+          closeLootInventoryModal({ fromHistory: true });
+          return;
+        }
+        if (oid === 'loot-reveal') {
+          closeLootboxReveal({ fromHistory: true });
           return;
         }
         if (oid === 'reset-modal') {
@@ -2896,20 +3123,32 @@ async function init() {
           return;
         }
       }
+      if (prev?.level === 'book-open' && next?.level === 'overview') {
+        closeBookReader({ fromHistory: true });
+        return;
+      }
+      if (prev?.level === 'search' && next?.level === 'book-open') {
+        switchView('overview', { fromHistory: true, keepBookOpen: true });
+        return;
+      }
       if (next?.level === 'overview' && state.currentView === 'search') {
-        switchView('overview', { fromHistory: true });
+        switchView('overview', { fromHistory: true, keepBookOpen: false });
+      } else if (next?.level === 'book-open' && state.currentView === 'search') {
+        switchView('overview', { fromHistory: true, keepBookOpen: true });
       } else if (next?.level === 'search' && state.currentView !== 'search') {
         switchView('search', { fromHistory: true });
       }
     }
   });
   state.seenIntros = loadSeenIntros();
+  state.lootInventory = readJsonStorage(LOOT_INVENTORY_STORAGE_KEY, {});
+  updateLootInventoryUi();
   state.nav.init('overview', null);
   window.addEventListener('popstate', (e) => {
     state.nav?.handlePopState(e.state);
   });
 
-  state.viewer = new SceneViewer(document.getElementById('search-viewer'), {
+  state.viewer2d = new SceneViewer(document.getElementById('search-viewer'), {
     editMode: false,
     onTargetHit: handleTargetHit,
     onZoomChange: (pct) => {
@@ -2933,13 +3172,12 @@ async function init() {
       }
     },
     onQaTap: ({ nx, ny }) => {
-      if (state.qaEnabled && state.qaPinMode) {
+      if (isQaAllowed() && qaMod && state.qaEnabled && state.qaPinMode) {
         openQaPinModal({ nx, ny });
       }
     }
   });
-  loadQaState();
-  syncQaUi();
+  state.viewer = state.viewer2d;
   updateSoundUi();
   updateFoundMarkersButtonUi();
 
@@ -2970,9 +3208,13 @@ async function init() {
     }
 
     if (state.studioMode) {
+      document.body.classList.add('in-studio-mode');
       const { StudioEditor } = await import('./editor.js');
-      document.getElementById('nav-editor').classList.remove('hidden');
-      document.getElementById('btn-quick-pdf').classList.remove('hidden');
+      document.getElementById('nav-editor')?.classList.remove('hidden');
+      document.getElementById('btn-quick-pdf')?.classList.remove('hidden');
+      await ensureQaModule();
+      loadQaState();
+      syncQaUi();
       state.editor = new StudioEditor({
         assetUrl,
         toast: showToast,
@@ -3004,8 +3246,13 @@ async function init() {
         typeof localStorage !== 'undefined' ? localStorage : null,
         { search: window.location.search, studioMode: false }
       );
-      state.freeplayAll = readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll;
+      state.freeplayAll = isQaAllowed() && (readFreeplayAll() || parseProgressionQueryFlags(window.location.search).unlockAll);
       updateFreeplayUi();
+      if (isQaAllowed()) {
+        await ensureQaModule();
+        loadQaState();
+        syncQaUi();
+      }
 
       let initialId = 'herr-niemand-tutorial';
       let staticMeta = null;
@@ -3061,20 +3308,82 @@ async function init() {
   }
   updateFreeplayUi();
 
-  // Events
-  document.getElementById('btn-home').addEventListener('click', () => switchView('overview'));
-  document.getElementById('btn-back-overview').addEventListener('click', () => switchView('overview'));
-  document.getElementById('btn-start-first').addEventListener('click', () => {
-    unlockStoryAudio();
-    enterSearchFullscreen();
-    const resume = getResumeTargetScene();
-    state.currentSceneIdx = resume.idx;
-    switchView('search');
+  // Events: Tippen irgendwo im Zimmer überspringt die laufende Kamerafahrt sofort
+  document.getElementById('view-overview')?.addEventListener('pointerdown', (e) => {
+    if (state.bookshelfBoot?.isRunning()) {
+      e.stopPropagation();
+      e.preventDefault();
+      skipBookshelfBoot();
+    }
+  }, { capture: true });
+  document.getElementById('book-reader-backdrop')?.addEventListener('click', () => closeBookReader());
+  document.getElementById('btn-book-prev-page')?.addEventListener('click', () => {
+    turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+  });
+  document.getElementById('btn-book-next-page')?.addEventListener('click', () => {
+    turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+  });
+
+  const bookStageBody = document.getElementById('book-stage-body');
+  if (bookStageBody) {
+    let swipeStartX = null;
+    let swipeStartY = null;
+    bookStageBody.addEventListener('pointerdown', (e) => {
+      if (e.target.closest?.('button')) return;
+      swipeStartX = e.clientX;
+      swipeStartY = e.clientY;
+    });
+    bookStageBody.addEventListener('pointerup', (e) => {
+      if (swipeStartX === null || swipeStartY === null) return;
+      const dx = e.clientX - swipeStartX;
+      const dy = e.clientY - swipeStartY;
+      swipeStartX = null;
+      swipeStartY = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+        else turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+      }
+    });
+    bookStageBody.addEventListener('pointercancel', () => {
+      swipeStartX = null;
+      swipeStartY = null;
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (state.currentView !== 'overview' || !state.bookReaderOpen) return;
+    if (state.introComicHandle || state.settingsOpen || state.backupModalOpen || state.lootModalOpen || state.bookUnlockModalOpen) return;
+    if (e.key === 'ArrowRight') {
+      turnBookSpread(state.bookSpreadIdx + 1, 'forward');
+    } else if (e.key === 'ArrowLeft') {
+      turnBookSpread(state.bookSpreadIdx - 1, 'backward');
+    } else if (e.key === 'Escape') {
+      closeBookReader();
+    }
+  });
+
+  document.getElementById('btn-home').addEventListener('click', () => {
+    if (state.currentView === 'overview' && state.bookReaderOpen) closeBookReader();
+    else switchView('overview', { keepBookOpen: false });
+  });
+  document.getElementById('btn-back-overview').addEventListener('click', () => {
+    closeWorldIntroIfOpen({ silent: true, fromHistory: true });
+    if (state.bookReaderOpen) {
+      switchView('overview', { fromHistory: true, keepBookOpen: true });
+      state.nav?.popFromUi();
+    } else {
+      switchView('overview', { keepBookOpen: false });
+    }
   });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.view === 'search') enterSearchFullscreen();
+      if (btn.dataset.view === 'overview') {
+        if (state.currentView === 'overview' && state.bookReaderOpen) closeBookReader();
+        else switchView('overview', { keepBookOpen: false });
+        return;
+      }
       switchView(btn.dataset.view);
     });
   });
@@ -3101,25 +3410,8 @@ async function init() {
     openIntroComicOverlay({ isFirstLaunch: false });
   });
 
-  document.getElementById('btn-replay-tutorial')?.addEventListener('click', async () => {
-    setSettingsOpen(false, { fromHistory: true });
-    try {
-      localStorage.removeItem(TUTORIAL_COACH_DONE_KEY);
-    } catch {
-      // Storage optional
-    }
-    const tutId = state.books.some((b) => b.id === 'herr-niemand-tutorial')
-      ? 'herr-niemand-tutorial'
-      : state.bookId;
-    if (state.bookId !== tutId) await loadBook(tutId);
-    enterSearchFullscreen();
-    state.currentSceneIdx = 0;
-    switchView('search');
-    const sc = getMainScenes()[0];
-    if (sc) ensureTutorialCoach(sc, { force: true });
-  });
-
   document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
+    if (!isQaAllowed()) return;
     state.freeplayAll = !state.freeplayAll;
     try {
       localStorage.setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
@@ -3147,12 +3439,19 @@ async function init() {
         // Storage optional
       }
       await loadBook(targetId);
-      switchView('overview');
+      switchView('overview', { keepBookOpen: false });
+      openBookReader({ spreadIdx: 0 });
     }
   });
   document.getElementById('btn-unlock-stay')?.addEventListener('click', () => closeBookUnlockModal());
   document.getElementById('book-unlock-modal')?.addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeBookUnlockModal();
+  });
+
+  document.getElementById('btn-loot-inventory')?.addEventListener('click', () => openLootInventoryModal());
+  document.getElementById('btn-close-loot-modal')?.addEventListener('click', () => closeLootInventoryModal());
+  document.getElementById('loot-inventory-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeLootInventoryModal();
   });
 
   document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
@@ -3195,6 +3494,9 @@ async function init() {
     state.freeplayAll = readFreeplayAll();
     updateFreeplayUi();
     loadProgress();
+    state.lootInventory = readJsonStorage(LOOT_INVENTORY_STORAGE_KEY, {});
+    updateLootInventoryUi();
+    state.seenIntros = loadSeenIntros();
     recomputeBookUnlocks({ persistNewlyEarned: false });
     initBossStateForCurrentBook();
     renderOverview();
@@ -3202,7 +3504,7 @@ async function init() {
     showToast(`Spielstand geladen (${res.stats.totalFound} Funde wiederhergestellt)!`, 'success');
   });
 
-  document.getElementById('btn-quick-pdf').addEventListener('click', triggerBuildPdf);
+  document.getElementById('btn-quick-pdf')?.addEventListener('click', triggerBuildPdf);
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
     if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen? (Bereits freigeschaltete Bücher bleiben offen.)')) return;
@@ -3248,13 +3550,6 @@ async function init() {
     });
   }
 
-  document.getElementById('btn-reset-intros')?.addEventListener('click', () => {
-    setSettingsOpen(false);
-    state.seenIntros = new Set();
-    saveSeenIntros();
-    showToast('🎙️ Welt-Intros zurückgesetzt – spielen beim nächsten Besuch erneut!', 'success');
-  });
-
   document.getElementById('btn-replay-story-intro')?.addEventListener('click', () => {
     const activeScene = state.inBossMode ? state.bossScene : getMainScenes()[state.currentSceneIdx];
     if (!activeScene?.storyIntro?.lines?.length) return;
@@ -3295,7 +3590,7 @@ async function init() {
     }
   });
 
-  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .floating-hint-chip, .boss-hud').forEach((el) => {
+  document.querySelectorAll('.viewer-controls, .viewer-hud-top-left, .viewer-3d-zones, .floating-hint-chip, .boss-hud').forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       wakeSearchHud();
@@ -3323,37 +3618,46 @@ async function init() {
     showToast(state.showFoundMarkers ? 'Fund-Markierungen eingeblendet.' : 'Fund-Markierungen ausgeblendet.');
   });
 
-  // Geheimer 5×-Tippen-Entwickler-Unlock für QA-Prüf-Modus
+  // Geheimer 5×-Tippen-Entwickler-Unlock für QA-Prüf-Modus (strikt nur dev / lokales Studio)
   const verLabel = document.getElementById('app-version-label');
   if (verLabel) {
-    verLabel.addEventListener('click', () => {
-      if (state.qaUnlocked) return;
-      const now = Date.now();
-      if (now - state.qaLastTapAt > 3000) state.qaTapCount = 0;
-      state.qaLastTapAt = now;
-      state.qaTapCount += 1;
-      if (state.qaTapCount >= 5) {
-        state.qaTapCount = 0;
-        state.qaUnlocked = true;
-        state.qaEnabled = true;
-        try {
-          localStorage.setItem(QA_UNLOCKED_KEY, '1');
-          localStorage.setItem(QA_ENABLED_KEY, '1');
-        } catch {
-          // Storage optional
+    if (!isQaAllowed()) {
+      verLabel.removeAttribute('role');
+      verLabel.removeAttribute('tabindex');
+    } else {
+      verLabel.addEventListener('click', async () => {
+        if (state.qaUnlocked) return;
+        const now = Date.now();
+        if (now - state.qaLastTapAt > 3000) state.qaTapCount = 0;
+        state.qaLastTapAt = now;
+        state.qaTapCount += 1;
+        if (state.qaTapCount >= 5) {
+          state.qaTapCount = 0;
+          const mod = await ensureQaModule();
+          if (!mod) return;
+          state.qaUnlocked = true;
+          state.qaEnabled = true;
+          try {
+            localStorage.setItem(mod.QA_UNLOCKED_KEY, '1');
+            localStorage.setItem(mod.QA_ENABLED_KEY, '1');
+          } catch {
+            // Storage optional
+          }
+          syncQaUi();
+          renderOverview();
+          showToast('🛠️ Entwickler-Prüf-Modus freigeschaltet!', 'success');
         }
-        syncQaUi();
-        renderOverview();
-        showToast('🛠️ Entwickler-Prüf-Modus freigeschaltet!', 'success');
-      }
-    });
+      });
+    }
   }
 
-  document.getElementById('btn-toggle-qa')?.addEventListener('click', () => {
+  document.getElementById('btn-toggle-qa')?.addEventListener('click', async () => {
+    const mod = await ensureQaModule();
+    if (!mod) return;
     state.qaEnabled = !state.qaEnabled;
     if (!state.qaEnabled) state.qaPinMode = false;
     try {
-      localStorage.setItem(QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
+      localStorage.setItem(mod.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
     } catch {
       // Storage optional
     }
@@ -3377,9 +3681,10 @@ async function init() {
     showToast(state.qaPinMode ? '📌 Tippe jetzt auf eine Stelle im Bild zum Pinnen.' : 'Pin-Modus aus.');
   });
   document.getElementById('btn-qa-reviewed')?.addEventListener('click', () => {
+    if (!isQaAllowed() || !qaMod) return;
     const scId = getCurrentSceneIdForQa();
     if (!scId) return;
-    const key = getSceneReviewKey(state.bookId, scId);
+    const key = qaMod.getSceneReviewKey(state.bookId, scId);
     if (state.qaReviewed[key]) delete state.qaReviewed[key];
     else state.qaReviewed[key] = true;
     saveQaReviewed();
@@ -3422,9 +3727,10 @@ async function init() {
     openQaReportModal();
   });
   document.getElementById('btn-qa-copy-report')?.addEventListener('click', async () => {
+    if (!isQaAllowed() || !qaMod) return;
     const activePins = getActiveQaReportPins();
     const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-    const md = formatQaReportMarkdown(activePins, { appVersion });
+    const md = qaMod.formatQaReportMarkdown(activePins, { appVersion });
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(md);
       else throw new Error('no-clipboard');
@@ -3434,10 +3740,11 @@ async function init() {
     }
   });
   document.getElementById('btn-qa-github-issue')?.addEventListener('click', () => {
+    if (!isQaAllowed() || !qaMod) return;
     const activePins = getActiveQaReportPins();
     const appVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
-    if (isQaIssueUrlTruncated(activePins, { appVersion })) {
-      const md = formatQaReportMarkdown(activePins, { appVersion });
+    if (qaMod.isQaIssueUrlTruncated(activePins, { appVersion })) {
+      const md = qaMod.formatQaReportMarkdown(activePins, { appVersion });
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(md).catch(() => {});
       }
@@ -3453,34 +3760,47 @@ async function init() {
     openQaReportModal();
   });
 
+  // App-weites Vollbild: beim ersten Tippen aktivieren (sofern nicht bewusst über ⤓ beendet)
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target?.closest?.('#btn-fullscreen')) return;
+    if (isFullscreenSupported() && !getFullscreenElement() && !state.userExitedFullscreen) {
+      requestAppFullscreen();
+    }
+  }, { capture: true, passive: true });
+
   const fsBtn = document.getElementById('btn-fullscreen');
-  if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-    fsBtn.addEventListener('click', async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await document.documentElement.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch {
-        // Silent fallback
+  if (fsBtn && isFullscreenSupported()) {
+    fsBtn.addEventListener('click', () => {
+      if (getFullscreenElement()) {
+        state.userExitedFullscreen = true;
+        exitAppFullscreen();
+      } else {
+        state.userExitedFullscreen = false;
+        requestAppFullscreen({ force: true });
       }
       wakeSearchHud();
     });
-    document.addEventListener('fullscreenchange', () => {
-      syncFullscreenButtonVisibility();
-      state.viewer?.handleResize();
-      requestAnimationFrame(() => state.viewer?.handleResize());
-    });
   }
+  const onFsChange = () => {
+    syncFullscreenButtonVisibility();
+    state.viewer?.handleResize();
+    requestAnimationFrame(() => state.viewer?.handleResize());
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
   syncFullscreenButtonVisibility();
 
   window.addEventListener('resize', () => applyStoryDrawerUi());
 
-  document.getElementById('btn-toggle-solutions').addEventListener('click', (e) => {
+  document.getElementById('btn-toggle-solutions')?.addEventListener('click', (e) => {
     state.showSolutions = !state.showSolutions;
     e.currentTarget.textContent = state.showSolutions ? '🙈 Lösungen ausblenden' : '👁 Alle Lösungen zeigen';
-    state.viewer.updateState({ showAllSolutions: state.showSolutions });
+    const sc = !state.inBossMode ? getMainScenes()[state.currentSceneIdx] : null;
+    const foundSet = sc ? new Set(state.foundByScene[sc.id] || []) : new Set();
+    state.viewer.updateState({
+      ...(sc ? { targets: getEffectiveSceneTargets(sc, foundSet) } : {}),
+      showAllSolutions: state.showSolutions
+    });
     if (isCompactViewport()) setSidebarCollapsed(true);
     wakeSearchHud();
   });

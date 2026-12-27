@@ -300,6 +300,273 @@ function buildContrastSampler(rgbBuf, W, H) {
   };
 }
 
+function medianOf(values) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) * 0.5;
+}
+
+/**
+ * Evaluates a cols x rows quality grid for per-tile softness (TILE_SOFT) and color/luma drift (STYLE_DRIFT).
+ * Uses 1px-vs-3px gradient ratio (hiLoRatio) + 2D Laplacian so flat sky/grass regions don't false-positive,
+ * while blurred or locally upscaled fallback tiles stand out immediately.
+ */
+export function analyzeTileQualityGrid(rgbBuf, W, H, { cols, rows } = {}) {
+  const gCols = cols || (W >= 2400 ? 5 : 3);
+  const gRows = rows || (W >= 2400 ? 5 : 3);
+  const step = Math.max(2, Math.floor(W / 1600));
+  const cellW = W / gCols;
+  const cellH = H / gRows;
+
+  const lumaAt = (x, y) => {
+    const cx = x < 0 ? 0 : x >= W ? W - 1 : x;
+    const cy = y < 0 ? 0 : y >= H ? H - 1 : y;
+    const i = (cy * W + cx) * 3;
+    return 0.299 * rgbBuf[i] + 0.587 * rgbBuf[i + 1] + 0.114 * rgbBuf[i + 2];
+  };
+
+  const cells = [];
+  for (let r = 0; r < gRows; r++) {
+    for (let c = 0; c < gCols; c++) {
+      const left = Math.round(c * cellW);
+      const top = Math.round(r * cellH);
+      const right = Math.min(W, Math.round((c + 1) * cellW));
+      const bottom = Math.min(H, Math.round((r + 1) * cellH));
+      const xStart = Math.max(3, left + 3);
+      const xEnd = Math.min(W - 4, right - 4);
+      const yStart = Math.max(3, top + 3);
+      const yEnd = Math.min(H - 4, bottom - 4);
+
+      let count = 0;
+      let sumLuma = 0;
+      let sumLumaSq = 0;
+      let sumSat = 0;
+      let sumLap = 0;
+      let sumG1 = 0;
+      let sumG3 = 0;
+
+      for (let y = yStart; y <= yEnd; y += step) {
+        for (let x = xStart; x <= xEnd; x += step) {
+          const i = (y * W + x) * 3;
+          const R = rgbBuf[i];
+          const G = rgbBuf[i + 1];
+          const B = rgbBuf[i + 2];
+          const L = 0.299 * R + 0.587 * G + 0.114 * B;
+          const maxC = R > G ? (R > B ? R : B) : (G > B ? G : B);
+          const minC = R < G ? (R < B ? R : B) : (G < B ? G : B);
+          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+
+          const LxL1 = lumaAt(x - 1, y);
+          const LxR1 = lumaAt(x + 1, y);
+          const LyU1 = lumaAt(x, y - 1);
+          const LyD1 = lumaAt(x, y + 1);
+          const lap = Math.abs(4 * L - LxL1 - LxR1 - LyU1 - LyD1);
+          const g1 = (Math.abs(LxR1 - LxL1) + Math.abs(LyD1 - LyU1)) * 0.5;
+
+          const LxL3 = lumaAt(x - 3, y);
+          const LxR3 = lumaAt(x + 3, y);
+          const LyU3 = lumaAt(x, y - 3);
+          const LyD3 = lumaAt(x, y + 3);
+          const g3 = (Math.abs(LxR3 - LxL3) + Math.abs(LyD3 - LyU3)) * 0.5;
+
+          sumLuma += L;
+          sumLumaSq += L * L;
+          sumSat += sat;
+          sumLap += lap;
+          sumG1 += g1;
+          sumG3 += g3;
+          count++;
+        }
+      }
+
+      const n = Math.max(1, count);
+      const meanLuma = sumLuma / n;
+      const variance = Math.max(0, sumLumaSq / n - meanLuma * meanLuma);
+      const stdLuma = Math.sqrt(variance);
+      const meanSat = sumSat / n;
+      const sharpness = sumLap / n;
+      const meanG1 = sumG1 / n;
+      const meanG3 = sumG3 / n;
+      const hiLoRatio = meanG1 / Math.max(1, meanG3);
+
+      cells.push({
+        id: `R${r}C${c}`,
+        r,
+        c,
+        left,
+        top,
+        width: right - left,
+        height: bottom - top,
+        meanLuma: Number(meanLuma.toFixed(1)),
+        stdLuma: Number(stdLuma.toFixed(1)),
+        meanSat: Number(meanSat.toFixed(3)),
+        sharpness: Number(sharpness.toFixed(2)),
+        hiLoRatio: Number(hiLoRatio.toFixed(3)),
+        isFlat: stdLuma < 14,
+        flags: []
+      });
+    }
+  }
+
+  const activeCells = cells.filter((cl) => !cl.isFlat);
+  const basis = activeCells.length >= 3 ? activeCells : cells;
+  const medianSharpness = medianOf(basis.map((cl) => cl.sharpness));
+  const medianHiLo = medianOf(basis.map((cl) => cl.hiLoRatio));
+  const medianLuma = medianOf(basis.map((cl) => cl.meanLuma));
+  const medianSat = medianOf(basis.map((cl) => cl.meanSat));
+
+  for (const cl of cells) {
+    if (cl.isFlat) continue;
+    const sharpDrop = medianSharpness > 1 && cl.sharpness < medianSharpness * 0.62;
+    const hiLoDrop = medianHiLo > 0.1 && cl.hiLoRatio < medianHiLo * 0.78;
+    // Severe Laplacian collapse catches un-upscaled fallback tiles that were locally sharpened (hiLo stays ~0.82)
+    const severeLapDrop = medianSharpness > 1 && cl.sharpness < medianSharpness * 0.45 && cl.hiLoRatio < medianHiLo * 0.9;
+    const neighbors = cells.filter(
+      (n) => !n.isFlat && (Math.abs(n.r - cl.r) + Math.abs(n.c - cl.c) === 1)
+    );
+    const neighborHiLo = neighbors.length >= 2 ? medianOf(neighbors.map((n) => n.hiLoRatio)) : medianHiLo;
+    const neighborSoft = neighborHiLo > 0.15 && cl.hiLoRatio < neighborHiLo * 0.68 && cl.sharpness < medianSharpness * 0.85;
+
+    if ((sharpDrop && hiLoDrop) || severeLapDrop || neighborSoft) {
+      cl.flags.push('TILE_SOFT');
+    }
+
+    if (Math.abs(cl.meanSat - medianSat) > 0.24 || Math.abs(cl.meanLuma - medianLuma) > 58) {
+      cl.flags.push('STYLE_DRIFT');
+    }
+  }
+
+  const softCells = cells.filter((cl) => cl.flags.includes('TILE_SOFT'));
+  const driftCells = cells.filter((cl) => cl.flags.includes('STYLE_DRIFT'));
+
+  return {
+    cols: gCols,
+    rows: gRows,
+    medianSharpness: Number(medianSharpness.toFixed(2)),
+    medianHiLo: Number(medianHiLo.toFixed(3)),
+    medianLuma: Number(medianLuma.toFixed(1)),
+    medianSat: Number(medianSat.toFixed(3)),
+    cells,
+    softCells,
+    driftCells
+  };
+}
+
+/**
+ * Compares coarse 320x180 structure of base.png vs scene.png per grid cell to flag large unexpected hallucinations/shifts.
+ */
+export async function analyzeBaseDrift(basePath, rgbBuf, W, H, { cols = 5, rows = 5, threshold = 34 } = {}) {
+  try {
+    await fs.access(basePath);
+  } catch {
+    return null;
+  }
+  const sW = 320;
+  const sH = 180;
+  const [baseSmall, sceneSmall] = await Promise.all([
+    sharp(basePath).resize(sW, sH, { fit: 'fill' }).removeAlpha().raw().toBuffer(),
+    sharp(rgbBuf, { raw: { width: W, height: H, channels: 3 } }).resize(sW, sH, { fit: 'fill' }).raw().toBuffer()
+  ]);
+
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.round((c / cols) * sW);
+      const x1 = Math.round(((c + 1) / cols) * sW);
+      const y0 = Math.round((r / rows) * sH);
+      const y1 = Math.round(((r + 1) / rows) * sH);
+      let diffSum = 0;
+      let cnt = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * sW + x) * 3;
+          diffSum += (
+            Math.abs(sceneSmall[i] - baseSmall[i]) +
+            Math.abs(sceneSmall[i + 1] - baseSmall[i + 1]) +
+            Math.abs(sceneSmall[i + 2] - baseSmall[i + 2])
+          ) / 3;
+          cnt++;
+        }
+      }
+      const meanDelta = Number((diffSum / Math.max(1, cnt)).toFixed(1));
+      cells.push({
+        id: `R${r}C${c}`,
+        r,
+        c,
+        meanDelta,
+        flagged: meanDelta > threshold
+      });
+    }
+  }
+  const driftCells = cells.filter((cl) => cl.flagged);
+  return { threshold, cells, driftCells };
+}
+
+export async function writeQualityHeatmap(rgbBuf, W, H, qualityReport, baseDrift, outPath) {
+  const outW = Math.min(1600, W);
+  const outH = Math.round((H / W) * outW);
+  const basePng = await sharp(rgbBuf, { raw: { width: W, height: H, channels: 3 } })
+    .resize(outW, outH, { fit: 'fill' })
+    .png()
+    .toBuffer();
+
+  const sx = outW / W;
+  const sy = outH / H;
+  const baseMap = new Map((baseDrift?.cells || []).map((cl) => [cl.id, cl]));
+  const parts = [];
+
+  for (const cl of qualityReport.cells) {
+    const x = cl.left * sx;
+    const y = cl.top * sy;
+    const w = cl.width * sx;
+    const h = cl.height * sy;
+    const bCell = baseMap.get(cl.id);
+    const isSoft = cl.flags.includes('TILE_SOFT');
+    const isDrift = cl.flags.includes('STYLE_DRIFT');
+    const isBase = Boolean(bCell?.flagged);
+
+    let fill = 'rgba(22,163,74,0.08)';
+    let stroke = 'rgba(255,255,255,0.55)';
+    let badgeBg = 'rgba(15,23,42,0.78)';
+    let statusTxt = 'OK';
+    if (isSoft) {
+      fill = 'rgba(220,38,38,0.28)';
+      stroke = '#ef4444';
+      badgeBg = '#991b1b';
+      statusTxt = 'SOFT';
+    } else if (isDrift) {
+      fill = 'rgba(217,119,6,0.24)';
+      stroke = '#f59e0b';
+      badgeBg = '#92400e';
+      statusTxt = 'DRIFT';
+    } else if (isBase) {
+      fill = 'rgba(168,85,247,0.22)';
+      stroke = '#a855f7';
+      badgeBg = '#6b21a8';
+      statusTxt = 'BASEΔ';
+    } else if (cl.isFlat) {
+      fill = 'rgba(100,116,139,0.12)';
+      statusTxt = 'FLAT';
+    }
+
+    parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${isSoft || isDrift || isBase ? 3 : 1.2}"/>`);
+    const labelW = Math.min(w - 10, 210);
+    parts.push(`<rect x="${(x + 5).toFixed(1)}" y="${(y + 5).toFixed(1)}" width="${labelW.toFixed(1)}" height="38" rx="6" fill="${badgeBg}"/>`);
+    parts.push(`<text x="${(x + 12).toFixed(1)}" y="${(y + 21).toFixed(1)}" fill="#fff" font-size="13" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(`${cl.id} · ${statusTxt}`)}</text>`);
+    parts.push(`<text x="${(x + 12).toFixed(1)}" y="${(y + 37).toFixed(1)}" fill="#fde68a" font-size="11" font-family="Arial, sans-serif">${escapeXml(`hiLo=${cl.hiLoRatio} lap=${cl.sharpness}${bCell ? ` Δ=${bCell.meanDelta}` : ''}`)}</text>`);
+  }
+
+  const hdr = `<rect x="0" y="${outH - 30}" width="${outW}" height="30" fill="rgba(15,23,42,0.88)"/>` +
+    `<text x="14" y="${outH - 10}" fill="#f8fafc" font-size="13" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(
+      `Quality Heatmap (${qualityReport.cols}×${qualityReport.rows}) · medHiLo=${qualityReport.medianHiLo} medLap=${qualityReport.medianSharpness} medSat=${qualityReport.medianSat} · SOFT=${qualityReport.softCells.length} DRIFT=${qualityReport.driftCells.length}${baseDrift ? ` BASEΔ=${baseDrift.driftCells.length}` : ''}`
+    )}</text>`;
+  parts.push(hdr);
+
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}">${parts.join('')}</svg>`);
+  await sharp(basePng).composite([{ input: svg, top: 0, left: 0 }]).png().toFile(outPath);
+}
+
 async function loadFullSceneImage(bookDir, scene) {
   const fullPath = scene.image ? path.join(bookDir, scene.image) : '';
   if (fullPath) {
@@ -567,7 +834,7 @@ async function writeInteriorGrids(rgbBuf, W, H, outDir) {
 }
 
 function parseCli(argv) {
-  const args = { book: '', scene: '', out: '', noInterior: false, strict: false };
+  const args = { book: '', scene: '', out: '', noInterior: false, strict: false, allowSoft: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--book' && argv[i + 1]) args.book = argv[++i];
@@ -575,6 +842,7 @@ function parseCli(argv) {
     else if (a === '--out' && argv[i + 1]) args.out = argv[++i];
     else if (a === '--no-interior') args.noInterior = true;
     else if (a === '--strict') args.strict = true;
+    else if (a === '--allow-soft') args.allowSoft = true;
   }
   return args;
 }
@@ -591,6 +859,7 @@ async function runCli() {
 
   const summary = { generatedAt: new Date().toISOString(), outRoot, scenes: [] };
   let totalFlags = 0;
+  let totalSoftTiles = 0;
 
   for (const book of selectedBooks) {
     const charMap = new Map((book.config.characters || []).map((c) => [c.id, c]));
@@ -606,10 +875,18 @@ async function runCli() {
       const contrastSampler = buildContrastSampler(rgbBuf, W, H);
       const targetDiags = analyzeSceneTargets(scene, W, H, contrastSampler);
       const seamAnomalies = W >= 2400 ? scanSeamAnomalies(rgbBuf, W, H) : [];
+      const qualityReport = W >= 2400 ? analyzeTileQualityGrid(rgbBuf, W, H) : null;
+      const basePath = scene.image ? path.join(path.dirname(path.join(book.dir, scene.image)), 'base.png') : '';
+      const baseDrift = qualityReport && basePath
+        ? await analyzeBaseDrift(basePath, rgbBuf, W, H, { cols: qualityReport.cols, rows: qualityReport.rows })
+        : null;
 
       await writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, path.join(sceneOut, 'targets-sheet.png'));
       const wroteSeams = seamAnomalies.length > 0
         ? await writeSeamsTopSheet(rgbBuf, W, H, seamAnomalies, path.join(sceneOut, 'seams-top.png'))
+        : false;
+      const wroteHeatmap = qualityReport
+        ? (await writeQualityHeatmap(rgbBuf, W, H, qualityReport, baseDrift, path.join(sceneOut, 'quality-heatmap.png')), true)
         : false;
       const interiorFiles = !args.noInterior && W >= 2400
         ? await writeInteriorGrids(rgbBuf, W, H, sceneOut)
@@ -622,7 +899,11 @@ async function runCli() {
         lowContrast: targetDiags.filter((d) => d.lowContrast).length
       };
       const flagTotal = counts.overlaps + counts.edgeClips + counts.bigCircles + counts.lowContrast;
+      const softTiles = qualityReport?.softCells.length ?? 0;
+      const driftTiles = qualityReport?.driftCells.length ?? 0;
+      const baseDriftTiles = baseDrift?.driftCells.length ?? 0;
       totalFlags += flagTotal;
+      totalSoftTiles += softTiles;
       const maxSeamScore = seamAnomalies[0]?.score ?? 0;
 
       summary.scenes.push({
@@ -634,25 +915,41 @@ async function runCli() {
         targetCount: scene.targets.length,
         ...counts,
         maxSeamScore,
+        softTiles,
+        driftTiles,
+        baseDriftTiles,
+        softTileIds: qualityReport?.softCells.map((c) => c.id) || [],
+        driftTileIds: qualityReport?.driftCells.map((c) => c.id) || [],
+        baseDriftTileIds: baseDrift?.driftCells.map((c) => c.id) || [],
+        qualityMedians: qualityReport
+          ? {
+            sharpness: qualityReport.medianSharpness,
+            hiLoRatio: qualityReport.medianHiLo,
+            luma: qualityReport.medianLuma,
+            sat: qualityReport.medianSat
+          }
+          : null,
         topSeams: seamAnomalies,
         flaggedTargets: targetDiags.filter((d) => d.flags.length > 0),
         files: {
           targetsSheet: 'targets-sheet.png',
           seamsTop: wroteSeams ? 'seams-top.png' : null,
+          qualityHeatmap: wroteHeatmap ? 'quality-heatmap.png' : null,
           interiorGrids: interiorFiles
         }
       });
 
       console.log(
         `${book.id.padEnd(23)} ${scene.id.padEnd(26)} ${(`${W}x${H}`).padEnd(10)} Z=${String(scene.targets.length).padStart(2)} ` +
-        `OVL=${counts.overlaps} EDGE=${counts.edgeClips} BIG=${counts.bigCircles} LOW=${counts.lowContrast} SEAM=${String(maxSeamScore).padStart(5)}`
+        `OVL=${counts.overlaps} EDGE=${counts.edgeClips} BIG=${counts.bigCircles} LOW=${counts.lowContrast} ` +
+        `SEAM=${String(maxSeamScore).padStart(5)} SOFT=${softTiles} DRIFT=${driftTiles}${baseDrift ? ` BASE=${baseDriftTiles}` : ''}`
       );
     }
   }
 
   await fs.writeFile(path.join(outRoot, 'qa-summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
-  console.log(`\nQA-Audit fertig (${summary.scenes.length} Szenen, ${totalFlags} Rahmen-Warnungen) → ${outRoot}`);
-  if (args.strict && totalFlags > 0) process.exit(1);
+  console.log(`\nQA-Audit fertig (${summary.scenes.length} Szenen, ${totalFlags} Rahmen-Warnungen, ${totalSoftTiles} weiche Kacheln) → ${outRoot}`);
+  if (args.strict && (totalFlags > 0 || (!args.allowSoft && totalSoftTiles > 0))) process.exit(1);
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
