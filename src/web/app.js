@@ -18,6 +18,14 @@ import {
   renderBookReaderContent,
   triggerBookPageTurnFx
 } from './bookshelf-ui.js';
+import {
+  ROOM_TOUR_DIRECT_SHELF_KEY,
+  ROOM_TOUR_SIT_ANIM_KEY,
+  ROOM_TOUR_PLAYED_SESSION_KEY,
+  shouldShowDoorStartscreen,
+  shouldPlaySitAnimation,
+  createRoomTourController
+} from './room-tour.js';
 let qaMod = null;
 
 function getAppChannel() {
@@ -129,6 +137,10 @@ const state = {
   bookReaderOpen: false,
   bookSpreadIdx: 0,
   bookshelfBoot: null,
+  roomTour: null,
+  roomTourWaitingForDoor: false,
+  directToShelf: false,
+  sitAnimEnabled: true,
   freshUnlockBookId: '',
   bootSkipGuard: createTwoTapSkipGuard({ windowMs: 2600 }),
   bootSkipHintTimer: 0,
@@ -2359,6 +2371,87 @@ function getShelfBooksList() {
   }];
 }
 
+function readRoomTourSettings() {
+  try {
+    state.directToShelf = localStorage.getItem(ROOM_TOUR_DIRECT_SHELF_KEY) === '1';
+    const rawSit = localStorage.getItem(ROOM_TOUR_SIT_ANIM_KEY);
+    state.sitAnimEnabled = rawSit === null ? true : rawSit !== '0';
+  } catch {
+    state.directToShelf = false;
+    state.sitAnimEnabled = true;
+  }
+}
+
+function updateRoomTourSettingsUi() {
+  const directBtn = document.getElementById('btn-toggle-direct-shelf');
+  const directState = document.getElementById('btn-direct-shelf-state');
+  if (directBtn) directBtn.setAttribute('aria-pressed', state.directToShelf ? 'true' : 'false');
+  if (directState) directState.textContent = state.directToShelf ? 'An' : 'Aus';
+
+  const sitBtn = document.getElementById('btn-toggle-sit-anim');
+  const sitState = document.getElementById('btn-sit-anim-state');
+  if (sitBtn) sitBtn.setAttribute('aria-pressed', state.sitAnimEnabled ? 'true' : 'false');
+  if (sitState) sitState.textContent = state.sitAnimEnabled ? 'An' : 'Aus';
+}
+
+function markRoomTourPlayedThisSession() {
+  try {
+    sessionStorage.setItem(ROOM_TOUR_PLAYED_SESSION_KEY, '1');
+  } catch {
+    // sessionStorage optional
+  }
+}
+
+function hasPlayedRoomTourThisSession() {
+  try {
+    return sessionStorage.getItem(ROOM_TOUR_PLAYED_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function hasRoomTourDeepLink() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return Boolean(params.get('book') || params.get('scene') || params.get('qa') === '1');
+  } catch {
+    return false;
+  }
+}
+
+function ensureRoomTour() {
+  if (state.roomTour) return state.roomTour;
+  state.roomTour = createRoomTourController({
+    doorScreenEl: document.getElementById('room-door-screen'),
+    doorPosterEl: document.getElementById('room-door-poster'),
+    enterBtnEl: document.getElementById('btn-room-enter'),
+    directBtnEl: document.getElementById('btn-room-enter-direct'),
+    videoStageEl: document.getElementById('room-tour-stage'),
+    videoEl: document.getElementById('room-tour-video'),
+    skipHintEl: document.getElementById('room-tour-skip-hint'),
+    onUnlockMedia: () => {
+      unlockStoryAudio();
+      requestAppFullscreen();
+      markRoomTourPlayedThisSession();
+    },
+    onEnterComplete: () => {
+      state.roomTourWaitingForDoor = false;
+      const boot = ensureBookshelfBoot();
+      if (!boot.hasCompleted() && !boot.isRunning()) {
+        boot.start({
+          ...getBookshelfBootDom(),
+          onComplete: () => hideBootSkipHint()
+        });
+      }
+    },
+    onDirectShelf: () => {
+      state.roomTourWaitingForDoor = false;
+      skipBookshelfBoot();
+    }
+  });
+  return state.roomTour;
+}
+
 function getBookshelfBootDom() {
   return {
     overviewEl: document.getElementById('view-overview'),
@@ -2559,14 +2652,45 @@ function renderBooksShelf() {
         state.freshUnlockBookId = '';
         renderBooksShelf();
       }
-      if (b.id !== state.bookId) {
-        try {
-          localStorage.setItem(LAST_BOOK_KEY, b.id);
-        } catch {
-          // Storage optional
-        }
-        await loadBook(b.id);
+      const loadPromise = b.id !== state.bookId
+        ? (() => {
+            try {
+              localStorage.setItem(LAST_BOOK_KEY, b.id);
+            } catch {
+              // Storage optional
+            }
+            return loadBook(b.id);
+          })()
+        : Promise.resolve();
+
+      const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      if (shouldPlaySitAnimation({
+        sitEnabled: state.sitAnimEnabled,
+        reducedMotion,
+        offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+        fromHistory: false
+      })) {
+        let bookReady = false;
+        let sitDone = false;
+        const maybeOpen = () => {
+          if (bookReady && sitDone) {
+            openBookReader({ spreadIdx: 0 });
+          }
+        };
+        const tour = ensureRoomTour();
+        tour.playClip('sit', {
+          onFinished: () => {
+            sitDone = true;
+            maybeOpen();
+          }
+        });
+        await loadPromise;
+        bookReady = true;
+        maybeOpen();
+        return;
       }
+
+      await loadPromise;
       openBookReader({ spreadIdx: 0 });
     }
   });
@@ -2587,11 +2711,32 @@ function renderOverview() {
   updateGlobalProgress();
 
   const boot = ensureBookshelfBoot();
-  if (!boot.hasCompleted() && !boot.isRunning() && !state.introComicHandle && !state.bookReaderOpen) {
-    boot.start({
-      ...getBookshelfBootDom(),
-      onComplete: () => hideBootSkipHint()
-    });
+  const tour = ensureRoomTour();
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  if (
+    !tour.isActive()
+    && !tour.isDoorOpen()
+    && !state.introComicHandle
+    && !state.bookReaderOpen
+    && !boot.hasCompleted()
+    && !boot.isRunning()
+  ) {
+    if (shouldShowDoorStartscreen({
+      directToShelf: state.directToShelf,
+      alreadyPlayedThisSession: hasPlayedRoomTourThisSession(),
+      reducedMotion,
+      offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+      hasDeepLink: hasRoomTourDeepLink()
+    })) {
+      state.roomTourWaitingForDoor = true;
+      tour.showDoor();
+    } else {
+      state.roomTourWaitingForDoor = false;
+      boot.start({
+        ...getBookshelfBootDom(),
+        onComplete: () => hideBootSkipHint()
+      });
+    }
   }
 }
 
@@ -3348,6 +3493,8 @@ async function init() {
     }
   }
   updateFreeplayUi();
+  readRoomTourSettings();
+  updateRoomTourSettingsUi();
 
   // Events: Zwei Tipps innerhalb von 2,6 s überspringen die laufende Regal-/Kamerafahrt
   document.getElementById('view-overview')?.addEventListener('pointerdown', (e) => {
@@ -3458,6 +3605,47 @@ async function init() {
   document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
     setSettingsOpen(false, { fromHistory: true });
     openIntroComicOverlay({ mode: 'replay' });
+  });
+
+  document.getElementById('btn-replay-room-tour')?.addEventListener('click', () => {
+    setSettingsOpen(false, { fromHistory: true });
+    unlockStoryAudio();
+    if (state.bookReaderOpen) closeBookReader();
+    if (state.currentView !== 'overview') switchView('overview', { keepBookOpen: false });
+    markRoomTourPlayedThisSession();
+    ensureRoomTour().playClip('intro', { onFinished: () => {} });
+  });
+
+  document.getElementById('btn-toggle-direct-shelf')?.addEventListener('click', () => {
+    state.directToShelf = !state.directToShelf;
+    try {
+      localStorage.setItem(ROOM_TOUR_DIRECT_SHELF_KEY, state.directToShelf ? '1' : '0');
+    } catch {
+      // Storage optional
+    }
+    updateRoomTourSettingsUi();
+    showToast(
+      state.directToShelf
+        ? '🚪 Beim Start geht es direkt ans Bücherregal.'
+        : '🚪 Beim Start erscheint wieder die Wohnungstür.',
+      'info'
+    );
+  });
+
+  document.getElementById('btn-toggle-sit-anim')?.addEventListener('click', () => {
+    state.sitAnimEnabled = !state.sitAnimEnabled;
+    try {
+      localStorage.setItem(ROOM_TOUR_SIT_ANIM_KEY, state.sitAnimEnabled ? '1' : '0');
+    } catch {
+      // Storage optional
+    }
+    updateRoomTourSettingsUi();
+    showToast(
+      state.sitAnimEnabled
+        ? '🛋️ Sessel-Fahrt beim Buch-Öffnen aktiviert.'
+        : '🛋️ Bücher öffnen sich jetzt sofort ohne Sessel-Fahrt.',
+      'info'
+    );
   });
 
   document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {

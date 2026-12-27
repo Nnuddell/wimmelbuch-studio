@@ -280,6 +280,7 @@ async function buildPages() {
     ...(isDev ? ['./qa-mode.js', './viewer-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
     './bookshelf-ui.js',
+    './room-tour.js',
     './boss-logic.js',
     './boss-mode.js',
     './app.js',
@@ -308,6 +309,12 @@ async function buildPages() {
     const shelfRel = `assets/shelf/${shelfAsset}`;
     if (await exists(path.join(OUT_DIR, shelfRel))) {
       precacheUrls.add(`./${shelfRel}`);
+    }
+  }
+  for (const posterAsset of ['door-poster-mobile.webp', 'door-poster-desktop.webp']) {
+    const posterRel = `assets/room-tour/${posterAsset}`;
+    if (await exists(path.join(OUT_DIR, posterRel))) {
+      precacheUrls.add(`./${posterRel}`);
     }
   }
 
@@ -522,6 +529,56 @@ const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
 const INSTALL_BATCH_SIZE = 8;
+const warmingUrls = new Set();
+
+function parseByteRangeHeader(rangeHeader, totalLength) {
+  const total = Number(totalLength);
+  if (!Number.isFinite(total) || total <= 0) return null;
+  const match = /^bytes=(\\d*)-(\\d*)$/i.exec(String(rangeHeader || '').trim());
+  if (!match) return null;
+  const startStr = match[1];
+  const endStr = match[2];
+  if (!startStr && !endStr) return null;
+  let start = 0;
+  let end = total - 1;
+  if (!startStr && endStr) {
+    const suffix = Number(endStr);
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    start = Math.max(0, total - suffix);
+  } else {
+    start = Number(startStr);
+    if (!Number.isFinite(start) || start < 0 || start >= total) return null;
+    if (endStr) {
+      end = Number(endStr);
+      if (!Number.isFinite(end) || end < start) return null;
+      end = Math.min(end, total - 1);
+    }
+  }
+  return { start, end };
+}
+
+async function buildRangeResponse(cachedRes, rangeHeader) {
+  const buf = await cachedRes.arrayBuffer();
+  const total = buf.byteLength;
+  const range = parseByteRangeHeader(rangeHeader, total);
+  if (!range) {
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': 'bytes */' + total }
+    });
+  }
+  const slice = buf.slice(range.start, range.end + 1);
+  return new Response(slice, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Content-Type': cachedRes.headers.get('Content-Type') || 'video/mp4',
+      'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + total,
+      'Content-Length': String(slice.byteLength),
+      'Accept-Ranges': 'bytes'
+    }
+  });
+}
 
 function isNetworkFirstRequest(req, url) {
   if (req.mode === 'navigate') return true;
@@ -540,7 +597,7 @@ async function fetchWithRetry(url) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(new Request(url, { cache: 'reload' }));
-      if (res && res.ok) return res;
+      if (res && res.status === 200) return res;
     } catch {
       // Kurz warten und 1× wiederholen
     }
@@ -658,7 +715,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(new Request(req, { cache: 'no-cache' }))
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200) {
             const copy = res.clone();
             caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
           }
@@ -671,11 +728,40 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const rangeHeader = req.headers.get('range');
+  if (rangeHeader) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(req.url);
+        if (cached && cached.status === 200) {
+          return buildRangeResponse(cached, rangeHeader);
+        }
+        const netRes = await fetch(req);
+        if (url.pathname.toLowerCase().endsWith('.mp4') && !warmingUrls.has(req.url)) {
+          warmingUrls.add(req.url);
+          event.waitUntil(
+            fetch(req.url)
+              .then((fullRes) => {
+                if (fullRes && fullRes.status === 200) {
+                  return caches.open(MEDIA_CACHE).then((c) => c.put(req.url, fullRes));
+                }
+              })
+              .catch(() => {
+                warmingUrls.delete(req.url);
+              })
+          );
+        }
+        return netRes;
+      })()
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        if (res && res.ok) {
+        if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(MEDIA_CACHE).then((c) => c.put(req, copy));
         }

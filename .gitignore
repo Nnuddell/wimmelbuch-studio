@@ -15,4 +15,7 @@ Thumbs.db
 
 assets-3d/**/*.blend
 assets-3d/**/*.blend1
+assets-3d/room-tour/polyhaven_cache/
 books/*/prompts.json
+__pycache__/
+*.pyc

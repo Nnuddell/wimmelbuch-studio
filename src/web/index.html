@@ -107,6 +107,20 @@
                       <span class="settings-row-icon" aria-hidden="true">🎬</span>
                       <span class="settings-row-label">Story-Intro abspielen</span>
                     </button>
+                    <button class="settings-row" id="btn-replay-room-tour" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">🎥</span>
+                      <span class="settings-row-label">Kamerafahrt nochmal ansehen</span>
+                    </button>
+                    <button class="settings-row" id="btn-toggle-direct-shelf" type="button" role="menuitem" aria-pressed="false">
+                      <span class="settings-row-icon" aria-hidden="true">🚪</span>
+                      <span class="settings-row-label">Direkt ins Regal</span>
+                      <span class="settings-row-state" id="btn-direct-shelf-state">Aus</span>
+                    </button>
+                    <button class="settings-row" id="btn-toggle-sit-anim" type="button" role="menuitem" aria-pressed="true">
+                      <span class="settings-row-icon" aria-hidden="true">🛋️</span>
+                      <span class="settings-row-label">Sessel-Fahrt beim Öffnen</span>
+                      <span class="settings-row-state" id="btn-sit-anim-state">An</span>
+                    </button>
                     <!-- DEV-ONLY:START:freeplay -->
                     <button class="settings-row" id="btn-toggle-freeplay" type="button" role="menuitem" aria-pressed="false">
                       <span class="settings-row-icon" id="btn-freeplay-icon" aria-hidden="true">🔒</span>
@@ -175,6 +189,21 @@
         </div>
       </div>
       <div class="boot-skip-hint hidden" id="boot-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
+
+      <div class="room-door-screen hidden" id="room-door-screen" role="dialog" aria-modal="true" aria-label="Wohnungstür von Herr Niemand">
+        <img class="room-door-poster" id="room-door-poster" src="./assets/room-tour/door-poster-desktop.webp" alt="Wohnungstür von Herr Niemand">
+        <div class="room-door-scrim" aria-hidden="true"></div>
+        <div class="room-door-dock">
+          <span class="room-door-badge">🏠 Wohnung von Herr Niemand</span>
+          <button type="button" class="room-door-enter-btn" id="btn-room-enter">🚪 Eintreten</button>
+          <button type="button" class="room-door-direct-btn" id="btn-room-enter-direct">Direkt ins Regal ›</button>
+        </div>
+      </div>
+
+      <div class="room-tour-stage hidden" id="room-tour-stage" aria-label="3D-Kamerafahrt">
+        <video class="room-tour-video" id="room-tour-video" muted playsinline preload="metadata"></video>
+        <div class="boot-skip-hint hidden" id="room-tour-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
+      </div>
     </section>
 
     <!-- INTERAKTIVE SUCHE -->
