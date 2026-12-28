@@ -328,6 +328,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "02-atom-oedland-bunker-buerokratie",
+      "chapter": 2,
+      "title": "Atom-Ödland & Bunker-Bürokratie",
+      "world": "Sektor 404 · Ödland",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Ödland-Bürokratie-Look",
+      "difficulty": 3,
+      "difficultyLabel": "★★★☆☆ Bunker-Bürokratie",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt vor eine bei 99 % klemmende Bunker-Zahnradtür gespuckt: Im aufgeschnittenen Schaltertrakt 404 pennt der Stempel-Beamte mitten im Aufruhr, draußen liefern sich Stachel-Raider, eine Riesen-Maulwurfsratte und ein Skorpion Dauer-Chaos, an der Tankstelle steht eine stromlose Powerrüstung ohne Fusionskern, am Grillplatz hacken zwei olivgrüne Metzger-Riesen drauf los, im Chrom-Diner eskaliert die Kneipenschlägerei, und am Kronkorken-Basar zerfetzt eine gehörnte Bestie die Markise.",
+      "image": "assets/scenes/02-atom-oedland-bunker-buerokratie/scene.png",
+      "thumb": "assets/scenes/02-atom-oedland-bunker-buerokratie/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-0-0.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-0-1.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-0-2.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-0-3.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-1-0.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-1-1.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-1-2.webp",
+          "assets/scenes/02-atom-oedland-bunker-buerokratie/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-niemand.png",
+          "variantNote": "Offener Bademantel über blau-gelbem Bunker-Overall, Leder-Gürtel, Stahl-Schulterpad, grüner Handgelenk-Computer & Wartenummer",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.429,
+          "y": 0.426,
+          "radius": 0.03,
+          "rx": 0.015,
+          "ry": 0.03,
+          "hint": "An der rechten Ecke des Bunker-Empfangshofs (neben der Holzbank) steht er völlig tiefenentspannt im offenen Bademantel überm blau-gelben Bunker-Overall — mit grünem Handgelenk-Computer & Wartenummer."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-thermos.png",
+          "variantNote": "Verwitterte gelbe Kanne mit schwarz-gelben Warnstreifen, Messing-Manometer & rotem Kronkorken-Anhänger",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.915,
+          "y": 0.126,
+          "radius": 0.02,
+          "rx": 0.015,
+          "ry": 0.02,
+          "hint": "Ganz oben rechts auf der offenen Holzplattform des Windrad-Wasserturms steht die zerkratzte gelbe Kanne neben der roten Werkzeugkiste — ein roter Kronkorken baumelt am Griff!"
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-lootbox.png",
+          "variantNote": "Bunker-Stahl-Truhe mit blau-gelben Streifen, vernieteten grauen Eckbeschlägen, Zahnrad-Schloss & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.522,
+          "y": 0.93,
+          "radius": 0.025,
+          "rx": 0.024,
+          "ry": 0.025,
+          "hint": "Unten in der Mitte direkt vorm roten Kronkorken-Stand glänzt die vernietete Bunker-Stahl-Truhe mit ?-Symbolen und scharfem 99,99-€-Preisschild mitten in einem Berg roter Kronkorken.",
+          "lootTrophy": {
+            "id": "kronkorken-quittung",
+            "name": "Gestempelte Kronkorken-Quittung (Passierschein A38-R)",
+            "rarity": "Legendär (steuerpflichtig)",
+            "emoji": "🧾",
+            "flavor": "In dreifacher Ausführung an Schalter 404 abgestempelt — berechtigt offiziell zum Anstehen in der nächsten Schlange."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-navibot.png",
+          "variantNote": "Vernieteter kobaltblau-gelber Bunker-Stahl, Geiger-Spulenantenne, gelbe Warnleuchte & staubige Dampf-Düsenwolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.565,
+          "y": 0.262,
+          "radius": 0.026,
+          "rx": 0.024,
+          "ry": 0.026,
+          "hint": "Links neben der riesigen roten Soda-Rakete schwebt er in seiner staubigen Dampfwolke direkt über dem gelben Rauten-Schild — jetzt aus blau-gelbem Bunker-Stahl mit Geiger-Antenne!"
+        },
+        {
+          "id": "tpose",
+          "label": "Grauer T-Pose-Bunkerbewohner",
+          "markerColor": "#64748B",
+          "tier": "gag",
+          "x": 0.856,
+          "y": 0.519,
+          "radius": 0.032,
+          "rx": 0.028,
+          "ry": 0.032,
+          "hint": "Auf dem Holzsteg über dem neongrünen Sprudel-Krater-Tümpel steckt eine unbemalte mattgraue Figur knietief steif in T-Pose — ein Schäferhund mit rotem Halstuch bellt sie an."
+        },
+        {
+          "id": "nord-krieger",
+          "label": "Verirrter Nord-Krieger",
+          "markerColor": "#94A3B8",
+          "tier": "micro",
+          "x": 0.181,
+          "y": 0.466,
+          "radius": 0.024,
+          "rx": 0.018,
+          "ry": 0.024,
+          "hint": "Schau genau in die völlig entnervte Zickzack-Warteschlange vorm Bunker: Ein kleiner Krieger mit Eisen-Hörnerhelm, Pelzkragen & Pfeil im Bein wartet dort mit einer Wartenummer!"
+        },
+        {
+          "id": "powerrustung-panne",
+          "label": "Stromlose Powerrüstung",
+          "markerColor": "#EAB308",
+          "tier": "gag",
+          "x": 0.559,
+          "y": 0.623,
+          "radius": 0.034,
+          "rx": 0.026,
+          "ry": 0.034,
+          "hint": "Unter der gelben Stahl-Hebebühne der Raketen-Tankstelle steht eine gelbe Powerrüstung beim Ölwechsel — hinten klafft das funkende Fusionskern-Fach weit offen und leer!"
+        },
+        {
+          "id": "fusionskern-dieb",
+          "requiresTargetId": "powerrustung-panne",
+          "lockedLabel": "🔗 Bonus-Kette: Fusionskern-Dieb",
+          "label": "Espresso-Fusionskern-Dieb",
+          "markerColor": "#0EA5E9",
+          "tier": "gag",
+          "x": 0.833,
+          "y": 0.888,
+          "radius": 0.034,
+          "rx": 0.034,
+          "ry": 0.032,
+          "hint": "Unten rechts vor der Diner-Terrasse schwebt ein 3-armiger Chrom-Haushaltsroboter am Espressowagen und rammt den geklauten cyan-goldenen Kern in die überhitzte Kaffeemaschine!"
+        },
+        {
+          "id": "bunker-tuer-99",
+          "label": "Klemmende 99-%-Zahnradtür",
+          "markerColor": "#DC2626",
+          "tier": "gag",
+          "x": 0.173,
+          "y": 0.31,
+          "radius": 0.028,
+          "rx": 0.028,
+          "ry": 0.028,
+          "hint": "Oben links vor der riesigen Zahnradtür bei 99 % hebelt ein hochroter Bunker-Aufseher außer sich vor Wut einen tiefrot bespritzten Aktenordner aus dem Hauptzahnrad."
+        },
+        {
+          "id": "stempel-beamter",
+          "label": "Schlafender Stempel-Beamter",
+          "markerColor": "#2563EB",
+          "tier": "gag",
+          "x": 0.365,
+          "y": 0.331,
+          "radius": 0.026,
+          "rx": 0.026,
+          "ry": 0.026,
+          "hint": "Im aufgeschnittenen Empfangstrakt direkt unter der großen 404-Anzeige schläft ein kahlköpfiger Beamter tiefenentspannt auf einem Papierstapel — mitten im totalen Bürokratie-Chaos!"
+        },
+        {
+          "id": "supermutanten-bbq",
+          "label": "Supermutanten-Metzger-BBQ",
+          "markerColor": "#65A30D",
+          "tier": "gag",
+          "x": 0.114,
+          "y": 0.728,
+          "radius": 0.04,
+          "rx": 0.04,
+          "ry": 0.032,
+          "hint": "Unten links im offenen Grillunterstand schwingen zwei grimmige olivgrüne Riesen in rot bespritzten Metzgerschürzen Hackbeil & Zange über einem lodernden Motorblock-Grill."
+        },
+        {
+          "id": "zweikoepfige-kuh",
+          "label": "Rasende Zweiköpfige Kuh",
+          "markerColor": "#B45309",
+          "tier": "gag",
+          "x": 0.151,
+          "y": 0.89,
+          "radius": 0.034,
+          "rx": 0.034,
+          "ry": 0.028,
+          "hint": "Im eingezäunten Grillhof unten links bricht eine vollgepackte zweiköpfige Gepäck-Kuh schnaubend durch den Holzzaun — ein Kopf frisst ein Formular, der Besitzer hängt an den Zügeln!"
+        },
+        {
+          "id": "ghul-barkeeper",
+          "label": "Ödland-Diner-Barkeeper",
+          "markerColor": "#10B981",
+          "tier": "gag",
+          "x": 0.909,
+          "y": 0.781,
+          "radius": 0.026,
+          "rx": 0.026,
+          "ry": 0.026,
+          "hint": "Hinter der Außentheke des verchromten Diners unten rechts mixt ein cooler, vernarbter Barkeeper mit roter Fliege & Sonnenbrille — bewaffnet mit Alu-Schläger — mitten in der Schlägerei."
+        },
+        {
+          "id": "riesenkakerlake-kronkorken",
+          "label": "Kronkorken-Banker-Käfer",
+          "markerColor": "#92400E",
+          "tier": "micro",
+          "x": 0.673,
+          "y": 0.445,
+          "radius": 0.02,
+          "rx": 0.02,
+          "ry": 0.018,
+          "hint": "Neben dem Fass an der kleinen roten Blechhütte (rechts der Tankstelle) stapelt eine glänzend braune Riesenkakerlake mit grünem Banker-Schirm zwei Türme roter Kronkorken."
+        },
+        {
+          "id": "wackelkopf-sammler",
+          "label": "Versteckter Wackelkopf-Pokal",
+          "markerColor": "#3B82F6",
+          "tier": "micro",
+          "x": 0.36,
+          "y": 0.904,
+          "radius": 0.017,
+          "rx": 0.013,
+          "ry": 0.017,
+          "hint": "Unten links-Mitte auf dem türkis-weiß gestreiften Basar-Stand lugt eine winzige blau-gelbe Daumen-hoch-Wackelkopf-Figur direkt hinter einem alten olivgrünen Radio hervor."
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "stempel-beamter",
+            "speakerName": "Bunker-Beamter",
+            "role": "Schalter 404",
+            "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/speaker-bureaucrat.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "grumpy, exhausted, pedantic German desk bureaucrat sighing heavily and complaining sharply",
+            "text": "Ohne gestempeltes Formular A38-R geht die Zahnradtür bei 99 % keinen Millimeter auf! Und warum fehlt der Fusionskern aus der Hebebühne?",
+            "ttsText": "Ohne gestempeltes Formular A 38 R geht die Zahnradtür bei 99 Prozent keinen Millimeter auf! <short pause> Und warum fehlt der Fusionskern aus der Hebebühne?"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen im Ödland! Tipp: Nicht aus dem grünen Tümpel trinken — und sicher dir schnell die goldene Lootbox am Kronkorken-Basar!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im Ödland! <short pause> Tipp: Nicht aus dem grünen Tümpel trinken — und sicher dir schnell die goldene Lootbox am Kronkorken-Basar!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Ich hab Nummer vierhundertvier gezogen und mein Kaffee ist kalt. Wer hier einen Stempel braucht, darf mich erst wecken.",
+            "ttsText": "Ich hab Nummer vierhundertvier gezogen und mein Kaffee ist kalt. <short pause> Wer hier einen Stempel braucht, darf mich erst wecken."
+          }
+        ]
+      }
     }
   ]
 }

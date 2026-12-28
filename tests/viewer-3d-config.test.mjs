@@ -57,6 +57,26 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
 
   const eject = scene.targets.find((t) => t.id === 'warp-auswurf');
   assert.equal(eject?.requiresTargetId, 'warp-stau');
+
+  const scene2 = cfg.scenes?.[1];
+  assert.ok(scene2, 'missing second scene');
+  assert.equal(scene2.id, '02-atom-oedland-bunker-buerokratie');
+  assert.equal(scene2.variantTag, 'Ödland-Bürokratie-Look');
+  assert.equal(scene2.tiles?.items?.length, 8);
+  assert.equal(scene2.tiles?.width, 6400);
+  assert.equal(scene2.tiles?.height, 3600);
+  assert.equal(scene2.targets?.length, 15);
+
+  const lootbox2 = scene2.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox2?.lootTrophy?.id, 'kronkorken-quittung');
+
+  const thief = scene2.targets.find((t) => t.id === 'fusionskern-dieb');
+  assert.equal(thief?.requiresTargetId, 'powerrustung-panne');
+
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene2.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('02-atom-oedland-bunker-buerokratie/avatar-'), `missing world avatar for ${heroId}`);
+  }
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
