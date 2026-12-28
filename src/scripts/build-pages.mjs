@@ -566,14 +566,14 @@ async function buildPages() {
 
   // 6) Service Worker (Zweistufiger Cache: SHELL_CACHE wird bei Updates erneuert, MEDIA_CACHE für Kacheln/MP3/GLB bleibt erhalten)
   const cachePrefix = isDev ? 'wimmelbuch-pwa-dev-' : 'wimmelbuch-pwa-';
-  const mediaCacheName = isDev ? 'wimmelbuch-media-dev-v1' : 'wimmelbuch-media-v1';
+  const mediaCacheName = isDev ? 'wimmelbuch-media-dev-v2' : 'wimmelbuch-media-v2';
   const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
   const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
   const notifyTag = isDev ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
   const devBypassLine = isDev ? '' : "\n  if (url.pathname.includes('/dev/')) return;";
   const activateFilterExpr = isDev
-    ? `k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`
-    : `k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE && k !== MEDIA_CACHE`;
+    ? `(k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE) || (k.startsWith('wimmelbuch-media-dev-') && k !== MEDIA_CACHE)`
+    : `(k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE) || (k.startsWith('wimmelbuch-media-') && !k.startsWith('wimmelbuch-media-dev-') && k !== MEDIA_CACHE)`;
 
   const swSource = `const CHANNEL = ${JSON.stringify(channel)};
 const APP_VERSION = ${JSON.stringify(appVersion)};
@@ -787,7 +787,8 @@ self.addEventListener('fetch', (event) => {
   if (rangeHeader) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(req.url);
+        const mediaCache = await caches.open(MEDIA_CACHE);
+        const cached = (await mediaCache.match(req.url)) || (await caches.match(req.url));
         if (cached && cached.status === 200) {
           return buildRangeResponse(cached, rangeHeader);
         }
@@ -813,16 +814,36 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(MEDIA_CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      });
-    })
+    caches.open(SHELL_CACHE)
+      .then((shell) => shell.match(req))
+      .then((shellHit) => {
+        if (shellHit) return shellHit;
+        return caches.open(MEDIA_CACHE).then((media) =>
+          media.match(req).then((mediaHit) => {
+            if (mediaHit) return mediaHit;
+            return fetch(req).then((res) => {
+              if (res && res.status === 200) {
+                const copy = res.clone();
+                const store = media.put(req, copy).then(() => {
+                  if (!url.searchParams.has('v')) return;
+                  return media.keys().then((keys) =>
+                    Promise.all(
+                      keys
+                        .filter((k) => {
+                          const ku = new URL(k.url);
+                          return ku.origin === url.origin && ku.pathname === url.pathname && ku.search !== url.search;
+                        })
+                        .map((k) => media.delete(k))
+                    )
+                  );
+                });
+                event.waitUntil(store);
+              }
+              return res;
+            });
+          })
+        );
+      })
   );
 });
 `;

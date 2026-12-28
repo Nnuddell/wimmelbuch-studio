@@ -257,8 +257,9 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
         const keys = await caches.keys();
         const channelKeys = keys.filter((k) =>
           isDevChannel
-            ? k.startsWith('wimmelbuch-pwa-dev-')
-            : k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')
+            ? k.startsWith('wimmelbuch-pwa-dev-') || k.startsWith('wimmelbuch-media-dev-')
+            : (k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')) ||
+              (k.startsWith('wimmelbuch-media-') && !k.startsWith('wimmelbuch-media-dev-'))
         );
         await Promise.all(channelKeys.map((k) => caches.delete(k)));
       }

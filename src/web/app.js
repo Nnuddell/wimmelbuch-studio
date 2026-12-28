@@ -82,7 +82,8 @@ import {
   getHashesStorageKey,
   getBadgesStorageKey,
   backfillPlayedSceneHashes,
-  recordSceneHashOnFind
+  recordSceneHashOnFind,
+  withAssetVersion
 } from './updates.js';
 import {
   BOSS_BEST_TIME_PREFIX,
@@ -735,6 +736,10 @@ function assetUrl(rel) {
   if (state.staticMultiBook) return `./books/${encodeURIComponent(state.bookId)}/${rel}`;
   if (state.staticMode) return `./book/${rel}`;
   return `/books/${encodeURIComponent(state.bookId)}/${rel}`;
+}
+
+function sceneAssetUrl(rel, scene) {
+  return withAssetVersion(assetUrl(rel), scene?.contentHash);
 }
 
 function readJsonStorage(key, fallback) {
@@ -2066,7 +2071,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
       const viewer3d = await ensureViewer3D();
       if (!viewer3d) throw new Error('3D-Container fehlt.');
       activateViewerMode(true);
-      await viewer3d.setScene(assetUrl(scene.glb), getEffectiveSceneTargets(scene, foundSet), {
+      await viewer3d.setScene(sceneAssetUrl(scene.glb, scene), getEffectiveSceneTargets(scene, foundSet), {
         foundIds: foundSet,
         showAllSolutions: false,
         getColor: getColorForTarget,
@@ -2083,7 +2088,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
   } else {
     activateViewerMode(false);
     const resolvedTiles = scene.tiles?.items?.length
-      ? { ...scene.tiles, items: scene.tiles.items.map((p) => assetUrl(p)) }
+      ? { ...scene.tiles, items: scene.tiles.items.map((p) => sceneAssetUrl(p, scene)) }
       : null;
 
     try {

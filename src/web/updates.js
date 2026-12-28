@@ -295,3 +295,10 @@ export function decodeProgressBackup(code) {
     }
   };
 }
+
+export function withAssetVersion(url, version) {
+  if (!url || !version) return url || '';
+  if (String(url).startsWith('data:')) return url;
+  const sep = String(url).includes('?') ? '&' : '?';
+  return `${url}${sep}v=${encodeURIComponent(String(version))}`;
+}

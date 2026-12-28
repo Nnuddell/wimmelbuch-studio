@@ -18,6 +18,7 @@ import {
   formatBossDuration,
   updateBestTime
 } from './boss-logic.js';
+import { withAssetVersion } from './updates.js';
 
 export function createBossController({
   state,
@@ -146,7 +147,7 @@ export function createBossController({
       bossArenaThumbUrl,
       revealEyes: state.bossScene.revealEyes || { left: [0.45, 0.36], right: [0.55, 0.36] },
       storyIntro: state.bossScene.storyIntro || null,
-      resolveAsset: (p) => assetUrl(p),
+      resolveAsset: (p) => (p?.includes('/tiles/') ? withAssetVersion(assetUrl(p), state.bossScene?.contentHash) : assetUrl(p)),
       soundEnabled: state.soundEnabled,
       onStartBoss: () => {
         state.bossIntroHandle = null;
