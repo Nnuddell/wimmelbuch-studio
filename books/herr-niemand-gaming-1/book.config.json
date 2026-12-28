@@ -26,7 +26,7 @@
   "intro": {
     "heading": "Willkommen im Spielmodul!",
     "rulesTitle": "So spielst du:",
-    "rules": "Finde <b>Herr Niemand</b>, die <b>Glitch-Thermoskanne</b>, <b>Navi-Bot 404</b>, die <b>Legendäre ?-Lootbox</b> und <b>8 weitere Gaming-Gags</b> im riesigen <b>6400×3600</b>-Panorama!"
+    "rules": "Finde <b>Herr Niemand</b>, die <b>Glitch-Thermoskanne</b>, <b>Navi-Bot 404</b>, die <b>Legendäre ?-Lootbox</b> und <b>11 weitere Gaming-Gags</b> im riesigen <b>6400×3600</b>-Panorama!"
   },
   "characters": [
     {
@@ -75,7 +75,7 @@
       "style": "Pixar-3D-Look · 2D",
       "difficulty": 2,
       "difficultyLabel": "★★☆☆☆ Staffel-Auftakt",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig überdrehte Grand-Prix-Metropole gesaugt: Unten blockiert eine 99-%-Baustelle die Startgerade, oben jagt ein Regenbogen-Korkenzieher ums Stadion, und auf dem Marktplatz blüht ein dubioser Tränke-Schwarzmarkt.",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt ins völlig überdrehte Pilzkönigreich gesaugt: Unten blockiert eine 99-%-Baustelle die Startgerade, oben jagt ein schillernder Regenbogen-Glasmosaik-Looping ins ausverkaufte Stadion, eine Warp-Röhre spuckt Fahrer quer über die Lagune, in der Waschstraße wütet ein Tintenfisch, und am Power-Up-Schwarzmarkt blüht der Handel.",
       "image": "assets/scenes/01-pilzkoenigreich-kart-stau/scene.png",
       "thumb": "assets/scenes/01-pilzkoenigreich-kart-stau/thumb.webp",
       "tiles": {
@@ -103,12 +103,12 @@
           "label": "Herr Niemand",
           "markerColor": "#9F1239",
           "tier": "hero",
-          "x": 0.397,
-          "y": 0.618,
-          "radius": 0.032,
-          "rx": 0.014,
-          "ry": 0.044,
-          "hint": "Mitten im trubeligen Marktplatz-Viertel (Mitte links) schlendert er im burgunderroten Bademantel mit Kaffee direkt neben dem lila Zelt."
+          "x": 0.348,
+          "y": 0.707,
+          "radius": 0.036,
+          "rx": 0.013,
+          "ry": 0.036,
+          "hint": "Mitten im trubeligen Pilz-Dorf (unten links-Mitte) schlendert er im burgunderroten Bademantel mit Kaffee direkt neben der goldenen ?-Lootbox."
         },
         {
           "id": "thermos",
@@ -116,12 +116,12 @@
           "label": "Glitch-Thermoskanne",
           "markerColor": "#EAB308",
           "tier": "hero",
-          "x": 0.761,
-          "y": 0.313,
-          "radius": 0.030,
-          "rx": 0.015,
-          "ry": 0.036,
-          "hint": "Direkt hinter den rot-weißen Boxengassen-Garagen steht die gelbe Kanne mit !-Warndreieck und funkt lila Glitch-Pixel."
+          "x": 0.317,
+          "y": 0.088,
+          "radius": 0.016,
+          "rx": 0.013,
+          "ry": 0.016,
+          "hint": "Ganz oben im Burghof steht die gelbe Kanne mit !-Warndreieck auf einem runden Steinturm und funkt bunte Glitch-Pixel Richtung Regenbogen."
         },
         {
           "id": "lootbox",
@@ -129,12 +129,12 @@
           "label": "Legendäre ?-Block-Lootbox",
           "markerColor": "#F59E0B",
           "tier": "hero",
-          "x": 0.313,
-          "y": 0.675,
+          "x": 0.318,
+          "y": 0.692,
           "radius": 0.026,
-          "rx": 0.023,
-          "ry": 0.026,
-          "hint": "Direkt links vor dem zwielichtigen lila Tränke-Zelt auf dem Marktplatz glänzt eine goldene ?-Truhe mit 99,99-€-Preisschild.",
+          "rx": 0.026,
+          "ry": 0.025,
+          "hint": "Direkt vor dem lila Power-Up-Schwarzmarkt-Zelt im Dorf glänzt die goldene ?-Truhe mit gestochen scharfem 99,99-€-Preisschild.",
           "lootTrophy": {
             "id": "sternen-tuev",
             "name": "Abgelaufener Sternen-TÜV-Aufkleber",
@@ -149,125 +149,160 @@
           "label": "Navi-Bot 404",
           "markerColor": "#06B6D4",
           "tier": "hero",
-          "x": 0.616,
-          "y": 0.193,
-          "radius": 0.030,
-          "rx": 0.021,
-          "ry": 0.036,
-          "hint": "Zwischen dem leuchtenden Regenbogen-Looping und der großen Stadion-Tribüne schwebt er auf seiner weißen Wolke."
-        },
-        {
-          "id": "drachen-koenig",
-          "label": "Drachen-König im 99%-Stau",
-          "markerColor": "#EA580C",
-          "tier": "gag",
-          "x": 0.418,
-          "y": 0.890,
-          "radius": 0.032,
-          "rx": 0.030,
-          "ry": 0.034,
-          "hint": "Ganz hinten im 6-spurigen Stau vor dem 99-%-Zielbogen brüllt ein gepanzerter Riese aus seinem Flammen-Kart."
-        },
-        {
-          "id": "prinzessin",
-          "label": "Gefrustete Prinzessin am Mülleimer",
-          "markerColor": "#EC4899",
-          "tier": "gag",
-          "x": 0.770,
-          "y": 0.468,
-          "radius": 0.028,
-          "rx": 0.026,
-          "ry": 0.030,
-          "hint": "Neben der schäumenden Kart-Waschstraße (Mitte rechts) fuchtelt sie wütend in Rosa — ihre goldene Krone steckt schief im Mülleimer."
-        },
-        {
-          "id": "bbq-bomben",
-          "label": "Bomben am BBQ-Grill",
-          "markerColor": "#334155",
-          "tier": "gag",
-          "x": 0.615,
-          "y": 0.922,
-          "radius": 0.030,
-          "rx": 0.032,
+          "x": 0.539,
+          "y": 0.312,
+          "radius": 0.024,
+          "rx": 0.018,
           "ry": 0.024,
-          "hint": "Unten rechts auf der Picknick-Wiese stehen zwei laufende schwarze Aufzieh-Bomben gefährlich nah am rauchenden Grill."
-        },
-        {
-          "id": "lila-rivale",
-          "label": "Lila Rivale & Strafzettel-Polizist",
-          "markerColor": "#7C3AED",
-          "tier": "gag",
-          "x": 0.172,
-          "y": 0.440,
-          "radius": 0.025,
-          "rx": 0.025,
-          "ry": 0.025,
-          "hint": "Auf der gepflasterten Schloss-Brücke (Mitte links) streitet ein langer Kerl in Lila mit einem Schildkröten-Polizisten, der ihm gerade ein Knöllchen schreibt."
+          "hint": "Direkt unter der Regenbogen-Brücke schwebt er frei auf seiner weißen Wolke über dem Wasser — mit zwinkerndem 404-Gesicht."
         },
         {
           "id": "tpose",
           "label": "Grauer T-Pose-Klempner",
           "markerColor": "#64748B",
           "tier": "gag",
-          "x": 0.865,
-          "y": 0.361,
-          "radius": 0.028,
-          "rx": 0.019,
+          "x": 0.922,
+          "y": 0.875,
+          "radius": 0.036,
+          "rx": 0.036,
           "ry": 0.032,
-          "hint": "Rechts am Wiesenrand vor der blau leuchtenden Anti-Gravity-Steilkurve steht ein völlig unbemalter grauer Kerl steif in T-Pose."
+          "hint": "Ganz unten rechts auf dem hölzernen Lagunen-Steg steckt ein unbemalter grauer Kerl steif in T-Pose — ein Bauhelm-Schildkröterich bearbeitet ihn mit Holzhammer."
         },
         {
           "id": "creeper",
           "label": "Verirrter Block-Gast",
           "markerColor": "#16A34A",
           "tier": "micro",
-          "x": 0.771,
-          "y": 0.120,
-          "radius": 0.015,
+          "x": 0.736,
+          "y": 0.138,
+          "radius": 0.016,
           "rx": 0.011,
-          "ry": 0.017,
-          "hint": "Such genau in der mittleren Sitzreihe der vollbesetzten Stadion-Tribüne oben rechts — ein eckiger grüner Fan passt dort gar nicht hin!"
+          "ry": 0.016,
+          "hint": "Such genau in der vollbesetzten Stadion-Tribüne oben rechts — ein eckiger grüner Fan passt dort gar nicht ins runde Pilz-Publikum!"
         },
         {
-          "id": "werfer",
-          "label": "Schadenfroher Panzer-Werfer",
+          "id": "warp-stau",
+          "label": "Verstopfte Warp-Röhre",
+          "markerColor": "#16A34A",
+          "tier": "gag",
+          "x": 0.268,
+          "y": 0.701,
+          "radius": 0.034,
+          "rx": 0.032,
+          "ry": 0.034,
+          "hint": "Links neben dem Dorf-Schwarzmarkt klemmt ein orangefarbenes Kart kopfüber rauchend in einer grünen Warp-Röhre — zwei Mechaniker ziehen verzweifelt!"
+        },
+        {
+          "id": "warp-auswurf",
+          "requiresTargetId": "warp-stau",
+          "lockedLabel": "🔗 Bonus-Kette: Warp-Röhren-Auswurf",
+          "label": "Wasser-Röhren-Auswurf",
           "markerColor": "#0EA5E9",
           "tier": "gag",
-          "x": 0.541,
-          "y": 0.180,
-          "radius": 0.034,
-          "rx": 0.024,
-          "ry": 0.041,
-          "hint": "Hoch oben auf dem leuchtenden Regenbogen-Korkenzieher hält ein grinsender Fahrer einen geflügelten blauen Stachi-Panzer über sich!"
-        },
-        {
-          "id": "erstplatzierter",
-          "requiresTargetId": "werfer",
-          "lockedLabel": "🔗 Bonus-Kette: Stachi-Panzer-Rache",
-          "label": "Abgeschossener Erstplatzierter",
-          "markerColor": "#EAB308",
-          "tier": "gag",
-          "x": 0.274,
-          "y": 0.806,
+          "x": 0.909,
+          "y": 0.610,
           "radius": 0.028,
           "rx": 0.028,
-          "ry": 0.028,
-          "hint": "Schau nach links unten vor den großen schwarzen Kettenhund: Dort raucht ein goldenes Kart kopfüber neben der Lava-Kurve!"
+          "ry": 0.024,
+          "hint": "Rechts aus der riesigen grünen Wasser-Röhre in der Lagune ploppen im hohen Bogen ein überraschter Fahrer, ein Reifen und zwei Bananenschalen heraus!"
+        },
+        {
+          "id": "prinzessin",
+          "label": "Gefrustete Prinzessin am Mülleimer",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.100,
+          "y": 0.321,
+          "radius": 0.022,
+          "rx": 0.022,
+          "ry": 0.021,
+          "hint": "Auf dem gepflasterten Vorplatz links unterhalb ihres Schlosses fuchtelt sie wütend in Rosa — ihre goldene Krone steckt schief im Mülleimer."
+        },
+        {
+          "id": "geister-labyrinth",
+          "label": "Schüchterne Geister im Heckenlabyrinth",
+          "markerColor": "#CBD5E1",
+          "tier": "gag",
+          "x": 0.183,
+          "y": 0.300,
+          "radius": 0.032,
+          "rx": 0.032,
+          "ry": 0.029,
+          "hint": "Im Schloss-Heckenlabyrinth (oben links) stibitzen drei weiße Geister Goldmünzen — der vorderste wird rot, weil ein grüner Dino ihn anstarrt."
+        },
+        {
+          "id": "steinblock-platt",
+          "label": "Steinblock macht Kart platt",
+          "markerColor": "#64748B",
+          "tier": "gag",
+          "x": 0.352,
+          "y": 0.395,
+          "radius": 0.027,
+          "rx": 0.021,
+          "ry": 0.027,
+          "hint": "Am unteren Ausgang der Regenbogen-Brücke hat ein grimmiger grauer Steinblock ein rotes Kart auf der rechten Spur pfannkuchenflach gedrückt."
+        },
+        {
+          "id": "tintenfisch-waschstrasse",
+          "label": "Tintenfisch-Unfall in der Waschstraße",
+          "markerColor": "#1E293B",
+          "tier": "gag",
+          "x": 0.838,
+          "y": 0.426,
+          "radius": 0.040,
+          "rx": 0.030,
+          "ry": 0.040,
+          "hint": "Oben auf dem blauen Bogen der Kart-Waschstraße (Mitte rechts) hockt ein frecher weißer Tintenfisch und spritzt tiefschwarze Tinte auf Fahrer und Schaum!"
+        },
+        {
+          "id": "feuerstangen-bbq",
+          "label": "Feuerstangen-BBQ in der Lava-Festung",
+          "markerColor": "#EA580C",
+          "tier": "gag",
+          "x": 0.057,
+          "y": 0.515,
+          "radius": 0.035,
+          "rx": 0.035,
+          "ry": 0.025,
+          "hint": "Auf den Zinnen der dunklen Lava-Festung ganz links grillen zwei Skelett-Schildkröten Würstchen und Marshmallows an einer glühenden Feuerstange."
+        },
+        {
+          "id": "bbq-bomben",
+          "label": "BBQ-Kuh & Aufzieh-Bomben-Panik",
+          "markerColor": "#334155",
+          "tier": "gag",
+          "x": 0.585,
+          "y": 0.906,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.035,
+          "hint": "Unten auf der Picknick-Wiese vor dem 99-%-Stau klaut eine Kuh mit Rennbrille ein Würstchen vom Grill, während daneben zwei schwarze Aufzieh-Kugeln funkeln."
+        },
+        {
+          "id": "fake-itembox",
+          "label": "Verdächtige Fake-¿-Item-Box",
+          "markerColor": "#DC2626",
+          "tier": "micro",
+          "x": 0.555,
+          "y": 0.112,
+          "radius": 0.013,
+          "rx": 0.012,
+          "ry": 0.013,
+          "hint": "Hoch oben auf dem Regenbogen-Looping schimmert direkt neben der bunten ?-Reihe ein rot-violetter Würfel mit umgedrehtem ¿!"
         }
       ],
       "storyIntro": {
         "lines": [
           {
-            "speakerId": "werfer",
-            "speakerName": "Pilz-Rennfahrer",
-            "role": "Regenbogen-Looping",
+            "speakerId": "warp-stau",
+            "speakerName": "Pilz-Mechaniker",
+            "role": "Warp-Röhren-Notdienst",
             "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/speaker-toad.png",
-            "audio": "assets/scenes/01-pilzkoenigreich-kart-stau/intro-1.mp3",
             "voice": "de-de-podcaster-3",
             "fx": "none",
             "style": "cheeky, high-energy, slightly sheepish mischievous young cartoon racer grinning proudly, fast and playful",
-            "text": "Tschuldigung, 99-%-Baustelle! Und ich hab gerade aus Versehen den blauen Panzer geworfen…",
-            "ttsText": "Tschuldigung, 99-%-Baustelle! <short pause> Und ich hab gerade aus Versehen den blauen Panzer geworfen…"
+            "text": "Tschuldigung, 99-%-Baustelle! Ein Kart steckt kopfüber in der Warp-Röhre — und in der Waschstraße randaliert wieder ein Tintenfisch…",
+            "ttsText": "Tschuldigung, 99-%-Baustelle! <short pause> Ein Kart steckt kopfüber in der Warp-Röhre — und in der Waschstraße randaliert wieder ein Tintenfisch…"
           },
           {
             "speakerId": "navibot",
@@ -277,8 +312,8 @@
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
             "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im verbuggten Spielmodul! <short pause> Tipp: Nicht sterben — und schnapp dir unbedingt diese goldene Lootbox!"
+            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Finger weg von der roten ¿-Box — und schnapp dir unbedingt diese goldene Lootbox!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im verbuggten Spielmodul! <short pause> Tipp: Finger weg von der roten Box — und schnapp dir unbedingt diese goldene Lootbox!"
           },
           {
             "speakerId": "niemand",
@@ -288,8 +323,8 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Mir egal, wer hier wen abschießt. Ich trinke erstmal meinen Kaffee im Bademantel aus.",
-            "ttsText": "Mir egal, wer hier wen abschießt. <short pause> Ich trinke erstmal meinen Kaffee im Bademantel aus."
+            "text": "Mir egal, wer hier aus welcher Röhre fliegt. Ich trinke erstmal meinen Kaffee im Bademantel aus.",
+            "ttsText": "Mir egal, wer hier aus welcher Röhre fliegt. <short pause> Ich trinke erstmal meinen Kaffee im Bademantel aus."
           }
         ]
       }

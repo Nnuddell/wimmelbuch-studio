@@ -50,13 +50,13 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
   assert.equal(scene.tiles?.items?.length, 8);
   assert.equal(scene.tiles?.width, 6400);
   assert.equal(scene.tiles?.height, 3600);
-  assert.equal(scene.targets?.length, 12);
+  assert.equal(scene.targets?.length, 15);
 
   const lootbox = scene.targets.find((t) => t.id === 'lootbox');
   assert.equal(lootbox?.lootTrophy?.id, 'sternen-tuev');
 
-  const first = scene.targets.find((t) => t.id === 'erstplatzierter');
-  assert.equal(first?.requiresTargetId, 'werfer');
+  const eject = scene.targets.find((t) => t.id === 'warp-auswurf');
+  assert.equal(eject?.requiresTargetId, 'warp-stau');
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
