@@ -428,16 +428,16 @@
           "hint": "Links neben der riesigen roten Soda-Rakete schwebt er in seiner staubigen Dampfwolke direkt über dem gelben Rauten-Schild — jetzt aus blau-gelbem Bunker-Stahl mit Geiger-Antenne!"
         },
         {
-          "id": "tpose",
-          "label": "Grauer T-Pose-Bunkerbewohner",
-          "markerColor": "#64748B",
+          "id": "krallen-bestie",
+          "label": "Tobende Krallen-Bestie am Basar",
+          "markerColor": "#9A3412",
           "tier": "gag",
-          "x": 0.856,
-          "y": 0.519,
-          "radius": 0.032,
-          "rx": 0.028,
-          "ry": 0.032,
-          "hint": "Auf dem Holzsteg über dem neongrünen Sprudel-Krater-Tümpel steckt eine unbemalte mattgraue Figur knietief steif in T-Pose — ein Schäferhund mit rotem Halstuch bellt sie an."
+          "x": 0.721,
+          "y": 0.893,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.038,
+          "hint": "Unten rechts-Mitte am Kronkorken-Basar brüllt eine riesige gehörnte Krallen-Bestie und zerfetzt die rot-weiß gestreifte Markise — direkt über dem völlig schmerzfreien Straßenmusiker."
         },
         {
           "id": "nord-krieger",
