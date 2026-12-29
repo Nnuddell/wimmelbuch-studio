@@ -677,6 +677,8 @@ export function renderBookReaderContent({
 
   stageEl.style.setProperty('--book-primary', primary);
   stageEl.style.setProperty('--book-accent', accent);
+  stageEl.style.setProperty('--book-paper', !darkPaper && config.theme?.paperColor ? config.theme.paperColor : '#fbf5e8');
+  stageEl.dataset.bookSeason = String(config.meta?.season || 1);
   stageEl.classList.toggle('is-dark-paper', darkPaper);
   stageEl.classList.toggle('is-single-page', isSingle);
   stageEl.classList.toggle('is-cover-view', spread.type === 'cover');

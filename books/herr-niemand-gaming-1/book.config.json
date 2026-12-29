@@ -12,9 +12,9 @@
     "language": "de"
   },
   "theme": {
-    "primaryColor": "#DC2626",
-    "accentColor": "#F59E0B",
-    "paperColor": "#0F172A"
+    "primaryColor": "#B91C1C",
+    "accentColor": "#D97706",
+    "paperColor": "#F7F4EC"
   },
   "cover": {
     "image": "assets/cover.png",

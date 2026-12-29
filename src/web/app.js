@@ -23,6 +23,7 @@ import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
   createBookshelfBootController,
+  isDarkPaperColor,
   isSinglePageReaderViewport,
   buildBookPages,
   mapBookPageIndexOnModeChange,
@@ -825,9 +826,18 @@ function formatTime(sec) {
 function applyTheme() {
   const t = state.config?.theme;
   if (!t) return;
-  if (t.primaryColor) document.documentElement.style.setProperty('--primary', t.primaryColor);
-  if (t.accentColor) document.documentElement.style.setProperty('--accent', t.accentColor);
-  if (t.paperColor) document.documentElement.style.setProperty('--paper', t.paperColor);
+  const root = document.documentElement;
+  if (t.primaryColor) {
+    root.style.setProperty('--primary', t.primaryColor);
+    root.style.setProperty('--primary-dark', `color-mix(in srgb, ${t.primaryColor} 80%, #000000)`);
+  }
+  if (t.accentColor) {
+    root.style.setProperty('--accent', t.accentColor);
+    root.style.setProperty('--accent-dark', `color-mix(in srgb, ${t.accentColor} 82%, #000000)`);
+  }
+  const safePaper = t.paperColor && !isDarkPaperColor(t.paperColor) ? t.paperColor : '#FAF8F3';
+  root.style.setProperty('--paper', safePaper);
+  root.dataset.bookSeason = String(getBookSeason(state.config));
 }
 
 function getColorForTarget(target) {

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
 import { discoverBooks } from '../src/scripts/discover-books.mjs';
+import { isDarkPaperColor } from '../src/web/bookshelf-ui.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -43,6 +44,7 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
   assert.equal(cfg.id, 'herr-niemand-gaming-1');
   assert.equal(cfg.meta?.season, 2);
   assert.equal(cfg.meta?.devOnly, true);
+  assert.equal(isDarkPaperColor(cfg.theme?.paperColor), false, 'Season 2 books must use bright warm paper, not dark paper');
 
   const scene = cfg.scenes?.[0];
   assert.ok(scene, 'missing first scene');

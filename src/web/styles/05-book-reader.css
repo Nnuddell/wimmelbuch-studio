@@ -395,7 +395,7 @@
 
 /* Warmes Naturpapier mit feiner Faser-Maserung */
 .book-page {
-  --page-bg: #fbf5e8;
+  --page-bg: var(--book-paper, #fbf5e8);
   --page-ink: #241911;
   --page-muted: #5d4f40;
   --page-card-bg: rgba(255, 252, 245, 0.72);
@@ -422,6 +422,33 @@
   background:
     radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
     var(--page-bg);
+}
+
+/* Staffel II: Warmes Retro-Handbuch-Papier mit feinem Punkteraster */
+.book-reader-stage[data-book-season="2"]:not(.is-dark-paper) .book-page {
+  --page-bg: var(--book-paper, #f7f4ec);
+  --page-ink: #231914;
+  --page-muted: #5a4c40;
+  --page-card-bg: rgba(255, 253, 247, 0.8);
+  --page-border: color-mix(in srgb, var(--book-primary, #b91c1c) 18%, rgba(132, 98, 52, 0.2));
+  background-color: var(--page-bg);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.65), transparent 52%),
+    radial-gradient(rgba(130, 102, 68, 0.13) 1px, transparent 1px),
+    repeating-linear-gradient(0deg, rgba(120, 88, 48, 0.014) 0 2px, transparent 2px 5px);
+  background-size: 100% 100%, 16px 16px, 100% 100%;
+}
+
+.book-reader-stage[data-book-season="2"]:not(.is-dark-paper) .book-page-eyebrow {
+  color: var(--book-primary, #b91c1c);
+}
+
+.book-reader-stage[data-book-season="2"]:not(.is-dark-paper) .book-page-quote {
+  border-left-color: var(--book-primary, #b91c1c);
+}
+
+.book-reader-stage[data-book-season="2"]:not(.is-dark-paper) .book-page-rules {
+  border-top: 2.5px solid color-mix(in srgb, var(--book-primary, #b91c1c) 48%, var(--book-accent, #d97706));
 }
 
 .book-page-left {
@@ -621,7 +648,7 @@
   width: clamp(44px, 6vw, 56px);
   height: clamp(44px, 6vw, 56px);
   border-radius: 50%;
-  border: 2.5px solid #d97706;
+  border: 2.5px solid var(--book-accent, #d97706);
   overflow: hidden;
   display: block;
 }

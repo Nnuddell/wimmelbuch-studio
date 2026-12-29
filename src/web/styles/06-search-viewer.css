@@ -782,7 +782,7 @@
 
 .story-toggle-btn[aria-expanded="true"] {
   border-color: var(--primary);
-  background: #e6f4f1;
+  background: color-mix(in srgb, var(--primary) 11%, var(--paper));
   color: var(--primary-dark);
 }
 
@@ -800,7 +800,7 @@
   font-size: 11.5px;
   font-weight: 800;
   color: var(--primary);
-  background: #e6f4f1;
+  background: color-mix(in srgb, var(--primary) 11%, var(--paper));
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -901,6 +901,10 @@
   transition: border-color 0.15s, background 0.15s;
 }
 
+html[data-book-season="2"] .target-item:not(.found) {
+  border-left: 3.5px solid color-mix(in srgb, var(--primary) 65%, var(--accent));
+}
+
 .target-item.found {
   background: #f0fdf4;
   border-color: #86efac;
@@ -963,7 +967,7 @@
 .target-variant {
   display: block;
   font-size: 11px;
-  color: #9f1239;
+  color: var(--primary);
   font-style: italic;
   line-height: 1.25;
   margin-top: 1px;
