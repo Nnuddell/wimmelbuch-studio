@@ -95,7 +95,12 @@ export function computeBookshelfCoverLayout({
   const vw = Math.max(1, Number(viewportW) || 1280);
   const vh = Math.max(1, Number(viewportH) || 720);
   if (vh <= 540) {
-    return { useCoverLock: false, variant: 'landscape-compact', left: 0, top: 0, width: vw, height: vh, legHeight: 28 };
+    const rect = BOOKSHELF_COVER_RECTS.desktop;
+    const renderW = vw / vh > rect.imageAspect ? vw : vh * rect.imageAspect;
+    const rawW = (rect.right - rect.left) * renderW;
+    const width = Math.round(Math.max(Math.min(minWidthPx, vw - 16), Math.min(340, Math.min(vw - 16, rawW))));
+    const left = Math.round(Math.max(8, (vw - width) / 2));
+    return { useCoverLock: false, variant: 'landscape-compact', left, top: 0, width, height: vh, legHeight: 24 };
   }
   const isPortrait = vh > vw;
   const variant = isPortrait ? 'mobile' : 'desktop';

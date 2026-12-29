@@ -116,6 +116,8 @@ test('computeBookshelfCoverLayout aligns 1:1 on desktop/portrait and disables on
 
   const land = computeBookshelfCoverLayout({ viewportW: 844, viewportH: 390 });
   assert.equal(land.useCoverLock, false);
+  assert.equal(land.variant, 'landscape-compact');
+  assert.ok(land.width >= 280 && land.width <= 320, `expected sleek 3D shelf width, got ${land.width}`);
 });
 
 test('buildShelfTierSlots always pads to 3 illuminated compartments without leaking dev assets', () => {

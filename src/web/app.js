@@ -1590,16 +1590,15 @@ function syncBookshelfCoverLayout() {
     isDevChannel: document.body.classList.contains('is-dev-channel')
   });
   overviewEl.classList.toggle('is-cover-locked', layout.useCoverLock);
+  overviewEl.style.setProperty('--shelf-cover-w', `${layout.width}px`);
   if (layout.useCoverLock) {
     overviewEl.style.setProperty('--shelf-cover-left', `${layout.left}px`);
     overviewEl.style.setProperty('--shelf-cover-top', `${layout.top}px`);
-    overviewEl.style.setProperty('--shelf-cover-w', `${layout.width}px`);
     overviewEl.style.setProperty('--shelf-cover-h', `${layout.height}px`);
     overviewEl.style.setProperty('--shelf-leg-h', `${layout.legHeight}px`);
   } else {
     overviewEl.style.removeProperty('--shelf-cover-left');
     overviewEl.style.removeProperty('--shelf-cover-top');
-    overviewEl.style.removeProperty('--shelf-cover-w');
     overviewEl.style.removeProperty('--shelf-cover-h');
     overviewEl.style.removeProperty('--shelf-leg-h');
   }
