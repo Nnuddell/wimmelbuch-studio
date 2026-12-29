@@ -1141,6 +1141,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "05-drachenschrei-taverne-glitch-berg",
+      "chapter": 5,
+      "title": "Drachenschrei-Taverne & Glitch-Berg",
+      "world": "Nord-Dorf & 7000 Stufen",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Nord-Drachenblut & Zwergen-Look",
+      "difficulty": 4,
+      "difficultyLabel": "★★★★☆ Stufe 3 · Glitch-Berg",
+      "story": "Im aufgeschnittenen Nord-Bergdorf brennt die Luft: In der Drachenschrei-Taverne niest ein Abenteurer die Bänke samt Brathuhn quer durch den Schankraum, im Obergeschoss erwischt die Zofe den Baron mit einer Echsen-Dienstmagd im Schaumbad und nebenan seilt sich ein Barde in Herz-Unterhose vom Balkon ab. Draußen klebt ein Pferd gravitationslos an der Granit-Steilwand, am Wasserfall steckt plötzlich die geklaute Poolleiter, an den 7000 Stufen klemmt ein 99-%-Steintor — und ein Kratos-ähnlicher Krieger starrt fassungslos auf den Berg aus tausend Mini-Dolchen.",
+      "image": "assets/scenes/05-drachenschrei-taverne-glitch-berg/scene.png",
+      "thumb": "assets/scenes/05-drachenschrei-taverne-glitch-berg/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-0-0.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-0-1.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-0-2.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-0-3.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-1-0.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-1-1.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-1-2.webp",
+          "assets/scenes/05-drachenschrei-taverne-glitch-berg/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-niemand.png",
+          "variantNote": "Burgunderroter Frottee-Bademantel mit Schachbrett-Ärmeln, klassischem grauem Eisen-Hörnerhelm & dickem braunem Nord-Pelzkragen",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.292,
+          "y": 0.679,
+          "radius": 0.036,
+          "rx": 0.022,
+          "ry": 0.036,
+          "hint": "Im rechten Erdgeschoss der Drachenschrei-Taverne steht er tiefenentspannt mit Kaffee, Sonnenbrille, Eisen-Hörnerhelm und Pelzkragen halb hinter der geschwungenen Holztheke."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-thermos.png",
+          "variantNote": "Gelbe !-Kanne mit blau-violettem Runen-Glitch-Riss, genietetem Eisenband & kleinem grauem Wikinger-Hörner-Deckel",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.124,
+          "y": 0.167,
+          "radius": 0.020,
+          "rx": 0.015,
+          "ry": 0.020,
+          "hint": "Oben links auf der offenen Holz-Brüstung des Wachturms steht die kleine gelbe Kanne mit Mini-Hörner-Deckel direkt rechts neben dem frierenden Wächter."
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-lootbox.png",
+          "variantNote": "Dunkle eisenbeschlagene Nord-Eichenholz-Schatztruhe mit goldenen Drachenklauen-Beschlägen, goldenem ?-Schloss & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.920,
+          "y": 0.855,
+          "radius": 0.032,
+          "rx": 0.029,
+          "ry": 0.032,
+          "hint": "Ganz unten rechts hinter dem moosigen Ruinen-Steinbogen versucht ein freches Skelett-Äffchen per Haarnadel die dunkle Drachenklauen-Truhe für 99,99 € zu knacken!",
+          "lootTrophy": {
+            "id": "pfeil-fuers-knie",
+            "name": "Pfeil fürs Knie (+0 Rüstung)",
+            "rarity": "Legendär (Karriere-Ende)",
+            "emoji": "🏹",
+            "flavor": "Beendet sofort jede Abenteuer-Karriere und qualifiziert nahtlos für den Stadtwachen-Dienst."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-navibot.png",
+          "variantNote": "Glänzende Messing-Zwergen-Runenkugel mit zwinkerndem 404-Visier, kleinem Eisen-Hörnerhelm & blauer Schallwellen-Wolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.912,
+          "y": 0.131,
+          "radius": 0.028,
+          "rx": 0.024,
+          "ry": 0.028,
+          "hint": "Ganz oben rechts schwebt die Messing-Runenkugel mit Hörnerhelm und blauer Wolke mitten im runden steinernen Gipfel-Schrein über dem 404-Schild."
+        },
+        {
+          "id": "echsen-skandal",
+          "label": "Badesuite: Echsen-Dienstmagd",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.188,
+          "y": 0.559,
+          "radius": 0.039,
+          "rx": 0.039,
+          "ry": 0.036,
+          "hint": "Im oberen linken Zimmer der Taverne serviert eine kichernde grüne Echsen-Kellnerin mit Staubwedel und Sektkübel dem erröteten Nord-Baron im Schaumbad — vor zwei neugierigen Tauben!"
+        },
+        {
+          "id": "axt-krieger",
+          "label": "Suchender Nord-Krieger",
+          "markerColor": "#DC2626",
+          "tier": "micro",
+          "x": 0.299,
+          "y": 0.287,
+          "radius": 0.030,
+          "rx": 0.024,
+          "ry": 0.030,
+          "hint": "Such in der offenen Nord-Schmiede oben links-Mitte: Ein grimmiger glatzköpfiger Muskel-Krieger mit roter Kriegsbemalung sucht genervt seine Frost-Axt neben dem Mini-Dolche-Berg!"
+        },
+        {
+          "id": "eimer-haendler",
+          "label": "Eimer-Händler am Käsestand",
+          "markerColor": "#D97706",
+          "tier": "gag",
+          "x": 0.344,
+          "y": 0.945,
+          "radius": 0.036,
+          "rx": 0.030,
+          "ry": 0.036,
+          "hint": "Am leergeräumten linken Marktstand unten steht ein grinsender Käsehändler mit umgedrehtem Holzeimer tief über dem Kopf, während ein Junge ein Smiley draufmalt!"
+        },
+        {
+          "id": "kaeserad-dieb",
+          "requiresTargetId": "eimer-haendler",
+          "lockedLabel": "🔗 Bonus-Kette: Spur der 40 Käseräder",
+          "label": "Käserad-Dieb (999/300)",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.890,
+          "y": 0.296,
+          "radius": 0.039,
+          "rx": 0.030,
+          "ry": 0.039,
+          "hint": "Auf der oberen Berg-Serpentine rechts schleicht ein geduckter Dieb mit einem absurd schwankenden Turm aus Riesen-Käserädern (999/300) direkt an der wegschauenden Wache vorbei!"
+        },
+        {
+          "id": "barden-flucht",
+          "label": "Barden-Flucht vom Balkon",
+          "markerColor": "#F97316",
+          "tier": "gag",
+          "x": 0.377,
+          "y": 0.585,
+          "radius": 0.038,
+          "rx": 0.036,
+          "ry": 0.038,
+          "hint": "Am oberen rechten Balkon der Taverne seilt sich ein panischer Barde in Herz-Unterhose samt Laute am geknoteten Bettlaken ab — gejagt von einem wütenden Ehemann mit riesiger Streitaxt und Oma mit Bratpfanne!"
+        },
+        {
+          "id": "tavernen-pruegelei",
+          "label": "Drachenschrei-Nieser im Schankraum",
+          "markerColor": "#0EA5E9",
+          "tier": "gag",
+          "x": 0.144,
+          "y": 0.726,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Im linken Erdgeschoss der Taverne niest ein erkälteter Nord-Held eine cyanfarbene Schallwelle samt fliegender Axt, Morgenstern und Brathuhn mitten in eine blutige Wikinger-Schlägerei!"
+        },
+        {
+          "id": "pfeil-im-knie",
+          "label": "4× Pfeil-im-Knie-Lazarett",
+          "markerColor": "#991B1B",
+          "tier": "gag",
+          "x": 0.504,
+          "y": 0.867,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Unter dem offenen Holzdach der Wachstube unten Mitte sitzen vier geknickte Stadtwachen mit dicken gefiederten Pfeilen und blutigen Bandagen tief im Knie — direkt neben ihrem Waffen-Arsenal und dem 99,99-€-Salben-Quacksalber!"
+        },
+        {
+          "id": "pferd-steilwand",
+          "label": "Senkrechtes Kletter-Pferd (90°)",
+          "markerColor": "#92400E",
+          "tier": "gag",
+          "x": 0.694,
+          "y": 0.311,
+          "radius": 0.039,
+          "rx": 0.029,
+          "ry": 0.039,
+          "hint": "Direkt rechts neben dem Wasserfall steht ein zotteliges braunes Bergpferd völlig entspannt im 90-Grad-Winkel senkrecht an der glatten Granit-Steilwand!"
+        },
+        {
+          "id": "riesen-katapult",
+          "label": "Riesen-Orbit-Katapult",
+          "markerColor": "#15803D",
+          "tier": "gag",
+          "x": 0.676,
+          "y": 0.680,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Auf der grünen Hochlandwiese rechts vom Fluss schleudert ein kolossaler Riese mit blutiger Stachel-Kriegskeule einen Abenteurer in Spiral-Staubwolke steil in den Himmel!"
+        },
+        {
+          "id": "drachen-wortmauer",
+          "label": "Feststeckender Wortmauer-Drache",
+          "markerColor": "#E11D48",
+          "tier": "gag",
+          "x": 0.733,
+          "y": 0.156,
+          "radius": 0.039,
+          "rx": 0.039,
+          "ry": 0.036,
+          "hint": "Oben über dem Wasserfall steckt ein kleiner roter Bergdrache lächerlich halb in der eisblau leuchtenden gebogenen Steinwand fest — ein Mönch misst bereits nach!"
+        },
+        {
+          "id": "suesskringel-katze",
+          "label": "Süßkringel-Katzenhändler",
+          "markerColor": "#B45309",
+          "tier": "micro",
+          "x": 0.188,
+          "y": 0.880,
+          "radius": 0.024,
+          "rx": 0.020,
+          "ry": 0.024,
+          "hint": "Such unten links an den drei Eichen-Fässern vorm Tavernen-Eck: Ein winziger Pelz-Katzenhändler in Lederweste grinst mit geklautem weiß glasiertem Süßkringel & Münzsack!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "tavernen-pruegelei",
+            "speakerName": "Genervter Nord-Wirt",
+            "role": "Tavernen-Krise",
+            "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/speaker-innkeeper.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "exasperated, booming, comically desperate German medieval tavern innkeeper throwing his hands up in disbelief",
+            "text": "Bei allen neunundneunzig Käserädern! Drinnen niest der Held die Bänke durch die Wand, draußen steht mein Pferd senkrecht am Felsen — und irgendein Schlawiner hat dem Käsehändler schon wieder einen Eimer über den Kopf gestülpt!",
+            "ttsText": "Bei allen neunundneunzig Käserädern! <short pause> Drinnen niest der Held die Bänke durch die Wand, draußen steht mein Pferd senkrecht am Felsen — und irgendein Schlawiner hat dem Käsehändler schon wieder einen Eimer über den Kopf gestülpt!"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen im absolut fehlerfreien Nord-Abenteuer! Tipp: Tritt niemals ein Huhn — und gönn dir lieber gleich unsere streng limitierte Drachenklauen-Lootbox für schnuckelige 99,99 €!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im absolut fehlerfreien Nord-Abenteuer! <short pause> Tipp: Tritt niemals ein Huhn — und gönn dir lieber gleich unsere streng limitierte Drachenklauen-Lootbox für schnuckelige neunundneunzig Euro neunundneunzig!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm und eine Chrom-Poolleiter mitten im Gletscherbach. Wenn mir jetzt noch ein Drache in den Kaffee niest, geh ich zurück in die Taverne.",
+            "ttsText": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm und eine Chrom-Poolleiter mitten im Gletscherbach. <short pause> Wenn mir jetzt noch ein Drache in den Kaffee niest, geh ich zurück in die Taverne."
+          }
+        ]
+      }
     }
   ]
 }

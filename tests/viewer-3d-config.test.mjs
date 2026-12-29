@@ -121,6 +121,27 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
     const hero = scene4.targets.find((t) => t.id === heroId);
     assert.ok(hero?.avatar?.includes('04-taschenmonster-arena-zucht-skandal/avatar-'), `missing world-4 avatar for ${heroId}`);
   }
+
+  const scene5 = cfg.scenes?.[4];
+  assert.ok(scene5, 'missing fifth scene');
+  assert.equal(scene5.id, '05-drachenschrei-taverne-glitch-berg');
+  assert.equal(scene5.variantTag, 'Nord-Drachenblut & Zwergen-Look');
+  assert.equal(scene5.tiles?.items?.length, 8);
+  assert.equal(scene5.tiles?.width, 6400);
+  assert.equal(scene5.tiles?.height, 3600);
+  assert.equal(scene5.targets?.length, 15);
+  assert.equal(scene5.targets.some((t) => t.id === 'tpose'), false);
+
+  const lootbox5 = scene5.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox5?.lootTrophy?.id, 'pfeil-fuers-knie');
+
+  const cheeseThief = scene5.targets.find((t) => t.id === 'kaeserad-dieb');
+  assert.equal(cheeseThief?.requiresTargetId, 'eimer-haendler');
+
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene5.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('05-drachenschrei-taverne-glitch-berg/avatar-'), `missing world-5 avatar for ${heroId}`);
+  }
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
