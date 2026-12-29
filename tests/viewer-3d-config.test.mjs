@@ -77,6 +77,27 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
     const hero = scene2.targets.find((t) => t.id === heroId);
     assert.ok(hero?.avatar?.includes('02-atom-oedland-bunker-buerokratie/avatar-'), `missing world avatar for ${heroId}`);
   }
+
+  const scene3 = cfg.scenes?.[2];
+  assert.ok(scene3, 'missing third scene');
+  assert.equal(scene3.id, '03-pool-ohne-leiter-kuechenbrand');
+  assert.equal(scene3.variantTag, 'Vorstadt-Lebenssim-Look');
+  assert.equal(scene3.tiles?.items?.length, 8);
+  assert.equal(scene3.tiles?.width, 6400);
+  assert.equal(scene3.tiles?.height, 3600);
+  assert.equal(scene3.targets?.length, 15);
+  assert.equal(scene3.targets.some((t) => t.id === 'tpose'), false);
+
+  const lootbox3 = scene3.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox3?.lootTrophy?.id, 'dlc-staubsauger-pack');
+
+  const ladderThief = scene3.targets.find((t) => t.id === 'poolleiter-dieb');
+  assert.equal(ladderThief?.requiresTargetId, 'pool-ohne-leiter');
+
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene3.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('03-pool-ohne-leiter-kuechenbrand/avatar-'), `missing world-3 avatar for ${heroId}`);
+  }
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {

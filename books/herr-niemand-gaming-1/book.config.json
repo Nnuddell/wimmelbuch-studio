@@ -599,6 +599,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "03-pool-ohne-leiter-kuechenbrand",
+      "chapter": 3,
+      "title": "Pool ohne Leiter & Küchenbrand",
+      "world": "Vorstadt-Sackgasse · Bau-Modus",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Vorstadt-Lebenssim-Look",
+      "difficulty": 3,
+      "difficultyLabel": "★★★☆☆ Vorstadt-Chaos",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig eskalierte Vorstadt-Puppenhaus-Villa gebeamt: Unten fackelt der Hobbykoch beim Salatschneiden die Küche ab, die Feuerwehr verzweifelt an einem einzelnen Kuchenteller, im himmelblauen Bad schwebt die 3D-Zensur-Wolke, oben malt ein Künstler im türlosen 1×1-Raum, im Pool rudern alle ohne Leiter, ein Einbrecher schleppt die einzige Chrom-Leiter in einen Glitch-Riss, im Beet lockt eine Kuhpflanze mit Erdbeertorte — und am Briefkasten saugt der Gerichtsvollzieher gleich das ganze Sofa weg.",
+      "image": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/scene.png",
+      "thumb": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-0-0.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-0-1.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-0-2.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-0-3.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-1-0.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-1-1.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-1-2.webp",
+          "assets/scenes/03-pool-ohne-leiter-kuechenbrand/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-niemand.png",
+          "variantNote": "Burgunderroter Bademantel mit grünem 100-%-Bedürfnis-Diamant überm Kopf, rosa Rechnung in der Tasche & flauschigen Häschen-Pantoffeln",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.360,
+          "y": 0.274,
+          "radius": 0.039,
+          "rx": 0.018,
+          "ry": 0.039,
+          "hint": "Mitten auf dem sonnigen oberen Holzbalkon hinterm weißen Geländer trinkt er tiefenentspannt Kaffee — mit grünem Diamant überm Kopf, rosa Rechnung & Häschen-Pantoffeln."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-thermos.png",
+          "variantNote": "Gelbe !-Kanne mit Glitch-Riss, Smaragd-Kristall-Anhänger am Griff & leuchtend grüner Bau-Modus-Auswahlkachel",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.688,
+          "y": 0.202,
+          "radius": 0.019,
+          "rx": 0.014,
+          "ry": 0.019,
+          "hint": "Im Glasdach-Gewächshaus oben rechts steht die gelbe Kanne auf einer leuchtend grünen Bau-Modus-Kachel — ein kleiner Smaragd-Kristall baumelt am Griff!"
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-lootbox.png",
+          "variantNote": "Perlweiß-gold-smaragdgrüne DLC-Erweiterungstruhe mit Kristall-Ecken, Geschenkschleife, grünem Auswahl-Raster & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.956,
+          "y": 0.904,
+          "radius": 0.035,
+          "rx": 0.035,
+          "ry": 0.035,
+          "hint": "Ganz unten rechts im kleinen Eck-Park kniet ein Kunde mit goldener Kreditkarte vor der glänzenden perlweiß-goldenen DLC-Truhe für scharfe 99,99 €.",
+          "lootTrophy": {
+            "id": "dlc-staubsauger-pack",
+            "name": "Mini-DLC: Virtueller Staubsauger (nur Deko)",
+            "rarity": "Legendär (99,99 € DLC)",
+            "emoji": "🧹",
+            "flavor": "Saugt keinen einzigen Krümel, schaltet aber immerhin eine zweite Teppichfarbe frei."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-navibot.png",
+          "variantNote": "Perlweiß-smaragdgrüne Smart-Home-Drohne mit grünem Kristall-Aufsatz, Bedürfnis-Balken & flauschiger Seifenblasen-Wolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.747,
+          "y": 0.343,
+          "radius": 0.032,
+          "rx": 0.032,
+          "ry": 0.032,
+          "hint": "Über dem weißen Bau-Modus-Raster direkt links vor der halbfertigen Ziegelwand schwebt er als weiß-smaragdgrüne Smart-Home-Drohne auf einer Seifenblasen-Wolke."
+        },
+        {
+          "id": "zensur-dusche",
+          "label": "3D-Zensur-Dusche & WC-Geysir",
+          "markerColor": "#0284C7",
+          "tier": "gag",
+          "x": 0.510,
+          "y": 0.348,
+          "radius": 0.040,
+          "rx": 0.032,
+          "ry": 0.040,
+          "hint": "Im himmelblauen Bad schweben bunte halbtransparente 3D-Mosaik-Würfel vor der Duschkabine — oben brüllt eine eingeseifte Duschhaube mit Quietscheente los!"
+        },
+        {
+          "id": "pool-techniker",
+          "label": "Glatzköpfiger Pool-Techniker",
+          "markerColor": "#DC2626",
+          "tier": "micro",
+          "x": 0.602,
+          "y": 0.647,
+          "radius": 0.031,
+          "rx": 0.017,
+          "ry": 0.031,
+          "hint": "An der beigen Pool-Filterpumpe schraubt ein völlig unauffälliger glatzköpfiger Techniker in Weiß mit schwarzen Handschuhen, Gummiente & kleinem Strichcode am Hinterkopf."
+        },
+        {
+          "id": "pool-ohne-leiter",
+          "label": "Pool ohne Leiter",
+          "markerColor": "#0EA5E9",
+          "tier": "gag",
+          "x": 0.489,
+          "y": 0.739,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.040,
+          "hint": "Im türkisen Luxus-Pool rudern panische Schwimmer mit knallroten Diamanten — einer zeigt verzweifelt auf die zwei leeren Montagelöcher am Beckenrand!"
+        },
+        {
+          "id": "poolleiter-dieb",
+          "requiresTargetId": "pool-ohne-leiter",
+          "lockedLabel": "🔗 Bonus-Kette: Geklaute Poolleiter",
+          "label": "Einbrecher mit geklauter Poolleiter",
+          "markerColor": "#A855F7",
+          "tier": "gag",
+          "x": 0.878,
+          "y": 0.128,
+          "radius": 0.038,
+          "rx": 0.035,
+          "ry": 0.038,
+          "hint": "Oben rechts auf der Sackgasse sprintet ein schwarz-weiß gestreifter Einbrecher direkt neben einem Donut-Polizisten mit der einzigen Chrom-Poolleiter in einen lila Glitch-Riss!"
+        },
+        {
+          "id": "kuechenbrand",
+          "label": "Salat-Küchenbrand",
+          "markerColor": "#F97316",
+          "tier": "gag",
+          "x": 0.189,
+          "y": 0.469,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.036,
+          "hint": "In der Schachbrett-Küche links lodert der Edelstahl-Herd in hellen Cartoon-Flammen — der panische Hobbykoch hat es tatsächlich geschafft, einen grünen Salat anzubrennen."
+        },
+        {
+          "id": "teller-stau",
+          "label": "Feuerwehr im Kuchenteller-Stau",
+          "markerColor": "#EF4444",
+          "tier": "gag",
+          "x": 0.309,
+          "y": 0.483,
+          "radius": 0.036,
+          "rx": 0.035,
+          "ry": 0.036,
+          "hint": "Im breiten Eingangsflur hüpft eine Feuerwehrfrau mit rotem X-Symbol völlig hilflos auf der Stelle — wegen einem einzigen winzigen Kuchenteller vor ihren Stiefeln!"
+        },
+        {
+          "id": "sensenmann-chill",
+          "label": "Chillender Sensenmann",
+          "markerColor": "#334155",
+          "tier": "gag",
+          "x": 0.203,
+          "y": 0.651,
+          "radius": 0.038,
+          "rx": 0.033,
+          "ry": 0.038,
+          "hint": "Auf dem sonnigen Zedern-Grilldeck links fläzt sich eine Kapuzengestalt mit Sonnenbrille, Klemmbrett & Schirmchen-Cocktail im Liegestuhl — die Sense lehnt griffbereit daneben."
+        },
+        {
+          "id": "kuhpflanze",
+          "label": "Kuhpflanze mit Erdbeertorte",
+          "markerColor": "#16A34A",
+          "tier": "gag",
+          "x": 0.560,
+          "y": 0.860,
+          "radius": 0.039,
+          "rx": 0.039,
+          "ry": 0.033,
+          "hint": "Im viereckigen Ziegelbeet unten Mitte streckt eine schwarz-weiß gefleckte Kuhkopf-Pflanze ihre rosa Zunge samt Erdbeertorte raus — ein Nachbar läuft schon sabbernd los!"
+        },
+        {
+          "id": "eingemauerter-maler",
+          "label": "Eingemauerter 1×1-Maler",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.454,
+          "y": 0.125,
+          "radius": 0.033,
+          "rx": 0.026,
+          "ry": 0.033,
+          "hint": "Ganz oben im komplett geschlossenen 1×1-Zimmer ohne Tür und ohne Fenster malt ein Künstler inmitten hoher Geldstapel und bunter Gemälde."
+        },
+        {
+          "id": "gerichtsvollzieher",
+          "label": "Gerichtsvollzieher mit Sofa-Sauger",
+          "markerColor": "#475569",
+          "tier": "gag",
+          "x": 0.693,
+          "y": 0.664,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.037,
+          "hint": "Überm explodierenden 99-%-Briefkasten auf der Pflaster-Auffahrt saugt ein grinsender Beamter per Riesen-Staubsauger gleich ein ganzes geblümtes Sofa weg!"
+        },
+        {
+          "id": "gartenzwerg-boss",
+          "label": "Rebellischer Zwergen-Boss",
+          "markerColor": "#D97706",
+          "tier": "micro",
+          "x": 0.262,
+          "y": 0.943,
+          "radius": 0.026,
+          "rx": 0.023,
+          "ry": 0.026,
+          "hint": "Such ganz unten links am Rand des Tulpenbeets: Ein winziger rebellischer Gartenzwerg mit goldener Mini-Krone & Spielzeug-Megafon befehligt den Aufstand!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "pool-ohne-leiter",
+            "speakerName": "Panischer Schwimmer",
+            "role": "Pool-Notruf",
+            "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/speaker-swimmer.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "panicked, breathless, comically dramatic German cartoon swimmer splashing desperately and shouting for help",
+            "text": "Hilfe! Irgendwer hat die Poolleiter geklaut, in der Küche brennt der Salat — und die Feuerwehr steht wegen einem Kuchenteller im Flur fest!",
+            "ttsText": "Hilfe! <short pause> Irgendwer hat die Poolleiter geklaut, in der Küche brennt der Salat — und die Feuerwehr steht wegen einem Kuchenteller im Flur fest!"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen im Vorstadt-Paradies! Tipp: Nicht der Kuhpflanze den Kuchen klauen — und schnapp dir schnell diese super-exklusive DLC-Lootbox für läppische 99,99 €!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im Vorstadt-Paradies! <short pause> Tipp: Nicht der Kuhpflanze den Kuchen klauen — und schnapp dir schnell diese super-exklusive DLC-Lootbox für läppische neunundneunzig Euro neunundneunzig!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. Solange niemand meinen Balkon einmauert, bleibe ich genau hier stehen.",
+            "ttsText": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. <short pause> Solange niemand meinen Balkon einmauert, bleibe ich genau hier stehen."
+          }
+        ]
+      }
     }
   ]
 }
