@@ -100,6 +100,27 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
     const hero = scene3.targets.find((t) => t.id === heroId);
     assert.ok(hero?.avatar?.includes('03-pool-ohne-leiter-kuechenbrand/avatar-'), `missing world-3 avatar for ${heroId}`);
   }
+
+  const scene4 = cfg.scenes?.[3];
+  assert.ok(scene4, 'missing fourth scene');
+  assert.equal(scene4.id, '04-taschenmonster-arena-zucht-skandal');
+  assert.equal(scene4.variantTag, 'Monster-Trainer & Fabrik-Inspektor-Look');
+  assert.equal(scene4.tiles?.items?.length, 8);
+  assert.equal(scene4.tiles?.width, 6400);
+  assert.equal(scene4.tiles?.height, 3600);
+  assert.equal(scene4.targets?.length, 15);
+  assert.equal(scene4.targets.some((t) => t.id === 'tpose'), false);
+
+  const lootbox4 = scene4.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox4?.lootTrophy?.id, 'gacha-fangball-defekt');
+
+  const dealer = scene4.targets.find((t) => t.id === 'doping-dealer');
+  assert.equal(dealer?.requiresTargetId, 'arena-doping-zwerg');
+
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene4.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('04-taschenmonster-arena-zucht-skandal/avatar-'), `missing world-4 avatar for ${heroId}`);
+  }
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {

@@ -870,6 +870,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "04-taschenmonster-arena-zucht-skandal",
+      "chapter": 4,
+      "title": "Taschenmonster-Arena & Zucht-Skandal",
+      "world": "Arena & Fließband-Insel",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Monster-Trainer & Fabrik-Inspektor-Look",
+      "difficulty": 4,
+      "difficultyLabel": "★★★★☆ Stufe 3 · Eskalation",
+      "story": "Oben strahlt die perfekte Arena-Fassade mit Heilzentrum, VIP-Loge und 99-%-Anzeigetafel — doch unterhalb der Stadtmauer brennt endgültig die Sicherung durch: Im roten Samt-Whirlpool herrscht verschämtes Herzchen-Chaos, ein aufgepumptes Mini-Monster zerlegt per Mega-Bonbons einen fünfmal größeren Drachen, am Fließband brüllt der Vorarbeiter müde Plüsch-Arbeiter zusammen, im Metzger-Schuppen spritzt der tiefrote Beerensaft, ein wütender Bär jagt seinen Trainer mit einem Farb-Blaster — und ein Wildwest-Outlaw versucht tatsächlich, ein Elektro-Monster per Lasso einzufangen.",
+      "image": "assets/scenes/04-taschenmonster-arena-zucht-skandal/scene.png",
+      "thumb": "assets/scenes/04-taschenmonster-arena-zucht-skandal/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-0-0.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-0-1.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-0-2.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-0-3.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-1-0.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-1-1.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-1-2.webp",
+          "assets/scenes/04-taschenmonster-arena-zucht-skandal/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-niemand.png",
+          "variantNote": "Burgunderroter Bademantel mit umgedrehter rot-weißer Trainer-Kappe, Fang-Kapsel-Gürtel mit drei Mini-Kugeln & braunem Inspektions-Klemmbrett",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.359,
+          "y": 0.518,
+          "radius": 0.039,
+          "rx": 0.019,
+          "ry": 0.039,
+          "hint": "Am oberen hölzernen Steg-Geländer zwischen Stadion und Fabrik steht er tiefenentspannt mit Kaffee, Klemmbrett, umgedrehter rot-weißer Kappe und drei Kapseln am Gürtel."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-thermos.png",
+          "variantNote": "Gelbe !-Kanne mit violett-cyan Glitch-Riss, rot-weißem Kapsel-Knopf-Emblem auf dem Deckel & gelbem Blitz-Anhänger am Griff",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.278,
+          "y": 0.120,
+          "radius": 0.019,
+          "rx": 0.014,
+          "ry": 0.019,
+          "hint": "Auf dem gefliesten Flachdach des Heilzentrums oben links steht die kleine gelbe Kanne direkt hinter dem grauen Lüftungskasten — mit Blitz-Anhänger am Griff!"
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-lootbox.png",
+          "variantNote": "Rot-weiß-goldene Legendäre Fang-Kapsel-Truhe mit schwarzem Band, weißem Knopf, goldenem ?-Schloss & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.947,
+          "y": 0.864,
+          "radius": 0.028,
+          "rx": 0.027,
+          "ry": 0.028,
+          "hint": "Ganz unten rechts hinter dem Maschendrahtzaun klemmt die glänzende rot-weiß-goldene Fang-Kapsel-Truhe für 99,99 € zwischen Holzpaletten und Wellblech.",
+          "lootTrophy": {
+            "id": "gacha-fangball-defekt",
+            "name": "Legendärer 0,001-%-Gacha-Fangball (defekt)",
+            "rarity": "Legendär (99,99 € Gacha)",
+            "emoji": "🔴",
+            "flavor": "Öffnet sich beim Werfen rückwärts und fängt zuverlässig nur deinen eigenen Schuh."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-navibot.png",
+          "variantNote": "Rot-weiß-gelbe Arena-Scanner-Drohne 404 mit kleinem Trainer-Kappen-Aufsatz, zwei gelben Blitz-Antennen & knisternder Elektro-Wolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.695,
+          "y": 0.111,
+          "radius": 0.026,
+          "rx": 0.024,
+          "ry": 0.026,
+          "hint": "Auf der roten Ost-Tribüne direkt links neben der funkenden 99-%-/404-Anzeigetafel schwebt er mit Trainer-Kappe, Blitz-Antennen und zwinkerndem 404-Visier."
+        },
+        {
+          "id": "zucht-skandal",
+          "label": "VIP-Samt-Whirlpool-Skandal",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.195,
+          "y": 0.804,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.038,
+          "hint": "In der aufgeschnittenen roten Samt-Scheune unten links planschen ein rosa Plüsch-Ball und ein erröteter Stein-Koloss mit Herz-Augen hinter Schaum, Rosen und Fang-Kapsel!"
+        },
+        {
+          "id": "outlaw-lasso",
+          "label": "Wildwest-Outlaw mit Lasso",
+          "markerColor": "#B45309",
+          "tier": "micro",
+          "x": 0.113,
+          "y": 0.518,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Such links auf der grünen Wildwiese am Holzzaun: Ein mürrischer Cowboy im Staubmantel fängt ein wild funkendes Elektro-Igelchen einfach mit dem Hanf-Lasso ein!"
+        },
+        {
+          "id": "arena-doping-zwerg",
+          "label": "Aufgepumpter Arena-Zwerg",
+          "markerColor": "#E11D48",
+          "tier": "gag",
+          "x": 0.492,
+          "y": 0.335,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.036,
+          "hint": "Mitten auf dem Sand-Kampffeld des Stadions schickt ein absurd muskelbepackter kleiner rosa Plüsch-Kämpfer einen fünfmal größeren orangenen Drachen mit fliegenden Zähnen auf die Bretter!"
+        },
+        {
+          "id": "doping-dealer",
+          "requiresTargetId": "arena-doping-zwerg",
+          "lockedLabel": "🔗 Bonus-Kette: Quelle der Mega-Bonbons",
+          "label": "Mega-Bonbon-Dealer am Futterrohr",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.840,
+          "y": 0.308,
+          "radius": 0.036,
+          "rx": 0.032,
+          "ry": 0.036,
+          "hint": "Hinter der Ost-Tribüne kippt ein zwielichtiger Mantel-Dealer hektisch eine Schubkarre glühend roter Mega-Bonbons und Fläschchen ins silberne Arena-Futterrohr!"
+        },
+        {
+          "id": "fliessband-monster",
+          "label": "Fließband-Monster & Vorarbeiter",
+          "markerColor": "#475569",
+          "tier": "gag",
+          "x": 0.520,
+          "y": 0.720,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.040,
+          "hint": "In der offenen Werkhalle unten Mitte brüllt ein hochroter Vorarbeiter per rotem Megafon völlig übermüdete Plüsch-Arbeiter an den beiden Fang-Kapsel-Förderbändern an."
+        },
+        {
+          "id": "metzger-schuppen",
+          "label": "Beerensaft-Metzger-Schuppen",
+          "markerColor": "#991B1B",
+          "tier": "gag",
+          "x": 0.868,
+          "y": 0.642,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.040,
+          "hint": "Im offenen Wellblech-Schuppen rechts hackt ein grimmiger Koch mit Riesen-Beil neben Spritzern tiefroten Beerensafts, einem Wurstkessel und einem zitternden Schäfchen!"
+        },
+        {
+          "id": "heilzentrum-chaos",
+          "label": "Überfülltes Heilzentrum",
+          "markerColor": "#14B8A6",
+          "tier": "gag",
+          "x": 0.126,
+          "y": 0.308,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.040,
+          "hint": "Im aufgeschnittenen Heilzentrum links stapeln sich bandagierte Plüsch-Patienten auf dem Behandlungstisch — direkt über der qualmenden 99-%-Heilmaschine!"
+        },
+        {
+          "id": "wettbuero-skandal",
+          "label": "Korruptes 99-%-/1-%-Wettbüro",
+          "markerColor": "#15803D",
+          "tier": "gag",
+          "x": 0.689,
+          "y": 0.512,
+          "radius": 0.036,
+          "rx": 0.036,
+          "ry": 0.036,
+          "hint": "Am düsteren Hinterhof-Wettstand unterhalb der Arena (99 % / 1 %) lässt sich ein schwarz-weiß gestreifter Schiedsrichter grinsend einen prallen Geldsack zustecken."
+        },
+        {
+          "id": "monster-aufstand",
+          "label": "Monster-Aufstand mit Farb-Blaster",
+          "markerColor": "#F97316",
+          "tier": "gag",
+          "x": 0.656,
+          "y": 0.844,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Im Beton-Fabrikhof unten rechts jagt ein wütender orangefarbener Plüsch-Bär seinen flüchtenden Trainer mit einem riesigen bunten Spielzeug-Farb-Blaster!"
+        },
+        {
+          "id": "fangball-schwarzmarkt",
+          "label": "Fang-Kapsel-Schwarzmarkt",
+          "markerColor": "#DC2626",
+          "tier": "gag",
+          "x": 0.870,
+          "y": 0.178,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.038,
+          "hint": "Auf dem Pflaster-Boulevard oben rechts vor dem rot-weiß gestreiften Stand öffnet ein schmieriger Händler seinen Mantel voller Fang-Kapseln neben geprellten Kunden."
+        },
+        {
+          "id": "gewerkschafts-monster",
+          "label": "Streikendes Gewerkschafts-Monster",
+          "markerColor": "#D97706",
+          "tier": "micro",
+          "x": 0.468,
+          "y": 0.835,
+          "radius": 0.022,
+          "rx": 0.019,
+          "ry": 0.022,
+          "hint": "Such unten Mitte am Fabrik-Zaun auf dem Holzkistenstapel: Ein winziges gelbes Monster mit rotem Streik-Stirnband & Spielzeug-Megafon ruft zum Aufstand!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "fliessband-monster",
+            "speakerName": "Fabrik-Vorarbeiter",
+            "role": "Schichtleitung",
+            "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/speaker-foreman.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "furious, choleric, loudly barking German factory foreman shouting into a megaphone with comedic desperation",
+            "text": "Achtung, Schichtwechsel! Wer die 99-Prozent-Fangball-Quote nicht schafft, landet direkt in der Zucht-Scheune — und hört endlich auf, dem Mini-Monster rote Mega-Bonbons zuzuwerfen!",
+            "ttsText": "Achtung, Schichtwechsel! <short pause> Wer die neunundneunzig-Prozent-Fangball-Quote nicht schafft, landet direkt in der Zucht-Scheune — und hört endlich auf, dem Mini-Monster rote Mega-Bonbons zuzuwerfen!"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen im absolut artgerechten Monster-Paradies! Tipp: Nicht in die Samt-Scheune gucken — und sicher dir lieber sofort unsere streng limitierte 0,001-Prozent-Gacha-Lootbox für läppische 99,99 €!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im absolut artgerechten Monster-Paradies! <short pause> Tipp: Nicht in die Samt-Scheune gucken — und sicher dir lieber sofort unsere streng limitierte null-Komma-null-null-eins-Prozent-Gacha-Lootbox für läppische neunundneunzig Euro neunundneunzig!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Ein halbes Dutzend Arbeitsrechtsverstöße, ein erröteter Stein-Koloss im Schaumbad-Whirlpool und ein Cowboy mit Lasso. Wenn mich eins von den Viechern in so eine rote Kugel sperrt, bin ich raus.",
+            "ttsText": "Ein halbes Dutzend Arbeitsrechtsverstöße, ein erröteter Stein-Koloss im Schaumbad-Whirlpool und ein Cowboy mit Lasso. <short pause> Wenn mich eins von den Viechern in so eine rote Kugel sperrt, bin ich raus."
+          }
+        ]
+      }
     }
   ]
 }
