@@ -36,6 +36,7 @@
   background: url('../assets/room-tour/sit-bg-desktop.webp') center center / cover no-repeat;
   filter: blur(1px) brightness(1.04) saturate(1.05);
   transform: scale(1.015);
+  transition: filter 0.22s ease-out, transform 0.22s ease-out;
 }
 
 @media (orientation: portrait) {
@@ -50,6 +51,11 @@
   inset: 0;
   background:
     radial-gradient(ellipse at center, rgba(26, 18, 11, 0.04) 0%, rgba(22, 15, 9, 0.14) 56%, rgba(16, 10, 6, 0.34) 100%);
+  transition: opacity 0.22s ease-out;
+}
+
+.book-reader-stage.is-direct-open .book-reader-backdrop {
+  animation: bookBackdropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .book-reader-shell {
@@ -61,12 +67,50 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  animation: bookPullOut 0.34s cubic-bezier(0.22, 1.12, 0.36, 1) both;
+  animation: bookPullOut 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.book-reader-stage.is-closing,
+.book-reader-stage.is-closing-to-stand {
+  pointer-events: none;
+}
+
+.book-reader-stage.is-closing .book-reader-shell,
+.book-reader-stage.is-closing-to-stand .book-reader-shell {
+  animation: bookPutAway 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.book-reader-stage.is-closing .book-reader-backdrop {
+  animation: bookBackdropOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.book-reader-stage.is-closing-to-stand .book-reader-backdrop::before {
+  filter: none;
+  transform: scale(1);
+}
+
+.book-reader-stage.is-closing-to-stand .book-reader-backdrop::after {
+  opacity: 0;
+}
+
+@keyframes bookBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bookBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes bookPullOut {
-  from { opacity: 0; transform: translateY(22px) scale(0.92); }
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bookPutAway {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(16px) scale(0.95); }
 }
 
 /* Minimalistische Kopfleiste: nur dezenter „← Ins Regal“-Knopf */

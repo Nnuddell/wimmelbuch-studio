@@ -36,6 +36,7 @@ import {
   ROOM_TOUR_PLAYED_SESSION_KEY,
   shouldShowDoorStartscreen,
   shouldPlaySitAnimation,
+  shouldPlayStandAnimation,
   createRoomTourController
 } from './room-tour.js';
 let qaMod = null;
@@ -127,6 +128,8 @@ const state = {
   resetModalOpen: false,
   bookUnlockModalOpen: false,
   bookReaderOpen: false,
+  bookReaderClosing: false,
+  bookReaderCloseTimer: 0,
   bookReaderTriggerEl: null,
   bookReaderSinglePage: false,
   bookSpreadIdx: 0,
@@ -1176,8 +1179,11 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '', fromSetting
       overlays.closeOverlay('intro-comic', { fromHistory: true, invokeOnClose: false });
     }
     state.freshUnlockBookId = unlockBookId || 'herr-niemand';
+    cancelPendingBookReaderClose();
     state.bookReaderOpen = false;
-    document.getElementById('book-reader-stage')?.classList.add('hidden');
+    const readerEl = document.getElementById('book-reader-stage');
+    readerEl?.classList.add('hidden');
+    readerEl?.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
     if (!fromHistory) {
       state.nav?.replaceCurrent('overview', null);
     }
@@ -1313,20 +1319,27 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     clearActiveHint();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
-    if (!keepBookOpen && state.bookReaderOpen) {
+    if (!keepBookOpen && (state.bookReaderOpen || state.bookReaderClosing)) {
+      cancelPendingBookReaderClose();
       state.bookReaderOpen = false;
-      document.getElementById('book-reader-stage')?.classList.add('hidden');
+      const readerEl = document.getElementById('book-reader-stage');
+      readerEl?.classList.add('hidden');
+      readerEl?.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
     } else if (keepBookOpen && state.bookReaderOpen) {
+      cancelPendingBookReaderClose();
       const spreads = getActiveBookSpreads();
       const targetSpread = spreads.findIndex((sp) => sp.type === 'scene' && sp.sceneIndex === state.currentSceneIdx);
       if (targetSpread >= 0) state.bookSpreadIdx = targetSpread;
-      document.getElementById('book-reader-stage')?.classList.remove('hidden');
+      const readerEl = document.getElementById('book-reader-stage');
+      readerEl?.classList.remove('hidden', 'is-closing', 'is-closing-to-stand');
     }
     if (!fromHistory && prevView === 'search') {
       state.nav?.replaceCurrent(state.bookReaderOpen ? 'book-open' : 'overview', state.bookReaderOpen ? { bookId: state.bookId } : null);
     }
     renderOverview();
   } else if (viewName === 'search') {
+    cancelPendingBookReaderClose();
+    if (state.roomTour?.isActive()) state.roomTour.cancel();
     if (prevView !== 'search' && !fromHistory) {
       state.nav?.push('search', { sceneIdx: state.currentSceneIdx });
     }
@@ -1346,8 +1359,12 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     teardownBossMode();
     state.viewer3d?.pause();
     clearHudIdleTimer();
+    cancelPendingBookReaderClose();
+    if (state.roomTour?.isActive()) state.roomTour.cancel();
     state.bookReaderOpen = false;
-    document.getElementById('book-reader-stage')?.classList.add('hidden');
+    const readerEl = document.getElementById('book-reader-stage');
+    readerEl?.classList.add('hidden');
+    readerEl?.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
     if (state.editor) state.editor.load(state.bookId, state.config, state.currentSceneIdx);
   }
@@ -1551,6 +1568,9 @@ function ensureRoomTour() {
     onEnterComplete: (meta) => {
       state.roomTourWaitingForDoor = false;
       syncBookshelfCoverLayout();
+      if (meta?.skipped && meta?.skippedByPointer) {
+        overlays?.suppressNextClick?.(350);
+      }
       if (meta?.skipped || meta?.fallback) {
         skipBookshelfBoot();
         return;
@@ -1760,8 +1780,29 @@ function renderCurrentBookReader() {
   });
 }
 
-function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null } = {}) {
+function cancelPendingBookReaderClose() {
+  if (state.bookReaderCloseTimer) {
+    window.clearTimeout(state.bookReaderCloseTimer);
+    state.bookReaderCloseTimer = 0;
+  }
+  state.bookReaderClosing = false;
+  const stageEl = document.getElementById('book-reader-stage');
+  stageEl?.classList.remove('is-closing', 'is-closing-to-stand');
+}
+
+function restoreBookReaderTriggerFocus(prevTrigger) {
+  if (prevTrigger && prevTrigger.isConnected !== false) {
+    try {
+      prevTrigger.focus?.({ preventScroll: true });
+    } catch {
+      // Focus restore optional
+    }
+  }
+}
+
+function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null, fromSitVideo = false } = {}) {
   if (!state.config) return;
+  cancelPendingBookReaderClose();
   skipBookshelfBoot();
   const wasOpen = state.bookReaderOpen;
   if (!wasOpen) {
@@ -1771,6 +1812,7 @@ function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null }
   const spreads = getActiveBookSpreads();
   state.bookSpreadIdx = clampSpreadIndex(spreadIdx, spreads.length);
   const stageEl = document.getElementById('book-reader-stage');
+  stageEl?.classList.toggle('is-direct-open', !fromSitVideo);
   stageEl?.classList.remove('hidden');
   renderCurrentBookReader();
   if (!wasOpen) {
@@ -1782,22 +1824,82 @@ function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null }
   }
 }
 
-function closeBookReader({ fromHistory = false } = {}) {
-  if (!state.bookReaderOpen) return;
+function closeBookReader({ fromHistory = false, instant = false } = {}) {
+  const stageEl = document.getElementById('book-reader-stage');
+  if (instant || fromHistory) {
+    if (!state.bookReaderOpen && !state.bookReaderClosing) return;
+    const wasOpen = state.bookReaderOpen;
+    cancelPendingBookReaderClose();
+    if (state.roomTour?.getActiveKind?.() === 'stand') {
+      state.roomTour.cancel();
+    }
+    state.bookReaderOpen = false;
+    stageEl?.classList.add('hidden');
+    stageEl?.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
+    const prevTrigger = state.bookReaderTriggerEl;
+    state.bookReaderTriggerEl = null;
+    restoreBookReaderTriggerFocus(prevTrigger);
+    if (!fromHistory && wasOpen) {
+      state.nav?.popFromUi();
+    }
+    return;
+  }
+
+  if (!state.bookReaderOpen || state.bookReaderClosing) return;
   state.bookReaderOpen = false;
-  document.getElementById('book-reader-stage')?.classList.add('hidden');
+  state.bookReaderClosing = true;
   const prevTrigger = state.bookReaderTriggerEl;
   state.bookReaderTriggerEl = null;
-  if (prevTrigger && prevTrigger.isConnected !== false) {
-    try {
-      prevTrigger.focus?.({ preventScroll: true });
-    } catch {
-      // Focus restore optional
-    }
+  state.nav?.popFromUi();
+
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const playStand = shouldPlayStandAnimation({
+    sitEnabled: state.sitAnimEnabled,
+    reducedMotion,
+    offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+    fromHistory: false
+  });
+
+  const finalizeClose = () => {
+    cancelPendingBookReaderClose();
+    stageEl?.classList.add('hidden');
+    stageEl?.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
+    restoreBookReaderTriggerFocus(prevTrigger);
+  };
+
+  if (reducedMotion || !stageEl) {
+    finalizeClose();
+    return;
   }
-  if (!fromHistory) {
-    state.nav?.popFromUi();
+
+  if (!playStand) {
+    stageEl.classList.remove('is-direct-open', 'is-closing-to-stand');
+    stageEl.classList.add('is-closing');
+    state.bookReaderCloseTimer = window.setTimeout(() => finalizeClose(), 220);
+    return;
   }
+
+  stageEl.classList.remove('is-direct-open', 'is-closing');
+  stageEl.classList.add('is-closing-to-stand');
+  state.bookReaderCloseTimer = window.setTimeout(() => {
+    state.bookReaderCloseTimer = 0;
+    if (!state.bookReaderClosing) return;
+    const tour = ensureRoomTour();
+    tour.playClip('stand', {
+      onVisualTakeover: () => {
+        stageEl.classList.add('hidden');
+        stageEl.classList.remove('is-direct-open', 'is-closing', 'is-closing-to-stand');
+        syncBookshelfCoverLayout();
+      },
+      onFinished: (meta) => {
+        if (meta?.skipped && meta?.skippedByPointer) {
+          overlays?.suppressNextClick?.(350);
+        }
+        syncBookshelfCoverLayout();
+        finalizeClose();
+      }
+    });
+  }, 220);
 }
 
 function turnBookSpread(nextIdx, direction = 'forward') {
@@ -1868,6 +1970,7 @@ function renderBooksShelf() {
       );
     },
     onSelectBook: async (b) => {
+      if (state.bookReaderClosing || state.roomTour?.isActive()) return;
       skipBookshelfBoot();
       if (state.freshUnlockBookId && b.id === state.freshUnlockBookId) {
         state.freshUnlockBookId = '';
@@ -1893,14 +1996,22 @@ function renderBooksShelf() {
       })) {
         let bookReady = false;
         let sitDone = false;
+        let sitMeta = null;
         const maybeOpen = () => {
           if (bookReady && sitDone) {
-            openBookReader({ spreadIdx: 0 });
+            openBookReader({
+              spreadIdx: 0,
+              fromSitVideo: Boolean(!sitMeta?.skipped && !sitMeta?.fallback)
+            });
           }
         };
         const tour = ensureRoomTour();
         tour.playClip('sit', {
-          onFinished: () => {
+          onFinished: (meta) => {
+            if (meta?.skipped && meta?.skippedByPointer) {
+              overlays?.suppressNextClick?.(350);
+            }
+            sitMeta = meta;
             sitDone = true;
             maybeOpen();
           }
@@ -2957,12 +3068,15 @@ async function init() {
     onReplayRoomTour: () => {
       setSettingsOpen(false);
       unlockStoryAudio();
-      if (state.bookReaderOpen) closeBookReader();
+      if (state.bookReaderOpen || state.bookReaderClosing) closeBookReader({ instant: true });
       if (state.currentView !== 'overview') switchView('overview', { keepBookOpen: false });
       markRoomTourPlayedThisSession();
       ensureRoomTour().playClip('intro', {
         onFinished: (meta) => {
           syncBookshelfCoverLayout();
+          if (meta?.skipped && meta?.skippedByPointer) {
+            overlays?.suppressNextClick?.(350);
+          }
           if (!meta?.skipped && !meta?.fallback) {
             const { cabinetEl } = getBookshelfBootDom();
             if (cabinetEl) {

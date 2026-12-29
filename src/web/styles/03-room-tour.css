@@ -11,8 +11,7 @@ html.room-door-boot #view-overview .library-room-stage {
   opacity: 0 !important;
 }
 
-.room-door-screen,
-.room-tour-stage {
+.room-door-screen {
   position: fixed;
   inset: 0;
   z-index: 120;
@@ -21,8 +20,25 @@ html.room-door-boot #view-overview .library-room-stage {
   justify-content: center;
   background: #171310;
   opacity: 1;
-  transition: opacity 0.42s ease;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
+}
+
+.room-tour-stage {
+  --room-tour-fade-in-ms: 260ms;
+  --room-tour-fade-out-ms: 620ms;
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  opacity: 1;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity var(--room-tour-fade-in-ms) cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
 .room-door-screen.hidden,
@@ -30,20 +46,30 @@ html.room-door-boot #view-overview .library-room-stage {
   display: none;
 }
 
-.room-tour-stage {
-  z-index: 130;
-  align-items: center;
-  cursor: pointer;
+.room-tour-stage.is-entering {
+  opacity: 0;
+  transition: none;
 }
 
-.room-door-screen.is-fading-out,
-.room-tour-stage.is-fading-out {
+.room-door-screen.is-starting .room-door-dock {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.22s ease-out, transform 0.22s ease-out;
+}
+
+.room-door-screen.is-fading-out {
   opacity: 0;
   pointer-events: none;
 }
 
-.room-door-poster,
-.room-tour-video {
+.room-tour-stage.is-fading-out {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--room-tour-fade-out-ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-door-poster {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -51,6 +77,18 @@ html.room-door-boot #view-overview .library-room-stage {
   object-fit: cover;
   object-position: center center;
   background: #171310;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.room-tour-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  background: transparent;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -143,6 +181,7 @@ html.room-door-boot #view-overview .library-room-stage {
 
 @media (prefers-reduced-motion: reduce) {
   .room-door-screen,
+  .room-door-dock,
   .room-tour-stage,
   .room-door-enter-btn,
   .room-door-direct-btn {

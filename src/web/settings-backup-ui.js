@@ -815,8 +815,8 @@ export function createSettingsBackupController({
       updateRoomTourSettingsUi();
       showToast(
         state.sitAnimEnabled
-          ? '🛋️ Sessel-Fahrt beim Buch-Öffnen aktiviert.'
-          : '🛋️ Bücher öffnen sich jetzt sofort ohne Sessel-Fahrt.',
+          ? '🛋️ Kamerafahrt zwischen Regal & Sessel aktiviert.'
+          : '🛋️ Bücher öffnen & schließen sich jetzt direkt ohne Kamerafahrt.',
         'info'
       );
     });
