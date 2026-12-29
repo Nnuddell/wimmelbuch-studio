@@ -25,8 +25,8 @@
   },
   "intro": {
     "heading": "Willkommen im Spielmodul!",
-    "rulesTitle": "So spielst du:",
-    "rules": "Finde <b>Herr Niemand</b>, die <b>Glitch-Thermoskanne</b>, <b>Navi-Bot 404</b>, die <b>Legendäre ?-Lootbox</b> und <b>11 weitere Gaming-Gags</b> im riesigen <b>6400×3600</b>-Panorama!"
+    "rulesTitle": "Spielanleitung (ohne Handbuch):",
+    "rules": "In jeder Welt warten <b>genau einmal</b> alle 4 Stammgäste – immer <b>passend zum Spiel verkleidet</b> – plus <b>11 Gaming-Gags</b>, versteckte <b>Bonus-Ketten</b> und nutzlose <b>Lootbox-Trophäen</b>!"
   },
   "characters": [
     {
@@ -34,7 +34,7 @@
       "role": "protagonist",
       "name": "Herr Niemand",
       "shortLabel": "Zielperson",
-      "description": "Im burgunderroten Frottee-Bademantel mit Schachbrett-Ärmeln, Kaffee & 3-Streifen-Adiletten — mitten ins verbuggte Spielmodul geglitcht!",
+      "description": "Burgunderroter Frottee-Bademantel, Kaffee, Sonnenbrille & Badelatschen – passt sich in jeder Gaming-Welt mit neuen Accessoires dem jeweiligen Genre an!",
       "avatar": "assets/characters/niemand-avatar.png",
       "markerColor": "#9F1239"
     },
@@ -43,7 +43,7 @@
       "role": "companion",
       "name": "Navi-Bot 404",
       "shortLabel": "Tutorial-Drohne",
-      "description": "Hyperaktive cyanfarbene Drohne auf einer weißen Wolke. Schwatzt pausenlos Tipps und schielt auffällig oft auf Legendäre Lootboxen.",
+      "description": "Hyperaktive Tutorial-Drohne auf einer schwebenden Wolke. Schwatzt pausenlos Tipps, wechselt in jeder Welt Chassis & Look – und schielt auffällig oft auf Lootboxen.",
       "avatar": "assets/characters/navibot-avatar.png",
       "markerColor": "#06B6D4"
     },
@@ -52,7 +52,7 @@
       "role": "recurring_item",
       "name": "Glitch-Thermoskanne",
       "shortLabel": "Beweisstück",
-      "description": "Gelbe Metallkanne mit !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss, der quer durch die Spielewelten funkt.",
+      "description": "Gelbe Metallkanne mit !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss. Taucht in jeder Spielwelt mit neuem Welt-Detail wieder auf – bloß nicht öffnen!",
       "avatar": "assets/characters/thermos-avatar.png",
       "markerColor": "#EAB308"
     },
@@ -61,7 +61,7 @@
       "role": "recurring_item",
       "name": "Legendäre ?-Block-Lootbox",
       "shortLabel": "Schatztruhe",
-      "description": "Prunkvolle goldene ?-Block-Truhe mit 99,99-€-Preisschild. Beim Finden schenkt sie dir ein streng limitiertes Müll-Item!",
+      "description": "Prunkvolle ?-Truhe mit scharfem 99,99-€-Preisschild im jeweiligen Genre-Design. Beim Finden schenkt sie dir eine streng limitierte, herrlich nutzlose Trophäe!",
       "avatar": "assets/characters/lootbox-avatar.png",
       "markerColor": "#F59E0B"
     }

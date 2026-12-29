@@ -680,6 +680,10 @@
   margin-top: auto;
 }
 
+.book-char-detail p {
+  margin: 2px 0 0;
+}
+
 .book-char-detail.is-empty {
   opacity: 0.74;
   font-style: italic;
