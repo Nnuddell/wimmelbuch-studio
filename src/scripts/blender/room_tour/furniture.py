@@ -68,6 +68,104 @@ def _model_path(polyhaven_cache, asset_id, res="1k"):
     return p if os.path.isfile(p) else None
 
 
+def _build_pillar_candle(name, radius, height, location, wax_mat, mats, col, parent=None, dish_radius=None, light_energy=4.0):
+    """Organic melted-top wax pillar candle with optional brass dish, wick, sculpted teardrop flame & Cycles point light."""
+    root = bpy.data.objects.new(name + "_Root", None)
+    root.location = location
+    link_obj(root, col)
+    if parent is not None:
+        root.parent = parent
+
+    z_base = 0.0
+    if dish_radius is not None:
+        _make_cylinder(f"{name}_Dish", dish_radius, 0.008, (0.0, 0.0, 0.004), mats["brass"], col, vertices=28, parent=root)
+        z_base = 0.008
+
+    # Melted concave wax top cylinder (24 segs, gentle organic height wave)
+    bm = bmesh.new()
+    segs, nz = 24, 5
+    rings = []
+    for iz in range(nz + 1):
+        fz = iz / nz
+        ring = []
+        for i in range(segs):
+            ang = 2.0 * math.pi * i / segs
+            wave = (0.0028 * math.sin(ang * 3.0 + 0.7) + 0.0014 * math.cos(ang * 5.0 - 0.4)) if iz == nz else 0.0
+            z = z_base + fz * height + wave
+            r = radius * (1.0 - 0.015 * math.sin(fz * math.pi))
+            ring.append(bm.verts.new((math.cos(ang) * r, math.sin(ang) * r, z)))
+        rings.append(ring)
+    c_bot = bm.verts.new((0.0, 0.0, z_base))
+    for i in range(segs):
+        bm.faces.new((c_bot, rings[0][(i + 1) % segs], rings[0][i]))
+    for iz in range(nz):
+        for i in range(segs):
+            ni = (i + 1) % segs
+            bm.faces.new((rings[iz][i], rings[iz][ni], rings[iz + 1][ni], rings[iz + 1][i]))
+    # Concave melted pool rim around wick
+    inner_r = radius * 0.72
+    inner_ring = [bm.verts.new((math.cos(2.0 * math.pi * i / segs) * inner_r, math.sin(2.0 * math.pi * i / segs) * inner_r, z_base + height - 0.0045)) for i in range(segs)]
+    c_top = bm.verts.new((0.0, 0.0, z_base + height - 0.006))
+    for i in range(segs):
+        ni = (i + 1) % segs
+        bm.faces.new((rings[-1][i], rings[-1][ni], inner_ring[ni], inner_ring[i]))
+        bm.faces.new((inner_ring[i], inner_ring[ni], c_top))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    assign_box_uvs(bm, uv_scale=1.0)
+    me = bpy.data.meshes.new(f"{name}_Wax_Mesh")
+    bm.to_mesh(me)
+    bm.free()
+    wax = bpy.data.objects.new(f"{name}_Wax", me)
+    for p in wax.data.polygons:
+        p.use_smooth = True
+    wax.data.materials.append(wax_mat)
+    wax.parent = root
+    link_obj(wax, col)
+
+    # Dark charred wick
+    _make_cylinder(f"{name}_Wick", 0.0016, 0.012, (0.0, 0.0, z_base + height - 0.004), mats["steel_black"], col, vertices=8, parent=root)
+
+    # Teardrop flame with LOCAL ORIGIN AT FLAME BASE (so Three.js scale.y flickers upward naturally!)
+    fbm = bmesh.new()
+    f_segs, f_h = 12, 0.026
+    profile = [(0.000, 0.0015), (0.005, 0.0068), (0.012, 0.0056), (0.019, 0.0030), (f_h, 0.0004)]
+    f_rings = []
+    for pz, pr in profile:
+        f_rings.append([fbm.verts.new((math.cos(2.0 * math.pi * i / f_segs) * pr, math.sin(2.0 * math.pi * i / f_segs) * pr, pz)) for i in range(f_segs)])
+    bot_v = fbm.verts.new((0.0, 0.0, 0.0))
+    top_v = fbm.verts.new((0.0, 0.0, f_h + 0.001))
+    for i in range(f_segs):
+        ni = (i + 1) % f_segs
+        fbm.faces.new((bot_v, f_rings[0][ni], f_rings[0][i]))
+        fbm.faces.new((f_rings[-1][i], f_rings[-1][ni], top_v))
+    for rz in range(len(f_rings) - 1):
+        for i in range(f_segs):
+            ni = (i + 1) % f_segs
+            fbm.faces.new((f_rings[rz][i], f_rings[rz][ni], f_rings[rz + 1][ni], f_rings[rz + 1][i]))
+    bmesh.ops.recalc_face_normals(fbm, faces=fbm.faces)
+    fme = bpy.data.meshes.new(f"{name}_CandleFlame_Mesh")
+    fbm.to_mesh(fme)
+    fbm.free()
+    flame = bpy.data.objects.new(f"{name}_CandleFlame", fme)
+    flame.location = (0.0, 0.0, z_base + height + 0.005)
+    for p in flame.data.polygons:
+        p.use_smooth = True
+    flame.data.materials.append(mats["candle_flame"])
+    flame.parent = root
+    link_obj(flame, col)
+
+    if light_energy and light_energy > 0.0:
+        ld = bpy.data.lights.new(name=f"Light_{name}_Data", type="POINT")
+        ld.energy = float(light_energy)
+        ld.color = (1.0, 0.60, 0.20)
+        ld.shadow_soft_size = 0.025
+        lo = bpy.data.objects.new(f"Light_{name}", ld)
+        lo.location = (0.0, 0.0, z_base + height + 0.056)
+        lo.parent = root
+        link_obj(lo, col)
+    return root
+
+
 def _make_cylinder(name, radius, depth, location, mat, col, vertices=28, rotation=(0.0, 0.0, 0.0), parent=None, taper_top=1.0):
     mesh = bpy.data.meshes.new(name + "_Mesh")
     bm = bmesh.new()
@@ -752,16 +850,16 @@ def build_armchair_and_lounge(mats, col, polyhaven_cache=None):
     _make_cylinder("SideTable_Coaster", 0.056, 0.007, (-0.092, -0.078, st_top_z + 0.0035), mats["cork_board"], col, vertices=24, parent=st_root)
     _make_cylinder("SideTable_Saucer", 0.066, 0.012, (-0.092, -0.078, st_top_z + 0.013), mats["ceramic_cream"], col, vertices=28, parent=st_root, taper_top=1.12)
     build_coffee_mug("Coffee_Mug_SideTable", (-0.42 - 0.092, 3.26 - 0.078, st_top_z + 0.019), mats, col, include_steam=False, scale=0.92)
-    # Warm glowing glass votive candle
-    _make_cylinder("SideTable_CandleGlass", 0.030, 0.048, (0.085, -0.088, st_top_z + 0.024), mats["clear_acrylic"], col, vertices=22, parent=st_root)
-    _make_cylinder("SideTable_CandleWax", 0.026, 0.030, (0.085, -0.088, st_top_z + 0.015), mats["candle_wax"], col, vertices=20, parent=st_root)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.008, location=(0.085, -0.088, st_top_z + 0.039))
-    s_flame = bpy.context.active_object
-    s_flame.name = "SideTable_CandleFlame"
-    s_flame.scale = (0.7, 0.7, 1.4)
-    s_flame.data.materials.append(mats["lamp_glow"])
-    s_flame.parent = st_root
-    link_obj(s_flame, col)
+    # Cozy brass tray with two melted-top wax pillar candles (replaces single cylinder)
+    _make_cylinder("SideTable_CandleTray", 0.064, 0.008, (0.092, -0.114, st_top_z + 0.004), mats["brass"], col, vertices=28, parent=st_root)
+    _build_pillar_candle("SideTable_CandleA", 0.025, 0.092, (0.074, -0.098, st_top_z + 0.008), mats["candle_wax"], mats, col, parent=st_root, dish_radius=None, light_energy=4.0)
+    _build_pillar_candle("SideTable_CandleB", 0.022, 0.054, (0.114, -0.128, st_top_z + 0.008), mats["candle_wax_honey"], mats, col, parent=st_root, dish_radius=None, light_energy=0.0)
+
+    # Windowsill candle duo on oval brass tray (cleanly centered between Win2 and Win3!)
+    win_tray = _make_cylinder("Win_CandleTray", 0.105, 0.008, (-2.76, 2.58, 0.573 + 0.004), mats["brass"], col, vertices=32)
+    win_tray.scale = (0.72, 1.35, 1.0)
+    _build_pillar_candle("Win_Candle_Tall", 0.032, 0.135, (-2.76, 2.52, 0.581), mats["candle_wax"], mats, col, dish_radius=None, light_energy=5.0)
+    _build_pillar_candle("Win_Candle_Short", 0.034, 0.088, (-2.76, 2.64, 0.581), mats["candle_wax_honey"], mats, col, dish_radius=None, light_energy=3.0)
 
     # Floor arc lamp seated strictly ON TOP of Lounge_Rug (z = 0.012!)
     lamp_root = bpy.data.objects.new("ArcLamp_Root", None)
@@ -965,7 +1063,8 @@ def build_coffee_vinyl_bar(mats, col, polyhaven_cache=None):
         import_polyhaven_model(tea_bp, "ShelfBar_Teapot", col, target_height=0.145, location=(2.69, 0.96, s0), rotation_euler=(0.0, 0.0, math.radians(-90.0)), filter_substr="teapot_01")
     else:
         _make_cylinder("ShelfCup_0", 0.036, 0.072, (2.70, 0.96, s0 + 0.036), mats["ceramic_cream"], col, vertices=22)
-    # Ceramic mugs with handles replacing plain transparent cylinders
+    # Ceramic mugs with handles replacing plain transparent cylinders + cozy pillar candle between teapot & mugs
+    _build_pillar_candle("BarShelf_Candle", 0.030, 0.098, (2.69, 1.18, s0), mats["candle_wax"], mats, col, dish_radius=0.044, light_energy=4.0)
     for i, gy in enumerate((1.38, 1.54)):
         build_coffee_mug(f"ShelfCup_Mug_{i}", (2.69, gy, s0), mats, col, include_steam=False, scale=0.80)
     make_box("ShelfBook_0", (0.18, 0.24, 0.030), (2.71, 1.92, s0 + 0.015), mats["dossier_blue"], col, bevel=0.003)
@@ -1006,18 +1105,135 @@ def build_desk_corner(mats, col, polyhaven_cache=None):
     for i, (lx, ly) in enumerate([(-0.26, -0.58), (0.26, -0.58), (-0.26, 0.58), (0.26, 0.58)]):
         make_box(f"Desk_Leg_{i}", (0.036, 0.036, top_z - 0.034), (lx, ly, (top_z - 0.034) * 0.5), mats["steel_black"], col, bevel=0.004, parent=root)
 
-    # Cognac-leather & oak swivel chair pulled slightly back & angled naturally
+    # Sculpted mid-century bent-walnut & cognac-leather executive swivel chair facing desk (+X, local front = -Y)
     chr_r = bpy.data.objects.new("DeskChair_Root", None)
-    chr_r.location = (1.76, 3.82, 0.0)
-    chr_r.rotation_euler = (0.0, 0.0, math.radians(-116.0))
+    chr_r.location = (1.88, 3.88, 0.0)
+    chr_r.rotation_euler = (0.0, 0.0, math.radians(78.0))
     link_obj(chr_r, col)
-    _make_cylinder("DeskChair_Post", 0.022, 0.36, (0.0, 0.0, 0.24), mats["steel_black"], col, vertices=18, parent=chr_r)
+    # 5-star caster base resting flush at z=0.000
+    _make_cylinder("DeskChair_Hub", 0.036, 0.042, (0.0, 0.0, 0.068), mats["steel_black"], col, vertices=20, parent=chr_r)
     for i in range(5):
-        ang = math.radians(i * 72.0)
-        make_box(f"DeskChair_Arm_{i}", (0.026, 0.24, 0.024), (math.sin(ang) * 0.12, math.cos(ang) * 0.12, 0.068), mats["steel_black"], col, bevel=0.004, rotation=(0.0, 0.0, -ang), parent=chr_r)
-        _make_cylinder(f"DeskChair_Wheel_{i}", 0.022, 0.026, (math.sin(ang) * 0.23, math.cos(ang) * 0.23, 0.022), mats["steel_black"], col, vertices=16, rotation=(0.0, math.pi * 0.5, -ang), parent=chr_r)
-    _make_soft_cushion("DeskChair_Seat", (0.48, 0.46, 0.09), (0.0, 0.0, 0.46), mats["cognac_leather"], col, bevel=0.038, puff=0.016, parent=chr_r)
-    _make_soft_cushion("DeskChair_Back", (0.46, 0.09, 0.42), (0.0, 0.22, 0.72), mats["cognac_leather"], col, bevel=0.038, rotation=(math.radians(10.0), 0.0, 0.0), puff=0.014, parent=chr_r)
+        ang = math.radians(i * 72.0 + 18.0)
+        sx, sy = math.sin(ang), math.cos(ang)
+        make_box(f"DeskChair_Leg_{i}", (0.026, 0.24, 0.020), (sx * 0.125, sy * 0.125, 0.062), mats["steel_black"], col, bevel=0.005, rotation=(math.radians(4.5), 0.0, -ang), parent=chr_r)
+        _make_cylinder(f"DeskChair_CasterStem_{i}", 0.010, 0.028, (sx * 0.23, sy * 0.23, 0.044), mats["steel_brushed"], col, vertices=12, parent=chr_r)
+        _make_cylinder(f"DeskChair_Wheel_{i}", 0.022, 0.030, (sx * 0.23, sy * 0.23, 0.022), mats["steel_black"], col, vertices=18, rotation=(0.0, math.pi * 0.5, -ang), parent=chr_r)
+    # Pneumatic column, chrome piston, under-seat tilt box & height paddle lever
+    _make_cylinder("DeskChair_Column", 0.026, 0.21, (0.0, 0.0, 0.175), mats["steel_black"], col, vertices=20, parent=chr_r)
+    _make_cylinder("DeskChair_Piston", 0.016, 0.13, (0.0, 0.0, 0.345), mats["steel_brushed"], col, vertices=18, parent=chr_r)
+    make_box("DeskChair_TiltBox", (0.18, 0.18, 0.044), (0.0, 0.02, 0.412), mats["steel_black"], col, bevel=0.005, parent=chr_r)
+    make_box("DeskChair_Lever", (0.11, 0.016, 0.008), (0.13, -0.02, 0.405), mats["steel_black"], col, bevel=0.002, rotation=(0.0, math.radians(-8.0), 0.0), parent=chr_r)
+    # Continuous molded bent-walnut outer seat cradle + sweeping rear spine + curved wrap-around backrest shell
+    _make_soft_cushion("DeskChair_WalnutSeat", (0.50, 0.47, 0.032), (0.0, -0.005, 0.440), mats["walnut"], col, bevel=0.014, puff=0.004, parent=chr_r)
+    # Sweeping bent-walnut L-spine connecting seat cradle cleanly into backrest shell (ZERO floating gap!)
+    sp_m = bpy.data.meshes.new("DeskChair_WalnutSpine_Mesh")
+    sp_bm = bmesh.new()
+    sp_w, sp_th = 0.26, 0.022
+    sp_pts = [
+        (0.08, 0.440), (0.16, 0.444), (0.215, 0.468),
+        (0.242, 0.515), (0.252, 0.585), (0.258, 0.655),
+    ]
+    sp_rows = []
+    for k, (py, pz) in enumerate(sp_pts):
+        t = k / (len(sp_pts) - 1)
+        nx, ny, nz = (0.0, 0.0, 1.0) if k < 2 else (0.0, -0.96, 0.28)
+        dy_n, dz_n = ny * sp_th * 0.5, nz * sp_th * 0.5
+        hw = sp_w * (0.5 - 0.04 * (1.0 - t))
+        sp_rows.append([
+            sp_bm.verts.new((-hw, py - dy_n, pz - dz_n)),
+            sp_bm.verts.new((hw, py - dy_n, pz - dz_n)),
+            sp_bm.verts.new((hw, py + dy_n, pz + dz_n)),
+            sp_bm.verts.new((-hw, py + dy_n, pz + dz_n)),
+        ])
+    for k in range(len(sp_rows) - 1):
+        a, b = sp_rows[k], sp_rows[k + 1]
+        for s in range(4):
+            ns = (s + 1) % 4
+            sp_bm.faces.new((a[s], a[ns], b[ns], b[s]))
+    sp_bm.faces.new(tuple(reversed(sp_rows[0])))
+    sp_bm.faces.new(tuple(sp_rows[-1]))
+    bmesh.ops.recalc_face_normals(sp_bm, faces=sp_bm.faces)
+    assign_box_uvs(sp_bm, uv_scale=1.0)
+    sp_bm.to_mesh(sp_m)
+    sp_bm.free()
+    spine_obj = bpy.data.objects.new("DeskChair_WalnutSpine", sp_m)
+    for p in spine_obj.data.polygons:
+        p.use_smooth = True
+    spine_obj.data.materials.append(mats["walnut"])
+    spine_obj.parent = chr_r
+    link_obj(spine_obj, col)
+
+    def _make_curved_arc_shell(nm, z_bot, z_top, r_in, r_out, half_deg, recline_deg, mat, segs=16):
+        bm = bmesh.new()
+        rad_half = math.radians(half_deg)
+        rec = math.radians(recline_deg)
+        rows_b, rows_t = [], []
+        for s in range(segs + 1):
+            ang = -rad_half + (2.0 * rad_half * s / segs)
+            ca, sa = math.sin(ang), math.cos(ang)
+            # Local center behind seat so backrest wraps gently forward toward -Y
+            cy_off = 0.04
+            xb_in, yb_in = ca * r_in, cy_off + sa * r_in
+            xb_out, yb_out = ca * r_out, cy_off + sa * r_out
+            h = z_top - z_bot
+            dy_rec = math.sin(rec) * h
+            dz_rec = math.cos(rec) * h
+            rows_b.append((bm.verts.new((xb_in, yb_in, z_bot)), bm.verts.new((xb_out, yb_out, z_bot))))
+            rows_t.append((bm.verts.new((xb_in, yb_in + dy_rec, z_bot + dz_rec)), bm.verts.new((xb_out, yb_out + dy_rec, z_bot + dz_rec))))
+        for s in range(segs):
+            bi0, bo0 = rows_b[s]; bi1, bo1 = rows_b[s + 1]
+            ti0, to0 = rows_t[s]; ti1, to1 = rows_t[s + 1]
+            bm.faces.new((bi0, bi1, ti1, ti0))
+            bm.faces.new((bo1, bo0, to0, to1))
+            bm.faces.new((ti0, ti1, to1, to0))
+            bm.faces.new((bo0, bo1, bi1, bi0))
+        bm.faces.new((rows_b[0][1], rows_b[0][0], rows_t[0][0], rows_t[0][1]))
+        bm.faces.new((rows_b[-1][0], rows_b[-1][1], rows_t[-1][1], rows_t[-1][0]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        assign_box_uvs(bm, uv_scale=1.0)
+        me = bpy.data.meshes.new(nm + "_Mesh")
+        bm.to_mesh(me)
+        bm.free()
+        obj = bpy.data.objects.new(nm, me)
+        for p in obj.data.polygons:
+            p.use_smooth = True
+        obj.data.materials.append(mat)
+        obj.parent = chr_r
+        link_obj(obj, col)
+        return obj
+
+    _make_curved_arc_shell("DeskChair_WalnutBack", 0.54, 0.87, 0.215, 0.233, 62.0, 10.0, mats["walnut"], segs=16)
+    # Plush cognac-leather waterfall seat cushion + curved inner backrest pad + 2 subtle stitched horizontal bolsters
+    _make_soft_cushion("DeskChair_Seat", (0.47, 0.44, 0.075), (0.0, -0.01, 0.472), mats["cognac_leather"], col, bevel=0.032, puff=0.012, parent=chr_r)
+    _make_curved_arc_shell("DeskChair_BackPad", 0.552, 0.856, 0.175, 0.216, 56.0, 10.0, mats["cognac_leather"], segs=16)
+    for bi, bz in enumerate((0.648, 0.748)):
+        dy_b = math.sin(math.radians(10.0)) * (bz - 0.552)
+        _make_curved_arc_shell(f"DeskChair_Bolster_{bi}", bz - 0.032, bz + 0.032, 0.168, 0.180, 50.0, 10.0, mats["cognac_leather"], segs=14)
+        _ = dy_b
+    # Curved loop armrests (steel tubes + cognac leather top pads)
+    for side_lbl, sx in (("L", -0.236), ("R", 0.236)):
+        ac = bpy.data.curves.new(f"DeskChair_Arm_{side_lbl}", type="CURVE")
+        ac.dimensions = "3D"
+        ac.bevel_depth = 0.009
+        ac.bevel_resolution = 4
+        asp = ac.splines.new("BEZIER")
+        apts = [
+            (sx * 0.96, -0.03, 0.440),
+            (sx, -0.08, 0.545),
+            (sx, -0.04, 0.635),
+            (sx, 0.10, 0.635),
+            (sx * 0.92, 0.20, 0.635),
+        ]
+        asp.bezier_points.add(len(apts) - 1)
+        for k, pt in enumerate(apts):
+            asp.bezier_points[k].co = pt
+            asp.bezier_points[k].handle_left_type = "AUTO"
+            asp.bezier_points[k].handle_right_type = "AUTO"
+        a_obj = bpy.data.objects.new(f"DeskChair_Arm_{side_lbl}", ac)
+        a_obj.data.materials.append(mats["steel_black"])
+        a_obj.parent = chr_r
+        link_obj(a_obj, col)
+        _make_soft_cushion(f"DeskChair_ArmPad_{side_lbl}", (0.044, 0.24, 0.022), (sx, 0.05, 0.648), mats["cognac_leather"], col, bevel=0.009, puff=0.003, parent=chr_r)
 
     # Upgraded retro typewriter with curved paper sheet wrapping roller, spools, carriage lever & spacebar
     tw = bpy.data.objects.new("Desk_Typewriter", None)
@@ -1219,6 +1435,13 @@ def build_bookshelf_and_portrait(mats, col, polyhaven_cache=None):
         flame.scale = (0.7, 0.7, 1.4)
         flame.data.materials.append(mats["indicator_amber"])
         link_obj(flame, col)
+    bl_ld = bpy.data.lights.new(name="Light_BackLeft_Candle_Data", type="POINT")
+    bl_ld.energy = 4.5
+    bl_ld.color = (1.0, 0.60, 0.20)
+    bl_ld.shadow_soft_size = 0.03
+    bl_lo = bpy.data.objects.new("Light_BackLeft_Candle", bl_ld)
+    bl_lo.location = (-1.24, 5.06, 1.42)
+    link_obj(bl_lo, col)
 
 
 def build_passage_wall_decor(mats, col, polyhaven_cache=None):
@@ -1242,6 +1465,7 @@ def build_passage_wall_decor(mats, col, polyhaven_cache=None):
 
     # 3. Short floating oak ledge below clock (clear of CoffeeBar which starts at X>=2.20, Y>=0.40!)
     make_box("PassageWall_Ledge", (0.54, 0.14, 0.026), (1.92, wall_y + 0.070, 1.18), mats["oak"], col, bevel=0.004)
+    _build_pillar_candle("PassageWall_Candle", 0.030, 0.105, (1.70, wall_y + 0.075, 1.193), mats["candle_wax_honey"], mats, col, dish_radius=0.044, light_energy=4.0)
     v3_bp = _model_path(polyhaven_cache, "ceramic_vase_03")
     if v3_bp:
         import_polyhaven_model(v3_bp, "PassageWall_Vase03", col, target_height=0.22, location=(1.84, wall_y + 0.075, 1.193), rotation_euler=(0.0, 0.0, math.radians(15.0)))
@@ -1304,10 +1528,11 @@ def build_hallway_furniture(mats, col, polyhaven_cache=None):
     for i, (lx, ly) in enumerate([(-0.16, -0.57), (0.16, -0.57), (-0.16, 0.57), (0.16, 0.57)]):
         make_box(f"HallConsole_Leg_{i}", (0.024, 0.024, 0.768), (lx, ly, 0.384), mats["steel_black"], col, bevel=0.003, parent=c_root)
 
-    # Carved wooden catch-all tray on console top (front-right, clear of thermos/lootbox/succulent!)
+    # Carved wooden catch-all tray on console top (front-right) + glowing mirror-reflected pillar candle
     plate_bp = _model_path(polyhaven_cache, "carved_wooden_plate")
     if plate_bp:
-        import_polyhaven_model(plate_bp, "HallConsole_Tray", col, target_height=0.024, location=(1.22, -1.48, 0.800), rotation_euler=(0.0, 0.0, math.radians(15.0)))
+        import_polyhaven_model(plate_bp, "HallConsole_Tray", col, target_height=0.024, location=(1.26, -1.51, 0.800), rotation_euler=(0.0, 0.0, math.radians(15.0)))
+    _build_pillar_candle("HallConsole_Candle", 0.026, 0.112, (1.18, -1.39, 0.800), mats["candle_wax"], mats, col, dish_radius=0.038, light_energy=4.5)
     # Woven wicker basket & CC0 hardcover books on bottom console shelf (Z = 0.232)
     bask2_bp = _model_path(polyhaven_cache, "wicker_basket_02")
     if bask2_bp:

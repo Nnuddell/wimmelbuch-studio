@@ -128,6 +128,7 @@ HUB_POINT_ANCHORS = [
     ("Anchor_Hotspot_Shelf", (0.00, 4.78, 1.72)),
     ("Anchor_Hotspot_Desk", (2.35, 3.88, 1.46)),
     ("Anchor_Hotspot_Bar", (2.24, 1.36, 1.30)),
+    ("Anchor_Hotspot_Door", (0.00, -2.26, 1.32)),
     ("Anchor_Shelf_Tier0", (-0.74, 4.97, 1.502)),
     ("Anchor_Shelf_Tier1", (-0.74, 4.97, 0.882)),
     ("Anchor_Shelf_Tier2", (-0.74, 4.97, 0.262)),
@@ -589,8 +590,8 @@ def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=
     door_pivot = bpy.data.objects.get("Door_Pivot")
     prev_door_rot = door_pivot.rotation_euler.copy() if door_pivot is not None else None
     if door_pivot is not None:
-        # Open door so warm hallway bounce & sconces appear naturally inside the reflection probe
-        door_pivot.rotation_euler = (0.0, 0.0, math.radians(98.0))
+        # Keep door closed so hallway/mirror reflections match the closed front door in Three.js
+        door_pivot.rotation_euler = (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()
 
     cam_data = bpy.data.cameras.new("_TmpRoomProbeCam_Data")
@@ -1444,6 +1445,7 @@ def _simplify_materials_for_gltf(tex_max=512):
         "Mat_LampGlow": ((1.0, 0.82, 0.52, 1.0), 1.45),
         "Mat_OpalGlass": ((1.0, 0.82, 0.52, 1.0), 1.45),
         "Mat_BriefcaseEmeraldGlow": ((0.02, 0.85, 0.32, 1.0), 1.35),
+        "Mat_CandleFlame": ((1.0, 0.68, 0.18, 1.0), 3.6),
     }
     matte_hygiene_tokens = ("wallpaper", "wall", "curtain", "rug", "boucle", "knit", "sock", "runner")
     used_mats = {

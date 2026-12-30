@@ -602,9 +602,10 @@ export function createApartmentHub3D({
 
   let disposed = false;
   let rafId = 0;
-  let mode = 'loading'; // 'loading' | 'door' | 'intro' | 'hub' | 'travel' | 'station'
+  let mode = 'loading'; // 'loading' | 'door' | 'intro' | 'outro' | 'hub' | 'travel' | 'station'
   let activeStation = 'hub';
   let introStartAt = 0;
+  let outroStartAt = 0;
   let skipHintTimer = 0;
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
 
@@ -669,6 +670,14 @@ export function createApartmentHub3D({
   let introSpline = null;
   let introTargetSpline = null;
   let introTargets = [];
+  let outroSpline = null;
+  let outroStartPos = new THREE.Vector3();
+  let outroDoorPos = new THREE.Vector3(0, 1.24, 4.16);
+  let outroDoorTgt = new THREE.Vector3(0, 1.18, 2.40);
+  let outroEndQuat = new THREE.Quaternion();
+  const candleFlames = [];
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
   const hotspotButtons = new Map();
   const projVec = new THREE.Vector3();
   const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -733,11 +742,26 @@ export function createApartmentHub3D({
     heroMug.rotation.copy(heroMugBaseRot);
   }
 
+  function enterDoorImmediate() {
+    mode = 'door';
+    activeStation = 'door';
+    hideSkipHint();
+    setDoorPose(0, 0);
+    resetHeroMug();
+    const doorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
+    const doorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
+    const pose = makePose(doorPos, doorTgt);
+    camera.position.copy(pose.pos);
+    camera.quaternion.copy(pose.quat);
+    updateUiChrome();
+    onStationChange('door');
+  }
+
   function enterHubImmediate() {
     mode = 'hub';
     activeStation = 'hub';
     hideSkipHint();
-    setDoorPose(98, 0);
+    setDoorPose(0, 0);
     resetHeroMug();
     hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
     const lookTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
@@ -767,8 +791,40 @@ export function createApartmentHub3D({
     return Math.round(clamp(baseDur + angle * 520 + dist * 240, 1900, 4000));
   }
 
+  function startExitToStairwell() {
+    if (disposed || mode === 'loading' || mode === 'door' || mode === 'intro' || mode === 'outro') return false;
+    hideSkipHint();
+    setDoorPose(0, 0);
+    resetHeroMug();
+    outroStartPos.copy(camera.position);
+    outroDoorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
+    outroDoorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
+    outroEndQuat.copy(makePose(outroDoorPos, outroDoorTgt).quat);
+    outroSpline = new THREE.CatmullRomCurve3(
+      [
+        outroStartPos.clone(),
+        new THREE.Vector3(0.0, 1.26, 0.35),
+        new THREE.Vector3(0.06, 1.25, 1.48),
+        new THREE.Vector3(0.06, 1.25, 2.52),
+        outroDoorPos.clone()
+      ],
+      false,
+      'centripetal',
+      0.45
+    );
+    outroStartAt = performance.now();
+    mode = 'outro';
+    activeStation = 'door';
+    updateUiChrome();
+    return true;
+  }
+
   function goToStation(stationId) {
     if (disposed || mode === 'loading' || mode === 'door') return;
+    if (stationId === 'door') {
+      startExitToStairwell();
+      return;
+    }
     hideSkipHint();
     if (stationId === 'hub') {
       const hubPos = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
@@ -805,7 +861,7 @@ export function createApartmentHub3D({
     activeStation = st.id;
     mode = 'travel';
     resetHeroMug();
-    setDoorPose(98, 0);
+    setDoorPose(0, 0);
     updateUiChrome();
   }
 
@@ -828,6 +884,18 @@ export function createApartmentHub3D({
       hotspotLayer.appendChild(btn);
       hotspotButtons.set(st.id, { btn, anchorName: st.hotspotAnchor });
     }
+    const doorBtn = document.createElement('button');
+    doorBtn.type = 'button';
+    doorBtn.className = 'hub3d-hotspot';
+    doorBtn.dataset.station = 'door';
+    doorBtn.setAttribute('aria-label', 'Hausflur');
+    doorBtn.innerHTML = `<span class="hub3d-hotspot-dot" aria-hidden="true">🚪</span><span class="hub3d-hotspot-label">Hausflur</span>`;
+    doorBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (mode === 'hub') startExitToStairwell();
+    });
+    hotspotLayer.appendChild(doorBtn);
+    hotspotButtons.set('door', { btn: doorBtn, anchorName: 'Anchor_Hotspot_Door' });
   }
 
   function updateHotspotPositions() {
@@ -853,11 +921,12 @@ export function createApartmentHub3D({
   }
 
   function handleIntroTapSkip(e) {
-    if (mode !== 'intro') return;
+    if (mode !== 'intro' && mode !== 'outro') return;
     e?.stopPropagation?.();
     const res = skipGuard.tap();
     if (res.confirmed) {
-      enterHubImmediate();
+      if (mode === 'outro') enterDoorImmediate();
+      else enterHubImmediate();
     } else {
       skipHintEl?.classList.remove('hidden');
       if (skipHintTimer) clearTimeout(skipHintTimer);
@@ -872,9 +941,17 @@ export function createApartmentHub3D({
       enterHubImmediate();
       return;
     }
-    // 1) Door handle pushes DOWNWARD (+32° around Three.js +Z) & smooth swing open (0.30 -> 2.45s)
-    const hDeg = tSec < 0.3 ? 0 : tSec < 0.7 ? 32 * easeOutCubic((tSec - 0.3) / 0.4) : tSec < 1.15 ? 32 * (1 - (tSec - 0.7) / 0.45) : 0;
-    const dDeg = tSec < 0.5 ? 0 : tSec < 2.45 ? 98 * easeInOutCubic((tSec - 0.5) / 1.95) : 98;
+    // 1) Door handle pushes DOWNWARD (+32°), swings open (0.50 -> 2.45s), then smoothly closes shut behind camera (6.20 -> 8.80s)
+    let hDeg = 0;
+    if (tSec >= 0.3 && tSec < 0.7) hDeg = 32 * easeOutCubic((tSec - 0.3) / 0.4);
+    else if (tSec >= 0.7 && tSec < 1.15) hDeg = 32 * (1 - (tSec - 0.7) / 0.45);
+    else if (tSec >= 8.65 && tSec < 8.85) hDeg = 8 * easeOutCubic((tSec - 8.65) / 0.2);
+    else if (tSec >= 8.85 && tSec < 9.05) hDeg = 8 * (1 - (tSec - 8.85) / 0.2);
+
+    let dDeg = 0;
+    if (tSec >= 0.5 && tSec < 2.45) dDeg = 98 * easeInOutCubic((tSec - 0.5) / 1.95);
+    else if (tSec >= 2.45 && tSec < 6.2) dDeg = 98;
+    else if (tSec >= 6.2 && tSec < 8.8) dDeg = 98 * (1 - easeInOutCubic((tSec - 6.2) / 2.6));
     setDoorPose(dDeg, hDeg);
 
     // 2) Calm straight walk through the hallway and slightly into the living room (no coffee detour)
@@ -887,18 +964,57 @@ export function createApartmentHub3D({
     }
   }
 
+  function updateOutro(now) {
+    const tSec = (now - outroStartAt) / 1000;
+    const totalSec = 9.0;
+    if (tSec >= totalSec) {
+      enterDoorImmediate();
+      return;
+    }
+    // 1) Handle pushes DOWNWARD (1.90 -> 2.75s), door opens (2.15 -> 3.95s), swings shut behind us (6.50 -> 8.55s) + latch dip
+    let hDeg = 0;
+    if (tSec >= 1.9 && tSec < 2.3) hDeg = 32 * easeOutCubic((tSec - 1.9) / 0.4);
+    else if (tSec >= 2.3 && tSec < 2.75) hDeg = 32 * (1 - (tSec - 2.3) / 0.45);
+    else if (tSec >= 8.4 && tSec < 8.6) hDeg = 8 * easeOutCubic((tSec - 8.4) / 0.2);
+    else if (tSec >= 8.6 && tSec < 8.8) hDeg = 8 * (1 - (tSec - 8.6) / 0.2);
+
+    let dDeg = 0;
+    if (tSec >= 2.15 && tSec < 3.95) dDeg = 98 * easeInOutCubic((tSec - 2.15) / 1.8);
+    else if (tSec >= 3.95 && tSec < 6.5) dDeg = 98;
+    else if (tSec >= 6.5 && tSec < 8.55) dDeg = 98 * (1 - easeInOutCubic((tSec - 6.5) / 2.05));
+    setDoorPose(dDeg, hDeg);
+
+    // 2) Walk out smoothly through hallway and doorway into stairwell, then turn to face closed front door
+    if (outroSpline) {
+      const moveU = easeInOutCubic(clamp(tSec / 6.5, 0, 1));
+      const pos = outroSpline.getPoint(moveU);
+      camera.position.copy(pos);
+      const lookTarget = outroSpline.getPoint(Math.min(1, moveU + 0.14));
+      if (lookTarget.distanceToSquared(pos) < 0.0001) {
+        lookTarget.set(0, 1.22, 4.8);
+      }
+      const walkPoseQuat = makePose(pos, lookTarget).quat;
+      if (tSec < 6.5) {
+        camera.quaternion.copy(walkPoseQuat);
+      } else {
+        const turnU = easeInOutQuart(clamp((tSec - 6.5) / 2.05, 0, 1));
+        camera.quaternion.slerpQuaternions(walkPoseQuat, outroEndQuat, turnU);
+      }
+    }
+  }
+
   function onPointerDown(e) {
-    if (mode === 'intro') {
+    if (mode === 'intro' || mode === 'outro') {
       handleIntroTapSkip(e);
       return;
     }
-    if (mode !== 'hub') return;
+    if (mode !== 'hub' && mode !== 'station') return;
     if (e.target.closest?.('button')) return;
     dragging = true;
     dragMoved = 0;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    renderer.domElement.setPointerCapture?.(e.pointerId);
+    if (mode === 'hub') renderer.domElement.setPointerCapture?.(e.pointerId);
   }
 
   function onPointerMove(e) {
@@ -921,13 +1037,24 @@ export function createApartmentHub3D({
     } catch {
       // Optional
     }
-    if (dragMoved < 6) return;
+    if (dragMoved < 6 && (mode === 'hub' || mode === 'station') && doorPivot && !e.target?.closest?.('button')) {
+      const rect = stageEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObject(doorPivot, true);
+        if (hits.length > 0 && hits[0].distance < 7.5) {
+          startExitToStairwell();
+        }
+      }
+    }
   }
 
   function onKeyDown(e) {
     if (disposed) return;
     if (e.key === 'Escape') {
-      if (mode === 'intro') {
+      if (mode === 'intro' || mode === 'outro') {
         handleIntroTapSkip(e);
       } else if (mode === 'station') {
         goToStation('hub');
@@ -967,9 +1094,21 @@ export function createApartmentHub3D({
       }
       coffeeSteam.geo.attributes.position.needsUpdate = true;
     }
+    if (candleFlames.length && !reducedMotion) {
+      const t = now * 0.0075;
+      for (let i = 0; i < candleFlames.length; i += 1) {
+        const fl = candleFlames[i];
+        const ph = fl.phase;
+        const sy = 1.0 + Math.sin(t + ph) * 0.08 + Math.sin(t * 2.3 + ph * 1.7) * 0.05;
+        const sxz = 1.0 + Math.cos(t * 1.4 + ph * 0.9) * 0.05;
+        fl.mesh.scale.set(sxz, clamp(sy, 0.88, 1.15), sxz);
+      }
+    }
 
     if (mode === 'intro') {
       updateIntro(now);
+    } else if (mode === 'outro') {
+      updateOutro(now);
     } else if (mode === 'travel') {
       const u = clamp((now - travelStartAt) / travelDurMs, 0, 1);
       const e = easeInOutQuart(u);
@@ -1124,6 +1263,9 @@ export function createApartmentHub3D({
 
         if (!obj.isMesh) return;
         computeTightIndexedBounds(obj.geometry);
+        if (/CandleFlame/i.test(obj.name)) {
+          candleFlames.push({ mesh: obj, phase: candleFlames.length * 1.73 });
+        }
         if (obj.name === 'HallMirror_Glass') {
           planarMirror = createPlanarMirror(obj);
           return;
@@ -1232,12 +1374,12 @@ export function createApartmentHub3D({
       mode = 'door';
       activeStation = 'door';
     } else if (anchorName === 'Anchor_Cam_Hub') {
-      setDoorPose(openDoor === false ? 0 : 98, 0);
+      setDoorPose(openDoor === true ? 98 : 0, 0);
       if (heroMug) heroMug.visible = Boolean(showMug);
       enterHubImmediate();
       return true;
     } else {
-      setDoorPose(openDoor === false ? 0 : 98, 0);
+      setDoorPose(openDoor === true ? 98 : 0, 0);
       if (heroMug) heroMug.visible = Boolean(showMug);
       mode = 'station';
       activeStation = anchorName.replace('Anchor_Cam_', '').toLowerCase();
@@ -1285,11 +1427,14 @@ export function createApartmentHub3D({
 
   return {
     startIntro,
+    startExitToStairwell,
+    enterDoorImmediate,
     enterHubImmediate,
     goToStation,
     snapToAnchor,
     setHubLookDeg,
     setDoorPose,
+    getDoorAngleDeg: () => (doorPivot ? Number(THREE.MathUtils.radToDeg(doorPivot.rotation.y).toFixed(2)) : null),
     getHandleTipY,
     getPerfStats: () => ({
       fps: lastFps,

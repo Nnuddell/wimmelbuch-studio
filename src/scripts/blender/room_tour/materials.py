@@ -1144,6 +1144,8 @@ def create_material_library(
         "gauge_face": build_gauge_face_material("Mat_GaugeFace"),
         "red_string": make_simple_pbr("Mat_PinRedString", color=(0.68, 0.09, 0.08), roughness=0.85),
         "candle_wax": make_simple_pbr("Mat_CandleWax", color=(0.95, 0.90, 0.80), roughness=0.45, subsurface=0.35),
+        "candle_wax_honey": make_simple_pbr("Mat_CandleWaxHoney", color=(0.90, 0.72, 0.42), roughness=0.42, subsurface=0.35),
+        "candle_flame": make_simple_pbr("Mat_CandleFlame", color=(1.0, 0.78, 0.28), roughness=0.2, emission_color=(1.0, 0.64, 0.16), emission_strength=5.2),
         "leather_strap": make_simple_pbr("Mat_MirrorLeatherStrap", color=(0.38, 0.17, 0.075), roughness=0.42, coat=0.18, coat_rough=0.26, noise_scale=65.0, bump_strength=0.06),
     }
     for i in range(4):

@@ -539,11 +539,13 @@ def build_architecture(mats, col):
     make_box("Door_Slab", (0.91, 0.044, 2.098), (0.455, 0.0, 1.061), mats["door_white"], col, bevel=0.004, parent=door_pivot)
     _add_door_kassette("Door_Kassette_Top", 0.455, 1.48, 0.62, 0.72, -0.025, mats, col, door_pivot)
     _add_door_kassette("Door_Kassette_Bot", 0.455, 0.54, 0.62, 0.64, -0.025, mats, col, door_pivot)
+    _add_door_kassette("Door_Kassette_In_Top", 0.455, 1.48, 0.62, 0.72, 0.025, mats, col, door_pivot)
+    _add_door_kassette("Door_Kassette_In_Bot", 0.455, 0.54, 0.62, 0.64, 0.025, mats, col, door_pivot)
 
     make_box("Door_Nameplate_Base", (0.295, 0.008, 0.098), (0.455, -0.032, 1.48), mats["brass"], col, bevel=0.002, parent=door_pivot)
     _make_uv_quad("Door_Nameplate_Face", 0.288, 0.092, mats["nameplate"], col, location=(0.455, -0.0368, 1.48), parent=door_pivot)
 
-    # Brass peephole (Türspion) above nameplate
+    # Brass peephole (Türspion) above nameplate + interior viewer
     bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.015, depth=0.014, location=(0.455, -0.033, 1.63), rotation=(math.pi * 0.5, 0.0, 0.0))
     peep = bpy.context.active_object
     peep.name = "Door_PeepholeRim"
@@ -556,11 +558,18 @@ def build_architecture(mats, col):
     peep_lens.data.materials.append(mats["sunglasses_lens"])
     peep_lens.parent = door_pivot
     link_obj(peep_lens, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.012, depth=0.014, location=(0.455, 0.028, 1.63), rotation=(math.pi * 0.5, 0.0, 0.0))
+    peep_in = bpy.context.active_object
+    peep_in.name = "Door_Peephole_Room"
+    peep_in.data.materials.append(mats["brass"])
+    peep_in.parent = door_pivot
+    link_obj(peep_in, col)
 
     # Rosette, handle lever & lock cylinder below lever
     make_box("Door_Rosette_Hall", (0.056, 0.012, 0.056), (0.81, -0.026, 1.02), mats["steel_black"], col, bevel=0.006, parent=door_pivot)
     make_box("Door_Rosette_Room", (0.056, 0.012, 0.056), (0.81, 0.026, 1.02), mats["steel_black"], col, bevel=0.006, parent=door_pivot)
     make_box("Door_KeyRosette_Hall", (0.044, 0.010, 0.054), (0.81, -0.026, 0.91), mats["steel_black"], col, bevel=0.006, parent=door_pivot)
+    make_box("Door_KeyRosette_Room", (0.044, 0.010, 0.054), (0.81, 0.026, 0.91), mats["steel_black"], col, bevel=0.006, parent=door_pivot)
     bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.012, depth=0.014, location=(0.81, -0.031, 0.91), rotation=(math.pi * 0.5, 0.0, 0.0))
     cyl = bpy.context.active_object
     cyl.name = "Door_LockCylinder"

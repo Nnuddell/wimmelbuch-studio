@@ -5,7 +5,7 @@ import os
 import bpy
 import bmesh
 from .architecture import link_obj, make_box
-from .furniture import _make_cylinder, _make_soft_cushion
+from .furniture import _make_cylinder, _make_soft_cushion, _build_pillar_candle
 from .polyhaven import import_polyhaven_model
 
 
@@ -572,7 +572,7 @@ def build_taube_47(top_z, mats, col):
 
 def build_viking_helmet(mats, col):
     vr = bpy.data.objects.new("Prop_VikingHelmet_Root", None)
-    vr.location = (1.26, -1.26, 0.800)
+    vr.location = (1.26, -1.21, 0.800)
     vr.rotation_euler = (0.0, 0.0, math.radians(-52.0))
     link_obj(vr, col)
     mesh = bpy.data.meshes.new("Viking_Dome_Mesh")
@@ -694,8 +694,13 @@ def build_shelf_top_decor(mats, col, polyhaven_cache=None):
     frame_bp = _model_path(polyhaven_cache, "standing_picture_frame_02")
     if frame_bp:
         import_polyhaven_model(frame_bp, "ShelfTop_Frame02", col, target_height=0.19, location=(-0.22, 4.98, top_z), rotation_euler=(0.0, 0.0, math.radians(168.0)))
+    # Oval brass tray with warm pillar candle duo on top plank (all 3 bookshelf tiers remain 100% open!)
+    st_tray = _make_cylinder("ShelfTop_CandleTray", 0.092, 0.008, (0.19, 4.95, top_z + 0.004), mats["brass"], col, vertices=28)
+    st_tray.scale = (1.15, 0.72, 1.0)
+    _build_pillar_candle("ShelfTop_CandleA", 0.030, 0.125, (0.14, 4.95, top_z + 0.008), mats["candle_wax"], mats, col, dish_radius=None, light_energy=4.5)
+    _build_pillar_candle("ShelfTop_CandleB", 0.028, 0.080, (0.24, 4.95, top_z + 0.008), mats["candle_wax_honey"], mats, col, dish_radius=None, light_energy=0.0)
     mr = bpy.data.objects.new("Prop_Magnifier_Root", None)
-    mr.location = (0.30, 4.89, top_z + 0.010)
+    mr.location = (0.39, 4.89, top_z + 0.010)
     mr.rotation_euler = (0.0, 0.0, math.radians(-26.0))
     link_obj(mr, col)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.052, minor_radius=0.008, location=(0.0, 0.0, 0.0))

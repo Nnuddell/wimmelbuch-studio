@@ -140,18 +140,19 @@ def build_cannabis_on_stool(location, mats, col):
             (math.cos(ang) * 0.18, math.sin(ang) * 0.18, 0.0),
             0.018, 0.013, mats["oak"], mats["brass"], col, parent=stool,
         )
-    soil_z = _make_fluted_pot("Cannabis_Pot", 0.088, 0.125, 0.19, (0.0, 0.0, seat_z), mats["terracotta"], mats["soil"], col, parent=stool, fluted=False)
-    _make_cylinder("Cannabis_PotRim", 0.132, 0.030, (0.0, 0.0, seat_z + 0.176), mats["terracotta"], col, vertices=28, parent=stool)
+    soil_z = _make_fluted_pot("Cannabis_Pot", 0.094, 0.136, 0.21, (0.0, 0.0, seat_z), mats["terracotta"], mats["soil"], col, parent=stool, fluted=False)
+    _make_cylinder("Cannabis_PotRim", 0.144, 0.032, (0.0, 0.0, seat_z + 0.194), mats["terracotta"], col, vertices=28, parent=stool)
 
-    stem_top = soil_z + 0.45
-    _make_stem("Cannabis_MainStem", (0.0, 0.0, soil_z), (0.008, -0.006, stem_top), 0.0075, 0.0032, mats["stem_green"], col, parent=stool)
+    stem_top = soil_z + 0.56
+    _make_stem("Cannabis_MainStem", (0.0, 0.0, soil_z), (0.008, -0.006, stem_top), 0.0082, 0.0034, mats["stem_green"], col, parent=stool)
 
-    # 18 organically arranged 7-fingered fan leaves across 4 tiers (~1.16m total top height!)
+    # 22 organically arranged larger 7-fingered fan leaves across 5 tiers (~1.30m total top height!)
     tiers = [
-        (soil_z + 0.11, 5, 0.245, 0.082, -26.0, 0.0),
-        (soil_z + 0.21, 5, 0.230, 0.072, -16.0, 38.0),
-        (soil_z + 0.31, 4, 0.205, 0.056, -4.0, 16.0),
-        (soil_z + 0.39, 4, 0.172, 0.038, 12.0, 56.0),
+        (soil_z + 0.11, 5, 0.285, 0.085, -26.0, 0.0),
+        (soil_z + 0.21, 5, 0.272, 0.078, -18.0, 36.0),
+        (soil_z + 0.31, 4, 0.252, 0.066, -8.0, 14.0),
+        (soil_z + 0.41, 4, 0.232, 0.052, 4.0, 52.0),
+        (soil_z + 0.50, 4, 0.210, 0.040, 16.0, 22.0),
     ]
     for ti, (tz, count, card_sz, petiole, pitch_deg, deg_off) in enumerate(tiers):
         for j in range(count):
@@ -190,21 +191,23 @@ def build_cannabis_on_stool(location, mats, col):
 
 
 def _build_trailing_pothos(name, pot_loc, mats, col):
-    """Small terracotta pot on bar shelf with graceful cascading pothos vines (clear of Wall_Living_Right)."""
+    """Lush terracotta pot on upper bar shelf with 6 cascading deep-green pothos vines (clear of BarShelf_0 & Wall_Living_Right)."""
     root = bpy.data.objects.new(name + "_Root", None)
     root.location = pot_loc
     link_obj(root, col)
-    soil_z = _make_fluted_pot(name + "_Pot", 0.056, 0.076, 0.11, (0.0, 0.0, 0.0), mats["terracotta"], mats["soil"], col, parent=root, fluted=False)
+    soil_z = _make_fluted_pot(name + "_Pot", 0.064, 0.088, 0.13, (0.0, 0.0, 0.0), mats["terracotta"], mats["soil"], col, parent=root, fluted=False)
     vines = [
-        [(-0.02, -0.02, soil_z), (-0.09, -0.03, soil_z + 0.02), (-0.16, -0.05, -0.08), (-0.21, -0.06, -0.24)],
-        [(-0.02, 0.02, soil_z), (-0.10, 0.05, soil_z + 0.01), (-0.18, 0.08, -0.10), (-0.22, 0.10, -0.28)],
-        [(0.01, -0.03, soil_z), (-0.06, -0.08, soil_z + 0.02), (-0.13, -0.12, -0.04), (-0.17, -0.15, -0.16)],
-        [(0.00, 0.00, soil_z), (-0.05, 0.02, soil_z + 0.06), (-0.11, 0.01, soil_z + 0.04), (-0.16, -0.01, -0.02)],
+        [(-0.02, -0.02, soil_z), (-0.11, -0.04, soil_z + 0.02), (-0.19, -0.07, -0.14), (-0.25, -0.09, -0.39)],
+        [(-0.02, 0.02, soil_z), (-0.12, 0.06, soil_z + 0.01), (-0.21, 0.10, -0.16), (-0.26, 0.13, -0.39)],
+        [(0.01, -0.03, soil_z), (-0.09, -0.10, soil_z + 0.02), (-0.17, -0.15, -0.12), (-0.22, -0.19, -0.32)],
+        [(-0.01, 0.03, soil_z), (-0.10, 0.11, soil_z + 0.03), (-0.18, 0.16, -0.08), (-0.23, 0.19, -0.24)],
+        [(0.00, 0.00, soil_z), (-0.08, 0.02, soil_z + 0.07), (-0.15, 0.01, 0.02), (-0.21, -0.02, -0.18)],
+        [(0.01, -0.01, soil_z), (-0.08, -0.05, soil_z + 0.05), (-0.16, -0.08, -0.05), (-0.23, -0.10, -0.26)],
     ]
     for vi, pts in enumerate(vines):
         c = bpy.data.curves.new(f"{name}_Vine_{vi}", type="CURVE")
         c.dimensions = "3D"
-        c.bevel_depth = 0.0026
+        c.bevel_depth = 0.0030
         c.bevel_resolution = 3
         sp = c.splines.new("BEZIER")
         sp.bezier_points.add(len(pts) - 1)
@@ -216,9 +219,10 @@ def _build_trailing_pothos(name, pot_loc, mats, col):
         vobj.data.materials.append(mats["stem_green"])
         vobj.parent = root
         link_obj(vobj, col)
-        # Place 5 heart-profile pothos leaf blades along each vine
-        for li in range(1, 6):
-            ft = li / 5.0
+        # Place 7-8 fuller heart-profile leaves along each cascading vine
+        n_leaves = 8 if vi < 3 else 7
+        for li in range(1, n_leaves + 1):
+            ft = li / float(n_leaves)
             idx = min(len(pts) - 2, int(ft * (len(pts) - 1)))
             local_u = ft * (len(pts) - 1) - idx
             p0, p1 = Vector(pts[idx]), Vector(pts[idx + 1])
@@ -228,7 +232,7 @@ def _build_trailing_pothos(name, pot_loc, mats, col):
             lm = bpy.data.meshes.new(f"{name}_Leaf_{vi}_{li}_Mesh")
             bm = bmesh.new()
             uv_l = bm.loops.layers.uv.verify()
-            sz = 0.056 * (0.95 - 0.18 * ft)
+            sz = 0.072 * (0.98 - 0.16 * ft)
             v0 = bm.verts.new((0.0, 0.0, 0.0))
             v1 = bm.verts.new((-sz * 0.52, sz * 0.42, -0.004))
             v2 = bm.verts.new((0.0, sz * 1.05, -0.014))
@@ -259,56 +263,60 @@ def build_all_plants(mats, col, polyhaven_cache=None):
     fern = _model_path(polyhaven_cache, "fern_02")
     basket1 = _model_path(polyhaven_cache, "wicker_basket_01")
 
-    # 1. Stairwell landing plant (left of door, clear of dado wall & door swing)
+    # 1. Stairwell landing plant (left of door, lush & clear of dado wall & door swing)
     if p1:
-        import_polyhaven_model(p1, "Plant_Stairwell", col, target_height=0.68, location=(-1.12, -2.86, 0.0), rotation_euler=(0.0, 0.0, math.radians(25.0)))
+        import_polyhaven_model(p1, "Plant_Stairwell", col, target_height=1.02, location=(-1.10, -2.88, 0.0), rotation_euler=(0.0, 0.0, math.radians(25.0)))
 
-    # 2. Hallway floor plant (cleanly clear of Wall_Entry_L, Wall_Hall_Left, Base_Hall_L & inward door swing!)
-    if p2:
-        import_polyhaven_model(p2, "Plant_Hallway", col, target_height=0.56, location=(-1.02, -1.86, 0.0), rotation_euler=(0.0, 0.0, math.radians(-35.0)))
+    # 2. Hallway floor plant (taller sleeker potted_plant_01 clear of Wall_Entry_L, Wall_Hall_Left & inward door swing!)
+    if p1:
+        import_polyhaven_model(p1, "Plant_Hallway", col, target_height=0.92, location=(-1.04, -1.88, 0.0), rotation_euler=(0.0, 0.0, math.radians(-35.0)))
 
-    # 3. Far-left living room window corner: clean woven planter basket + Pachira aquatica (clear of rug, Curtain_Far & walls!)
-    _make_fluted_pot("Plant_CornerBasket", 0.155, 0.205, 0.34, (-2.12, 4.74, 0.0), mats["wicker"], mats["soil"], col, fluted=False)
+    # 3. Far-left living room window corner: larger woven planter + lush tall Pachira aquatica (~2.0m total!)
+    _make_fluted_pot("Plant_CornerBasket", 0.18, 0.23, 0.38, (-1.98, 4.72, 0.0), mats["wicker"], mats["soil"], col, fluted=False)
     if pachira:
-        import_polyhaven_model(pachira, "Plant_Pachira_FarCorner", col, target_height=1.28, location=(-2.12, 4.74, 0.28), rotation_euler=(0.0, 0.0, math.radians(22.0)))
+        import_polyhaven_model(pachira, "Plant_Pachira_FarCorner", col, target_height=1.70, location=(-1.98, 4.72, 0.30), rotation_euler=(0.0, 0.0, math.radians(22.0)))
 
-    # 4. Near-left living room corner: fluted cream ceramic pot + compact Anthurium (clear of Curtain_Near, wall & Calathea!)
-    soil_m = _make_fluted_pot("Plant_Anthurium_Pot", 0.145, 0.195, 0.30, (-2.10, 0.56, 0.0), mats["ceramic_cream"], mats["soil"], col, fluted=True)
+    # 4. Near-left living room corner: larger fluted cream ceramic pot + fuller Anthurium (~0.80m total!)
+    soil_m = _make_fluted_pot("Plant_Anthurium_Pot", 0.165, 0.215, 0.34, (-1.94, 0.56, 0.0), mats["ceramic_cream"], mats["soil"], col, fluted=True)
     if anthurium:
-        import_polyhaven_model(anthurium, "Plant_Anthurium_NearCorner", col, target_height=0.28, location=(-2.10, 0.56, soil_m - 0.015), rotation_euler=(0.0, 0.0, math.radians(-38.0)))
+        import_polyhaven_model(anthurium, "Plant_Anthurium_NearCorner", col, target_height=0.48, location=(-1.94, 0.56, soil_m - 0.015), rotation_euler=(0.0, 0.0, math.radians(-38.0)))
 
-    # 5. Mid-left lounge floor ON TOP of Lounge_Rug (z=0.012): sage ceramic pot + Calathea orbifolia
-    soil_c = _make_fluted_pot("Plant_Calathea_Pot", 0.105, 0.145, 0.22, (-2.14, 1.56, 0.012), mats["ceramic_sage"], mats["soil"], col, fluted=False)
+    # 5. Mid-left lounge floor ON TOP of Lounge_Rug (z=0.012): larger sage ceramic pot + Calathea (~0.86m total!)
+    soil_c = _make_fluted_pot("Plant_Calathea_Pot", 0.135, 0.175, 0.27, (-2.02, 1.58, 0.012), mats["ceramic_sage"], mats["soil"], col, fluted=False)
     if calathea:
-        import_polyhaven_model(calathea, "Plant_Calathea_Lounge", col, target_height=0.44, location=(-2.14, 1.56, soil_c - 0.022), rotation_euler=(0.0, 0.0, math.radians(15.0)))
+        import_polyhaven_model(calathea, "Plant_Calathea_Lounge", col, target_height=0.62, location=(-2.02, 1.58, soil_c - 0.022), rotation_euler=(0.0, 0.0, math.radians(15.0)))
 
-    # 6. Right living room floor between coffee bar & desk (clear of wall, desk & bar!)
+    # 6. Right living room floor statement plant between coffee bar & desk
     if p1:
-        import_polyhaven_model(p1, "Plant_LivingRight", col, target_height=0.74, location=(2.32, 2.84, 0.0), rotation_euler=(0.0, 0.0, math.radians(140.0)))
+        import_polyhaven_model(p1, "Plant_LivingRight", col, target_height=1.32, location=(2.36, 2.78, 0.0), rotation_euler=(0.0, 0.0, math.radians(140.0)))
+
+    # 6b. Right of bookshelf statement plant framing the 4-frame gallery wall symmetrically!
+    if p1:
+        import_polyhaven_model(p1, "Plant_BookshelfRight", col, target_height=1.15, location=(1.36, 4.78, 0.0), rotation_euler=(0.0, 0.0, math.radians(-28.0)))
 
     # 7. Botanical alpha-cutout 7-fingered Cannabis plant on oak stool ON TOP of Lounge_Rug (z=0.012, clear of Armchair!)
-    build_cannabis_on_stool((-2.28, 2.28, 0.012), mats, col)
+    build_cannabis_on_stool((-2.28, 2.30, 0.012), mats, col)
 
-    # 8. Coffee-bar upper floating shelf: terracotta pot + feathery Fern arching toward room (-X, clear of wall & vase!)
-    soil_bs = _make_fluted_pot("Plant_BarShelf_Pot", 0.068, 0.092, 0.125, (2.60, 1.88, 1.916), mats["terracotta"], mats["soil"], col, fluted=False)
+    # 8. Coffee-bar upper floating shelf: terracotta pot + fuller feathery Fern arching toward room
+    soil_bs = _make_fluted_pot("Plant_BarShelf_Pot", 0.075, 0.10, 0.14, (2.58, 1.90, 1.916), mats["terracotta"], mats["soil"], col, fluted=False)
     if fern:
-        import_polyhaven_model(fern, "Plant_Fern_BarShelf", col, target_height=0.21, location=(2.57, 1.88, soil_bs + 0.018), rotation_euler=(0.0, math.radians(-28.0), math.radians(180.0)))
+        import_polyhaven_model(fern, "Plant_Fern_BarShelf", col, target_height=0.29, location=(2.49, 1.90, soil_bs + 0.038), rotation_euler=(0.0, math.radians(-18.0), math.radians(180.0)))
 
-    # 9. Trailing pothos cascading gently from the front end of upper bar shelf (clear of wall & lower shelf!)
+    # 9. Lush trailing pothos cascading from front end of upper bar shelf (clear of wall & lower shelf!)
     _build_trailing_pothos("Plant_BarShelf_Trailing", (2.64, 0.66, 1.916), mats, col)
 
-    # 10. Windowsill far end: terracotta pot + feathery Fern clear of Curtain_Far, Win_Glass & Pachira!
-    soil_ws = _make_fluted_pot("Plant_WinShelf_Pot", 0.064, 0.088, 0.115, (-2.69, 3.46, 0.573), mats["terracotta"], mats["soil"], col, fluted=False)
+    # 10. Windowsill far end: larger terracotta pot + lush feathery Fern clear of Curtain_Far, Win_Glass & Pachira!
+    soil_ws = _make_fluted_pot("Plant_WinShelf_Pot", 0.072, 0.096, 0.135, (-2.67, 3.46, 0.573), mats["terracotta"], mats["soil"], col, fluted=False)
     if fern:
-        import_polyhaven_model(fern, "Plant_Fern_Window", col, target_height=0.21, location=(-2.66, 3.46, soil_ws - 0.010), rotation_euler=(0.0, math.radians(24.0), 0.0))
+        import_polyhaven_model(fern, "Plant_Fern_Window", col, target_height=0.31, location=(-2.62, 3.46, soil_ws - 0.008), rotation_euler=(0.0, math.radians(28.0), 0.0))
 
-    # 11. Real CC0 potted succulents (windowsill, desk clear of banker lamp & hallway console!)
+    # 11. Real CC0 potted succulents (larger & spaced cleanly around the Windowsill Candle Duo!)
     if p4:
         for nm, loc, th, rz in [
-            ("Plant_Succulent_Win1", (-2.76, 1.78, 0.573), 0.21, 15.0),
-            ("Plant_Succulent_Win2", (-2.76, 2.18, 0.573), 0.17, 110.0),
-            ("Plant_Succulent_Win3", (-2.76, 3.12, 0.573), 0.19, 215.0),
-            ("Plant_Succulent_Desk", (2.64, 3.26, 0.750), 0.16, -45.0),
-            ("Plant_Succulent_Hall", (1.26, -0.44, 0.800), 0.16, 65.0),
+            ("Plant_Succulent_Win1", (-2.76, 1.72, 0.573), 0.28, 15.0),
+            ("Plant_Succulent_Win2", (-2.76, 2.08, 0.573), 0.24, 110.0),
+            ("Plant_Succulent_Win3", (-2.76, 3.06, 0.573), 0.26, 215.0),
+            ("Plant_Succulent_Desk", (2.64, 3.28, 0.750), 0.23, -45.0),
+            ("Plant_Succulent_Hall", (1.26, -0.44, 0.800), 0.22, 65.0),
         ]:
             import_polyhaven_model(p4, nm, col, target_height=th, location=loc, rotation_euler=(0.0, 0.0, math.radians(rz)))

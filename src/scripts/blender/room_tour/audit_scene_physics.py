@@ -21,6 +21,11 @@ ENTITY_PREFIXES = (
     "Armchair_Body",
     "Ottoman_",
     "SideTable_",
+    "Win_Candle",
+    "PassageWall_Candle",
+    "BarShelf_Candle",
+    "HallConsole_Candle",
+    "ShelfTop_Candle",
     "Bathrobe_Belt",
     "Bathrobe_Pocket",
     "Bathrobe_Tail",
@@ -92,6 +97,7 @@ ENTITY_PREFIXES = (
     "Plant_Anthurium",
     "Plant_Calathea",
     "Plant_LivingRight",
+    "Plant_BookshelfRight",
     "Plant_BarShelf_Trailing",
     "Plant_BarShelf_Pot",
     "Plant_Fern_BarShelf",
@@ -133,7 +139,7 @@ def entity_of(obj):
             root_n = n[:-5]
             for pk in (
                 "Plant_Stairwell", "Plant_Hallway", "Plant_CornerBasket", "Plant_Pachira",
-                "Plant_Anthurium", "Plant_Calathea", "Plant_LivingRight",
+                "Plant_Anthurium", "Plant_Calathea", "Plant_LivingRight", "Plant_BookshelfRight",
                 "Plant_BarShelf_Trailing", "Plant_BarShelf", "Plant_Fern_BarShelf",
                 "Plant_WinShelf", "Plant_Fern_Window",
                 "Plant_Succulent_Win1", "Plant_Succulent_Win2", "Plant_Succulent_Win3",
@@ -169,7 +175,7 @@ def entity_of(obj):
         if n.startswith("Plant_"):
             for pk in (
                 "Plant_Stairwell", "Plant_Hallway", "Plant_CornerBasket", "Plant_Pachira",
-                "Plant_Anthurium", "Plant_Calathea", "Plant_LivingRight",
+                "Plant_Anthurium", "Plant_Calathea", "Plant_LivingRight", "Plant_BookshelfRight",
                 "Plant_BarShelf_Trailing", "Plant_BarShelf", "Plant_Fern_BarShelf",
                 "Plant_WinShelf", "Plant_Fern_Window",
                 "Plant_Succulent_Win1", "Plant_Succulent_Win2", "Plant_Succulent_Win3",
@@ -219,6 +225,8 @@ def allow_pair(e1, e2):
     if pair == {"CannabisStool", "Cannabis"} or pair == {"Bathrobe_Belt", "Bathrobe_Tail"}:
         return True
     if all(x.startswith("SideTable_Candle") for x in pair):
+        return True
+    if all(x.startswith("Win_Candle") for x in pair) or all(x.startswith("ShelfTop_Candle") for x in pair):
         return True
     if any(x.startswith("Curtain_Bracket") for x in pair) and "Curtain_Rod" in pair:
         return True
@@ -302,6 +310,8 @@ def main():
         ("Thermos_Foot", 0.800, 0.005),
         ("Curtain_Near", 0.010, 0.012),
         ("Curtain_Far", 0.010, 0.012),
+        ("DeskChair_Wheel_0", 0.000, 0.005),
+        ("Win_CandleTray", 0.573, 0.005),
     ]
     bb_by_name = {row[0]: row[2] for row in bvhs}
     float_fails = []
