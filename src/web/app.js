@@ -1601,7 +1601,12 @@ function hasPlayedRoomTourThisSession() {
 function hasRoomTourDeepLink() {
   try {
     const params = new URLSearchParams(window.location.search);
-    return Boolean(params.get('book') || params.get('scene') || params.get('qa') === '1');
+    return Boolean(
+      params.get('book') ||
+      params.get('scene') ||
+      params.get('qa') === '1' ||
+      (isQaAllowed() && params.get('hub3d') === '1')
+    );
   } catch {
     return false;
   }

@@ -374,6 +374,17 @@ async function buildPages() {
       roomTourMediaVersions[rel] = hash;
     }
   }
+  if (isDev) {
+    const hubDir = path.join(OUT_DIR, 'assets', 'room-hub');
+    if (await exists(hubDir)) {
+      const hubEntries = await fs.readdir(hubDir, { withFileTypes: true });
+      for (const entry of hubEntries) {
+        if (!entry.isFile()) continue;
+        const rel = `./assets/room-hub/${entry.name}`;
+        mediaVersions[rel] = await computeFileContentHash(path.join(hubDir, entry.name));
+      }
+    }
+  }
 
   const discoveredBooks = (await discoverBooks(PROJECT_ROOT)).filter((b) => isDev || !b.config?.meta?.devOnly);
   const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';

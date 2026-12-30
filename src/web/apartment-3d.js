@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { createTwoTapSkipGuard } from './intro-comic.js';
 import { escapeHtml } from './utils/html.js';
+import { withAssetVersion } from './updates.js';
 
 export const HUB3D_ASSETS = Object.freeze({
   glb: './assets/room-hub/apartment-hub.glb',
@@ -12,6 +13,14 @@ export const HUB3D_ASSETS = Object.freeze({
   envRoomHdr: './assets/room-hub/hub-env-room-hdr.webp',
   envSunset: './assets/room-hub/hub-env-sunset.webp'
 });
+
+export const HUB3D_HUB_ORIGIN = Object.freeze({ x: 0.0, y: 1.28, z: -0.5 });
+export const HUB3D_HUB_TARGET = Object.freeze({ x: 0.0, y: 1.22, z: -4.97 });
+
+function resolveHub3dAssetUrl(rel) {
+  const versions = typeof window !== 'undefined' ? window.__WIMMEL_MEDIA_VERSIONS__ : null;
+  return versions?.[rel] ? withAssetVersion(rel, versions[rel]) : rel;
+}
 
 export const HUB3D_LM_SCALE = 6.0;
 export const HUB3D_LM_INTENSITY = HUB3D_LM_SCALE * Math.PI;
@@ -403,7 +412,7 @@ export function createApartmentHub3D({
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
 
   // Orbit look state for 360 hub (YXZ yaw/pitch)
-  let hubOrigin = new THREE.Vector3(0.12, 1.28, -1.98);
+  let hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
   let targetYaw = 0;
   let targetPitch = -0.02;
   let curYaw = 0;
@@ -530,8 +539,8 @@ export function createApartmentHub3D({
     hideSkipHint();
     setDoorPose(98, 0);
     resetHeroMug();
-    hubOrigin = getWorldPos('Anchor_Cam_Hub', hubOrigin);
-    const lookTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+    hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
+    const lookTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
     const pose = makePose(hubOrigin, lookTgt);
     tmpEuler.setFromQuaternion(pose.quat, 'YXZ');
     curYaw = targetYaw = tmpEuler.y;
@@ -562,8 +571,8 @@ export function createApartmentHub3D({
     if (disposed || mode === 'loading' || mode === 'door') return;
     hideSkipHint();
     if (stationId === 'hub') {
-      const hubPos = getWorldPos('Anchor_Cam_Hub', hubOrigin);
-      const hubTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+      const hubPos = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
+      const hubTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
       const p = makePose(hubPos, hubTgt);
       travelFromPos.copy(camera.position);
       travelFromQuat.copy(camera.quaternion);
@@ -658,7 +667,7 @@ export function createApartmentHub3D({
 
   function updateIntro(now) {
     const tSec = (now - introStartAt) / 1000;
-    const totalSec = 11.4;
+    const totalSec = 10.0;
     if (tSec >= totalSec) {
       enterHubImmediate();
       return;
@@ -669,7 +678,7 @@ export function createApartmentHub3D({
     setDoorPose(dDeg, hDeg);
 
     // 2) Calm straight walk through the hallway and slightly into the living room (no coffee detour)
-    const moveT = tSec < 1.1 ? 0 : easeInOutCubic(clamp((tSec - 1.1) / 9.8, 0, 1));
+    const moveT = tSec < 1.15 ? 0 : easeInOutCubic(clamp((tSec - 1.15) / 8.5, 0, 1));
     if (introSpline && introTargetSpline) {
       const pos = introSpline.getPoint(moveT);
       const tgt = introTargetSpline.getPoint(moveT);
@@ -848,13 +857,13 @@ export function createApartmentHub3D({
   const texLoader = new THREE.TextureLoader();
 
   Promise.all([
-    loadGlbAsync(gltfLoader, HUB3D_ASSETS.glb),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArchMain, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArchTrim, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnHero, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnProps, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadHdrWebpEnvTexture(HUB3D_ASSETS.envRoomHdr, HUB3D_ROOM_HDR_MAX),
-    loadHdrWebpEnvTexture(HUB3D_ASSETS.envSunset, HUB3D_SKY_HDR_MAX)
+    loadGlbAsync(gltfLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.glb)),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchMain), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchTrim), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnHero), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnProps), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadHdrWebpEnvTexture(resolveHub3dAssetUrl(HUB3D_ASSETS.envRoomHdr), HUB3D_ROOM_HDR_MAX),
+    loadHdrWebpEnvTexture(resolveHub3dAssetUrl(HUB3D_ASSETS.envSunset), HUB3D_SKY_HDR_MAX)
   ])
     .then(([gltf, lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]) => {
       if (disposed) return;
@@ -924,18 +933,18 @@ export function createApartmentHub3D({
 
       const doorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
       const doorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
-      const hubPos = getWorldPos('Anchor_Cam_Hub', new THREE.Vector3(0.12, 1.28, -1.98));
-      const hubTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+      const hubPos = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
+      const hubTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
       const wpPoints = [
         doorPos,
-        new THREE.Vector3(0.10, 1.25, 1.80),
-        new THREE.Vector3(0.02, 1.26, 0.15),
+        new THREE.Vector3(0.0, 1.25, 2.10),
+        new THREE.Vector3(0.0, 1.26, 0.45),
         hubPos
       ];
       introTargets = [
         doorTgt,
-        new THREE.Vector3(-0.14, 1.16, 0.10),
-        new THREE.Vector3(0.16, 1.20, -2.20),
+        new THREE.Vector3(0.0, 1.20, -0.50),
+        new THREE.Vector3(0.0, 1.22, -3.20),
         hubTgt
       ];
       introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
@@ -1021,7 +1030,17 @@ export function createApartmentHub3D({
       mode,
       activeStation
     }),
-    getState: () => ({ mode, activeStation, lastFps, loadTimeMs }),
+    getState: () => ({
+      mode,
+      activeStation,
+      lastFps,
+      loadTimeMs,
+      camPos: {
+        x: Number(camera.position.x.toFixed(3)),
+        y: Number(camera.position.y.toFixed(3)),
+        z: Number(camera.position.z.toFixed(3))
+      }
+    }),
     dispose
   };
 }
