@@ -5,12 +5,16 @@ import { escapeHtml } from './utils/html.js';
 
 export const HUB3D_ASSETS = Object.freeze({
   glb: './assets/room-hub/apartment-hub.glb',
-  lmArch: './assets/room-hub/hub-lm-arch.webp',
-  lmFurn: './assets/room-hub/hub-lm-furn.webp',
+  lmArchMain: './assets/room-hub/hub-lm-arch-main.webp',
+  lmArchTrim: './assets/room-hub/hub-lm-arch-trim.webp',
+  lmFurnHero: './assets/room-hub/hub-lm-furn-hero.webp',
+  lmFurnProps: './assets/room-hub/hub-lm-furn-props.webp',
+  envRoomHdr: './assets/room-hub/hub-env-room-hdr.webp',
   envSunset: './assets/room-hub/hub-env-sunset.webp'
 });
 
 export const HUB3D_LM_INTENSITY = 2.05;
+export const HUB3D_ROOM_HDR_MAX = 16.0;
 
 export const HUB3D_STATIONS = Object.freeze([
   Object.freeze({
@@ -147,6 +151,54 @@ function loadGlbAsync(loader, url) {
   return new Promise((resolve, reject) => {
     loader.load(url, resolve, undefined, reject);
   });
+}
+
+function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const bytes = ctx.getImageData(0, 0, w, h).data;
+        const floats = new Float32Array(w * h * 4);
+        for (let i = 0; i < w * h * 4; i += 4) {
+          floats[i] = ((bytes[i] / 255) ** 2.4) * hdrMax;
+          floats[i + 1] = ((bytes[i + 1] / 255) ** 2.4) * hdrMax;
+          floats[i + 2] = ((bytes[i + 2] / 255) ** 2.4) * hdrMax;
+          floats[i + 3] = 1.0;
+        }
+        const tex = new THREE.DataTexture(floats, w, h, THREE.RGBAFormat, THREE.FloatType);
+        tex.colorSpace = THREE.LinearSRGBColorSpace;
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.flipY = true;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        resolve(tex);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = (err) => reject(err);
+    img.src = url;
+  });
+}
+
+function computeEnvMapIntensity(mat, variant) {
+  const name = String(mat?.name || '');
+  if (name === 'Mat_MirrorGlass' || (Number(mat?.metalness) || 0) > 0.5) return 1.05;
+  if (name === 'Mat_HerringboneOak') return 0.95;
+  if (variant === 'dyn') return 0.72;
+  if ((Number(mat?.clearcoat) || 0) > 0.05 || (Number(mat?.roughness) || 1) < 0.35) return 0.65;
+  if (/Wall|Wallpaper|Boucle|Rug|Curtain|Runner|Knit|Sock|Bathrobe/i.test(name)) return 0.16;
+  return 0.28;
 }
 
 export function createApartmentHub3D({
@@ -648,22 +700,34 @@ export function createApartmentHub3D({
 
   Promise.all([
     loadGlbAsync(gltfLoader, HUB3D_ASSETS.glb),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArch, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurn, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArchMain, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArchTrim, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnHero, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnProps, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadHdrWebpEnvTexture(HUB3D_ASSETS.envRoomHdr, HUB3D_ROOM_HDR_MAX),
     loadTextureAsync(texLoader, HUB3D_ASSETS.envSunset, { flipY: true, colorSpace: THREE.SRGBColorSpace })
   ])
-    .then(([gltf, lmArch, lmFurn, envTex]) => {
+    .then(([gltf, lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]) => {
       if (disposed) return;
       loadTimeMs = Math.round(performance.now() - t0);
 
-      envTex.mapping = THREE.EquirectangularReflectionMapping;
-      const envMap = pmrem.fromEquirectangular(envTex).texture;
+      // True Cycles 360° interior HDRI drives indoor reflections (parquet, mirror, brass, espresso)!
+      const envMap = pmrem.fromEquirectangular(roomHdrTex).texture;
       scene.environment = envMap;
-      scene.background = envTex;
-      scene.backgroundIntensity = 0.88;
-      if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(-129);
-      if (scene.environmentRotation) scene.environmentRotation.y = THREE.MathUtils.degToRad(-129);
+      if (scene.environmentRotation) scene.environmentRotation.y = 0;
 
+      // Rich sunset sky stays strictly as window backdrop outside
+      envSkyTex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = envSkyTex;
+      scene.backgroundIntensity = 0.56;
+      if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(-129);
+
+      const lmMap = {
+        arch_main: lmArchMain,
+        arch_trim: lmArchTrim,
+        furn_hero: lmFurnHero,
+        furn_props: lmFurnProps
+      };
       const root = gltf.scene;
       scene.add(root);
 
@@ -681,7 +745,7 @@ export function createApartmentHub3D({
 
         if (!obj.isMesh) return;
         const lmGroup = obj.userData?.lightmapGroup || obj.parent?.userData?.lightmapGroup || '';
-        const lmTex = lmGroup === 'arch' ? lmArch : lmGroup === 'furn' ? lmFurn : null;
+        const lmTex = lmMap[lmGroup] || null;
         const hasUv1 = Boolean(obj.geometry?.attributes?.uv1);
         const variant = lmTex && hasUv1 ? lmGroup : 'dyn';
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -697,12 +761,8 @@ export function createApartmentHub3D({
             if (variant !== 'dyn' && lmTex) {
               mat.lightMap = lmTex;
               mat.lightMapIntensity = HUB3D_LM_INTENSITY;
-              // Keep matte surfaces richly grounded in Cycles lightmap; metals still gleam via envMap
-              const metalness = Number(mat.metalness) || 0;
-              mat.envMapIntensity = metalness > 0.5 ? 0.85 : 0.14;
-            } else {
-              mat.envMapIntensity = 0.55;
             }
+            mat.envMapIntensity = computeEnvMapIntensity(mat, variant);
             mat.needsUpdate = true;
             matVariants.set(key, mat);
           }

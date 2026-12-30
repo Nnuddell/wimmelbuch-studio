@@ -1,11 +1,14 @@
-"""Blender 5.3 read-only optimizer, Cycles-HIP lightmap baker & glTF/GLB exporter for the Three.js Apartment Hub.
+"""Blender 5.3 read-only optimizer, Cycles-HIP interior HDRI + 4x OIDN lightmap baker & glTF/GLB exporter.
 
 Path-free and platform-independent. Opens the source .blend read-only (never calls save_mainfile!).
 Outputs into --out-dir:
-  - apartment-hub.glb (WebP textures, no Draco, anchor empties & dynamic pivot hierarchy preserved)
-  - hub-lm-arch.webp  (2048x2048 sRGB baked Cycles irradiance for static Architecture, LM_SCALE=2.5)
-  - hub-lm-furn.webp  (2048x2048 sRGB baked Cycles irradiance for static Furniture + Props, LM_SCALE=2.5)
-  - hub-env-sunset.webp (512x256 sRGB equirectangular sunset environment from packed HDRI)
+  - apartment-hub.glb     (WebP textures, no Draco, all CURVEs converted & modifiers applied, clearcoat + roughness maps preserved)
+  - hub-lm-arch-main.webp (2048x2048 sRGB, OIDN-denoised irradiance for walls/floors/ceiling/curtains)
+  - hub-lm-arch-trim.webp (1024x1024 sRGB, OIDN-denoised irradiance for trims/frames/radiator/switches)
+  - hub-lm-furn-hero.webp (2048x2048 sRGB, OIDN-denoised irradiance for hero furniture & bathrobe)
+  - hub-lm-furn-props.webp (2048x2048 sRGB, OIDN-denoised irradiance for props/lamps/chairs/frames)
+  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=16.0)
+  - hub-env-sunset.webp   (512x256 sRGB warm sunset sky background outside the window)
 """
 
 import argparse
@@ -15,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import bmesh
@@ -22,6 +26,7 @@ import bpy
 import numpy as np
 
 LM_SCALE = 2.5
+ROOM_HDR_MAX = 16.0
 
 HERO_TEX_KEYWORDS = (
     "wallpaper_sage_botanical",
@@ -63,6 +68,24 @@ SKIP_LM_NAME_TOKENS = (
     "lens",
 )
 
+ARCH_MAIN_PREFIXES = ("Wall_", "Floor_", "Ceiling_", "Curtain_Near", "Curtain_Far")
+FURN_HERO_PREFIXES = (
+    "Shelf_",
+    "Chair_",
+    "Ottoman_",
+    "Lounge_Rug",
+    "Hall_Runner",
+    "CoffeeBar_",
+    "BarShelf_",
+    "Desk_Top",
+    "Desk_Drawer",
+    "Desk_Leg",
+    "Cork_",
+    "HallBench_",
+    "HallConsole_",
+    "Bathrobe_",
+)
+
 HUB_CAMERA_ANCHORS = [
     ("Anchor_Cam_Door", (0.00, -4.16, 1.24), (0.00, -2.40, 1.18)),
     ("Anchor_Cam_Hall1", (0.26, -2.02, 1.25), (-0.45, -0.95, 1.10)),
@@ -93,11 +116,11 @@ def _parse_args():
         argv = argv[argv.index("--") + 1 :]
     else:
         argv = []
-    parser = argparse.ArgumentParser(description="Export optimized Three.js apartment hub GLB + Cycles lightmaps.")
+    parser = argparse.ArgumentParser(description="Export optimized Three.js apartment hub GLB + interior HDRI + 4x OIDN lightmaps.")
     parser.add_argument("--blend", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--lm-size", type=int, default=2048)
-    parser.add_argument("--lm-samples", type=int, default=64)
+    parser.add_argument("--lm-samples", type=int, default=96)
     parser.add_argument("--tex-max", type=int, default=512)
     parser.add_argument("--webp-quality", type=int, default=78)
     parser.add_argument("--skip-bake", action="store_true")
@@ -159,7 +182,6 @@ def _enable_cycles_hip(scene):
 
 def _reset_scene_to_frame1(scene):
     scene.frame_set(1)
-    # Remove animations so Three.js owns door, handle, mug & camera motion cleanly
     for name in list(DYNAMIC_ROOT_NAMES) + ["Cam_Tour1_Mobile", "Cam_Tour2_Mobile", "Cam_Tour1_Desktop", "Cam_Tour2_Desktop"]:
         obj = bpy.data.objects.get(name)
         if obj is not None and obj.animation_data is not None:
@@ -184,9 +206,8 @@ def _reset_scene_to_frame1(scene):
             node.hide_render = False
             node.hide_viewport = False
 
-    # Also ensure all visible meshes are unhidden for baking & export
     for obj in bpy.data.objects:
-        if obj.type == "MESH":
+        if obj.type in ("MESH", "CURVE"):
             obj.hide_viewport = False
             if obj.name.startswith("Coffee_Mug_Hero"):
                 obj.hide_render = False
@@ -194,50 +215,122 @@ def _reset_scene_to_frame1(scene):
     bpy.context.view_layer.update()
 
 
-def _bake_modifiers_and_decimate(scene):
-    """Apply modifiers preserving parent hierarchy and decimate high-poly meshes to ~75k-115k total tris."""
-    total_before = sum(_mesh_tris(o) for o in bpy.data.objects if o.type == "MESH")
-    print(f"[export_hub_glb] TRIS_BEFORE={total_before}", flush=True)
+def _ensure_box_uv(obj, uv_name="UVMap", uv_scale=1.0):
+    mesh = obj.data
+    if len(mesh.uv_layers) == 0:
+        mesh.uv_layers.new(name=uv_name)
+    else:
+        return mesh.uv_layers[0]
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    uv_l = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for lp in f.loops:
+            co = lp.vert.co
+            if ax >= ay and ax >= az:
+                u, v = co.y, co.z
+            elif ay >= ax and ay >= az:
+                u, v = co.x, co.z
+            else:
+                u, v = co.x, co.y
+            lp[uv_l].uv = (u * uv_scale, v * uv_scale)
+    bm.to_mesh(mesh)
+    bm.free()
+    return mesh.uv_layers[0]
 
-    # 1) Trim heavy subsurfs on plants, cap others at 1, then freeze modifiers into real meshes
+
+def _convert_curves_and_apply_modifiers(scene):
+    """Convert all 27 CURVE objects to meshes and bake all modifiers with fresh depsgraph + mesh.validate()."""
+    if bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    # 1) Convert every visible CURVE into a real MESH preserving parent, transform, collection & material
+    curve_objs = [o for o in list(bpy.data.objects) if o.type == "CURVE" and not o.hide_render]
+    converted_curves = 0
+    for obj in curve_objs:
+        name = obj.name
+        parent = obj.parent
+        mw = obj.matrix_world.copy()
+        cols = list(obj.users_collection)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.convert(target="MESH")
+        m_obj = bpy.context.view_layer.objects.active
+        m_obj.name = name
+        m_obj.parent = parent
+        m_obj.matrix_world = mw
+        for col in cols:
+            if m_obj.name not in col.objects:
+                col.objects.link(m_obj)
+        if len(m_obj.data.uv_layers) == 0:
+            _ensure_box_uv(m_obj, "UVMap", 1.0)
+        for p in m_obj.data.polygons:
+            p.use_smooth = True
+        m_obj.data.validate(verbose=False)
+        converted_curves += 1
+
+    bpy.context.view_layer.update()
+
+    # 2) Adjust only extreme plant SUBSURFs before fetching a fresh evaluated depsgraph
+    for obj in list(bpy.data.objects):
+        if obj.type != "MESH" or not obj.modifiers:
+            continue
+        base_tris = _mesh_tris(obj)
+        col_name = _collection_name_of(obj)
+        lower = obj.name.lower()
+        is_heavy_plant = (col_name == "Plants" or any(k in lower for k in ("potted_plant_", "pachira_", "calathea_", "fern_"))) and base_tris > 8000
+        for mod in list(obj.modifiers):
+            if mod.type == "SUBSURF":
+                if is_heavy_plant:
+                    obj.modifiers.remove(mod)
+                else:
+                    mod.levels = min(mod.levels, 1)
+                    mod.render_levels = min(mod.render_levels, 1)
+
+    bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    converted = 0
+
+    baked_mods = 0
     for obj in list(bpy.data.objects):
         if obj.type != "MESH" or not obj.modifiers:
             continue
         col_name = _collection_name_of(obj)
         lower = obj.name.lower()
         is_plant = col_name == "Plants" or any(k in lower for k in ("leaf", "leaves", "fern", "calathea", "pachira", "anthurium", "potted_plant"))
-        for mod in list(obj.modifiers):
-            if mod.type == "SUBSURF":
-                if is_plant:
-                    obj.modifiers.remove(mod)
-                else:
-                    mod.levels = min(mod.levels, 1)
-                    mod.render_levels = min(mod.render_levels, 1)
-        if not obj.modifiers:
-            continue
         eval_obj = obj.evaluated_get(depsgraph)
         new_mesh = bpy.data.meshes.new_from_object(eval_obj, preserve_all_data_layers=True, depsgraph=depsgraph)
         new_mesh.name = obj.data.name + "_Baked"
-        # Preserve material slots
         if len(new_mesh.materials) == 0 and len(obj.data.materials) > 0:
             for m in obj.data.materials:
                 new_mesh.materials.append(m)
         old_mesh = obj.data
         obj.modifiers.clear()
         obj.data = new_mesh
+        obj.data.validate(verbose=False)
         for p in obj.data.polygons:
             if not is_plant:
                 p.use_smooth = True
         if old_mesh.users == 0:
             bpy.data.meshes.remove(old_mesh)
-        converted += 1
+        baked_mods += 1
 
     bpy.context.view_layer.update()
+    remaining_curves = [o.name for o in bpy.data.objects if o.type == "CURVE" and not o.hide_render]
+    remaining_mods = [o.name for o in bpy.data.objects if o.type == "MESH" and o.modifiers]
+    print(f"[export_hub_glb] CURVE_CHECK={'OK' if not remaining_curves else 'FAIL'} (converted={converted_curves}, remaining={len(remaining_curves)})", flush=True)
+    print(f"[export_hub_glb] MODIFIER_CHECK={'OK' if not remaining_mods else 'FAIL'} (baked={baked_mods}, remaining={len(remaining_mods)})", flush=True)
+    if remaining_curves or remaining_mods:
+        raise RuntimeError(f"Unconverted curves={remaining_curves} or remaining mods={remaining_mods}")
 
-    # 2) Targeted decimation per mesh class (make single-user before applying if shared)
-    bpy.ops.object.select_all(action="DESELECT")
+
+def _decimate_meshes():
+    """Decimate high-poly meshes cleanly while keeping all converted curves/hero props sharp."""
+    total_before = sum(_mesh_tris(o) for o in bpy.data.objects if o.type == "MESH" and not o.hide_render)
+    print(f"[export_hub_glb] TRIS_BEFORE={total_before}", flush=True)
+
     decimated_count = 0
     for obj in list(bpy.data.objects):
         if obj.type != "MESH" or obj.hide_render:
@@ -287,6 +380,7 @@ def _bake_modifiers_and_decimate(scene):
         bpy.context.view_layer.objects.active = obj
         try:
             bpy.ops.object.modifier_apply(modifier=mod.name)
+            obj.data.validate(verbose=False)
             decimated_count += 1
         except Exception as exc:
             print(f"[export_hub_glb] WARN: decimate failed on {obj.name}: {exc}", flush=True)
@@ -295,35 +389,8 @@ def _bake_modifiers_and_decimate(scene):
 
     bpy.ops.object.select_all(action="DESELECT")
     total_after = sum(_mesh_tris(o) for o in bpy.data.objects if o.type == "MESH" and not o.hide_render)
-    print(f"[export_hub_glb] Modifiers baked={converted}, decimated={decimated_count}, TRIS_AFTER={total_after}", flush=True)
+    print(f"[export_hub_glb] Decimated={decimated_count}, TRIS_AFTER={total_after}", flush=True)
     return total_after
-
-
-def _ensure_box_uv(obj, uv_name="UVMap", uv_scale=1.0):
-    mesh = obj.data
-    if len(mesh.uv_layers) == 0:
-        uv_layer = mesh.uv_layers.new(name=uv_name)
-    else:
-        uv_layer = mesh.uv_layers[0]
-        return uv_layer
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    uv_l = bm.loops.layers.uv.verify()
-    for f in bm.faces:
-        n = f.normal
-        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
-        for lp in f.loops:
-            co = lp.vert.co
-            if ax >= ay and ax >= az:
-                u, v = co.y, co.z
-            elif ay >= ax and ay >= az:
-                u, v = co.x, co.z
-            else:
-                u, v = co.x, co.y
-            lp[uv_l].uv = (u * uv_scale, v * uv_scale)
-    bm.to_mesh(mesh)
-    bm.free()
-    return mesh.uv_layers[0]
 
 
 def _make_single_user_for_objects(objs):
@@ -331,12 +398,8 @@ def _make_single_user_for_objects(objs):
     cloned = 0
     for obj in objs:
         if obj.data.name in seen or obj.data.users > 1:
-            if obj.data.name in seen:
-                obj.data = obj.data.copy()
-                cloned += 1
-            elif obj.data.users > 1:
-                obj.data = obj.data.copy()
-                cloned += 1
+            obj.data = obj.data.copy()
+            cloned += 1
         seen.add(obj.data.name)
     return cloned
 
@@ -356,6 +419,19 @@ def _is_skip_lm_object(obj, dynamic_names):
     return False
 
 
+def _classify_lm_group(obj):
+    cname = _collection_name_of(obj)
+    if cname == "Architecture":
+        if obj.name.startswith(ARCH_MAIN_PREFIXES):
+            return "arch_main"
+        return "arch_trim"
+    if cname in ("Furniture", "Props"):
+        if obj.name.startswith(FURN_HERO_PREFIXES):
+            return "furn_hero"
+        return "furn_props"
+    return None
+
+
 def _linear_to_srgb(arr):
     c = np.clip(arr, 0.0, 1.0)
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1.0 / 2.4) - 0.055)
@@ -366,91 +442,7 @@ def _srgb_to_linear(arr):
     return np.where(c <= 0.04045, c / 12.92, np.power((c + 0.055) / 1.055, 2.4))
 
 
-def _save_rgba_webp(rgba_srgb, out_path, quality=84):
-    """Save HxWx4 sRGB float [0..1] array as WebP using Blender's image writer (falls back to PNG+sharp)."""
-    h, w, _ = rgba_srgb.shape
-    tmp_name = "_HubTmpExportImg"
-    old = bpy.data.images.get(tmp_name)
-    if old is not None:
-        bpy.data.images.remove(old)
-    img = bpy.data.images.new(name=tmp_name, width=w, height=h, alpha=False, float_buffer=False)
-    img.colorspace_settings.name = "sRGB"
-    # Blender pixel buffer is bottom-up
-    buf = np.ones((h, w, 4), dtype=np.float32)
-    buf[:, :, :3] = np.clip(rgba_srgb[:, :, :3], 0.0, 1.0)
-    img.pixels.foreach_set(buf.ravel())
-    img.update()
-
-    saved_webp = False
-    scene = bpy.context.scene
-    prev_fmt = scene.render.image_settings.file_format
-    prev_q = scene.render.image_settings.quality
-    try:
-        img.filepath_raw = out_path
-        img.file_format = "WEBP"
-        try:
-            scene.render.image_settings.file_format = "WEBP"
-            scene.render.image_settings.quality = int(quality)
-            img.save_render(out_path, scene=scene)
-            saved_webp = os.path.isfile(out_path) and os.path.getsize(out_path) > 0
-        except Exception:
-            img.save()
-            saved_webp = os.path.isfile(out_path) and os.path.getsize(out_path) > 0
-    except Exception as exc:
-        print(f"[export_hub_glb] WARN: direct WEBP save failed for {out_path}: {exc}", flush=True)
-    finally:
-        scene.render.image_settings.file_format = prev_fmt
-        scene.render.image_settings.quality = prev_q
-
-    if not saved_webp:
-        tmp_png = out_path + ".tmp.png"
-        img.filepath_raw = tmp_png
-        img.file_format = "PNG"
-        img.save()
-        node = shutil.which("node")
-        if node:
-            js = (
-                "import('sharp').then(async ({default:s}) => {"
-                f"await s({tmp_png!r}).webp({{quality:{int(quality)},effort:5}}).toFile({out_path!r});"
-                "})"
-            )
-            res = subprocess.run([node, "-e", js], capture_output=True, text=True)
-            if res.returncode == 0 and os.path.isfile(out_path):
-                os.remove(tmp_png)
-                saved_webp = True
-        if not saved_webp:
-            raise RuntimeError(f"Failed to encode WebP: {out_path}")
-
-    bpy.data.images.remove(img)
-    return os.path.getsize(out_path)
-
-
-def _save_lm_image_via_sharp_or_blender(lin_rgba, out_path, quality=84):
-    """Encode linear irradiance HxWx4 array (Blender bottom-up) scaled by LM_SCALE into sRGB WebP."""
-    h, w, _ = lin_rgba.shape
-    rgb_lin = np.nan_to_num(lin_rgba[:, :, :3], nan=0.0, posinf=LM_SCALE, neginf=0.0)
-    rgb_scaled = np.clip(rgb_lin / LM_SCALE, 0.0, 1.0)
-    rgb_srgb = _linear_to_srgb(rgb_scaled)
-
-    # Save via PNG + Blender WEBP / sharp, preserving exact sRGB values without view-transform!
-    tmp_name = "_HubTmpBakeOut"
-    old = bpy.data.images.get(tmp_name)
-    if old is not None:
-        bpy.data.images.remove(old)
-    img = bpy.data.images.new(name=tmp_name, width=w, height=h, alpha=False, float_buffer=False)
-    img.colorspace_settings.name = "Non-Color"
-    buf = np.ones((h, w, 4), dtype=np.float32)
-    buf[:, :, :3] = np.clip(rgb_srgb, 0.0, 1.0)
-    img.pixels.foreach_set(buf.ravel())
-    img.update()
-
-    tmp_png = out_path + ".tmp.png"
-    img.filepath_raw = tmp_png
-    img.file_format = "PNG"
-    img.save()
-    bpy.data.images.remove(img)
-
-    # Prefer sharp for clean high-efficiency WebP encoding; fall back to PIL or Blender
+def _encode_png_to_webp(tmp_png, out_path, quality=88):
     node = shutil.which("node")
     if node:
         repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
@@ -465,7 +457,6 @@ def _save_lm_image_via_sharp_or_blender(lin_rgba, out_path, quality=84):
             return os.path.getsize(out_path)
         print(f"[export_hub_glb] WARN: sharp fallback ({res.stderr.strip()[:200]})", flush=True)
 
-    # Fallback: Blender raw image.save() as WEBP (no AgX view transform)
     tmp_img = bpy.data.images.load(tmp_png, check_existing=False)
     tmp_img.filepath_raw = out_path
     tmp_img.file_format = "WEBP"
@@ -476,30 +467,249 @@ def _save_lm_image_via_sharp_or_blender(lin_rgba, out_path, quality=84):
     return os.path.getsize(out_path)
 
 
+def _save_srgb_array_webp(rgba_srgb, out_path, quality=86):
+    h, w, _ = rgba_srgb.shape
+    tmp_name = "_HubTmpSrgbOut"
+    old = bpy.data.images.get(tmp_name)
+    if old is not None:
+        bpy.data.images.remove(old)
+    img = bpy.data.images.new(name=tmp_name, width=w, height=h, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    buf = np.ones((h, w, 4), dtype=np.float32)
+    buf[:, :, :3] = np.clip(rgba_srgb[:, :, :3], 0.0, 1.0)
+    img.pixels.foreach_set(buf.ravel())
+    img.update()
+    tmp_png = out_path + ".tmp.png"
+    img.filepath_raw = tmp_png
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    return _encode_png_to_webp(tmp_png, out_path, quality=quality)
+
+
+def _denoise_float_image_via_compositor(lin_rgba):
+    """Run Blender 5.3 OpenImageDenoise (HDR=True, Accurate) via isolated blank-scene CompositorNodeTree."""
+    h, w, _ = lin_rgba.shape
+    t0 = time.time()
+    tmp_in_name = "_HubTmpDenoiseIn"
+    old = bpy.data.images.get(tmp_in_name)
+    if old is not None:
+        bpy.data.images.remove(old)
+    img_in = bpy.data.images.new(name=tmp_in_name, width=w, height=h, alpha=False, float_buffer=True)
+    img_in.colorspace_settings.name = "Non-Color"
+    clean_in = np.ones((h, w, 4), dtype=np.float32)
+    clean_in[:, :, :3] = np.nan_to_num(lin_rgba[:, :, :3], nan=0.0, posinf=LM_SCALE * 4.0, neginf=0.0)
+    img_in.pixels.foreach_set(clean_in.ravel())
+    img_in.update()
+
+    tmp_sc = bpy.data.scenes.new("_HubTmpDenoiseScene")
+    tmp_sc.render.engine = "BLENDER_WORKBENCH"
+    tmp_sc.render.resolution_x = w
+    tmp_sc.render.resolution_y = h
+    tmp_sc.render.resolution_percentage = 100
+    tmp_sc.render.use_compositing = True
+    tmp_sc.render.use_sequencer = False
+    tmp_sc.render.image_settings.file_format = "OPEN_EXR"
+    tmp_sc.render.image_settings.color_depth = "32"
+    tmp_sc.render.image_settings.color_mode = "RGBA"
+    tmp_sc.view_settings.view_transform = "Raw"
+
+    ng = bpy.data.node_groups.new("_HubTmpDenoiseComp", "CompositorNodeTree")
+    tmp_sc.compositing_node_group = ng
+    ng.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    n_in = ng.nodes.new("CompositorNodeImage")
+    n_in.image = img_in
+    n_dn = ng.nodes.new("CompositorNodeDenoise")
+    if "HDR" in n_dn.inputs:
+        n_dn.inputs["HDR"].default_value = True
+    if "Prefilter" in n_dn.inputs:
+        try:
+            n_dn.inputs["Prefilter"].default_value = "Accurate"
+        except Exception:
+            pass
+    n_out = ng.nodes.new("NodeGroupOutput")
+    ng.links.new(n_in.outputs["Image"], n_dn.inputs["Image"])
+    ng.links.new(n_dn.outputs["Image"], n_out.inputs["Image"])
+
+    fd, out_exr = tempfile.mkstemp(prefix="hub_dn_", suffix=".exr")
+    os.close(fd)
+    res_img = None
+    try:
+        tmp_sc.render.filepath = out_exr
+        bpy.ops.render.render(write_still=True, scene=tmp_sc.name)
+        res_img = bpy.data.images.load(out_exr, check_existing=False)
+        out_px = np.empty(w * h * 4, dtype=np.float32)
+        res_img.pixels.foreach_get(out_px)
+        out_px = out_px.reshape((h, w, 4))
+        std_b = float(np.std(clean_in[:, :, 0]))
+        std_a = float(np.std(out_px[:, :, 0]))
+        print(f"[export_hub_glb] OIDN denoised {w}x{h} in {time.time() - t0:.1f}s (std {std_b:.3f} -> {std_a:.3f})", flush=True)
+        return out_px
+    finally:
+        if res_img is not None:
+            bpy.data.images.remove(res_img)
+        bpy.data.scenes.remove(tmp_sc)
+        bpy.data.node_groups.remove(ng)
+        bpy.data.images.remove(img_in)
+        if os.path.isfile(out_exr):
+            os.remove(out_exr)
+
+
+def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=64):
+    """Render true 360° Cycles-HIP interior HDRI probe for realistic floor/metal/mirror reflections in Three.js."""
+    t0 = time.time()
+    door_pivot = bpy.data.objects.get("Door_Pivot")
+    prev_door_rot = door_pivot.rotation_euler.copy() if door_pivot is not None else None
+    if door_pivot is not None:
+        # Open door so warm hallway bounce & sconces appear naturally inside the reflection probe
+        door_pivot.rotation_euler = (0.0, 0.0, math.radians(98.0))
+        bpy.context.view_layer.update()
+
+    cam_data = bpy.data.cameras.new("_TmpRoomProbeCam_Data")
+    cam_data.type = "PANO"
+    cam_data.panorama_type = "EQUIRECTANGULAR"
+    cam_data.clip_start = 0.05
+    cam_data.clip_end = 60.0
+    cam_obj = bpy.data.objects.new("_TmpRoomProbeCam", cam_data)
+    cam_obj.location = (0.12, 2.25, 1.25)
+    # Look toward +X in Blender -> u=0.50 (+X desk/bar), u=0.25 (+Y bookshelf), u=0.75 (-Y hall), u=0/1 (-X window)
+    cam_obj.rotation_euler = (math.pi * 0.5, 0.0, -math.pi * 0.5)
+    scene.collection.objects.link(cam_obj)
+
+    prev_cam = scene.camera
+    prev_rx = scene.render.resolution_x
+    prev_ry = scene.render.resolution_y
+    prev_pct = scene.render.resolution_percentage
+    prev_fmt = scene.render.image_settings.file_format
+    prev_depth = scene.render.image_settings.color_depth
+    prev_mode = scene.render.image_settings.color_mode
+    prev_vt = scene.view_settings.view_transform
+    prev_look = scene.view_settings.look
+    prev_samples = scene.cycles.samples
+
+    fd, out_exr = tempfile.mkstemp(prefix="hub_room_probe_", suffix=".exr")
+    os.close(fd)
+    probe_img = None
+    try:
+        scene.camera = cam_obj
+        scene.render.resolution_x = width
+        scene.render.resolution_y = height
+        scene.render.resolution_percentage = 100
+        scene.render.image_settings.file_format = "OPEN_EXR"
+        scene.render.image_settings.color_depth = "32"
+        scene.render.image_settings.color_mode = "RGBA"
+        scene.view_settings.view_transform = "Raw"
+        scene.view_settings.look = "None"
+        scene.cycles.samples = int(samples)
+        scene.cycles.use_denoising = True
+        try:
+            scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+            scene.cycles.denoising_prefilter = "ACCURATE"
+        except Exception:
+            pass
+        scene.render.filepath = out_exr
+        bpy.ops.render.render(write_still=True)
+
+        probe_img = bpy.data.images.load(out_exr, check_existing=False)
+        px = np.empty(width * height * 4, dtype=np.float32)
+        probe_img.pixels.foreach_get(px)
+        px = px.reshape((height, width, 4))
+        rgb_lin = np.nan_to_num(px[:, :, :3], nan=0.0, posinf=ROOM_HDR_MAX, neginf=0.0)
+        p50 = float(np.percentile(rgb_lin, 50))
+        p99 = float(np.percentile(rgb_lin, 99))
+        print(f"[export_hub_glb] Interior HDRI rendered in {time.time() - t0:.1f}s (p50={p50:.3f} p99={p99:.3f} max={float(rgb_lin.max()):.2f})", flush=True)
+
+        # HDR-encoded WebP: encoded = (linear / ROOM_HDR_MAX) ^ (1 / 2.4)
+        enc = np.power(np.clip(rgb_lin / ROOM_HDR_MAX, 0.0, 1.0), 1.0 / 2.4)
+        rgba = np.ones((height, width, 4), dtype=np.float32)
+        rgba[:, :, :3] = enc
+        fsize = _save_srgb_array_webp(rgba, out_path, quality=92)
+        print(f"[export_hub_glb] Saved {os.path.basename(out_path)} ({fsize / 1024:.1f} KB)", flush=True)
+        return fsize
+    finally:
+        if probe_img is not None:
+            bpy.data.images.remove(probe_img)
+        scene.camera = prev_cam
+        scene.render.resolution_x = prev_rx
+        scene.render.resolution_y = prev_ry
+        scene.render.resolution_percentage = prev_pct
+        scene.render.image_settings.file_format = prev_fmt
+        scene.render.image_settings.color_depth = prev_depth
+        scene.render.image_settings.color_mode = prev_mode
+        scene.view_settings.view_transform = prev_vt
+        try:
+            scene.view_settings.look = prev_look
+        except Exception:
+            pass
+        scene.cycles.samples = prev_samples
+        bpy.data.objects.remove(cam_obj, do_unlink=True)
+        bpy.data.cameras.remove(cam_data)
+        if door_pivot is not None and prev_door_rot is not None:
+            door_pivot.rotation_euler = prev_door_rot
+            bpy.context.view_layer.update()
+        if os.path.isfile(out_exr):
+            os.remove(out_exr)
+
+
+def _export_sunset_env(scene, out_path, width=512, height=256):
+    """Export warm, non-blown-out sunset sky equirectangular map strictly for scene.background outside the window."""
+    env_img = None
+    if scene.world and scene.world.node_tree:
+        for n in scene.world.node_tree.nodes:
+            if n.type == "TEX_ENVIRONMENT" and n.image is not None:
+                env_img = n.image
+                break
+    if env_img is None:
+        yy = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
+        top = np.array([0.24, 0.30, 0.50], dtype=np.float32)
+        hor = np.array([0.96, 0.58, 0.28], dtype=np.float32)
+        bot = np.array([0.14, 0.10, 0.08], dtype=np.float32)
+        rgb = np.where(yy[:, :, None] > 0.48, hor + (top - hor) * np.clip((yy[:, :, None] - 0.48) / 0.52, 0.0, 1.0), bot + (hor - bot) * np.clip(yy[:, :, None] / 0.48, 0.0, 1.0))
+        rgb = np.repeat(rgb, width, axis=1)
+        rgba = np.ones((height, width, 4), dtype=np.float32)
+        rgba[:, :, :3] = rgb
+    else:
+        sw, sh = env_img.size[0], env_img.size[1]
+        tmp_copy = env_img.copy()
+        tmp_copy.scale(width, height)
+        px = np.empty(width * height * 4, dtype=np.float32)
+        tmp_copy.pixels.foreach_get(px)
+        bpy.data.images.remove(tmp_copy)
+        px = px.reshape((height, width, 4))
+        rgb_lin = np.nan_to_num(px[:, :, :3], nan=0.0, posinf=4.0, neginf=0.0)
+        # Warmer, richer golden-hour sky tone-map so the window view never blows out white
+        rgb_exp = np.maximum(rgb_lin, 0.0) * 0.52
+        rgb_tm = rgb_exp / (1.0 + rgb_exp * 0.85)
+        rgb_tm[:, :, 0] *= 1.08
+        rgb_tm[:, :, 2] *= 0.88
+        rgb_srgb = _linear_to_srgb(rgb_tm)
+        rgba = np.ones((height, width, 4), dtype=np.float32)
+        rgba[:, :, :3] = np.clip(rgb_srgb, 0.0, 1.0)
+        print(f"[export_hub_glb] Sunset sky from '{env_img.name}' ({sw}x{sh} -> {width}x{height})", flush=True)
+
+    return _save_srgb_array_webp(rgba, out_path, quality=84)
+
+
 def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path):
-    """Unwrap all objects in group onto UVMap_LM (index 1) and bake Cycles direct+indirect diffuse irradiance."""
+    """Unwrap group onto UVMap_LM (index 1), bake joined single-mesh Cycles irradiance, and denoise via OIDN."""
     if not objs:
         print(f"[export_hub_glb] WARN: lightmap group '{group_name}' has 0 objects", flush=True)
         return 0
     t0 = time.time()
     cloned = _make_single_user_for_objects(objs)
-    print(f"[export_hub_glb] Baking group '{group_name}': {len(objs)} objs (cloned {cloned} shared meshes), {lm_size}px @ {lm_samples}s", flush=True)
+    print(f"[export_hub_glb] Baking '{group_name}': {len(objs)} objs (cloned {cloned}), {lm_size}px @ {lm_samples}s", flush=True)
 
-    # Ensure UVMap (index 0) and UVMap_LM (index 1) exist cleanly on every object
     for obj in objs:
         _ensure_box_uv(obj, "UVMap", 1.0)
         uv_layers = obj.data.uv_layers
-        # Keep existing first UV map active_render=True for diffuse textures
-        uv0 = uv_layers[0]
-        uv0.active_render = True
+        uv_layers[0].active_render = True
         lm_uv = uv_layers.get("UVMap_LM")
         if lm_uv is None:
             lm_uv = uv_layers.new(name="UVMap_LM")
-        # Ensure UVMap_LM is at index 1 if more than 2 existed (rare)
         uv_layers.active = lm_uv
         obj["lightmapGroup"] = group_name
 
-    # Multi-object Edit Mode smart project + island pack for zero overlaps across the atlas
     t_uv = time.time()
     if bpy.context.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -510,22 +720,20 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
 
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.006, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
     try:
-        bpy.ops.uv.pack_islands(margin=0.005, rotate=True)
+        bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
     except TypeError:
-        bpy.ops.uv.pack_islands(margin=0.005)
+        bpy.ops.uv.pack_islands(margin=0.006)
     bpy.ops.object.mode_set(mode="OBJECT")
     print(f"[export_hub_glb] UV unwrap+pack '{group_name}' done in {time.time() - t_uv:.1f}s", flush=True)
 
-    # Create ONE joined temporary world-space duplicate so Cycles bakes & denoises ONCE instead of N times!
-    t_join = time.time()
+    # Single joined temporary world-space mesh -> 1x BVH pass
     temp_copies = []
     saved_hide = []
     for obj in objs:
         saved_hide.append((obj, obj.hide_render))
         dup_mesh = obj.data.copy()
-        # Normalize UV names on duplicate strictly to UV0 / UVMap_LM so join() never splits UVs
         if len(dup_mesh.uv_layers) >= 1:
             dup_mesh.uv_layers[0].name = "UV0"
         lm_l = dup_mesh.uv_layers.get("UVMap_LM")
@@ -545,13 +753,18 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
         bpy.ops.object.join()
     joined_obj = bpy.context.view_layer.objects.active
     joined_obj.name = f"_TMP_BAKE_JOINED_{group_name}"
+    joined_obj.data.validate(verbose=False)
+    uv_names = [u.name for u in joined_obj.data.uv_layers]
     if "UV0" in joined_obj.data.uv_layers:
         joined_obj.data.uv_layers["UV0"].active_render = True
     if "UVMap_LM" in joined_obj.data.uv_layers:
         joined_obj.data.uv_layers["UVMap_LM"].active = True
-    print(f"[export_hub_glb] Joined temp bake mesh '{group_name}' ({_mesh_tris(joined_obj)} tris) in {time.time() - t_join:.1f}s", flush=True)
+        lm_data = joined_obj.data.uv_layers["UVMap_LM"].data
+        if len(lm_data) > 0:
+            us = [d.uv[0] for d in lm_data]
+            vs = [d.uv[1] for d in lm_data]
+            print(f"[export_hub_glb] Joined '{group_name}' uvs={uv_names} lm_range=([{min(us):.3f},{max(us):.3f}],[{min(vs):.3f},{max(vs):.3f}]) polys={len(joined_obj.data.polygons)}", flush=True)
 
-    # Ensure float bake image exists
     bake_img_name = f"LM_{group_name}_Bake"
     old_img = bpy.data.images.get(bake_img_name)
     if old_img is not None:
@@ -560,12 +773,7 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     bake_img.colorspace_settings.name = "Non-Color"
     bake_img.pixels.foreach_set(np.zeros((lm_size * lm_size * 4,), dtype=np.float32))
 
-    # Inject temporary unlinked active bake image node into every material used by this group
-    mats = set()
-    for slot in joined_obj.material_slots:
-        if slot.material is not None and slot.material.node_tree is not None:
-            mats.add(slot.material)
-
+    mats = {slot.material for slot in joined_obj.material_slots if slot.material is not None and slot.material.node_tree is not None}
     temp_nodes = []
     for mat in mats:
         nt = mat.node_tree
@@ -578,39 +786,41 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
         nt.nodes.active = bnode
         temp_nodes.append((nt, bnode))
 
-    # Cycles bake settings: direct + indirect irradiance WITHOUT surface color!
     cy = scene.cycles
     cy.samples = int(lm_samples)
     cy.use_adaptive_sampling = True
-    cy.adaptive_threshold = 0.03
-    cy.use_denoising = True
-    try:
-        cy.denoiser = "OPENIMAGEDENOISE"
-        cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"
-        cy.denoising_prefilter = "ACCURATE"
-    except Exception:
-        pass
+    cy.adaptive_threshold = 0.02
+    cy.use_denoising = False  # Compositor OIDN runs cleanly once after bake
     cy.max_bounces = 6
     cy.diffuse_bounces = 4
     cy.glossy_bounces = 3
     cy.sample_clamp_indirect = 6.0
 
+    # Ensure bake runs cleanly in Cycles even after PANO HDRI render
+    scene.render.engine = "CYCLES"
     scene.render.bake.use_pass_direct = True
     scene.render.bake.use_pass_indirect = True
     scene.render.bake.use_pass_color = False
     scene.render.bake.use_clear = True
-    scene.render.bake.margin = 8
+    scene.render.bake.margin = 16
     scene.render.bake.margin_type = "EXTEND"
 
-    # Single-object bake = 1 BVH pass + 1 OIDN denoise pass!
+    # Also ensure every object in joined_obj stays visible in viewport & render and has valid bake node active
+    joined_obj.hide_render = False
+    joined_obj.hide_viewport = False
+    for mat in mats:
+        bnode = mat.node_tree.nodes.get(f"_TMP_BAKE_{group_name}")
+        if bnode is not None:
+            mat.node_tree.nodes.active = bnode
+            bnode.select = True
+
     t_bake = time.time()
     bpy.ops.object.select_all(action="DESELECT")
     joined_obj.select_set(True)
     bpy.context.view_layer.objects.active = joined_obj
     try:
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True, margin=8)
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True, margin=16)
     finally:
-        # Always restore original visibility and remove temp joined copy
         for obj, prev_h in saved_hide:
             obj.hide_render = prev_h
         joined_mesh = joined_obj.data
@@ -619,12 +829,10 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
             bpy.data.meshes.remove(joined_mesh)
     print(f"[export_hub_glb] Cycles bake '{group_name}' finished in {time.time() - t_bake:.1f}s", flush=True)
 
-    # Read linear irradiance pixels
     px = np.empty(lm_size * lm_size * 4, dtype=np.float32)
     bake_img.pixels.foreach_get(px)
     px = px.reshape((lm_size, lm_size, 4))
 
-    # Diagnostic stats
     lum = px[:, :, 0] * 0.2126 + px[:, :, 1] * 0.7152 + px[:, :, 2] * 0.0722
     nonzero = lum[lum > 1e-4]
     p50 = float(np.percentile(nonzero, 50)) if nonzero.size else 0.0
@@ -632,9 +840,13 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     cov = float(nonzero.size) / max(1, lum.size) * 100.0
     print(f"[export_hub_glb] Bake '{group_name}' stats: coverage={cov:.1f}% p50={p50:.3f} p95={p95:.3f} max={float(lum.max()):.3f}", flush=True)
 
-    fsize = _save_lm_image_via_sharp_or_blender(px, out_path, quality=84)
+    # Real OpenImageDenoise pass in HDR linear space before sRGB WebP encoding!
+    dn_px = _denoise_float_image_via_compositor(px)
+    rgb_scaled = np.clip(np.nan_to_num(dn_px[:, :, :3], nan=0.0, posinf=LM_SCALE, neginf=0.0) / LM_SCALE, 0.0, 1.0)
+    rgba_srgb = np.ones((lm_size, lm_size, 4), dtype=np.float32)
+    rgba_srgb[:, :, :3] = _linear_to_srgb(rgb_scaled)
+    fsize = _save_srgb_array_webp(rgba_srgb, out_path, quality=88)
 
-    # Remove temp bake nodes & image, restore UVMap as active + active_render
     for nt, bnode in temp_nodes:
         try:
             nt.nodes.remove(bnode)
@@ -650,84 +862,6 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     bpy.ops.object.select_all(action="DESELECT")
     print(f"[export_hub_glb] Saved {os.path.basename(out_path)} ({fsize / 1024:.1f} KB) in {time.time() - t0:.1f}s", flush=True)
     return fsize
-
-
-def _export_sunset_env(scene, out_path, width=512, height=256):
-    """Export compact sRGB equirectangular sunset environment map from the world HDRI."""
-    env_img = None
-    if scene.world and scene.world.use_nodes and scene.world.node_tree:
-        for n in scene.world.node_tree.nodes:
-            if n.type == "TEX_ENVIRONMENT" and n.image is not None:
-                env_img = n.image
-                break
-    if env_img is None:
-        # Procedural warm golden sunset fallback gradient
-        yy = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
-        top = np.array([0.26, 0.34, 0.56], dtype=np.float32)
-        hor = np.array([0.96, 0.66, 0.38], dtype=np.float32)
-        bot = np.array([0.16, 0.12, 0.10], dtype=np.float32)
-        rgb = np.where(yy[:, :, None] > 0.48, hor + (top - hor) * np.clip((yy[:, :, None] - 0.48) / 0.52, 0.0, 1.0), bot + (hor - bot) * np.clip(yy[:, :, None] / 0.48, 0.0, 1.0))
-        rgb = np.repeat(rgb, width, axis=1)
-        rgba = np.ones((height, width, 4), dtype=np.float32)
-        rgba[:, :, :3] = rgb
-    else:
-        sw, sh = env_img.size[0], env_img.size[1]
-        tmp_copy = env_img.copy()
-        tmp_copy.scale(width, height)
-        px = np.empty(width * height * 4, dtype=np.float32)
-        tmp_copy.pixels.foreach_get(px)
-        bpy.data.images.remove(tmp_copy)
-        px = px.reshape((height, width, 4))
-        rgb_lin = np.nan_to_num(px[:, :, :3], nan=0.0, posinf=4.0, neginf=0.0)
-        # Gentle Reinhard exposure tone-map for crisp LDR PMREM reflections
-        rgb_exp = np.maximum(rgb_lin, 0.0) * 0.85
-        rgb_tm = rgb_exp / (1.0 + rgb_exp * 0.55)
-        rgb_srgb = _linear_to_srgb(rgb_tm)
-        rgba = np.ones((height, width, 4), dtype=np.float32)
-        rgba[:, :, :3] = np.clip(rgb_srgb, 0.0, 1.0)
-        print(f"[export_hub_glb] Sunset env from '{env_img.name}' ({sw}x{sh} -> {width}x{height})", flush=True)
-
-    return _save_srgb_array_webp(rgba, out_path, quality=82)
-
-
-def _save_srgb_array_webp(rgba_srgb, out_path, quality=82):
-    h, w, _ = rgba_srgb.shape
-    tmp_name = "_HubTmpEnvOut"
-    old = bpy.data.images.get(tmp_name)
-    if old is not None:
-        bpy.data.images.remove(old)
-    img = bpy.data.images.new(name=tmp_name, width=w, height=h, alpha=False, float_buffer=False)
-    img.colorspace_settings.name = "Non-Color"
-    buf = np.ones((h, w, 4), dtype=np.float32)
-    buf[:, :, :3] = np.clip(rgba_srgb[:, :, :3], 0.0, 1.0)
-    img.pixels.foreach_set(buf.ravel())
-    img.update()
-    tmp_png = out_path + ".tmp.png"
-    img.filepath_raw = tmp_png
-    img.file_format = "PNG"
-    img.save()
-    bpy.data.images.remove(img)
-
-    node = shutil.which("node")
-    if node:
-        repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
-        js = (
-            "import('sharp').then(async ({default:s}) => {"
-            f"await s({tmp_png!r}).webp({{quality:{int(quality)},effort:5}}).toFile({out_path!r});"
-            "})"
-        )
-        res = subprocess.run([node, "-e", js], cwd=repo_root, capture_output=True, text=True)
-        if res.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
-            os.remove(tmp_png)
-            return os.path.getsize(out_path)
-    tmp_img = bpy.data.images.load(tmp_png, check_existing=False)
-    tmp_img.filepath_raw = out_path
-    tmp_img.file_format = "WEBP"
-    tmp_img.save()
-    bpy.data.images.remove(tmp_img)
-    if os.path.isfile(tmp_png):
-        os.remove(tmp_png)
-    return os.path.getsize(out_path)
 
 
 def _is_hero_image(img_name):
@@ -754,14 +888,14 @@ def _read_image_np(img, max_dim=None):
     return px.reshape((h, w, 4))
 
 
-def _make_packed_srgb_image(name, rgba_srgb):
+def _make_packed_image(name, rgba, colorspace="sRGB"):
     old = bpy.data.images.get(name)
     if old is not None:
         bpy.data.images.remove(old)
-    h, w, _ = rgba_srgb.shape
-    img = bpy.data.images.new(name=name, width=w, height=h, alpha=True, float_buffer=False)
-    img.colorspace_settings.name = "sRGB"
-    img.pixels.foreach_set(np.clip(rgba_srgb, 0.0, 1.0).astype(np.float32).ravel())
+    h, w, _ = rgba.shape
+    img = bpy.data.images.new(name=name, width=w, height=h, alpha=(colorspace == "sRGB"), float_buffer=False)
+    img.colorspace_settings.name = colorspace
+    img.pixels.foreach_set(np.clip(rgba, 0.0, 1.0).astype(np.float32).ravel())
     img.update()
     try:
         img.pack()
@@ -771,7 +905,6 @@ def _make_packed_srgb_image(name, rgba_srgb):
 
 
 def _eval_color_socket_constant(sock, depth=0):
-    """Best-effort constant RGBA evaluation for procedural Blender color chains (Noise/ValToRGB/Mix)."""
     if sock is None:
         return (0.7, 0.7, 0.7, 1.0)
     if not sock.is_linked or depth > 6:
@@ -792,8 +925,7 @@ def _eval_color_socket_constant(sock, depth=0):
         b = _eval_color_socket_constant(src.inputs.get("B"), depth + 1)
         fac_sock = src.inputs.get("Factor")
         fac = float(fac_sock.default_value) if (fac_sock and not fac_sock.is_linked) else 0.5
-        bt = getattr(src, "blend_type", "MIX")
-        if bt == "MULTIPLY":
+        if getattr(src, "blend_type", "MIX") == "MULTIPLY":
             return tuple(a[i] * (1.0 - fac) + (a[i] * b[i]) * fac if i < 3 else 1.0 for i in range(4))
         return tuple(a[i] * (1.0 - fac) + b[i] * fac for i in range(4))
     if src.type == "HUE_SAT":
@@ -808,7 +940,7 @@ def _find_upstream_tex_image(sock, depth=0):
     if n.type == "TEX_IMAGE" and n.image is not None:
         return n
     for inp in n.inputs:
-        if inp.is_linked and inp.name in ("Color", "A", "B", "Fac"):
+        if inp.is_linked and inp.name in ("Color", "A", "B", "Fac", "Value"):
             if n.type == "MIX" and inp.name == "B":
                 continue
             found = _find_upstream_tex_image(inp, depth + 1)
@@ -818,7 +950,6 @@ def _find_upstream_tex_image(sock, depth=0):
 
 
 def _eval_color_chain_on_image(sock, base_lin_rgb):
-    """Apply Mix(MULTIPLY/MIX), HueSat, and ColorRamp nodes from materials.py cleanly in linear space."""
     if sock is None or not sock.is_linked:
         return base_lin_rgb
     n = sock.links[0].from_node
@@ -829,14 +960,9 @@ def _eval_color_chain_on_image(sock, base_lin_rgb):
         sat = float(n.inputs["Saturation"].default_value)
         val = float(n.inputs["Value"].default_value)
         lum = (col[:, :, 0] * 0.2126 + col[:, :, 1] * 0.7152 + col[:, :, 2] * 0.0722)[:, :, None]
-        out = lum + (col - lum) * sat
-        return np.clip(out * val, 0.0, 1.0)
+        return np.clip((lum + (col - lum) * sat) * val, 0.0, 1.0)
     if n.type == "VALTORGB":
-        inp_sock = n.inputs.get("Fac")
-        if inp_sock and inp_sock.is_linked and inp_sock.links[0].from_node.type == "RGBTOBW":
-            bw = base_lin_rgb[:, :, 0] * 0.2126 + base_lin_rgb[:, :, 1] * 0.7152 + base_lin_rgb[:, :, 2] * 0.0722
-        else:
-            bw = base_lin_rgb[:, :, 0] * 0.2126 + base_lin_rgb[:, :, 1] * 0.7152 + base_lin_rgb[:, :, 2] * 0.0722
+        bw = base_lin_rgb[:, :, 0] * 0.2126 + base_lin_rgb[:, :, 1] * 0.7152 + base_lin_rgb[:, :, 2] * 0.0722
         els = sorted(n.color_ramp.elements, key=lambda e: e.position)
         pos = np.array([float(e.position) for e in els], dtype=np.float32)
         out = np.empty_like(base_lin_rgb)
@@ -845,17 +971,38 @@ def _eval_color_chain_on_image(sock, base_lin_rgb):
             out[:, :, ch] = np.interp(bw, pos, vals)
         return np.clip(out, 0.0, 1.0)
     if n.type == "MIX" and getattr(n, "data_type", "") == "RGBA":
-        a_sock = n.inputs.get("A")
-        b_sock = n.inputs.get("B")
-        f_sock = n.inputs.get("Factor")
+        a_sock, b_sock, f_sock = n.inputs.get("A"), n.inputs.get("B"), n.inputs.get("Factor")
         fac = float(f_sock.default_value) if (f_sock and not f_sock.is_linked) else 0.85
         a_img = _eval_color_chain_on_image(a_sock, base_lin_rgb) if (a_sock and a_sock.is_linked) else np.array(a_sock.default_value[:3], dtype=np.float32)[None, None, :]
         b_img = _eval_color_chain_on_image(b_sock, base_lin_rgb) if (b_sock and b_sock.is_linked) else np.array(b_sock.default_value[:3], dtype=np.float32)[None, None, :]
-        bt = getattr(n, "blend_type", "MIX")
-        if bt == "MULTIPLY":
+        if getattr(n, "blend_type", "MIX") == "MULTIPLY":
             return np.clip(a_img * (1.0 - fac) + (a_img * b_img) * fac, 0.0, 1.0)
         return np.clip(a_img * (1.0 - fac) + b_img * fac, 0.0, 1.0)
     return base_lin_rgb
+
+
+def _eval_scalar_chain_on_image(sock, raw_gray):
+    """Evaluate MATH (MULTIPLY/ADD) & MAP_RANGE chains on grayscale Roughness textures."""
+    if sock is None or not sock.is_linked:
+        return raw_gray
+    n = sock.links[0].from_node
+    if n.type == "TEX_IMAGE":
+        return raw_gray
+    if n.type == "MATH":
+        a = _eval_scalar_chain_on_image(n.inputs[0], raw_gray) if n.inputs[0].is_linked else float(n.inputs[0].default_value)
+        b = _eval_scalar_chain_on_image(n.inputs[1], raw_gray) if (len(n.inputs) > 1 and n.inputs[1].is_linked) else (float(n.inputs[1].default_value) if len(n.inputs) > 1 else 1.0)
+        if n.operation == "MULTIPLY":
+            return np.clip(a * b, 0.02, 1.0)
+        if n.operation == "ADD":
+            return np.clip(a + b, 0.02, 1.0)
+        return np.clip(a, 0.02, 1.0)
+    if n.type == "MAP_RANGE":
+        val = _eval_scalar_chain_on_image(n.inputs["Value"], raw_gray)
+        f0, f1 = float(n.inputs["From Min"].default_value), float(n.inputs["From Max"].default_value)
+        t0, t1 = float(n.inputs["To Min"].default_value), float(n.inputs["To Max"].default_value)
+        u = np.clip((val - f0) / max(1e-6, f1 - f0), 0.0, 1.0)
+        return np.clip(t0 + (t1 - t0) * u, 0.02, 1.0)
+    return raw_gray
 
 
 def _extract_uv_scale(tex_node):
@@ -863,8 +1010,7 @@ def _extract_uv_scale(tex_node):
         return None
     vec = tex_node.inputs.get("Vector")
     if vec and vec.is_linked and vec.links[0].from_node.type == "MAPPING":
-        mp = vec.links[0].from_node
-        sc = mp.inputs.get("Scale")
+        sc = vec.links[0].from_node.inputs.get("Scale")
         if sc is not None:
             return tuple(float(x) for x in sc.default_value)
     return None
@@ -875,8 +1021,7 @@ def _scale_image_inplace(img, max_dim):
     if w <= 0 or h <= 0 or max(w, h) <= max_dim:
         return
     scale = float(max_dim) / float(max(w, h))
-    nw = max(4, int(round(w * scale)))
-    nh = max(4, int(round(h * scale)))
+    nw, nh = max(4, int(round(w * scale))), max(4, int(round(h * scale)))
     try:
         img.scale(nw, nh)
     except Exception as exc:
@@ -884,7 +1029,6 @@ def _scale_image_inplace(img, max_dim):
 
 
 def _deduplicate_identical_images():
-    """Deduplicate identical packed images (same dims + pixel SHA256) without ever merging distinct images."""
     canonical = {}
     remapped = {}
     saved = 0
@@ -895,12 +1039,10 @@ def _deduplicate_identical_images():
         if w <= 0 or h <= 0:
             continue
         try:
-            # Sample full pixels via hash for exact equality check (fast for <=1k images)
             px = np.empty(w * h * 4, dtype=np.float32)
             img.pixels.foreach_get(px)
-            digest = hashlib.sha1(px[:: max(1, (w * h * 4) // 4096)].tobytes()).hexdigest()
             full_digest = hashlib.sha1(px.tobytes()).hexdigest()
-            key = (w, h, digest, full_digest)
+            key = (w, h, full_digest)
         except Exception:
             continue
         if key in canonical:
@@ -919,12 +1061,10 @@ def _deduplicate_identical_images():
 
 
 def _merge_static_group(scene, group_name, objs, lightmap_group=None):
-    """Join static meshes into a single draw-efficient multi-material mesh after bake & material flattening."""
     valid = [o for o in objs if o is not None and o.type == "MESH" and not o.hide_render and o.name in bpy.data.objects and len(o.data.polygons) > 0]
     if len(valid) <= 1:
         return valid
     t0 = time.time()
-    # Keep object world transforms cleanly while removing parents & normalizing UV layer names
     for o in valid:
         mw = o.matrix_world.copy()
         if o.data.users > 1:
@@ -940,7 +1080,6 @@ def _merge_static_group(scene, group_name, objs, lightmap_group=None):
             elif len(o.data.uv_layers) >= 2:
                 o.data.uv_layers[1].name = "UVMap_LM"
         else:
-            # Strip extra UV layers on non-lightmapped plants so join() stays clean
             while len(o.data.uv_layers) > 1:
                 o.data.uv_layers.remove(o.data.uv_layers[-1])
 
@@ -953,15 +1092,14 @@ def _merge_static_group(scene, group_name, objs, lightmap_group=None):
     bpy.ops.object.join()
     merged = bpy.context.view_layer.objects.active
     merged.name = group_name
+    merged.data.validate(verbose=False)
     if len(merged.data.uv_layers) >= 1:
         merged.data.uv_layers[0].active_render = True
         merged.data.uv_layers[0].active = True
     if lightmap_group is not None:
         merged["lightmapGroup"] = lightmap_group
-    else:
-        if "lightmapGroup" in merged:
-            del merged["lightmapGroup"]
-    # Move merged object into scene root collection so it exports cleanly
+    elif "lightmapGroup" in merged:
+        del merged["lightmapGroup"]
     if merged.name not in scene.collection.objects:
         for col in list(merged.users_collection):
             col.objects.unlink(merged)
@@ -971,8 +1109,7 @@ def _merge_static_group(scene, group_name, objs, lightmap_group=None):
 
 
 def _simplify_materials_for_gltf(tex_max=512):
-    """Flatten complex Blender shader nodes into crisp glTF-native Principled BSDF graphs AFTER baking."""
-    # Downscale raw images first (keeping hero textures up to 1024px)
+    """Flatten Blender nodes to glTF-native Principled BSDF preserving roughness maps & clearcoat."""
     resized_imgs = set()
     used_mats = {
         slot.material
@@ -983,7 +1120,7 @@ def _simplify_materials_for_gltf(tex_max=512):
     }
 
     for mat in sorted(used_mats, key=lambda m: m.name):
-        if not mat.use_nodes or not mat.node_tree:
+        if not mat.node_tree:
             continue
         nt = mat.node_tree
         bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -991,13 +1128,13 @@ def _simplify_materials_for_gltf(tex_max=512):
         if bsdf is None or out is None:
             continue
 
-        # Capture existing scalar properties before rebuilding minimal glTF node graph
         rough_val = float(bsdf.inputs["Roughness"].default_value) if "Roughness" in bsdf.inputs else 0.6
         metal_val = float(bsdf.inputs["Metallic"].default_value) if "Metallic" in bsdf.inputs else 0.0
+        coat_w = float(bsdf.inputs["Coat Weight"].default_value) if "Coat Weight" in bsdf.inputs else 0.0
+        coat_r = float(bsdf.inputs["Coat Roughness"].default_value) if "Coat Roughness" in bsdf.inputs else 0.25
         em_col = tuple(float(x) for x in bsdf.inputs["Emission Color"].default_value[:4]) if "Emission Color" in bsdf.inputs else (0.0, 0.0, 0.0, 1.0)
         em_str = float(bsdf.inputs["Emission Strength"].default_value) if "Emission Strength" in bsdf.inputs else 0.0
         em_linked = bool(bsdf.inputs["Emission Color"].is_linked) if "Emission Color" in bsdf.inputs else False
-        # Avoid Poly Haven unused default Emission Strength=1.0 blowing out dark leaves/pots!
         if not em_linked and em_col[0] < 0.02 and em_col[1] < 0.02 and em_col[2] < 0.02:
             em_str = 0.0
 
@@ -1010,16 +1147,14 @@ def _simplify_materials_for_gltf(tex_max=512):
             alpha_val = 0.34
         elif mat.name == "Mat_MirrorGlass":
             metal_val = 1.0
-            rough_val = 0.04
+            rough_val = 0.03
             alpha_val = 1.0
 
-        # Ensure Principled BSDF is directly connected to Output (fix MixShader translucent foliage / acrylic)
         if out.inputs["Surface"].is_linked and out.inputs["Surface"].links[0].from_node != bsdf:
             for lk in list(out.inputs["Surface"].links):
                 nt.links.remove(lk)
             nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
-        # Handle Base Color
         if bc_sock is not None and bc_sock.is_linked:
             src_node = bc_sock.links[0].from_node
             tex_node = _find_upstream_tex_image(bc_sock)
@@ -1035,17 +1170,12 @@ def _simplify_materials_for_gltf(tex_max=512):
                 target_max = 1024 if (_is_hero_image(img.name) or "wallpaper" in mat.name.lower() or "herringbone" in mat.name.lower()) else tex_max
                 raw_rgba = _read_image_np(img, max_dim=target_max)
                 if raw_rgba is not None:
-                    # Convert to linear if image is sRGB before evaluating Blender linear math nodes
-                    if img.colorspace_settings.name == "sRGB":
-                        lin_rgb = _srgb_to_linear(raw_rgba[:, :, :3])
-                    else:
-                        lin_rgb = raw_rgba[:, :, :3]
+                    lin_rgb = _srgb_to_linear(raw_rgba[:, :, :3]) if img.colorspace_settings.name == "sRGB" else raw_rgba[:, :, :3]
                     baked_lin = _eval_color_chain_on_image(bc_sock, lin_rgb)
-                    baked_srgb = _linear_to_srgb(baked_lin)
                     out_rgba = np.ones_like(raw_rgba)
-                    out_rgba[:, :, :3] = baked_srgb
+                    out_rgba[:, :, :3] = _linear_to_srgb(baked_lin)
                     out_rgba[:, :, 3] = raw_rgba[:, :, 3]
-                    flat_img = _make_packed_srgb_image(f"GLTF_BC_{mat.name}", out_rgba)
+                    flat_img = _make_packed_image(f"GLTF_BC_{mat.name}", out_rgba, colorspace="sRGB")
                     resized_imgs.add(flat_img.name)
                     new_tex = nt.nodes.new("ShaderNodeTexImage")
                     new_tex.image = flat_img
@@ -1065,7 +1195,6 @@ def _simplify_materials_for_gltf(tex_max=512):
                         nt.links.remove(lk)
                     bc_sock.default_value = c_avg
             else:
-                # Procedural noise/color mix -> evaluate constant average color cleanly
                 c_avg = _eval_color_socket_constant(bc_sock)
                 for lk in list(bc_sock.links):
                     nt.links.remove(lk)
@@ -1073,7 +1202,6 @@ def _simplify_materials_for_gltf(tex_max=512):
         elif bc_sock is not None:
             bc_sock.default_value = const_bc
 
-        # Handle Alpha for botanical cutout leaves (glTF MASK)
         alpha_sock = bsdf.inputs.get("Alpha")
         if mat.name == "Mat_LeafCannabisAlpha" and bc_sock is not None and bc_sock.is_linked:
             bc_tex = bc_sock.links[0].from_node
@@ -1114,8 +1242,56 @@ def _simplify_materials_for_gltf(tex_max=512):
                 except Exception:
                     pass
 
-        # Downscale linked Normal / Roughness / Metallic maps cleanly, drop procedural bump-only noise
-        for sock_name in ("Normal", "Roughness", "Metallic"):
+        # Preserve PBR Roughness maps including MATH / MAP_RANGE modifiers!
+        r_sock = bsdf.inputs.get("Roughness")
+        if r_sock is not None and r_sock.is_linked:
+            r_src = r_sock.links[0].from_node
+            if r_src.type in ("MATH", "MAP_RANGE"):
+                r_tex = _find_upstream_tex_image(r_sock)
+                if r_tex is not None and r_tex.image is not None:
+                    r_scale = _extract_uv_scale(r_tex)
+                    r_np = _read_image_np(r_tex.image, max_dim=min(tex_max, 512))
+                    if r_np is not None:
+                        gray = r_np[:, :, 0]
+                        if mat.name == "Mat_HerringboneOak":
+                            # Tuned oiled-oak sheen so indoor HDRI reflects like Cycles
+                            ev = np.clip(gray * 0.95, 0.16, 0.85)
+                        else:
+                            ev = _eval_scalar_chain_on_image(r_sock, gray)
+                        out_r = np.ones_like(r_np)
+                        out_r[:, :, 0] = out_r[:, :, 1] = out_r[:, :, 2] = ev
+                        r_img = _make_packed_image(f"GLTF_RG_{mat.name}", out_r, colorspace="Non-Color")
+                        resized_imgs.add(r_img.name)
+                        new_r = nt.nodes.new("ShaderNodeTexImage")
+                        new_r.image = r_img
+                        new_r.extension = r_tex.extension
+                        if r_scale is not None:
+                            tc = nt.nodes.new("ShaderNodeTexCoord")
+                            mp = nt.nodes.new("ShaderNodeMapping")
+                            mp.inputs["Scale"].default_value = r_scale
+                            nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+                            nt.links.new(mp.outputs["Vector"], new_r.inputs["Vector"])
+                        for lk in list(r_sock.links):
+                            nt.links.remove(lk)
+                        nt.links.new(new_r.outputs["Color"], r_sock)
+                    else:
+                        for lk in list(r_sock.links):
+                            nt.links.remove(lk)
+                else:
+                    for lk in list(r_sock.links):
+                        nt.links.remove(lk)
+            else:
+                r_tex = _find_upstream_tex_image(r_sock)
+                if r_tex is not None and r_tex.image is not None:
+                    if r_tex.image.name not in resized_imgs:
+                        cap = 256 if "candle" in r_tex.image.name.lower() else min(tex_max, 512)
+                        _scale_image_inplace(r_tex.image, cap)
+                        resized_imgs.add(r_tex.image.name)
+                else:
+                    for lk in list(r_sock.links):
+                        nt.links.remove(lk)
+
+        for sock_name in ("Normal", "Metallic"):
             sock = bsdf.inputs.get(sock_name)
             if sock is None or not sock.is_linked:
                 continue
@@ -1123,12 +1299,6 @@ def _simplify_materials_for_gltf(tex_max=512):
             if sock_name == "Normal" and src.type == "BUMP":
                 for lk in list(sock.links):
                     nt.links.remove(lk)
-                continue
-            if sock_name == "Roughness" and src.type == "MAP_RANGE":
-                # Keep simple scalar roughness (lightmap + env handle shading cleanly; saves huge GLB bytes)
-                for lk in list(sock.links):
-                    nt.links.remove(lk)
-                bsdf.inputs["Roughness"].default_value = float(src.inputs["To Min"].default_value) * 0.5 + float(src.inputs["To Max"].default_value) * 0.5
                 continue
             tx = _find_upstream_tex_image(sock)
             if tx is not None and tx.image is not None:
@@ -1140,17 +1310,23 @@ def _simplify_materials_for_gltf(tex_max=512):
                 for lk in list(sock.links):
                     nt.links.remove(lk)
 
-        # Restore clamped scalar properties
+        if mat.name == "Mat_HerringboneOak":
+            coat_w = 0.24
+            coat_r = 0.22
+
         if "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
             bsdf.inputs["Roughness"].default_value = rough_val
         if "Metallic" in bsdf.inputs and not bsdf.inputs["Metallic"].is_linked:
             bsdf.inputs["Metallic"].default_value = metal_val
+        if "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = coat_w
+        if "Coat Roughness" in bsdf.inputs:
+            bsdf.inputs["Coat Roughness"].default_value = coat_r
         if "Emission Strength" in bsdf.inputs:
             bsdf.inputs["Emission Strength"].default_value = min(em_str, 4.0)
         if "Emission Color" in bsdf.inputs and not em_linked and em_str > 0.0:
             bsdf.inputs["Emission Color"].default_value = em_col
 
-        # Drop Poly Haven emission image links that aren't true lights
         if mat.name.startswith(("potted_plant", "calathea", "fern", "pachira", "anthurium", "wicker", "ceramic_vase", "throw_pillows")):
             if "Emission Strength" in bsdf.inputs:
                 bsdf.inputs["Emission Strength"].default_value = 0.0
@@ -1202,47 +1378,62 @@ def main():
     _enable_cycles_hip(scene)
     _reset_scene_to_frame1(scene)
 
-    # 1) Optimize geometry (original materials & lights untouched for Cycles bake!)
-    total_tris = _bake_modifiers_and_decimate(scene)
+    # 1) Convert all 27 CURVEs -> MESH, apply all modifiers cleanly, then decimate
+    _convert_curves_and_apply_modifiers(scene)
+    total_tris = _decimate_meshes()
 
-    # 2) Partition static meshes into arch / furn lightmap groups
+    # 2) Render true 360° Cycles-HIP interior HDRI BEFORE flattening materials!
+    room_hdr_path = os.path.join(out_dir, "hub-env-room-hdr.webp")
+    room_hdr_bytes = _render_room_interior_hdri(scene, room_hdr_path, width=1024, height=512, samples=64) if not args.skip_bake else 0
+
+    # 3) Partition static meshes into 4 high-density lightmap groups
     dynamic_names = _collect_subtree_names(DYNAMIC_ROOT_NAMES)
-    arch_objs, furn_objs = [], []
+    lm_groups = {
+        "arch_main": [],
+        "arch_trim": [],
+        "furn_hero": [],
+        "furn_props": [],
+    }
     for obj in bpy.data.objects:
         if _is_skip_lm_object(obj, dynamic_names):
             continue
-        cname = _collection_name_of(obj)
-        if cname == "Architecture":
-            arch_objs.append(obj)
-        elif cname in ("Furniture", "Props"):
-            furn_objs.append(obj)
+        g = _classify_lm_group(obj)
+        if g in lm_groups:
+            lm_groups[g].append(obj)
 
-    lm_arch_path = os.path.join(out_dir, "hub-lm-arch.webp")
-    lm_furn_path = os.path.join(out_dir, "hub-lm-furn.webp")
-    lm_arch_bytes = lm_furn_bytes = 0
+    hero_samples = max(int(args.lm_samples), 128)
+    trim_samples = max(64, int(args.lm_samples))
+    lm_specs = [
+        ("arch_main", args.lm_size, hero_samples, "hub-lm-arch-main.webp"),
+        ("arch_trim", 1024, trim_samples, "hub-lm-arch-trim.webp"),
+        ("furn_hero", args.lm_size, hero_samples, "hub-lm-furn-hero.webp"),
+        ("furn_props", args.lm_size, trim_samples, "hub-lm-furn-props.webp"),
+    ]
+    lm_bytes_map = {}
     if not args.skip_bake:
-        lm_arch_bytes = _bake_lightmap_group(scene, "arch", arch_objs, args.lm_size, args.lm_samples, lm_arch_path)
-        lm_furn_bytes = _bake_lightmap_group(scene, "furn", furn_objs, args.lm_size, args.lm_samples, lm_furn_path)
+        for gname, gsize, gsamples, gfile in lm_specs:
+            lm_bytes_map[gname] = _bake_lightmap_group(scene, gname, lm_groups[gname], gsize, gsamples, os.path.join(out_dir, gfile))
     else:
         print("[export_hub_glb] Skipping Cycles bake (--skip-bake)", flush=True)
 
-    # 3) Export compact sunset HDRI environment BEFORE modifying world/materials
-    env_path = os.path.join(out_dir, "hub-env-sunset.webp")
-    env_bytes = _export_sunset_env(scene, env_path, width=512, height=256)
+    # 4) Export warm window sunset sky background map
+    env_sky_path = os.path.join(out_dir, "hub-env-sunset.webp")
+    env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=512, height=256)
 
-    # 4) Deduplicate images, flatten materials for glTF, merge static meshes per group & create anchor empties
+    # 5) Dedup images, flatten materials preserving roughness & clearcoat, merge static groups & add anchors
     _deduplicate_identical_images()
     _simplify_materials_for_gltf(tex_max=args.tex_max)
     plant_objs = [
         obj for obj in list(bpy.data.objects)
         if obj.type == "MESH" and not obj.hide_render and _collection_name_of(obj) == "Plants" and obj.name not in dynamic_names
     ]
-    _merge_static_group(scene, "Static_Arch_Merged", arch_objs, lightmap_group="arch")
-    _merge_static_group(scene, "Static_Furn_Merged", furn_objs, lightmap_group="furn")
+    _merge_static_group(scene, "Static_ArchMain_Merged", lm_groups["arch_main"], lightmap_group="arch_main")
+    _merge_static_group(scene, "Static_ArchTrim_Merged", lm_groups["arch_trim"], lightmap_group="arch_trim")
+    _merge_static_group(scene, "Static_FurnHero_Merged", lm_groups["furn_hero"], lightmap_group="furn_hero")
+    _merge_static_group(scene, "Static_FurnProps_Merged", lm_groups["furn_props"], lightmap_group="furn_props")
     _merge_static_group(scene, "Static_Plants_Merged", plant_objs, lightmap_group=None)
     _create_hub_anchors(scene)
 
-    # 5) Select only exportable objects (exclude cameras & lights)
     bpy.ops.object.select_all(action="DESELECT")
     mesh_count = 0
     for obj in bpy.data.objects:
@@ -1251,7 +1442,6 @@ def main():
             if obj.type == "MESH":
                 mesh_count += 1
 
-    # Verify required nodes exist
     expected_nodes = (
         list(DYNAMIC_ROOT_NAMES)
         + ["Turntable_Platter", "Bookshelf_Root"]
@@ -1281,13 +1471,17 @@ def main():
     )
 
     glb_bytes = os.path.getsize(glb_path)
-    total_mb = (glb_bytes + lm_arch_bytes + lm_furn_bytes + env_bytes) / 1048576.0
+    lm_total = sum(lm_bytes_map.values())
+    total_mb = (glb_bytes + lm_total + room_hdr_bytes + env_sky_bytes) / 1048576.0
     print(
         f"[export_hub_glb] DONE in {time.time() - t_start:.1f}s | "
         f"GLB_MB={glb_bytes / 1048576.0:.2f} | "
-        f"LM_ARCH_KB={lm_arch_bytes / 1024.0:.1f} | "
-        f"LM_FURN_KB={lm_furn_bytes / 1024.0:.1f} | "
-        f"ENV_KB={env_bytes / 1024.0:.1f} | "
+        f"LM_ARCH_MAIN_KB={lm_bytes_map.get('arch_main', 0) / 1024.0:.1f} | "
+        f"LM_ARCH_TRIM_KB={lm_bytes_map.get('arch_trim', 0) / 1024.0:.1f} | "
+        f"LM_FURN_HERO_KB={lm_bytes_map.get('furn_hero', 0) / 1024.0:.1f} | "
+        f"LM_FURN_PROPS_KB={lm_bytes_map.get('furn_props', 0) / 1024.0:.1f} | "
+        f"ENV_ROOM_KB={room_hdr_bytes / 1024.0:.1f} | "
+        f"ENV_SKY_KB={env_sky_bytes / 1024.0:.1f} | "
         f"TOTAL_MB={total_mb:.2f} | "
         f"TOTAL_TRIS={total_tris} | "
         f"MESH_COUNT={mesh_count} | "
