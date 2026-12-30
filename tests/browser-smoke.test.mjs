@@ -806,8 +806,19 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       }
     });
 
-    // 9) --channel dev: Staffel-2 WCAG contrast (>= 4.5:1 on .target-name & .story-toggle-btn) & 0 broken images across worlds 1 & 5
-    await t.test('DEV channel: Staffel-2 WCAG contrast >= 4.5:1 on .target-name & .story-toggle-btn and 0 broken images (worlds 1 & 5)', async () => {
+    // 9) --channel dev: Staffel-2 WCAG contrast (>= 4.5:1 on .target-name & .story-toggle-btn) & 0 broken images across first & latest world
+    await t.test('DEV channel: Staffel-2 WCAG contrast >= 4.5:1 on .target-name & .story-toggle-btn and 0 broken images (first & latest world)', async () => {
+      const gamingCfg = JSON.parse(
+        await fs.readFile(path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1', 'book.config.json'), 'utf8')
+      );
+      const firstWorld = gamingCfg.scenes?.[0];
+      const lastWorld = gamingCfg.scenes?.at(-1);
+      assert.ok(firstWorld && lastWorld && gamingCfg.scenes.length >= 2, 'Expected >= 2 scenes in herr-niemand-gaming-1');
+      const seenIntroIds = [
+        `herr-niemand-gaming-1:${firstWorld.id}`,
+        `herr-niemand-gaming-1:${lastWorld.id}`
+      ];
+
       let devBaseUrl = srv.baseUrl;
       if (!distIsDev) {
         tempDevDir = await fs.mkdtemp(path.join(os.tmpdir(), 'wb-smoke-dev-'));
@@ -825,20 +836,14 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       try {
         await page.setViewport({ width: 1280, height: 720 });
         const errs = attachErrorCollectors(page);
-        await page.evaluateOnNewDocument(() => {
+        await page.evaluateOnNewDocument((introIds) => {
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
           localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');
           localStorage.setItem('wimmelbuch_intro_seen', '1');
           localStorage.setItem('wimmelbuch_tutorial_coach_done', '1');
-          localStorage.setItem(
-            'wimmelbuch-seen-intros-v1',
-            JSON.stringify([
-              'herr-niemand-gaming-1:01-pilzkoenigreich-kart-stau',
-              'herr-niemand-gaming-1:05-drachenschrei-taverne-glitch-berg'
-            ])
-          );
-        });
+          localStorage.setItem('wimmelbuch-seen-intros-v1', JSON.stringify(introIds));
+        }, seenIntroIds);
 
         await page.goto(`${devBaseUrl}/?unlockAll=1`, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-gaming-1"]', { timeout: 8000 });
@@ -930,9 +935,12 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
         await page.click('#btn-book-start-resume');
         const w1 = await measureContrastAndHealth('Welt 1');
-        assert.match(w1.sceneTitle, /Pilzkönigreich/i);
+        assert.ok(
+          w1.sceneTitle.includes(firstWorld.title),
+          `Expected first world title "${firstWorld.title}", got "${w1.sceneTitle}"`
+        );
 
-        // Return to reader -> select World 5 (last dot) -> open World 5
+        // Return to reader -> select latest world (last dot) -> open latest world
         await page.click('#btn-back-overview');
         await page.waitForSelector('#book-reader-stage:not(.hidden) .book-page-dot', { timeout: 5000 });
         await page.evaluate(() => {
@@ -941,8 +949,11 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         });
         await page.waitForSelector('#btn-book-play-scene', { timeout: 5000 });
         await page.click('#btn-book-play-scene');
-        const w5 = await measureContrastAndHealth('Welt 5');
-        assert.match(w5.sceneTitle, /Drachenschrei/i);
+        const wLast = await measureContrastAndHealth(`Welt ${gamingCfg.scenes.length}`);
+        assert.ok(
+          wLast.sceneTitle.includes(lastWorld.title),
+          `Expected latest world title "${lastWorld.title}", got "${wLast.sceneTitle}"`
+        );
 
         assert.deepEqual(errs.pageErrors, []);
         assert.deepEqual(errs.consoleErrors, []);
