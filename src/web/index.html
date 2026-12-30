@@ -213,7 +213,7 @@
       <div class="boot-skip-hint hidden" id="boot-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
 
       <div class="room-door-screen hidden" id="room-door-screen" role="dialog" aria-modal="true" aria-label="Wohnungstür von Herr Niemand">
-        <img class="room-door-poster" id="room-door-poster" src="./assets/room-tour/door-poster-desktop.webp" alt="Wohnungstür von Herr Niemand">
+        <img class="room-door-poster" id="room-door-poster" alt="Wohnungstür von Herr Niemand">
         <div class="room-door-scrim" aria-hidden="true"></div>
         <div class="room-door-dock">
           <span class="room-door-badge">🏠 Wohnung von Herr Niemand</span>
@@ -221,6 +221,18 @@
           <button type="button" class="room-door-direct-btn" id="btn-room-enter-direct">Direkt ins Regal ›</button>
         </div>
       </div>
+      <script>
+        (function () {
+          if (!document.documentElement.classList.contains('room-door-boot')) return;
+          var img = document.getElementById('room-door-poster');
+          if (!img) return;
+          var isMobile = window.innerHeight > window.innerWidth;
+          img.setAttribute(
+            'src',
+            isMobile ? './assets/room-tour/door-poster-mobile.webp' : './assets/room-tour/door-poster-desktop.webp'
+          );
+        })();
+      </script>
 
       <div class="room-tour-stage hidden" id="room-tour-stage" aria-label="3D-Kamerafahrt">
         <video class="room-tour-video" id="room-tour-video" muted playsinline preload="metadata"></video>

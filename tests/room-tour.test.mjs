@@ -254,8 +254,12 @@ test('build-pages.mjs precaches room-tour.js, door posters & UI backdrops (not m
   assert.doesNotMatch(code, /precacheUrls\.add\([^)]*\.mp4/);
 });
 
-test('index.html wires door startscreen, room-tour video stage, and 3 room-tour settings rows', async () => {
+test('index.html wires door startscreen, lazy viewport-matched door-poster, room-tour video stage, and 3 room-tour settings rows', async () => {
   const html = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /<img[^>]*id="room-door-poster"[^>]*\ssrc=/i, 'room-door-poster must not eagerly load desktop poster');
+  assert.match(html, /classList\.contains\('room-door-boot'\)/);
+  assert.match(html, /door-poster-mobile\.webp/);
+  assert.match(html, /door-poster-desktop\.webp/);
   for (const id of [
     'room-door-screen',
     'room-door-poster',

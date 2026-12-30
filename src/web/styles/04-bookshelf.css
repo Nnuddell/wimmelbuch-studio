@@ -1,33 +1,3 @@
-/* Staffel-Umschalter (Staffel 1 vs. Staffel 2) */
-.season-switcher {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-
-.season-tab-btn {
-  flex: 1 1 auto;
-  min-width: fit-content;
-  border: 1px solid rgba(213, 171, 89, 0.35);
-  background: rgba(28, 21, 15, 0.78);
-  color: var(--apt-linen, #faf5ec);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.season-tab-btn.is-active {
-  background: linear-gradient(180deg, var(--apt-brass-bright, #ecd08e), var(--apt-brass, #d5ab59));
-  border-color: var(--apt-brass-bright, #ecd08e);
-  color: var(--apt-espresso, #261a11);
-  box-shadow: 0 4px 14px rgba(24, 16, 9, 0.32);
-}
-
 /* =====================================================================
  * Bücherregal-Hauptmenü — 1:1 im Stil des 3D-Stahl/Eichen/Walnuss-Regals
  * ===================================================================== */
@@ -397,7 +367,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
   align-items: flex-end;
   justify-content: flex-start;
   gap: 0;
-  padding: 12px clamp(8px, 1.2vw, 14px) 0;
+  padding: 14px clamp(8px, 1.2vw, 14px) 0;
   background: linear-gradient(180deg, rgba(255, 204, 120, 0.14) 0%, rgba(255, 198, 110, 0.04) 44%, rgba(16, 9, 4, 0.24) 100%);
   overflow-x: auto;
   overflow-y: visible;
@@ -407,7 +377,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
 #view-overview.is-cover-locked .shelf-bay {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 11px clamp(8px, 1.1vw, 14px) 0;
+  padding: 13px clamp(8px, 1.1vw, 14px) 0;
 }
 
 .shelf-bay.is-empty-bay {
@@ -489,7 +459,11 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
     0 0 0 1.5px var(--apt-brass-bright, #ecd08e),
     0 0 18px rgba(236, 208, 142, 0.48);
   z-index: 8;
-  outline: none;
+}
+
+.book-spine:focus-visible {
+  outline: 2px solid var(--apt-brass-bright, #ecd08e);
+  outline-offset: 2px;
 }
 
 .book-spine.is-active {
@@ -772,7 +746,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
 
 .book-spine-ribbon {
   position: absolute;
-  top: -10px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 4px;

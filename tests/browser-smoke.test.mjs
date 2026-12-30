@@ -2,10 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { parseByteRangeHeader } from '../src/web/room-tour.js';
+import { server as studioServer } from '../src/server.mjs';
 
+const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(PROJECT_ROOT, 'dist', 'pages');
@@ -28,7 +34,28 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
+async function findPlaywrightChromiumCandidates() {
+  const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright');
+  try {
+    const entries = await fs.readdir(cacheDir, { withFileTypes: true });
+    const revDirs = entries
+      .filter((e) => e.isDirectory() && e.name.startsWith('chromium-'))
+      .map((e) => e.name)
+      .sort()
+      .reverse();
+    const out = [];
+    for (const dir of revDirs) {
+      out.push(path.join(cacheDir, dir, 'chrome-linux64', 'chrome'));
+      out.push(path.join(cacheDir, dir, 'chrome-linux', 'chrome'));
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 async function findChromeExecutable() {
+  const playwrightCandidates = await findPlaywrightChromiumCandidates();
   const candidates = [
     process.env.CHROME_PATH,
     '/usr/bin/google-chrome',
@@ -39,7 +66,8 @@ async function findChromeExecutable() {
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    ...playwrightCandidates
   ].filter(Boolean);
 
   for (const c of candidates) {
@@ -68,8 +96,30 @@ async function startStaticServer(rootDir) {
       }
       const data = await fs.readFile(target);
       const ext = path.extname(target).toLowerCase();
+      const contentType = MIME[ext] || 'application/octet-stream';
+      const rangeHeader = req.headers.range;
+      if (rangeHeader) {
+        const range = parseByteRangeHeader(rangeHeader, data.length);
+        if (!range) {
+          res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
+          res.end();
+          return;
+        }
+        const chunk = data.subarray(range.start, range.end + 1);
+        res.writeHead(206, {
+          'Content-Type': contentType,
+          'Content-Range': `bytes ${range.start}-${range.end}/${data.length}`,
+          'Content-Length': String(chunk.length),
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'no-cache'
+        });
+        res.end(chunk);
+        return;
+      }
       res.writeHead(200, {
-        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Content-Type': contentType,
+        'Content-Length': String(data.length),
+        'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-cache'
       });
       res.end(data);
@@ -83,7 +133,11 @@ async function startStaticServer(rootDir) {
   return {
     server,
     baseUrl: `http://127.0.0.1:${port}`,
-    close: () => new Promise((resolve) => server.close(resolve))
+    close: () =>
+      new Promise((resolve) => {
+        server.closeAllConnections?.();
+        server.close(resolve);
+      })
   };
 }
 
@@ -117,16 +171,22 @@ async function collectHealth(page) {
   });
 }
 
-test('Headless browser responsive, UX, migration & offline PWA smoke suite on dist/pages', { timeout: 90000 }, async (t) => {
+test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & true-offline PWA smoke suite', { timeout: 120000 }, async (t) => {
   try {
     await fs.access(path.join(DIST_DIR, 'index.html'));
   } catch {
     throw new Error('dist/pages/index.html fehlt – bitte zuerst `npm run build` ausführen.');
   }
 
+  const distStaticMeta = JSON.parse(await fs.readFile(path.join(DIST_DIR, 'static-mode.json'), 'utf8'));
+  const distIsDev = distStaticMeta.channel === 'dev';
+
   const executablePath = await findChromeExecutable();
   const srv = await startStaticServer(DIST_DIR);
   let browser;
+  let tempDevDir = '';
+  let devSrv = null;
+
   try {
     browser = await puppeteer.launch({
       executablePath,
@@ -159,8 +219,11 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         try {
           await page.setViewport(vp);
           const errs = attachErrorCollectors(page);
+          const posterRequests = [];
+          page.on('request', (req) => {
+            if (req.url().includes('door-poster-')) posterRequests.push(req.url());
+          });
 
-          // Record whether #bookshelf-cabinet was EVER visible before #room-door-screen became visible
           await page.evaluateOnNewDocument(() => {
             window.__shelfFlashedBeforeDoor = false;
             window.__doorSeen = false;
@@ -187,6 +250,19 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
           await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
           await page.waitForSelector('#room-door-screen:not(.hidden)', { timeout: 8000 });
 
+          if (vp.isMobile) {
+            assert.equal(
+              posterRequests.some((u) => u.includes('door-poster-desktop.webp')),
+              false,
+              `Mobile portrait must not eagerly load desktop door poster (${posterRequests.join(', ')})`
+            );
+            assert.equal(
+              posterRequests.some((u) => u.includes('door-poster-mobile.webp')),
+              true,
+              'Mobile portrait should load mobile door poster when door boot is active'
+            );
+          }
+
           const flashCheck = await page.evaluate(() => ({
             flashed: Boolean(window.__shelfFlashedBeforeDoor),
             doorVisible: !document.getElementById('room-door-screen')?.classList.contains('hidden')
@@ -194,7 +270,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
           assert.equal(flashCheck.doorVisible, true);
           assert.equal(flashCheck.flashed, false, 'Bookshelf flashed before #room-door-screen');
 
-          // Click "Direkt ins Regal" and verify bookshelf renders cleanly
           await page.click('#btn-room-enter-direct');
           await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
           await new Promise((r) => setTimeout(r, 200));
@@ -211,8 +286,88 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       });
     }
 
-    // 2) Mobile Landscape 844x390: settings popover scrollability, book spread CTAs, Escape & fullscreen toggle
-    await t.test('Mobile Landscape 844x390: settings reachable, book spread CTAs visible, Escape closes modals', async () => {
+    // 2) Mobile Portrait 390x844: exact 343x570 reader frame, >=40px touch targets, lazy door poster on direct_shelf=1
+    await t.test('Mobile Portrait 390x844: 343x570 book reader, >=40px touch targets, no eager door-poster on direct_shelf=1', async () => {
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage();
+      try {
+        await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+        const errs = attachErrorCollectors(page);
+        const posterRequests = [];
+        page.on('request', (req) => {
+          if (req.url().includes('door-poster-')) posterRequests.push(req.url());
+        });
+        await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
+        });
+        await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-tutorial"]', { timeout: 8000 });
+
+        assert.equal(
+          posterRequests.some((u) => u.includes('door-poster-desktop.webp')),
+          false,
+          `direct_shelf=1 must not fetch door-poster-desktop.webp (${posterRequests.join(', ')})`
+        );
+        assert.equal(posterRequests.length, 0, `direct_shelf=1 must not fetch any door-poster (${posterRequests.join(', ')})`);
+
+        // Open tutorial book -> clear pointer hover & wait for bookPullOut animation -> check cover frame size 343x570 (+/- 1px)
+        await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
+        await page.mouse.move(1, 1);
+        await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
+        await page.evaluate(async () => {
+          const shell = document.querySelector('.book-reader-shell');
+          if (shell && typeof shell.getAnimations === 'function') {
+            await Promise.all(shell.getAnimations().map((a) => a.finished.catch(() => {})));
+          }
+        });
+        const coverRect = await page.$eval('#btn-book-open-cover', (el) => ({
+          width: el.offsetWidth,
+          height: el.offsetHeight
+        }));
+        assert.ok(Math.abs(coverRect.width - 343) <= 1, `Expected cover width ~343px, got ${coverRect.width}`);
+        assert.ok(Math.abs(coverRect.height - 570) <= 1, `Expected cover height ~570px, got ${coverRect.height}`);
+
+        // Open cover -> Intro page -> check spread board 343x570 (+/- 1px) & >=40px touch targets
+        await page.click('#btn-book-open-cover');
+        await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
+
+        const metrics = await page.evaluate(() => {
+          const board = document.querySelector('.book-spread-board')?.getBoundingClientRect();
+          const startBtn = document.getElementById('btn-book-start-resume')?.getBoundingClientRect();
+          const browseBtn = document.getElementById('btn-book-browse-worlds')?.getBoundingClientRect();
+          const dots = [...document.querySelectorAll('.book-page-dot')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { w: r.width, h: r.height };
+          });
+          return {
+            board: board ? { width: board.width, height: board.height } : null,
+            startBtn: startBtn ? { width: startBtn.width, height: startBtn.height } : null,
+            browseBtn: browseBtn ? { width: browseBtn.width, height: browseBtn.height } : null,
+            dots
+          };
+        });
+
+        assert.ok(metrics.board, 'spread board must exist');
+        assert.ok(Math.abs(metrics.board.width - 343) <= 1, `Expected reader width ~343px, got ${metrics.board.width}`);
+        assert.ok(Math.abs(metrics.board.height - 570) <= 1, `Expected reader height ~570px, got ${metrics.board.height}`);
+        assert.ok(metrics.startBtn && metrics.startBtn.height >= 40 && metrics.startBtn.width >= 40, `start-resume touch target < 40px: ${JSON.stringify(metrics.startBtn)}`);
+        assert.ok(metrics.browseBtn && metrics.browseBtn.height >= 40 && metrics.browseBtn.width >= 40, `browse-worlds touch target < 40px: ${JSON.stringify(metrics.browseBtn)}`);
+        assert.ok(metrics.dots.length >= 3, 'expected at least 3 page dots');
+        for (const d of metrics.dots) {
+          assert.ok(d.w >= 40 && d.h >= 40, `book-page-dot touch target < 40px: ${JSON.stringify(d)}`);
+        }
+
+        assert.deepEqual(errs.pageErrors, []);
+        assert.deepEqual(errs.consoleErrors, []);
+        assert.deepEqual(errs.httpErrors, []);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    // 3) Mobile Landscape 844x390: settings reachable, book spread CTAs visible, non-blocking info toast, Escape closes modals
+    await t.test('Mobile Landscape 844x390: settings reachable, non-blocking info toasts over #btn-book-browse-worlds, Escape closes modals', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
       try {
@@ -226,7 +381,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
         await new Promise((r) => setTimeout(r, 1700));
 
-        // Open Settings popover and verify fullscreen toggle + version label reachable via scroll
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden)', { timeout: 5000 });
 
@@ -239,8 +393,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
           const verRect = ver.getBoundingClientRect();
           const fsSupported = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
           return {
-            popBottom: popRect.bottom,
-            verBottom: verRect.bottom,
             verVisibleInsidePop: verRect.bottom <= popRect.bottom + 2 && verRect.bottom <= window.innerHeight + 2,
             hasFsBtn: Boolean(fsBtn),
             fsHidden: fsBtn ? fsBtn.classList.contains('hidden') : true,
@@ -253,34 +405,51 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
           assert.equal(settingsCheck.fsHidden, false, 'Fullscreen toggle should be visible when supported');
         }
 
-        // Open Backup modal from Settings, then press Escape to close Backup modal
         await page.click('#btn-backup-open');
         await page.waitForSelector('#backup-modal:not(.hidden)', { timeout: 5000 });
         await page.keyboard.press('Escape');
         await page.waitForSelector('#backup-modal.hidden', { timeout: 5000 });
 
-        // Re-open Settings and verify Escape closes Settings popover
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden)', { timeout: 5000 });
         await page.keyboard.press('Escape');
         await page.waitForSelector('#settings-popover.hidden', { timeout: 5000 });
 
-        // Open first unlocked book (Akte 00) -> Cover -> Intro spread -> Scene spread
+        // Open first unlocked book -> Cover -> Intro spread
         await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
         await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 5000 });
         await page.click('#btn-book-open-cover');
-        await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
+        await page.waitForSelector('#btn-book-browse-worlds', { timeout: 5000 });
 
-        const introCtaCheck = await page.evaluate(() => {
-          const btn1 = document.getElementById('btn-book-start-resume')?.getBoundingClientRect();
-          const btn2 = document.getElementById('btn-book-browse-worlds')?.getBoundingClientRect();
+        // Trigger a live info toast and verify elementFromPoint on #btn-book-browse-worlds hits the button, not the toast
+        const hitCheck = await page.evaluate(() => {
+          const container = document.getElementById('toast-container');
+          const toast = document.createElement('div');
+          toast.className = 'toast info';
+          toast.textContent = 'Info-Toast darf Buttons im Querformat nicht blockieren';
+          container.appendChild(toast);
+
+          const btn1 = document.getElementById('btn-book-start-resume');
+          const btn2 = document.getElementById('btn-book-browse-worlds');
+          const r1 = btn1.getBoundingClientRect();
+          const r2 = btn2.getBoundingClientRect();
+          const toastRect = toast.getBoundingClientRect();
+          const hitEl = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2);
+          const toastStyle = window.getComputedStyle(toast);
           return {
-            btn1Ok: Boolean(btn1 && btn1.top >= 0 && btn1.bottom <= window.innerHeight + 1),
-            btn2Ok: Boolean(btn2 && btn2.top >= 0 && btn2.bottom <= window.innerHeight + 1)
+            btn1Ok: r1.top >= 0 && r1.bottom <= window.innerHeight + 1,
+            btn2Ok: r2.top >= 0 && r2.bottom <= window.innerHeight + 1,
+            toastTopHalf: toastRect.top < window.innerHeight / 2,
+            toastPointerEvents: toastStyle.pointerEvents,
+            hitMatchesBrowseBtn: Boolean(hitEl && (hitEl === btn2 || btn2.contains(hitEl))),
+            hitId: hitEl?.id || hitEl?.className || ''
           };
         });
-        assert.equal(introCtaCheck.btn1Ok, true, 'Primary book CTA must stay inside 844x390 viewport');
-        assert.equal(introCtaCheck.btn2Ok, true, 'Browse worlds CTA must stay inside 844x390 viewport');
+        assert.equal(hitCheck.btn1Ok, true, 'Primary book CTA must stay inside 844x390 viewport');
+        assert.equal(hitCheck.btn2Ok, true, 'Browse worlds CTA must stay inside 844x390 viewport');
+        assert.equal(hitCheck.toastTopHalf, true, 'Landscape toast must sit in top half');
+        assert.equal(hitCheck.toastPointerEvents, 'none', 'Info toast must use pointer-events: none');
+        assert.equal(hitCheck.hitMatchesBrowseBtn, true, `elementFromPoint on #btn-book-browse-worlds hit "${hitCheck.hitId}" instead`);
 
         await page.click('#btn-book-browse-worlds');
         await page.waitForSelector('#btn-book-play-scene', { timeout: 5000 });
@@ -301,7 +470,7 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       }
     });
 
-    // 3) Boot 2-tap skip must NOT click through to underlying book
+    // 4) Boot 2-tap skip must NOT click through to underlying book
     await t.test('Boot 2-tap skip prevents click-through to book spine', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
@@ -319,7 +488,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
           return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
         });
 
-        // Two rapid taps directly on the tutorial book spine while boot is running
         await page.mouse.click(box.x, box.y);
         await new Promise((r) => setTimeout(r, 80));
         await page.mouse.click(box.x, box.y);
@@ -336,7 +504,7 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       }
     });
 
-    // 4) v2 -> v3 migration creates auto-backup, shows friendly notice, and restores cleanly
+    // 5) v2 -> v3 migration creates auto-backup, shows friendly notice, and restores cleanly
     await t.test('v2 to v3 migration creates WB1 auto-backup and restores via 1-click button', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
@@ -364,7 +532,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         assert.equal(migState.clearedProgress, null);
         assert.match(migState.toastText, /Neustart zur finalen Staffel 1/i);
 
-        // Open backup modal and restore automatically saved v2 backup
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden)');
         await page.click('#btn-backup-open');
@@ -379,7 +546,7 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       }
     });
 
-    // 5) Escape behavior: 1x Escape arms 2-tap skip in intro-comic (2nd closes); 1x Escape over Book Reader closes ONLY modal
+    // 6) Escape behavior: 1x Escape arms 2-tap skip in intro-comic (2nd closes); 1x Escape over Book Reader closes ONLY modal
     await t.test('Escape honors 2-tap skip in intro-comic and closes only topmost modal over open Book Reader', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
@@ -393,13 +560,11 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
 
-        // Open Story-Intro-Comic from Settings
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden)', { timeout: 5000 });
         await page.click('#btn-replay-intro');
         await page.waitForSelector('#intro-comic-overlay', { timeout: 5000 });
 
-        // 1st Escape MUST only arm 2-tap skip, NOT close overlay
         await page.keyboard.press('Escape');
         await new Promise((r) => setTimeout(r, 120));
         const afterFirstEsc = await page.evaluate(() => {
@@ -413,11 +578,9 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         assert.equal(afterFirstEsc.stillOpen, true, '1st Escape must keep #intro-comic-overlay open');
         assert.equal(afterFirstEsc.armed, true, '1st Escape must arm 2-tap skip button');
 
-        // 2nd Escape closes #intro-comic-overlay cleanly
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => !document.getElementById('intro-comic-overlay'), { timeout: 5000 });
 
-        // Open Book Reader, then open Backup modal over Book Reader
         await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
         await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 5000 });
         await page.evaluate(() => {
@@ -425,7 +588,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         });
         await page.waitForSelector('#backup-modal:not(.hidden)', { timeout: 5000 });
 
-        // 1st Escape MUST close ONLY #backup-modal and keep #book-reader-stage open
         await page.keyboard.press('Escape');
         await page.waitForSelector('#backup-modal.hidden', { timeout: 5000 });
         const readerStillOpen = await page.evaluate(
@@ -433,7 +595,6 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
         );
         assert.equal(readerStillOpen, true, '1st Escape must leave Book Reader open when closing topmost modal');
 
-        // 2nd Escape now closes Book Reader
         await page.keyboard.press('Escape');
         await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
 
@@ -445,43 +606,410 @@ test('Headless browser responsive, UX, migration & offline PWA smoke suite on di
       }
     });
 
-    // 6) Offline PWA: SW precache activates and bookshelf renders offline with 0 broken images
-    await t.test('Offline PWA renders bookshelf with 0 broken images after SW activation', async () => {
+    // 7) Room-Tour (0a4288b): Range/206 playback, hash-versioned MP4s (?v=...) incl. stand-up mapping, zero flash
+    await t.test('Room-Tour: Range/206 playback and hash-versioned MP4s (?v=...) incl. stand-up mapping', async () => {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
       try {
-        await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+        await page.setViewport({ width: 1280, height: 720 });
+        const errs = attachErrorCollectors(page);
+        const mp4Responses = [];
+        page.on('response', (res) => {
+          if (res.url().includes('.mp4')) {
+            mp4Responses.push({
+              url: res.url(),
+              status: res.status(),
+              contentRange: res.headers()['content-range'] || ''
+            });
+          }
         });
-        await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
 
-        // Wait for Service Worker registration & activation
+        await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+        await page.waitForSelector('#room-door-screen:not(.hidden)', { timeout: 8000 });
+
+        const mediaMap = await page.evaluate(() => window.__WIMMEL_MEDIA_VERSIONS__ || {});
+        for (const f of [
+          './assets/room-tour/room-tour-intro-desktop.mp4',
+          './assets/room-tour/room-tour-intro-mobile.mp4',
+          './assets/room-tour/room-tour-sit-desktop.mp4',
+          './assets/room-tour/room-tour-sit-mobile.mp4',
+          './assets/room-tour/room-tour-stand-desktop.mp4',
+          './assets/room-tour/room-tour-stand-mobile.mp4'
+        ]) {
+          assert.match(mediaMap[f] || '', /^[0-9a-f]{12}$/, `Missing 12-char media hash for ${f}`);
+        }
+
+        // Click "Eintreten" -> verify intro MP4 starts with ?v=<hash> and Range/206
+        await page.click('#btn-room-enter');
+        await page.waitForFunction(
+          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-intro-desktop.mp4?v='),
+          { timeout: 5000 }
+        );
+        await new Promise((r) => setTimeout(r, 350));
+
+        // 2-tap skip intro -> settle bookshelf
+        await page.keyboard.press('Escape');
+        await new Promise((r) => setTimeout(r, 80));
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-tutorial"]', { timeout: 6000 });
+
+        // Open book (triggers sit video with ?v=...) -> skip -> close book (triggers stand video with ?v=...)
+        await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
+        await page.waitForFunction(
+          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-sit-desktop.mp4?v='),
+          { timeout: 5000 }
+        );
+        await new Promise((r) => setTimeout(r, 200));
+        await page.keyboard.press('Escape');
+        await new Promise((r) => setTimeout(r, 80));
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 5000 });
+
+        await page.click('#btn-close-book-reader');
+        await page.waitForFunction(
+          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-stand-desktop.mp4?v='),
+          { timeout: 5000 }
+        );
+        await new Promise((r) => setTimeout(r, 250));
+        await page.keyboard.press('Escape');
+        await new Promise((r) => setTimeout(r, 80));
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
+
+        const has206 = mp4Responses.some((r) => r.status === 206 && r.contentRange.startsWith('bytes '));
+        assert.equal(has206, true, `Expected Range/206 response for room-tour MP4s, saw: ${JSON.stringify(mp4Responses)}`);
+        assert.equal(
+          mp4Responses.every((r) => /\?v=[0-9a-f]{12}/.test(r.url)),
+          true,
+          `Every room-tour MP4 request must carry ?v=<hash>: ${JSON.stringify(mp4Responses)}`
+        );
+        assert.deepEqual(errs.pageErrors, []);
+        assert.deepEqual(errs.httpErrors, []);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    // 8) True-Offline (MEDIA_CACHE v2): stale v1 cache deleted, visited ?v=<hash> world loads 8/8 tiles offline (server stopped!), unvisited shows thumb + offline toast, version.json not cached
+    await t.test('True-Offline MEDIA_CACHE v2: deletes v1 cache, serves 8/8 tiles with server stopped, shows thumb + toast for unvisited, never caches version.json', async () => {
+      const offlineSrv = await startStaticServer(DIST_DIR);
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage();
+      let offlineSrvClosed = false;
+      try {
+        await page.setViewport({ width: 1280, height: 720 });
+        const staleV1Name = distIsDev ? 'wimmelbuch-media-dev-v1' : 'wimmelbuch-media-v1';
+        const v2MediaName = distIsDev ? 'wimmelbuch-media-dev-v2' : 'wimmelbuch-media-v2';
+
+        // Step A: Visit static-mode.json first (same origin, before SW registration) to seed a stale v1 cache
+        await page.goto(`${offlineSrv.baseUrl}/static-mode.json`, { waitUntil: 'networkidle0' });
+        await page.evaluate(async (staleName) => {
+          const c = await caches.open(staleName);
+          await c.put('./stale-tile.webp', new Response('old'));
+          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
+          localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');
+          localStorage.setItem('wimmelbuch_intro_seen', '1');
+          localStorage.setItem('wimmelbuch_tutorial_coach_done', '1');
+          localStorage.setItem('wimmelbuch_unlocked_books', JSON.stringify(['herr-niemand-tutorial', 'herr-niemand']));
+          localStorage.setItem(
+            'wimmelbuch-seen-intros-v1',
+            JSON.stringify(['herr-niemand:01-flohmarkt', 'herr-niemand:02-bahnhof-delay'])
+          );
+        }, staleV1Name);
+
+        // Step B: Navigate to app -> SW installs & activates -> deletes stale v1 cache
+        await page.goto(offlineSrv.baseUrl, { waitUntil: 'networkidle0' });
         await page.evaluate(async () => {
           const reg = await navigator.serviceWorker.ready;
           if (!reg.active) throw new Error('SW not active');
         });
-        // Reload once online so SW controls the document
-        await page.reload({ waitUntil: 'networkidle0' });
-        await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
+        const cachesAfterActivate = await page.evaluate(() => caches.keys());
+        assert.equal(cachesAfterActivate.includes(staleV1Name), false, `Stale ${staleV1Name} cache must be deleted on SW activate`);
 
-        const errs = attachErrorCollectors(page);
+        // Step C: Reload once online so SW controls the page, open Band 1 Welt 1 (01-flohmarkt) and wait for 8/8 versioned tiles in MEDIA_CACHE v2
+        await page.reload({ waitUntil: 'networkidle0' });
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand"]', { timeout: 8000 });
+        await page.click('.book-spine[data-book-id="herr-niemand"]');
+        await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
+        await page.click('#btn-book-open-cover');
+        await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
+        await page.click('#btn-book-start-resume');
+        await page.waitForSelector('#view-search.active #scene-title', { timeout: 8000 });
+        await page.waitForFunction(
+          async (cacheName) => {
+            const c = await caches.open(cacheName);
+            const keys = await c.keys();
+            const tiles = keys.filter((k) => k.url.includes('/01-flohmarkt/tiles/') && /\?v=[0-9a-f]{12}/.test(k.url));
+            return tiles.length === 8;
+          },
+          { timeout: 12000 },
+          v2MediaName
+        );
+
+        // Verify version.json is never stored in any cache
+        const versionJsonCached = await page.evaluate(async () => {
+          const names = await caches.keys();
+          for (const n of names) {
+            const c = await caches.open(n);
+            const keys = await c.keys();
+            if (keys.some((k) => k.url.includes('version.json'))) return n;
+          }
+          return '';
+        });
+        assert.equal(versionJsonCached, '', `version.json must never be cached (found in ${versionJsonCached})`);
+
+        // Step D: TRUE OFFLINE — shut down HTTP server completely AND enable offline mode!
+        await offlineSrv.close();
+        offlineSrvClosed = true;
         await page.setOfflineMode(true);
-        await page.reload({ waitUntil: 'networkidle0' });
-        await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
-        await new Promise((r) => setTimeout(r, 300));
 
-        const health = await collectHealth(page);
-        assert.deepEqual(errs.pageErrors, []);
-        assert.deepEqual(health.brokenImgs, [], `Broken offline images: ${health.brokenImgs.join(', ')}`);
-        assert.ok(health.visibleImgCount >= 0);
+        const offlineTileOk = [];
+        const offlineThumbOk = [];
+        page.on('response', (res) => {
+          if (res.status() === 200 && res.url().includes('/01-flohmarkt/tiles/') && /\?v=[0-9a-f]{12}/.test(res.url())) {
+            offlineTileOk.push(res.url());
+          }
+          if (res.status() === 200 && res.url().includes('/02-bahnhof-delay/thumb.webp')) {
+            offlineThumbOk.push(res.url());
+          }
+        });
+
+        // Reload app completely offline -> open visited world 01-flohmarkt -> 8/8 versioned tiles load from MEDIA_CACHE v2!
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand"]', { timeout: 8000 });
+        await page.click('.book-spine[data-book-id="herr-niemand"]');
+        await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
+        await page.click('#btn-book-open-cover');
+        await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
+        await page.click('#btn-book-start-resume');
+        await page.waitForFunction(
+          () => document.getElementById('scene-title')?.textContent?.includes('Flohmarkt'),
+          { timeout: 8000 }
+        );
+        await new Promise((r) => setTimeout(r, 600));
+        assert.equal(offlineTileOk.length, 8, `Expected 8/8 tiles loaded offline for visited world, got ${offlineTileOk.length}`);
+        const toastAfterVisited = await page.evaluate(() => document.getElementById('toast-container')?.textContent || '');
+        assert.equal(toastAfterVisited.includes('offline'), false, `Visited cached world must not trigger offline error toast: ${toastAfterVisited}`);
+
+        // Switch to unvisited world 02-bahnhof-delay offline -> thumb.webp serves 200 from SHELL_CACHE + offline toast!
+        await page.click('#btn-next-scene');
+        await page.waitForFunction(
+          () => (document.getElementById('toast-container')?.textContent || '').includes('offline'),
+          { timeout: 8000 }
+        );
+        assert.ok(offlineThumbOk.length >= 1, 'Unvisited scene must still serve precached thumb.webp offline');
       } finally {
         await page.setOfflineMode(false).catch(() => {});
         await ctx.close();
+        if (!offlineSrvClosed) await offlineSrv.close();
+      }
+    });
+
+    // 9) --channel dev: Staffel-2 WCAG contrast (>= 4.5:1 on .target-name & .story-toggle-btn) & 0 broken images across first & latest world
+    await t.test('DEV channel: Staffel-2 WCAG contrast >= 4.5:1 on .target-name & .story-toggle-btn and 0 broken images (first & latest world)', async () => {
+      const gamingCfg = JSON.parse(
+        await fs.readFile(path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1', 'book.config.json'), 'utf8')
+      );
+      const firstWorld = gamingCfg.scenes?.[0];
+      const lastWorld = gamingCfg.scenes?.at(-1);
+      assert.ok(firstWorld && lastWorld && gamingCfg.scenes.length >= 2, 'Expected >= 2 scenes in herr-niemand-gaming-1');
+      const seenIntroIds = [
+        `herr-niemand-gaming-1:${firstWorld.id}`,
+        `herr-niemand-gaming-1:${lastWorld.id}`
+      ];
+
+      let devBaseUrl = srv.baseUrl;
+      if (!distIsDev) {
+        tempDevDir = await fs.mkdtemp(path.join(os.tmpdir(), 'wb-smoke-dev-'));
+        await execFileAsync(
+          process.execPath,
+          [path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), '--channel', 'dev', '--out', tempDevDir],
+          { cwd: PROJECT_ROOT }
+        );
+        devSrv = await startStaticServer(tempDevDir);
+        devBaseUrl = devSrv.baseUrl;
+      }
+
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage();
+      try {
+        await page.setViewport({ width: 1280, height: 720 });
+        const errs = attachErrorCollectors(page);
+        await page.evaluateOnNewDocument((introIds) => {
+          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
+          localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');
+          localStorage.setItem('wimmelbuch_intro_seen', '1');
+          localStorage.setItem('wimmelbuch_tutorial_coach_done', '1');
+          localStorage.setItem('wimmelbuch-seen-intros-v1', JSON.stringify(introIds));
+        }, seenIntroIds);
+
+        await page.goto(`${devBaseUrl}/?unlockAll=1`, { waitUntil: 'networkidle0' });
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-gaming-1"]', { timeout: 8000 });
+
+        const measureContrastAndHealth = async (worldLabel) => {
+          await page.waitForSelector('#view-search.active .target-name', { timeout: 8000 });
+          await new Promise((r) => setTimeout(r, 350));
+
+          const contrast = await page.evaluate(() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1;
+            canvas.height = 1;
+            const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+            const parseColor = (str) => {
+              const raw = String(str || '').trim();
+              if (!raw || raw === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+              ctx2d.clearRect(0, 0, 1, 1);
+              ctx2d.fillStyle = raw;
+              ctx2d.fillRect(0, 0, 1, 1);
+              const d = ctx2d.getImageData(0, 0, 1, 1).data;
+              return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+            };
+            const blend = (fg, bg) => {
+              const a = fg.a;
+              return {
+                r: fg.r * a + bg.r * (1 - a),
+                g: fg.g * a + bg.g * (1 - a),
+                b: fg.b * a + bg.b * (1 - a),
+                a: 1
+              };
+            };
+            const effectiveBg = (el) => {
+              const layers = [];
+              let cur = el;
+              while (cur && cur.nodeType === 1) {
+                const bg = parseColor(window.getComputedStyle(cur).backgroundColor);
+                if (bg && bg.a > 0) layers.push(bg);
+                cur = cur.parentElement;
+              }
+              let acc = { r: 255, g: 255, b: 255, a: 1 };
+              for (let i = layers.length - 1; i >= 0; i--) acc = blend(layers[i], acc);
+              return acc;
+            };
+            const relLum = ({ r, g, b }) => {
+              const lin = [r, g, b].map((c) => {
+                const s = c / 255;
+                return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+            };
+            const ratio = (el) => {
+              if (!el) return 0;
+              const fgRaw = parseColor(window.getComputedStyle(el).color);
+              const bg = effectiveBg(el);
+              const fg = fgRaw && fgRaw.a < 1 ? blend(fgRaw, bg) : fgRaw;
+              if (!fg) return 0;
+              const l1 = Math.max(relLum(fg), relLum(bg));
+              const l2 = Math.min(relLum(fg), relLum(bg));
+              return Number(((l1 + 0.05) / (l2 + 0.05)).toFixed(2));
+            };
+            const targetNameEl = document.querySelector('.target-name');
+            const storyBtnEl = document.getElementById('btn-toggle-story');
+            return {
+              sceneTitle: document.getElementById('scene-title')?.textContent || '',
+              targetNameRatio: ratio(targetNameEl),
+              storyToggleRatio: ratio(storyBtnEl),
+              paperVar: getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
+            };
+          });
+
+          assert.ok(
+            contrast.targetNameRatio >= 4.5,
+            `Season 2 (${worldLabel}: ${contrast.sceneTitle}) .target-name contrast must be >= 4.5:1, got ${contrast.targetNameRatio}:1`
+          );
+          assert.ok(
+            contrast.storyToggleRatio >= 4.5,
+            `Season 2 (${worldLabel}: ${contrast.sceneTitle}) .story-toggle-btn contrast must be >= 4.5:1, got ${contrast.storyToggleRatio}:1`
+          );
+
+          const health = await collectHealth(page);
+          assert.deepEqual(health.brokenImgs, [], `Broken images in Season 2 ${worldLabel}: ${health.brokenImgs.join(', ')}`);
+          return contrast;
+        };
+
+        // Open herr-niemand-gaming-1 -> World 1
+        await page.click('.book-spine[data-book-id="herr-niemand-gaming-1"]');
+        await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
+        await page.click('#btn-book-open-cover');
+        await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
+        await page.click('#btn-book-start-resume');
+        const w1 = await measureContrastAndHealth('Welt 1');
+        assert.ok(
+          w1.sceneTitle.includes(firstWorld.title),
+          `Expected first world title "${firstWorld.title}", got "${w1.sceneTitle}"`
+        );
+
+        // Return to reader -> select latest world (last dot) -> open latest world
+        await page.click('#btn-back-overview');
+        await page.waitForSelector('#book-reader-stage:not(.hidden) .book-page-dot', { timeout: 5000 });
+        await page.evaluate(() => {
+          const dots = [...document.querySelectorAll('#book-page-strip .book-page-dot')];
+          dots.at(-1)?.click();
+        });
+        await page.waitForSelector('#btn-book-play-scene', { timeout: 5000 });
+        await page.click('#btn-book-play-scene');
+        const wLast = await measureContrastAndHealth(`Welt ${gamingCfg.scenes.length}`);
+        assert.ok(
+          wLast.sceneTitle.includes(lastWorld.title),
+          `Expected latest world title "${lastWorld.title}", got "${wLast.sceneTitle}"`
+        );
+
+        assert.deepEqual(errs.pageErrors, []);
+        assert.deepEqual(errs.consoleErrors, []);
+        assert.deepEqual(errs.httpErrors, []);
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    // 10) Studio-Server (src/server.mjs): HTTP 200 on /, /styles.css, all @import partials, all CSS url(...) assets & /icons/icon-192.png (0 x 404)
+    await t.test('Studio server serves /, /styles.css, all @import partials, all CSS url(...) assets, and /icons/icon-192.png with HTTP 200', async () => {
+      await new Promise((resolve) => studioServer.listen(0, '127.0.0.1', resolve));
+      try {
+        const { port } = studioServer.address();
+        const base = `http://127.0.0.1:${port}`;
+
+        const rootRes = await fetch(`${base}/`);
+        assert.equal(rootRes.status, 200);
+
+        const iconRes = await fetch(`${base}/icons/icon-192.png`);
+        assert.equal(iconRes.status, 200);
+
+        const stylesRes = await fetch(`${base}/styles.css`);
+        assert.equal(stylesRes.status, 200);
+        const stylesCss = await stylesRes.text();
+
+        const importMatches = [...stylesCss.matchAll(/@import\s+['"](\.\/[^'"]+\.css)['"]\s*;/g)];
+        assert.ok(importMatches.length >= 8, `Expected CSS @import partials, got ${importMatches.length}`);
+
+        const checkedAssets = new Set();
+        for (const m of importMatches) {
+          const partialUrl = new URL(m[1], `${base}/styles.css`);
+          const pRes = await fetch(partialUrl);
+          assert.equal(pRes.status, 200, `Partial ${partialUrl.pathname} returned ${pRes.status}`);
+          const pCss = await pRes.text();
+
+          for (const u of pCss.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
+            const raw = u[2].trim();
+            if (/^(?:data:|https?:|#)/i.test(raw)) continue;
+            const resolved = new URL(raw, partialUrl);
+            if (checkedAssets.has(resolved.href)) continue;
+            checkedAssets.add(resolved.href);
+            const aRes = await fetch(resolved);
+            assert.equal(aRes.status, 200, `CSS asset ${resolved.pathname} (from ${partialUrl.pathname}) returned ${aRes.status}`);
+          }
+        }
+        assert.ok(checkedAssets.size >= 4, `Expected >= 4 resolved CSS url(...) assets, got ${checkedAssets.size}`);
+      } finally {
+        studioServer.closeAllConnections?.();
+        await new Promise((resolve) => studioServer.close(resolve));
       }
     });
   } finally {
     if (browser) await browser.close();
+    if (devSrv) await devSrv.close();
+    if (tempDevDir) await fs.rm(tempDevDir, { recursive: true, force: true }).catch(() => {});
     await srv.close();
   }
 });

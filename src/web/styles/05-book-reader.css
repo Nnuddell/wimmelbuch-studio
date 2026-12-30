@@ -937,7 +937,7 @@
 .book-page-strip {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 2px;
   max-width: 100%;
   overflow-x: auto;

@@ -26,6 +26,20 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+export function renderAllowedPdfHtml(value) {
+  let out = escapeHtml(value);
+  out = out.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+  for (const tag of ['b', 'strong', 'em']) {
+    const re = new RegExp(`&lt;${tag}&gt;([\\s\\S]*?)&lt;\\/${tag}&gt;`, 'gi');
+    let prev;
+    do {
+      prev = out;
+      out = out.replace(re, `<${tag}>$1</${tag}>`);
+    } while (out !== prev);
+  }
+  return out;
+}
+
 function renderStars(difficulty) {
   const full = Math.max(1, Math.min(5, Math.round(Number(difficulty) || 1)));
   return '★'.repeat(full) + '☆'.repeat(5 - full);
@@ -125,7 +139,7 @@ function buildSolutionSvg(W, H, targets, charMap) {
   const parts = [];
   targets.forEach((t, idx) => {
     const ch = t.characterId ? charMap.get(t.characterId) : null;
-    const color = t.markerColor || ch?.markerColor || '#F97316';
+    const color = sanitizeHexColor(t.markerColor || ch?.markerColor, '#F97316');
     const cx = t.x * W;
     const cy = t.y * H;
     const rx = (t.rx ?? t.radius) * H;
@@ -209,7 +223,7 @@ export function buildCoverPageHtml(config, { assetPrefix = '/book/' } = {}) {
   const backCfg = config.backCover || {};
   const backEyebrow = config.cover?.backEyebrow || 'Über dieses Wimmelbuch';
   const backHeading = backCfg.heading || config.cover?.backHeadline || 'Adleraugen gesucht!';
-  const backBlurb = backCfg.blurb || config.cover?.backBlurb || escapeHtml(config.meta?.dedication || '');
+  const backBlurb = backCfg.blurb || config.cover?.backBlurb || config.meta?.dedication || '';
   const backWorlds = Array.isArray(backCfg.worlds) && backCfg.worlds.length > 0
     ? backCfg.worlds
     : scenes.slice(0, 8).map((s, idx) => ({
@@ -251,7 +265,7 @@ export function buildCoverPageHtml(config, { assetPrefix = '/book/' } = {}) {
           <div class="cover-back-card">
             <span class="cover-back-eyebrow">${escapeHtml(backEyebrow)}</span>
             <h2 class="cover-back-heading">${escapeHtml(backHeading)}</h2>
-            <p class="cover-back-blurb">${backBlurb}</p>
+            <p class="cover-back-blurb">${renderAllowedPdfHtml(backBlurb)}</p>
             <div class="cover-back-worlds ${backWorlds.length > 4 ? 'is-compact-8' : ''}">${backWorldsHtml}</div>
             <div class="cover-back-chars">${backCharsHtml}</div>
           </div>
@@ -423,7 +437,7 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
     for (let tIdx = 0; tIdx < (scene.targets || []).length; tIdx++) {
       const t = scene.targets[tIdx];
       const ch = t.characterId ? charMap.get(t.characterId) : null;
-      const color = t.markerColor || ch?.markerColor || '#F97316';
+      const color = sanitizeHexColor(t.markerColor || ch?.markerColor, '#F97316');
       const fileName = `${scene.id}-${tIdx + 1}-${t.id}.png`;
       await createLoupeCrop(scenePath, t, color, tIdx, path.join(loupeDir, fileName), zoomFactor);
       loupes.push({ fileName, label: t.label, color, num: tIdx + 1 });
@@ -440,7 +454,7 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
   // 2. Willkommen & Steckbriefe
   const charCardsHtml = (config.characters || []).map((ch) => `
     <div class="intro-char-card">
-      <div class="intro-char-avatar" style="border-color:${escapeHtml(ch.markerColor || '#F97316')}">
+      <div class="intro-char-avatar" style="border-color:${escapeHtml(sanitizeHexColor(ch.markerColor, '#F97316'))}">
         <img src="/book/${escapeHtml(ch.avatar || '')}" alt="${escapeHtml(ch.name)}">
       </div>
       <span class="intro-char-role">${escapeHtml(ch.shortLabel || 'Figur')}</span>
@@ -472,7 +486,7 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
         </div>
         <div class="intro-rules">
           <strong>${escapeHtml(config.intro?.rulesTitle || 'So geht’s:')}</strong>
-          ${introRulesHtml}
+          ${renderAllowedPdfHtml(introRulesHtml)}
         </div>
       </div>
 
@@ -524,7 +538,7 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
   if (includeSeparateBackPage) {
     const backCfg = config.backCover || {};
     const backHeading = backCfg.heading || 'Adleraugen gesucht!';
-    const backBlurb = backCfg.blurb || `Begleite <strong>${escapeHtml(config.characters[0]?.name || 'die Hauptfigur')}</strong> durch volle Wimmelwelten voller versteckter Details und steigender Herausforderungen – vom entspannten Einstieg bis zum kniffligen Meister-Level!`;
+    const backBlurb = backCfg.blurb || `Begleite <strong>${config.characters[0]?.name || 'die Hauptfigur'}</strong> durch volle Wimmelwelten voller versteckter Details und steigender Herausforderungen – vom entspannten Einstieg bis zum kniffligen Meister-Level!`;
     const backTip = backCfg.tip || '<strong>Tipp:</strong> Im zugehörigen <em>Wimmelbuch Studio</em> kannst du dieses Buch jederzeit interaktiv am Bildschirm spielen, Figuren oder Szenen austauschen und eine ganz eigene Ausgabe neu drucken.';
     const backWorlds = Array.isArray(backCfg.worlds) && backCfg.worlds.length > 0
       ? backCfg.worlds
@@ -543,8 +557,8 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
         <div class="back-main">
           <div>
             <h2>${escapeHtml(backHeading)}</h2>
-            <p>${backBlurb}</p>
-            <p style="font-size:10pt;color:#64748b">${backTip}</p>
+            <p>${renderAllowedPdfHtml(backBlurb)}</p>
+            <p style="font-size:10pt;color:#64748b">${renderAllowedPdfHtml(backTip)}</p>
           </div>
           <div class="back-worlds">${backWorldsHtml}</div>
         </div>

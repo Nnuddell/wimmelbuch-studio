@@ -1,6 +1,6 @@
 # AGENTS.md — Projekt-Leitplanken `wimmelbuch-studio`
 
-> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Issue #9, abgestimmt zwischen Owner & PO).
+> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Issue #11, abgestimmt zwischen Owner & PO).
 
 ## 1. Projekt & Rollengrenzen
 
@@ -15,20 +15,21 @@
 ## 2. Architektur-Landkarte
 
 ### Web-App (`src/web/`)
-- `index.html` — App-Shell inkl. frühem synchronem Tür-Boot-Guard (`room-door-boot`) und Kanal-Markern (`DEV-ONLY`, `STUDIO-ONLY`).
-- `app.js` — Zentraler Einstiegspunkt, App-State, Buch-/Szenen-Orchestrierung & View-Routing.
-- `utils/html.js` — Zentrales `escapeHtml()`, `stripLeadingStars()` und sicheres `renderAllowedBoldHtml()` (ausschließlich literale `<b>...</b>`-Tags).
+- `index.html` — App-Shell inkl. frühem synchronem Tür-Boot-Guard (`room-door-boot`), Lazy-Laden des viewport-passenden `#room-door-poster` (`door-poster-mobile.webp` vs. `door-poster-desktop.webp`, 0 unnötige Poster-Requests bei `direct_shelf=1`/`prefers-reduced-motion`) und Kanal-Markern (`DEV-ONLY`, `STUDIO-ONLY`).
+- `app.js` — Zentraler Einstiegspunkt, App-State, Buch-/Szenen-Orchestrierung, `mediaAssetUrl()`/`sceneAssetUrl()`-Versioning & View-Routing.
+- `utils/html.js` — Zentrales `escapeHtml()`, `stripLeadingStars()`, sicheres `renderAllowedBoldHtml()` (ausschließlich literale `<b>...</b>`-Tags) und `sanitizeHexColor()` (Hex-Validierung für Inline-Farben).
 - `audio.js` — **Einziger gemeinsamer `AudioContext`-Hub** (`getSharedAudioCtx`, `unlockStoryAudio`, `playShortTone`, `playChime`, `playCelebrationFanfare`, `vibrateFeedback`).
 - `fullscreen.js` — Zentraler Vollbild-Controller (`isFullscreenSupported`, `isFullscreenActive`, `createFullscreenController` inkl. Respektierung manueller Vollbild-Ausstiege via `fullscreenchange`).
 - `overlay-manager.js` — Zentraler Modal-/Popover-Stack auf Basis von `nav-history.js` (`openOverlay`, `closeOverlay`, `transitionOverlay` ohne Ghost-History, globales `Escape`, Fokus-Management, `suppressNextClick`).
 - `settings-backup-ui.js` — Einstellungs-Popover (inkl. 3 Raumfahrt-Optionen & Vollbild-Schalter), Backup-Modal (Replace-Import & v3-Auto-Backup-Wiederherstellung), Reset-Modal, Was-ist-neu-Panel und PWA-Update-Lifecycle (`initPwaUpdater`).
-- `boss-controller.js` — Bosskampf-Orchestrierung (HUD, Phasenwechsel, Intro, Sieg-Zertifikat, Speicherzustand).
+- `boss-controller.js` — Bosskampf-Orchestrierung (HUD, Phasenwechsel, Intro, Sieg-Zertifikat, Speicherzustand, `contentHash`-versionierte Boss-Kacheln & Media-Hashes für Boss-TTS).
 - `boss-logic.js` / `boss-mode.js` — Pure Boss-Spiellogik sowie Black-Hole-Intro, Gegenangriffe & Sieg-Overlay.
-- `bookshelf-ui.js` — Bücherregal-Rendering (Staffel-Ebenen, Sammelbild-Buchrücken, Doppelseiten-Buchreader, Boot-Animation).
-- `room-tour.js` — Wohnungstür-Startscreen, 3D-Kamerafahrten (Intro & Sessel-Fahrt), Byte-Range-Parser.
+- `bookshelf-ui.js` (~522 Z.) — Bücherregal-Rendering (Staffel-Ebenen, Sammelbild-Buchrücken inkl. schlanker `1:2,3`-Spines & Stahl-Buchstützen/Props, Cover-Lock-Layout, Boot-Controller).
+- `book-reader-ui.js` (~523 Z.) — Extrahierter Hardcover-/Spread-/Single-Page-Buchreader (`343×570 px` auf Mobile Portrait, Seitenpunkte, Stammgäste-Steckbriefe, 3D-Umblättern).
+- `room-tour.js` — Wohnungstür-Startscreen, 6 hash-versionierte 3D-Kamerafahrt-MP4s (`intro`, `sit`, `stand` × `desktop`/`mobile`) mit weichen Overlap-Crossfades & `1,0×` Aufsteh-Fahrt, Byte-Range-Parser.
 - `viewer.js` — Hochauflösender 2D-Kachel-Canvas-Viewer (Zoom/Pan/Ellipsen/Rotation/QA-Overlays).
 - `intro-comic.js` — 4-Tafel-Story-Intro-Comic mit 2-Tip-Skip-Schutz & Sprachausgabe.
-- `story-intro.js` — Gesprochene Welt-Briefings & WebAudio-Stimmen-FX (re-exportiert `getSharedAudioCtx`/`unlockStoryAudio` aus `audio.js`).
+- `story-intro.js` — Gesprochene Welt-Briefings (`audioHash`-versionierte MP3s bzw. Lesetimer bei `devOnly`-Büchern) & WebAudio-Stimmen-FX (re-exportiert `getSharedAudioCtx`/`unlockStoryAudio` aus `audio.js`).
 - `progression.js` — Kampagnen-Reihenfolge, Freischaltungen, Query-Flags & `v3`-Migration (inkl. automatischem `WB1-` Pre-Migration-Backup).
 - `updates.js` — Snapshot-Diff, Szenen-Hash-Abgleich, `WB1-` Backup-Codec & Re-Export von `escapeHtml`.
 - `nav-history.js` — History-API-Stack mit Android-Back- & Exit-Guard-Schutz.
@@ -53,8 +54,8 @@
 - `10-responsive.css` — Breakpoints inkl. Mobile Portrait (`390×844`), Mobile Landscape (`844×390`), `pointer: coarse` Touch-Targets & `prefers-reduced-motion`.
 
 ### Build-, QA- & Pipeline-Skripte (`src/scripts/`)
-- `build-pages.mjs` — Multi-Book-PWA-Build (`--channel prod|dev`), CSS-Bundling, Asset-Optimierung, Static-Import-Precache-Prüfung, Service-Worker-Generierung (`SHELL_CACHE`, `MEDIA_CACHE`, `Range/206`).
-- `discover-books.mjs`, `validate-all.mjs`, `validate-book.mjs`, `scene-hash.mjs` — Dynamische Buch-Erkennung, Web/Full-Validierung & Content-Hashing.
+- `build-pages.mjs` — Multi-Book-PWA-Build (`--channel prod|dev`), CSS-Bundling, Asset-Optimierung, `mediaVersions`-Hashing (`?v=<hash>` für alle 6 Room-Tour-MP4s & `storyIntro`-MP3s + `contentHash` für Szenen-/Boss-Kacheln & GLB), Static-Import-Precache-Prüfung, Service-Worker-Generierung (`SHELL_CACHE`, `MEDIA_CACHE v2` inkl. `?v=`-Pruning, `Range/206` & sicherer `warmingUrls`-Freigabe via `.finally()`).
+- `discover-books.mjs`, `validate-all.mjs`, `validate-book.mjs`, `scene-hash.mjs` — Dynamische Buch-Erkennung (inkl. 5 Staffel-2-Welten in `herr-niemand-gaming-1`), Web/Full-Validierung inkl. nicht-blockierender Asset-Soft-Warnings (`> 6,5 MB` Kachel-Summe, `> 950 KB` Einzeltile, `> 400 KB` Roh-Avatar-/Speaker-PNG) & Content-Hashing.
 - `qa-audit.mjs`, `verify-crops.mjs`, `analyze-diff.mjs`, `patch-blend.mjs`, `slice-viewer-tiles.mjs`, `tile-upscale.mjs`, `generate-story-audio.mjs` — Bild-, Kachel-, Naht-, Audio- & QA-Werkzeuge.
 - `blender/` — Blender-Asset- & `room_tour`-Render-Skripte (strikte Plattform- & PII-Freiheit).
 
@@ -77,11 +78,11 @@
 - Hochauflösende 23-MP-`scene.png`, `base.png`, `*-sheet.png`, `prompts.json`, `storyboard.json` und `assets-3d/**/*.blend` bleiben lokal außerhalb von Git; im Repo liegen `4×2`-WebP-Kacheln (`tiles/`) plus `thumb.webp`.
 - Jede statisch importierte Datei unter `src/web/` (inkl. `utils/*.js`) muss in `PRECACHE_URLS` (`src/scripts/build-pages.mjs`) stehen; der Build bricht andernfalls mit Fehler ab.
 - `editor.js`, `qa-mode.js`, `viewer-3d.js`, `vendor/three/`, `devOnly`-Bücher und `season2-spines.webp` dürfen niemals im `--channel prod`-Artefakt landen.
-- `version.json` bleibt im Service Worker und Client strikt `no-store` (Network-Only); `SHELL_CACHE` + `MEDIA_CACHE` inkl. `Range/206`-Support für MP4s bleiben erhalten.
+- `version.json` bleibt im Service Worker und Client strikt `no-store` (Network-Only); `SHELL_CACHE` + `MEDIA_CACHE v2` inkl. `?v=`-Cache-Busting/Pruning, `Range/206`-Support für alle 6 Room-Tour-MP4s und Non-200-sicherer `warmingUrls`-Freigabe bleiben erhalten.
 
 ### Security & Plattform
-- Dynamische Texte aus `book.config.json` stets über `escapeHtml()` (oder `renderAllowedBoldHtml()` für geprüfte Regeltexte) ausgeben; Theme-Farben im PDF per Hex-Regex `/^#[0-9a-fA-F]{3,8}$/` validieren.
-- Dateisystem-Zugriffe im lokalen Server (`src/server.mjs`) und PDF-Server (`src/pdf/build-pdf.mjs`) immer über `resolveInside()` via `path.relative` gegen Path-Traversal absichern; mutierende lokale API-Routen (`PUT`/`POST`) prüfen `Origin` (nur `localhost`/`127.0.0.1`) und `Content-Type`.
+- Dynamische Texte aus `book.config.json` stets über `escapeHtml()` (oder `renderAllowedBoldHtml()` im Web bzw. `renderAllowedPdfHtml()` für `<b>`/`<strong>`/`<em>`/`<br>` im PDF) ausgeben; Theme- & Marker-Farben einheitlich per Hex-Regex `/^#[0-9a-fA-F]{3,8}$/` (`sanitizeHexColor`) validieren.
+- Dateisystem-Zugriffe im lokalen Server (`src/server.mjs`, inkl. `/icons/icon-192.png`-Fallback mit 0 × 404) und PDF-Server (`src/pdf/build-pdf.mjs`) immer über `resolveInside()` via `path.relative` gegen Path-Traversal absichern; mutierende lokale API-Routen (`PUT`/`POST`) prüfen `Origin` (nur `localhost`/`127.0.0.1`) und `Content-Type`.
 - Keine Windows-only-Pfade ohne Linux/macOS-Fallback und keinerlei persönliche Pfade/Session-IDs in Skripten.
 
 ## 4. Quality Gates & Pflicht-Checks
@@ -91,14 +92,14 @@ Vor jedem Commit/PR alle Gates ausführen und echte Ausgaben prüfen:
 1. **Lint & Syntax:**
    - `npm run lint` (Biome Korrektheitsregeln inkl. `noUndeclaredVariables`, `noUnusedImports`, `noUnusedVariables`)
    - `find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check`
-   - Bei Python-Änderungen: `PYTHONPYCACHEPREFIX=/tmp/pycache python3 -m py_compile $(find src -name '*.py')`
+   - Python-Syntax-Check (in CI automatisch aktiv): `python3 -B -c "import pathlib, py_compile, tempfile; ..."` ohne `.pyc`-Dateien im Worktree
 2. **Buch- & Asset-Validierung:**
-   - `npm test` (`validate-all.mjs --web`)
+   - `npm test` (`validate-all.mjs --web` inkl. nicht-blockierender Soft-Warnings für große Kacheln/Roh-Avatar-PNGs, Exit 0)
 3. **Unit-Tests:**
-   - `npm run test:unit` (Kernlogik, Geometrie, Progression, Migration, Audio/Overlay/Fullscreen, Security, Build-Isolierung)
-4. **PWA-Build & Headless-Browser-Smoke-Tests:**
-   - `node src/scripts/build-pages.mjs --channel prod` + `npm run test:smoke` (prüft Desktop `1280×720`, Mobile Portrait `390×844`, Mobile Landscape `844×390`, Blitzer-Freiheit vor `#room-door-screen`, Boot-2-Tip-Skip, v2→v3 Auto-Backup-Migration, Escape/Vollbild-UI und Offline-PWA)
-   - `node src/scripts/build-pages.mjs --channel dev` (Prüfung inkl. `devOnly`-Bücher & 3D-Archiv)
+   - `npm run test:unit` (Kernlogik, Geometrie, Progression, Migration, Audio/Overlay/Fullscreen, PWA-Cache-Invalidierung, dynamische `storyIntro`-Prüfung für Prod vs. `devOnly`, Security, Build-Isolierung)
+4. **PWA-Build, Dual-Channel-CI & Headless-Browser-Smoke-Tests:**
+   - `node src/scripts/build-pages.mjs --channel prod` + `node src/scripts/build-pages.mjs --channel dev` (auf `dev`-PRs/Pushes läuft in CI zusätzlich ein vollständiger PROD-Leak-Check + Prüfung aller 5 `herr-niemand-gaming-1`-Welten)
+   - `npm run test:smoke` (prüft Desktop `1280×720`, Mobile Portrait `390×844` inkl. exakter `343×570 px`-Reader-Größe, `>= 40 px` Touch-Targets & Lazy-Door-Poster, Mobile Landscape `844×390` inkl. nicht-blockierender Info-Toasts, Room-Tour `Range/206` + `?v=`-MP4s inkl. `stand`, True-Offline `MEDIA_CACHE v2` bei gestopptem Server, Staffel-2 WCAG-Kontrast `>= 4,5:1` auf `.target-name` & `.story-toggle-btn`, Boot-2-Tip-Skip, v2→v3 Auto-Backup-Migration, Escape-Verhalten & Studio-Server 0 × 404)
 5. **3-Stufen-Bild- & Rahmen-Kontrolle (bei neuen oder geänderten Welten):**
    - `npm run qa:audit -- --book <id> --scene <sceneId>` (`targets-sheet.png`, `seams-top.png`, `interior-grid-1/2.jpg`).
 

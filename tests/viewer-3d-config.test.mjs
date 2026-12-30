@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
 import { discoverBooks } from '../src/scripts/discover-books.mjs';
-import { isDarkPaperColor } from '../src/web/bookshelf-ui.js';
+import { isDarkPaperColor } from '../src/web/book-reader-ui.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');

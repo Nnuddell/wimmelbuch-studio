@@ -235,7 +235,8 @@
 }
 
 /* GEHEIMER IN-APP QA-PRÜF-MODUS */
-.app-version-label {
+body.is-dev-channel .app-version-label,
+body.in-studio-mode .app-version-label {
   cursor: pointer;
   user-select: none;
 }

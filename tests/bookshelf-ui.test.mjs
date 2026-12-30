@@ -9,17 +9,19 @@ import {
   getSeasonSpineMural,
   computeSpineMuralSlices,
   groupBooksIntoShelfTiers,
+  getBookLockSvg,
+  getBookSpineWidthPx,
+  createBookshelfBootController
+} from '../src/web/bookshelf-ui.js';
+import {
   isSinglePageReaderViewport,
   buildBookSpreads,
   buildBookPages,
   mapBookPageIndexOnModeChange,
-  getBookLockSvg,
   clampSpreadIndex,
   getInitialSpreadForBook,
-  getBookSpineWidthPx,
-  isDarkPaperColor,
-  createBookshelfBootController
-} from '../src/web/bookshelf-ui.js';
+  isDarkPaperColor
+} from '../src/web/book-reader-ui.js';
 import { createNavStackController } from '../src/web/nav-history.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -91,9 +93,10 @@ test('nav-history supports overview -> book-open -> search -> back to book-open 
   assert.equal(toastCount, 1);
 });
 
-test('build-pages.mjs precaches bookshelf-ui.js, isolates season2 mural, and uses fullscreen manifest', async () => {
+test('build-pages.mjs precaches bookshelf-ui.js and book-reader-ui.js, isolates season2 mural, and uses fullscreen manifest', async () => {
   const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
   assert.match(code, /'\.\/bookshelf-ui\.js'/);
+  assert.match(code, /'\.\/book-reader-ui\.js'/);
   assert.match(code, /display:\s*'fullscreen'/);
   assert.match(code, /display_override:\s*\['fullscreen',\s*'standalone'\]/);
   assert.match(code, /season2-spines\.webp/);

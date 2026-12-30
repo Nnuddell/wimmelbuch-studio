@@ -4,6 +4,7 @@ import {
   unlockStoryAudio as unlockHubStoryAudio,
   playShortTone
 } from './audio.js';
+import { withAssetVersion } from './updates.js';
 
 export const SEEN_INTROS_STORAGE_KEY = 'wimmelbuch-seen-intros-v1';
 
@@ -296,8 +297,8 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     }
   }
 
-  async function loadBuffer(url) {
-    const resolved = resolveUrl(url);
+  async function loadBuffer(url, version = '') {
+    const resolved = withAssetVersion(resolveUrl(url), version);
     if (!resolved) return null;
     if (bufferCache.has(resolved)) return bufferCache.get(resolved);
     const ctx = getSharedAudioCtx();
@@ -316,9 +317,9 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
     return promise;
   }
 
-  function preload(url) {
+  function preload(url, version = '') {
     if (!url) return;
-    loadBuffer(url).catch(() => {});
+    loadBuffer(url, version).catch(() => {});
   }
 
   function playLine(line, { enabled = true, onStart = null, onEnd = null } = {}) {
@@ -402,7 +403,7 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
       return { done, stop: () => finish('stopped') };
     }
 
-    loadBuffer(audioUrl)
+    loadBuffer(audioUrl, line?.audioHash || '')
       .then(async (audioBuf) => {
         if (settled || activeToken !== myToken) return;
         if (!audioBuf) {
@@ -629,7 +630,7 @@ export function showWorldIntroBriefing({
     updateNextButton();
 
     if (lines[curIdx + 1]?.audio) {
-      player.preload(lines[curIdx + 1].audio);
+      player.preload(lines[curIdx + 1].audio, lines[curIdx + 1].audioHash || '');
     }
 
     if (!autoPlay) return;

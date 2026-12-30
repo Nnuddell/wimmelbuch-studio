@@ -18,20 +18,22 @@ import { createFullscreenController } from './fullscreen.js';
 import { createOverlayManager } from './overlay-manager.js';
 import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
-import { escapeHtml, stripLeadingStars } from './utils/html.js';
+import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
   createBookshelfBootController,
+  renderBookshelfCabinet
+} from './bookshelf-ui.js';
+import {
   isDarkPaperColor,
   isSinglePageReaderViewport,
   buildBookPages,
   mapBookPageIndexOnModeChange,
   clampSpreadIndex,
-  renderBookshelfCabinet,
   renderBookReaderContent,
   triggerBookPageTurnFx
-} from './bookshelf-ui.js';
+} from './book-reader-ui.js';
 import {
   ROOM_TOUR_PLAYED_SESSION_KEY,
   shouldShowDoorStartscreen,
@@ -101,6 +103,9 @@ const state = {
   studioMode: false,
   staticMode: false,
   staticMultiBook: false,
+  mediaVersions: typeof window !== 'undefined' && window.__WIMMEL_MEDIA_VERSIONS__
+    ? { ...window.__WIMMEL_MEDIA_VERSIONS__ }
+    : {},
   books: [],
   bookUnlockMap: {},
   freeplayAll: false,
@@ -746,6 +751,12 @@ function sceneAssetUrl(rel, scene) {
   return withAssetVersion(assetUrl(rel), scene?.contentHash);
 }
 
+function mediaAssetUrl(rel, fallbackVersion = '') {
+  const url = assetUrl(rel);
+  const version = state.mediaVersions?.[url] || fallbackVersion || '';
+  return withAssetVersion(url, version);
+}
+
 function readJsonStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -831,22 +842,24 @@ function applyTheme() {
   if (!t) return;
   const root = document.documentElement;
   if (t.primaryColor) {
-    root.style.setProperty('--primary', t.primaryColor);
-    root.style.setProperty('--primary-dark', `color-mix(in srgb, ${t.primaryColor} 80%, #000000)`);
+    const safePrimary = sanitizeHexColor(t.primaryColor, '#0F766E');
+    root.style.setProperty('--primary', safePrimary);
+    root.style.setProperty('--primary-dark', `color-mix(in srgb, ${safePrimary} 80%, #000000)`);
   }
   if (t.accentColor) {
-    root.style.setProperty('--accent', t.accentColor);
-    root.style.setProperty('--accent-dark', `color-mix(in srgb, ${t.accentColor} 82%, #000000)`);
+    const safeAccent = sanitizeHexColor(t.accentColor, '#F97316');
+    root.style.setProperty('--accent', safeAccent);
+    root.style.setProperty('--accent-dark', `color-mix(in srgb, ${safeAccent} 82%, #000000)`);
   }
-  const safePaper = t.paperColor && !isDarkPaperColor(t.paperColor) ? t.paperColor : '#FAF8F3';
+  const safePaper = t.paperColor && !isDarkPaperColor(t.paperColor) ? sanitizeHexColor(t.paperColor, '#FAF8F3') : '#FAF8F3';
   root.style.setProperty('--paper', safePaper);
   root.dataset.bookSeason = String(getBookSeason(state.config));
 }
 
 function getColorForTarget(target) {
-  if (target.markerColor) return target.markerColor;
+  if (target.markerColor) return sanitizeHexColor(target.markerColor, '#F97316');
   const ch = (state.config?.characters || []).find((c) => c.id === target.characterId);
-  return ch?.markerColor || '#F97316';
+  return sanitizeHexColor(ch?.markerColor, '#F97316');
 }
 
 function getMainScenes() {
@@ -940,7 +953,7 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
   state.worldIntroHandle = showWorldIntroBriefing({
     scene,
     bookId: state.bookId,
-    resolveAsset: (p) => assetUrl(p),
+    resolveAsset: (p) => mediaAssetUrl(p),
     soundEnabled: state.soundEnabled,
     onToggleSound: () => {
       state.soundEnabled = !state.soundEnabled;
@@ -1560,6 +1573,7 @@ function ensureRoomTour() {
     videoStageEl: document.getElementById('room-tour-stage'),
     videoEl: document.getElementById('room-tour-video'),
     skipHintEl: document.getElementById('room-tour-skip-hint'),
+    getMediaVersions: () => state.mediaVersions,
     onUnlockMedia: () => {
       unlockStoryAudio();
       requestAppFullscreen();
@@ -2733,6 +2747,7 @@ async function init() {
   bossCtrl = createBossController({
     state,
     assetUrl,
+    mediaAssetUrl,
     getMainScenes,
     getColorForTarget,
     renderStars,
@@ -2901,6 +2916,9 @@ async function init() {
       let staticMeta = null;
       try {
         staticMeta = await fetch('./static-mode.json').then((r) => r.json());
+        if (staticMeta?.mediaVersions && typeof staticMeta.mediaVersions === 'object') {
+          state.mediaVersions = { ...state.mediaVersions, ...staticMeta.mediaVersions };
+        }
         if (staticMeta.multiBook && Array.isArray(staticMeta.books) && staticMeta.books.length > 0) {
           state.staticMultiBook = true;
           state.books = sortBooksInCampaignOrder(staticMeta.books);
