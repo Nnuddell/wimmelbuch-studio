@@ -27,7 +27,7 @@ import bpy
 import numpy as np
 
 LM_SCALE = 6.0
-ROOM_HDR_MAX = 24.0
+ROOM_HDR_MAX = 32.0
 SKY_HDR_MAX = 8.0
 
 FOLIAGE_INCLUDE_TOKENS = (
@@ -597,10 +597,16 @@ def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=
     cam_data.clip_start = 0.05
     cam_data.clip_end = 60.0
     cam_obj = bpy.data.objects.new("_TmpRoomProbeCam", cam_data)
-    cam_obj.location = (0.12, 2.25, 1.25)
+    cam_obj.location = (0.15, 2.20, 1.00)
     # Look toward +X in Blender -> u=0.50 (+X desk/bar), u=0.25 (+Y bookshelf), u=0.75 (-Y hall), u=0/1 (-X window)
     cam_obj.rotation_euler = (math.pi * 0.5, 0.0, -math.pi * 0.5)
     scene.collection.objects.link(cam_obj)
+
+    saved_light_vis = []
+    for lo in bpy.data.objects:
+        if lo.type == "LIGHT" and lo.data is not None and lo.data.type in ("POINT", "AREA") and not getattr(lo.data, "is_portal", False):
+            saved_light_vis.append((lo, lo.visible_camera))
+            lo.visible_camera = True
 
     prev_cam = scene.camera
     prev_rx = scene.render.resolution_x
@@ -671,6 +677,8 @@ def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=
         scene.cycles.samples = prev_samples
         bpy.data.objects.remove(cam_obj, do_unlink=True)
         bpy.data.cameras.remove(cam_data)
+        for lo, prev_vc in saved_light_vis:
+            lo.visible_camera = prev_vc
         if door_pivot is not None and prev_door_rot is not None:
             door_pivot.rotation_euler = prev_door_rot
             bpy.context.view_layer.update()
@@ -1238,18 +1246,26 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     bake_img.colorspace_settings.name = "Non-Color"
     bake_img.pixels.foreach_set(np.ones((ao_size * ao_size * 4,), dtype=np.float32))
 
-    mats = {slot.material for slot in joined_obj.material_slots if slot.material is not None and slot.material.node_tree is not None}
-    temp_nodes = []
-    for mat in mats:
-        nt = mat.node_tree
-        for n in nt.nodes:
-            n.select = False
-        bnode = nt.nodes.new("ShaderNodeTexImage")
-        bnode.name = f"_TMP_AO_NODE_{group_name}"
-        bnode.image = bake_img
-        bnode.select = True
-        nt.nodes.active = bnode
-        temp_nodes.append((nt, bnode))
+    ao_mat = bpy.data.materials.new("_TMP_AO_MAT")
+    ao_mat.use_nodes = True
+    ant = ao_mat.node_tree
+    ant.nodes.clear()
+    n_out = ant.nodes.new("ShaderNodeOutputMaterial")
+    n_em = ant.nodes.new("ShaderNodeEmission")
+    n_em.inputs["Strength"].default_value = 1.0
+    n_ao = ant.nodes.new("ShaderNodeAmbientOcclusion")
+    n_ao.samples = 16
+    n_ao.only_local = False
+    n_ao.inputs["Distance"].default_value = 0.45
+    ant.links.new(n_ao.outputs["AO"], n_em.inputs["Color"])
+    ant.links.new(n_em.outputs["Emission"], n_out.inputs["Surface"])
+    bnode = ant.nodes.new("ShaderNodeTexImage")
+    bnode.image = bake_img
+    bnode.select = True
+    ant.nodes.active = bnode
+
+    joined_obj.data.materials.clear()
+    joined_obj.data.materials.append(ao_mat)
 
     cy = scene.cycles
     cy.samples = int(ao_samples)
@@ -1267,7 +1283,7 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     joined_obj.select_set(True)
     bpy.context.view_layer.objects.active = joined_obj
     try:
-        bpy.ops.object.bake(type="AO", use_clear=True, margin=16)
+        bpy.ops.object.bake(type="EMIT", use_clear=True, margin=16)
     finally:
         for obj, prev_h in saved_hide:
             obj.hide_render = prev_h
@@ -1275,25 +1291,22 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
         bpy.data.objects.remove(joined_obj, do_unlink=True)
         if joined_mesh and joined_mesh.users == 0:
             bpy.data.meshes.remove(joined_mesh)
+        bpy.data.materials.remove(ao_mat)
 
     px = np.empty(ao_size * ao_size * 4, dtype=np.float32)
     bake_img.pixels.foreach_get(px)
     px = px.reshape((ao_size, ao_size, 4))
     dn_px = _denoise_float_image_via_compositor(px)
-    ao_gray = np.clip(np.nan_to_num(dn_px[:, :, 0], nan=1.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
+    ao_gray = np.clip(0.32 + 0.68 * np.nan_to_num(dn_px[:, :, 0], nan=1.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
     out_rgba = np.ones((ao_size, ao_size, 4), dtype=np.float32)
     out_rgba[:, :, 0] = ao_gray
     out_rgba[:, :, 1] = ao_gray
     out_rgba[:, :, 2] = ao_gray
     ao_img = _make_packed_image(f"GLTF_AO_{group_name}", out_rgba, colorspace="Non-Color")
 
-    for nt, bnode in temp_nodes:
-        try:
-            nt.nodes.remove(bnode)
-        except Exception:
-            pass
     bpy.data.images.remove(bake_img)
-    print(f"[export_hub_glb] AO baked '{group_name}' ({ao_size}px @ {ao_samples}s, mean={float(ao_gray.mean()):.3f}) in {time.time() - t0:.1f}s", flush=True)
+    p10, p50, p90 = [float(np.percentile(ao_gray, q)) for q in (10, 50, 90)]
+    print(f"[export_hub_glb] AO baked '{group_name}' ({ao_size}px @ {ao_samples}s, dist=0.45m, p10={p10:.3f} p50={p50:.3f} p90={p90:.3f} mean={float(ao_gray.mean()):.3f}) in {time.time() - t0:.1f}s", flush=True)
     return ao_img
 
 
@@ -1673,7 +1686,13 @@ def _simplify_materials_for_gltf(tex_max=512):
                 oh, ow = r_np.shape[0], r_np.shape[1]
                 gray_r = r_np[:, :, 0]
                 if mat.name == "Mat_HerringboneOak":
-                    ev_r = np.clip(gray_r * 0.62, 0.14, 0.48)
+                    ev_r = np.clip(gray_r * 1.18, 0.04, 0.34)
+                elif mat.name == "Mat_WarmOak":
+                    ev_r = np.clip(gray_r * 0.50, 0.10, 0.42)
+                elif mat.name == "Mat_DarkWalnut":
+                    ev_r = np.clip(gray_r * 0.46, 0.14, 0.44)
+                elif mat.name == "Mat_CognacLeather":
+                    ev_r = np.clip(gray_r * 0.42, 0.12, 0.44)
                 elif r_sock.links[0].from_node.type in ("MATH", "MAP_RANGE"):
                     ev_r = _eval_scalar_chain_on_image(r_sock, gray_r)
                 else:
@@ -1769,8 +1788,21 @@ def _simplify_materials_for_gltf(tex_max=512):
                         nt.links.remove(lk)
 
         if mat.name == "Mat_HerringboneOak":
-            coat_w = 0.68
+            coat_w = 0.55
+            coat_r = 0.08
+        elif mat.name == "Mat_WarmOak":
+            coat_w = 0.45
             coat_r = 0.11
+        elif mat.name == "Mat_DarkWalnut":
+            coat_w = 0.40
+            coat_r = 0.13
+        elif mat.name == "Mat_CognacLeather":
+            coat_w = 0.55
+            coat_r = 0.12
+        elif mat.name in ("Mat_DoorWhite", "Mat_TrimWhite"):
+            rough_val = 0.24
+            coat_w = 0.35
+            coat_r = 0.14
 
         if is_foliage and r_sock is not None and not r_sock.is_linked:
             rough_val = 0.46

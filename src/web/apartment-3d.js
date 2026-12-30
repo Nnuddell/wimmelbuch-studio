@@ -15,7 +15,7 @@ export const HUB3D_ASSETS = Object.freeze({
 
 export const HUB3D_LM_SCALE = 6.0;
 export const HUB3D_LM_INTENSITY = HUB3D_LM_SCALE * Math.PI;
-export const HUB3D_ROOM_HDR_MAX = 24.0;
+export const HUB3D_ROOM_HDR_MAX = 32.0;
 export const HUB3D_SKY_HDR_MAX = 8.0;
 
 const LIGHTMAP_ONLY_MAPS_CHUNK = THREE.ShaderChunk.lights_fragment_maps.replace(
@@ -195,6 +195,31 @@ function loadGlbAsync(loader, url) {
   });
 }
 
+const _f32 = new Float32Array(1);
+const _u32 = new Uint32Array(_f32.buffer);
+
+function floatToHalf(val) {
+  _f32[0] = val;
+  const x = _u32[0];
+  let bits = (x >> 16) & 0x8000;
+  let m = (x >> 12) & 0x07ff;
+  const e = (x >> 23) & 0xff;
+  if (e < 103) return bits;
+  if (e > 142) {
+    bits |= 0x7c00;
+    bits |= ((e === 255 ? 0 : 1) && (x & 0x007fffff)) ? 1 : 0;
+    return bits;
+  }
+  if (e < 113) {
+    m |= 0x0800;
+    bits |= (m >> (114 - e)) + ((m >> (113 - e)) & 1);
+    return bits;
+  }
+  bits |= ((e - 112) << 10) | (m >> 1);
+  bits += m & 1;
+  return bits;
+}
+
 function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -209,14 +234,14 @@ function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         const bytes = ctx.getImageData(0, 0, w, h).data;
-        const floats = new Float32Array(w * h * 4);
+        const halfs = new Uint16Array(w * h * 4);
         for (let i = 0; i < w * h * 4; i += 4) {
-          floats[i] = ((bytes[i] / 255) ** 2.4) * hdrMax;
-          floats[i + 1] = ((bytes[i + 1] / 255) ** 2.4) * hdrMax;
-          floats[i + 2] = ((bytes[i + 2] / 255) ** 2.4) * hdrMax;
-          floats[i + 3] = 1.0;
+          halfs[i] = floatToHalf(((bytes[i] / 255) ** 2.4) * hdrMax);
+          halfs[i + 1] = floatToHalf(((bytes[i + 1] / 255) ** 2.4) * hdrMax);
+          halfs[i + 2] = floatToHalf(((bytes[i + 2] / 255) ** 2.4) * hdrMax);
+          halfs[i + 3] = 0x3c00;
         }
-        const tex = new THREE.DataTexture(floats, w, h, THREE.RGBAFormat, THREE.FloatType);
+        const tex = new THREE.DataTexture(halfs, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
         tex.colorSpace = THREE.LinearSRGBColorSpace;
         tex.mapping = THREE.EquirectangularReflectionMapping;
         tex.flipY = true;
@@ -277,12 +302,14 @@ function computeTightIndexedBounds(geo) {
 
 function computeEnvMapIntensity(mat, variant) {
   const name = String(mat?.name || '');
-  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.25;
-  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.65;
-  if (name.startsWith('Mat_HerringboneOak')) return 2.45;
-  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.45;
-  if (variant === 'dyn') return 0.95;
-  if ((Number(mat?.clearcoat) || 0) > 0.05 || (Number(mat?.roughness) || 1) < 0.35) return 0.95;
+  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.45;
+  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.85;
+  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.35;
+  if (variant === 'dyn') return 0.90;
+  if (name.startsWith('Mat_HerringboneOak')) return 2.6;
+  if (/^Mat_(CognacLeather|WarmOak|DarkWalnut)/.test(name)) return 2.2;
+  if (/^Mat_(DoorWhite|TrimWhite|Ceramic|Typewriter|BankerGreenGlass|Vinyl|CoffeeLiquid|Sunglasses|Easter|Thermos)/.test(name)) return 1.75;
+  if ((Number(mat?.clearcoat) || 0) > 0.05 || ((Number(mat?.roughness) || 1) < 0.45 && !mat?.roughnessMap)) return 1.40;
   return 0.32;
 }
 
