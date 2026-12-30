@@ -39,6 +39,18 @@ jobs:
             node --check "$file"
           done < <(find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
+      - name: Check Python scripts syntax (py_compile)
+        run: |
+          python3 -B -c "
+          import pathlib, py_compile, tempfile
+          with tempfile.TemporaryDirectory() as tmp:
+              files = sorted(pathlib.Path('src').rglob('*.py'))
+              assert files, 'No Python files found under src/'
+              for idx, f in enumerate(files):
+                  py_compile.compile(str(f), cfile=f'{tmp}/{idx}.pyc', doraise=True)
+              print(f'py_compile OK: {len(files)} files')
+          "
+
       - name: Lint JavaScript with Biome
         run: npm run lint
 
@@ -61,24 +73,58 @@ jobs:
       - name: Verify PWA bundle output
         run: |
           set -euo pipefail
-          test -f ./dist/pages/index.html
-          test -f ./dist/pages/static-mode.json
-          test -f ./dist/pages/sw.js
+          verify_prod_bundle() {
+            local DIR="$1"
+            test -f "$DIR/index.html"
+            test -f "$DIR/static-mode.json"
+            test -f "$DIR/sw.js"
+            test -f "$DIR/book-reader-ui.js"
+            test ! -e "$DIR/editor.js"
+            test ! -e "$DIR/qa-mode.js"
+            test ! -e "$DIR/viewer-3d.js"
+            test ! -e "$DIR/vendor"
+            test ! -e "$DIR/assets/shelf/season2-spines.webp"
+            test ! -d "$DIR/books/herr-niemand-gaming-1"
+            test ! -d "$DIR/books/herr-niemand-3d-prototyp"
+            ! grep -qE 'three-importmap|type="importmap"' "$DIR/index.html"
+            grep -q 'MEDIA_CACHE' "$DIR/sw.js"
+          }
+
           if [ "$PWA_CHANNEL" = "prod" ]; then
-            test ! -e ./dist/pages/qa-mode.js
-            test ! -e ./dist/pages/viewer-3d.js
-            test ! -e ./dist/pages/vendor
-            test ! -e ./dist/pages/assets/shelf/season2-spines.webp
-            test ! -e ./dist/pages/books/herr-niemand-gaming-1
-            test ! -e ./dist/pages/books/herr-niemand-3d-prototyp
-            ! grep -qE 'three-importmap|type="importmap"' ./dist/pages/index.html
+            verify_prod_bundle ./dist/pages
           else
+            test -f ./dist/pages/index.html
+            test -f ./dist/pages/static-mode.json
+            test -f ./dist/pages/sw.js
+            test -f ./dist/pages/book-reader-ui.js
+            test -f ./dist/pages/qa-mode.js
             test -f ./dist/pages/viewer-3d.js
             test -f ./dist/pages/vendor/three/three.core.js
+            test -f ./dist/pages/assets/shelf/season2-spines.webp
             test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb
-            test -f ./dist/pages/books/herr-niemand-gaming-1/assets/scenes/01-pilzkoenigreich-kart-stau/tiles/t-0-0.webp
+            node -e "
+              const fs = require('node:fs');
+              const path = require('node:path');
+              const dir = path.resolve('dist/pages/books/herr-niemand-gaming-1');
+              const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'book.config.json'), 'utf8'));
+              if (!Array.isArray(cfg.scenes) || cfg.scenes.length < 5) {
+                throw new Error('Expected >= 5 scenes in herr-niemand-gaming-1, got ' + (cfg.scenes?.length || 0));
+              }
+              for (const sc of cfg.scenes) {
+                for (const tile of sc.tiles?.items || []) {
+                  const full = path.join(dir, tile);
+                  if (!fs.existsSync(full)) throw new Error('Missing tile in dev bundle: ' + sc.id + '/' + tile);
+                }
+              }
+              console.log('DEV gaming-1 verified:', cfg.scenes.length, 'worlds');
+            "
+            grep -q 'MEDIA_CACHE' ./dist/pages/sw.js
+
+            # Dual-Channel-Prüfung: PROD-Build & Leak-Check auch auf jedem dev-PR/Push
+            node src/scripts/build-pages.mjs --channel prod --out ./dist/pages-prod-check
+            verify_prod_bundle ./dist/pages-prod-check
+            rm -rf ./dist/pages-prod-check
           fi
-          grep -q 'MEDIA_CACHE' ./dist/pages/sw.js
 
       - name: Run headless browser smoke tests
         run: npm run test:smoke
