@@ -66,7 +66,7 @@ export const HUB3D_STATIONS = Object.freeze([
     anchor: 'Anchor_Cam_Shelf',
     targetAnchor: 'Anchor_Cam_Shelf_Target',
     hotspotAnchor: 'Anchor_Hotspot_Shelf',
-    durationMs: 1250
+    durationMs: 2200
   }),
   Object.freeze({
     id: 'desk',
@@ -75,7 +75,7 @@ export const HUB3D_STATIONS = Object.freeze([
     anchor: 'Anchor_Cam_Desk',
     targetAnchor: 'Anchor_Cam_Desk_Target',
     hotspotAnchor: 'Anchor_Hotspot_Desk',
-    durationMs: 1300
+    durationMs: 2350
   }),
   Object.freeze({
     id: 'bar',
@@ -84,7 +84,7 @@ export const HUB3D_STATIONS = Object.freeze([
     anchor: 'Anchor_Cam_Bar',
     targetAnchor: 'Anchor_Cam_Bar_Target',
     hotspotAnchor: 'Anchor_Hotspot_Bar',
-    durationMs: 1250
+    durationMs: 2250
   }),
   Object.freeze({
     id: 'chair',
@@ -93,7 +93,7 @@ export const HUB3D_STATIONS = Object.freeze([
     anchor: 'Anchor_Cam_Chair',
     targetAnchor: 'Anchor_Cam_Chair_Target',
     hotspotAnchor: null,
-    durationMs: 1450
+    durationMs: 2600
   })
 ]);
 
@@ -119,6 +119,10 @@ export function isHub3dRequested(search = typeof window !== 'undefined' ? window
 
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+}
+
+function easeInOutQuart(t) {
+  return t < 0.5 ? 8 * t * t * t * t : 1 - ((-2 * t + 2) ** 4) / 2;
 }
 
 function easeOutCubic(t) {
@@ -454,6 +458,7 @@ export function createApartmentHub3D({
   let turntablePlatter = null;
   let turntableVinyl = null;
   let introSpline = null;
+  let introTargetSpline = null;
   let introTargets = [];
   const hotspotButtons = new Map();
   const projVec = new THREE.Vector3();
@@ -547,6 +552,12 @@ export function createApartmentHub3D({
     updateUiChrome();
   }
 
+  function computeTravelDurationMs(baseDur) {
+    const angle = travelFromQuat.angleTo(travelToQuat);
+    const dist = travelFromPos.distanceTo(travelToPos);
+    return Math.round(clamp(baseDur + angle * 520 + dist * 240, 1900, 4000));
+  }
+
   function goToStation(stationId) {
     if (disposed || mode === 'loading' || mode === 'door') return;
     hideSkipHint();
@@ -558,7 +569,7 @@ export function createApartmentHub3D({
       travelFromQuat.copy(camera.quaternion);
       travelToPos.copy(p.pos);
       travelToQuat.copy(p.quat);
-      travelDurMs = 1150;
+      travelDurMs = computeTravelDurationMs(2100);
       travelStartAt = performance.now();
       travelTargetStation = 'hub';
       mode = 'travel';
@@ -579,7 +590,7 @@ export function createApartmentHub3D({
     travelFromQuat.copy(camera.quaternion);
     travelToPos.copy(p.pos);
     travelToQuat.copy(p.quat);
-    travelDurMs = st.durationMs;
+    travelDurMs = computeTravelDurationMs(st.durationMs);
     travelStartAt = performance.now();
     travelTargetStation = st.id;
     activeStation = st.id;
@@ -647,31 +658,31 @@ export function createApartmentHub3D({
 
   function updateIntro(now) {
     const tSec = (now - introStartAt) / 1000;
-    const totalSec = 10.6;
+    const totalSec = 15.0;
     if (tSec >= totalSec) {
       enterHubImmediate();
       return;
     }
-    // 1) Door handle press & swing open (0.0 -> 2.1s)
-    const hDeg = tSec < 0.35 ? 0 : tSec < 0.7 ? -28 * easeOutCubic((tSec - 0.35) / 0.35) : tSec < 1.15 ? -28 * (1 - (tSec - 0.7) / 0.45) : 0;
-    const dDeg = tSec < 0.55 ? 0 : tSec < 2.25 ? 98 * easeInOutCubic((tSec - 0.55) / 1.7) : 98;
+    // 1) Door handle press & swing open (0.0 -> 2.65s)
+    const hDeg = tSec < 0.35 ? 0 : tSec < 0.8 ? -28 * easeOutCubic((tSec - 0.35) / 0.45) : tSec < 1.3 ? -28 * (1 - (tSec - 0.8) / 0.5) : 0;
+    const dDeg = tSec < 0.55 ? 0 : tSec < 2.65 ? 98 * easeInOutCubic((tSec - 0.55) / 2.1) : 98;
     setDoorPose(dDeg, hDeg);
 
-    // 2) Smooth Catmull-Rom walkthrough from door through hallway & coffee bar into hub center
-    const moveT = tSec < 1.0 ? 0 : easeInOutCubic(clamp((tSec - 1.0) / 8.8, 0, 1));
-    if (introSpline) {
+    // 2) Slow, continuous Catmull-Rom walkthrough from door through hallway & coffee bar into hub center
+    const moveT = tSec < 1.2 ? 0 : easeInOutCubic(clamp((tSec - 1.2) / 12.8, 0, 1));
+    if (introSpline && introTargetSpline) {
       const pos = introSpline.getPoint(moveT);
-      const tgt = sampleTargetSpline(introTargets, moveT);
+      const tgt = introTargetSpline.getPoint(moveT);
       camera.position.copy(pos);
       camera.lookAt(tgt);
     }
 
-    // 3) First-person coffee mug pickup near bar (5.8 -> 7.4s)
+    // 3) First-person coffee mug pickup near bar (8.4 -> 10.6s)
     if (heroMug && heroMugBasePos) {
-      if (tSec < 5.8) {
+      if (tSec < 8.4) {
         resetHeroMug();
-      } else if (tSec < 7.5) {
-        const p = easeInOutCubic((tSec - 5.8) / 1.7);
+      } else if (tSec < 10.6) {
+        const p = easeInOutCubic((tSec - 8.4) / 2.2);
         heroMug.visible = true;
         heroMug.position.set(
           heroMugBasePos.x - p * 0.85,
@@ -683,14 +694,6 @@ export function createApartmentHub3D({
         heroMug.visible = false;
       }
     }
-  }
-
-  function sampleTargetSpline(points, u) {
-    if (!points.length) return new THREE.Vector3(0, 1.2, -4.9);
-    const scaled = clamp(u, 0, 1) * (points.length - 1);
-    const i0 = Math.floor(scaled);
-    const i1 = Math.min(points.length - 1, i0 + 1);
-    return points[i0].clone().lerp(points[i1], easeInOutCubic(scaled - i0));
   }
 
   function onPointerDown(e) {
@@ -714,7 +717,7 @@ export function createApartmentHub3D({
     dragStartX = e.clientX;
     dragStartY = e.clientY;
     dragMoved += Math.hypot(dx, dy);
-    const sens = camera.fov > 60 ? 0.0044 : 0.0036;
+    const sens = camera.fov > 60 ? 0.0024 : 0.0019;
     targetYaw += dx * sens;
     targetPitch = clamp(targetPitch + dy * sens, -0.46, 0.36);
   }
@@ -767,7 +770,7 @@ export function createApartmentHub3D({
       updateIntro(now);
     } else if (mode === 'travel') {
       const u = clamp((now - travelStartAt) / travelDurMs, 0, 1);
-      const e = easeInOutCubic(u);
+      const e = easeInOutQuart(u);
       camera.position.lerpVectors(travelFromPos, travelToPos, e);
       camera.quaternion.slerpQuaternions(travelFromQuat, travelToQuat, e);
       if (u >= 1) {
@@ -781,7 +784,7 @@ export function createApartmentHub3D({
         }
       }
     } else if (mode === 'hub') {
-      const k = 1 - Math.exp(-dt * 9.5);
+      const k = 1 - Math.exp(-dt * 4.2);
       curYaw += (targetYaw - curYaw) * k;
       curPitch += (targetPitch - curPitch) * k;
       camera.position.copy(hubOrigin);
@@ -941,6 +944,7 @@ export function createApartmentHub3D({
       const wpPoints = wpNames.map((n) => getWorldPos(n, new THREE.Vector3(0, 1.24, 0)));
       introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
       introTargets = wpNames.map((n) => getWorldPos(`${n}_Target`, new THREE.Vector3(0, 1.2, -4.9)));
+      introTargetSpline = new THREE.CatmullRomCurve3(introTargets, false, 'centripetal', 0.45);
 
       // Pose camera right outside closed apartment door
       const startPose = makePose(wpPoints[0], introTargets[0]);
