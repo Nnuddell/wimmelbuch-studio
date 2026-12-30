@@ -16,7 +16,7 @@ def _model_path(polyhaven_cache, asset_id, res="1k"):
     return p if os.path.isfile(p) else None
 
 
-def _build_sunglasses(name, location, rotation, scale, mats, col, parent=None):
+def _build_sunglasses(name, location, rotation, scale, mats, col, parent=None, folded=False):
     root = bpy.data.objects.new(name, None)
     root.location = location
     root.rotation_euler = rotation
@@ -27,7 +27,10 @@ def _build_sunglasses(name, location, rotation, scale, mats, col, parent=None):
     for side in (-1.0, 1.0):
         make_box(f"{name}_Frame_{side:.0f}", (0.056, 0.012, 0.042), (side * 0.036, 0.0, 0.0), mats["sunglasses_black"], col, bevel=0.008, parent=root)
         make_box(f"{name}_Lens_{side:.0f}", (0.044, 0.006, 0.030), (side * 0.036, -0.005, 0.0), mats["sunglasses_lens"], col, bevel=0.005, parent=root)
-        make_box(f"{name}_Arm_{side:.0f}", (0.008, 0.115, 0.010), (side * 0.064, 0.054, 0.008), mats["sunglasses_black"], col, bevel=0.002, parent=root)
+        if not folded:
+            make_box(f"{name}_Arm_{side:.0f}", (0.008, 0.115, 0.010), (side * 0.064, 0.054, 0.008), mats["sunglasses_black"], col, bevel=0.002, parent=root)
+        else:
+            make_box(f"{name}_Arm_{side:.0f}", (0.008, 0.018, 0.010), (side * 0.064, 0.008, 0.008), mats["sunglasses_black"], col, bevel=0.002, parent=root)
     make_box(f"{name}_Bridge", (0.022, 0.010, 0.010), (0.0, -0.002, 0.010), mats["sunglasses_black"], col, bevel=0.002, parent=root)
     return root
 
@@ -135,7 +138,16 @@ def build_solid_burgundy_bathrobe(mats, col):
     vg = robe.vertex_groups.new(name="Pin_Shoulders")
     vg.add(pin_indices, 1.0, "REPLACE")
 
-    # Apply real Blender CLOTH simulation & bake 28 frames of natural gravity drape
+    # Apply real Blender CLOTH simulation & bake 28 frames of natural gravity drape (with hanger collider!)
+    scene = bpy.context.scene
+    prev_frame = scene.frame_current
+    prev_end = scene.frame_end
+    scene.frame_end = max(prev_end, 40)
+    added_cols = []
+    for ho_name in ("Bathrobe_WoodenHanger",):
+        ho = bpy.data.objects.get(ho_name)
+        if ho is not None and ho.type == "MESH":
+            added_cols.append((ho, ho.modifiers.new("TempHangerCol", "COLLISION")))
     cloth_mod = robe.modifiers.new("Cloth", "CLOTH")
     cs = cloth_mod.settings
     cs.quality = 8
@@ -146,12 +158,10 @@ def build_solid_burgundy_bathrobe(mats, col):
     cs.bending_stiffness = 2.4
     cs.air_damping = 2.2
     cs.vertex_group_mass = "Pin_Shoulders"
+    cloth_mod.collision_settings.use_collision = True
+    cloth_mod.collision_settings.distance_min = 0.006
     cloth_mod.collision_settings.use_self_collision = False
 
-    scene = bpy.context.scene
-    prev_frame = scene.frame_current
-    prev_end = scene.frame_end
-    scene.frame_end = max(prev_end, 40)
     for f in range(1, 29):
         scene.frame_set(f)
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -159,6 +169,8 @@ def build_solid_burgundy_bathrobe(mats, col):
     baked_mesh = bpy.data.meshes.new_from_object(eval_obj)
     baked_mesh.name = "Bathrobe_BakedCloth_Mesh"
     robe.modifiers.remove(cloth_mod)
+    for ho, cm in added_cols:
+        ho.modifiers.remove(cm)
     # Assign clean cylindrical UVs onto baked Cloth-Sim coat body so terry_cloth PBR wraps seamlessly!
     uv_bm = bmesh.new()
     uv_bm.from_mesh(baked_mesh)
@@ -240,7 +252,7 @@ def build_solid_burgundy_bathrobe(mats, col):
             fz = iz / s_rings
             top_taper = 0.65 + 0.35 * min(1.0, fz / 0.14)
             shoulder_pull = 0.028 * max(0.0, 1.0 - fz / 0.14)
-            cx = side * (0.194 - shoulder_pull + math.sin(fz * math.pi * 0.85) * 0.032 - fz * 0.012)
+            cx = side * (0.228 - shoulder_pull + math.sin(fz * math.pi * 0.85) * 0.028 - fz * 0.008)
             cy = -0.008 - fz * 0.010
             cz = -0.160 - fz * 0.525
             rx = (0.068 + fz * 0.008) * (0.94 + 0.08 * math.sin(fz * math.pi)) * top_taper
@@ -275,16 +287,16 @@ def build_solid_burgundy_bathrobe(mats, col):
         sl.parent = root
         link_obj(sl, col)
 
-    # Flat fabric waist belt strap (width 0.042m) + softly crumpled knot + flat wavy tails!
+    # Flat fabric waist belt strap fitted tightly OUTSIDE baked robe surface via SHRINKWRAP (0 cm clipping!)
     bm_belt = bmesh.new()
     uv_b = bm_belt.loops.layers.uv.verify()
-    b_steps = 28
+    b_steps = 36
     b_rows = []
     for i in range(b_steps + 1):
         t = i / b_steps
-        ang = math.pi * (0.05 + 0.90 * t)
-        bx = -math.cos(ang) * 0.172
-        by = -math.sin(ang) * 0.068 + 0.004 * math.sin(t * math.pi * 4.0)
+        ang = math.pi * (0.18 + 0.64 * t)
+        bx = -math.cos(ang) * 0.148
+        by = -math.sin(ang) * 0.115
         bz_mid = -0.495 - 0.012 * math.sin(ang)
         v_bot = bm_belt.verts.new((bx, by, bz_mid - 0.021))
         v_top = bm_belt.verts.new((bx, by, bz_mid + 0.021))
@@ -301,16 +313,39 @@ def build_solid_burgundy_bathrobe(mats, col):
     belt = bpy.data.objects.new("Bathrobe_Belt", belt_mesh)
     for p in belt.data.polygons:
         p.use_smooth = True
-    bsol = belt.modifiers.new("Solidify", "SOLIDIFY")
-    bsol.thickness = 0.008
     belt.data.materials.append(mats["bathrobe_burgundy"])
     belt.parent = root
     link_obj(belt, col)
+    bpy.context.view_layer.update()
+    # Shrinkwrap to outer robe cloth surface with +1.2cm offset so Solidify never clips Bathrobe_Body!
+    sw = belt.modifiers.new("BeltWrap", "SHRINKWRAP")
+    sw.wrap_method = "NEAREST_SURFACEPOINT"
+    sw.wrap_mode = "OUTSIDE_SURFACE"
+    sw.target = robe
+    sw.offset = 0.013
+    bpy.context.view_layer.update()
+    sw_deps = bpy.context.evaluated_depsgraph_get()
+    sw_eval = belt.evaluated_get(sw_deps)
+    sw_mesh = bpy.data.meshes.new_from_object(sw_eval)
+    sw_mesh.name = "Bathrobe_Belt_Wrapped"
+    belt.modifiers.remove(sw)
+    belt.data = sw_mesh
+    for p in belt.data.polygons:
+        p.use_smooth = True
+    bsol = belt.modifiers.new("Solidify", "SOLIDIFY")
+    bsol.thickness = 0.007
+    bsol.offset = 1.0
+
+    # Measure front belt center Y at z ~ -0.50 so knot, tails, pocket & sunglasses sit strictly OUTSIDE robe
+    front_ys = [v.co.y for v in belt.data.vertices if abs(v.co.x) < 0.04 and abs(v.co.z + 0.50) < 0.04]
+    belt_front_y = (min(front_ys) - 0.014) if front_ys else -0.095
+    pkt_ys = [v.co.y for v in robe.data.vertices if 0.04 < v.co.x < 0.14 and -0.68 < v.co.z < -0.56]
+    pkt_front_y = (min(pkt_ys) - 0.018) if pkt_ys else -0.092
 
     # Crumpled flat belt knot
-    _make_soft_cushion("Bathrobe_BeltKnot", (0.058, 0.032, 0.044), (0.0, -0.072, -0.506), mats["bathrobe_burgundy"], col, bevel=0.014, rotation=(math.radians(8.0), math.radians(-10.0), math.radians(12.0)), puff=0.004, parent=root)
+    _make_soft_cushion("Bathrobe_BeltKnot", (0.056, 0.028, 0.042), (0.0, belt_front_y - 0.010, -0.506), mats["bathrobe_burgundy"], col, bevel=0.012, rotation=(math.radians(8.0), math.radians(-10.0), math.radians(12.0)), puff=0.003, parent=root)
 
-    # Flat wavy hanging ribbon tails
+    # Flat wavy hanging ribbon tails clearing robe front cleanly
     for side in (-1.0, 1.0):
         tm = bpy.data.meshes.new(f"Bathrobe_Tail_{side:.0f}_Mesh")
         tbm = bmesh.new()
@@ -319,8 +354,8 @@ def build_solid_burgundy_bathrobe(mats, col):
         for i in range(14):
             fz = i / 13.0
             cx = side * (0.018 + fz * 0.052 + math.sin(fz * math.pi * 2.0) * 0.008)
-            cy = -0.074 - math.sin(fz * math.pi) * 0.016
-            cz = -0.512 - fz * 0.275
+            cy = belt_front_y - 0.012 - math.sin(fz * math.pi) * 0.014
+            cz = -0.514 - fz * 0.275
             hw = 0.020 * (0.85 + 0.20 * fz)
             t_rows.append((tbm.verts.new((cx - hw, cy, cz)), tbm.verts.new((cx + hw, cy, cz)), fz))
         for i in range(13):
@@ -335,55 +370,64 @@ def build_solid_burgundy_bathrobe(mats, col):
         for p in tl.data.polygons:
             p.use_smooth = True
         tsol = tl.modifiers.new("Solidify", "SOLIDIFY")
-        tsol.thickness = 0.007
+        tsol.thickness = 0.006
         tl.data.materials.append(mats["bathrobe_burgundy"])
         tl.parent = root
         link_obj(tl, col)
 
-    # 1. Realistic wooden hanger + slim curved solid burgundy terrycloth bathrobe with slightly darker pocket/belt sheen
-    make_box("Bathrobe_Pocket", (0.095, 0.022, 0.11), (0.092, -0.078, -0.62), mats["bathrobe_burgundy"], col, bevel=0.008, parent=root)
-    _build_sunglasses("Prop_Bathrobe_Sunglasses", (0.092, -0.090, -0.562), (math.radians(-14.0), math.radians(8.0), math.radians(-6.0)), 0.72, mats, col, parent=root)
+    make_box("Bathrobe_Pocket", (0.095, 0.020, 0.11), (0.092, pkt_front_y, -0.62), mats["bathrobe_burgundy"], col, bevel=0.007, parent=root)
+    _build_sunglasses("Prop_Bathrobe_Sunglasses", (0.092, pkt_front_y - 0.016, -0.562), (math.radians(-14.0), math.radians(8.0), math.radians(-6.0)), 0.72, mats, col, parent=root, folded=True)
 
 
 def build_adiletten_and_socks(mats, col):
-    """Black-and-white 3-stripe slide sandals (Adiletten) + white crew socks on hallway floor right in front of shoe bench."""
-    base_x, base_y = -0.94, -1.24
+    """Black-and-white 3-stripe slide sandals (Adiletten) + white crew socks grounded flush at Z=0.000."""
+    base_x, base_y = -0.90, -1.24
     for idx, (ox, oy, yaw) in enumerate([(-0.08, 0.06, 26.0), (0.08, -0.05, -6.0)]):
         sr = bpy.data.objects.new(f"Prop_Sandal_{idx}", None)
         sr.location = (base_x + ox, base_y + oy, 0.0)
         sr.rotation_euler = (0.0, 0.0, math.radians(yaw))
         link_obj(sr, col)
-        _make_soft_cushion(f"Sandal_Sole_{idx}", (0.105, 0.275, 0.028), (0.0, 0.0, 0.014), mats["sandal_black"], col, bevel=0.012, puff=0.002, parent=sr)
-        _make_soft_cushion(f"Sandal_Sock_{idx}", (0.072, 0.12, 0.068), (0.0, -0.055, 0.058), mats["sock_white"], col, bevel=0.026, rotation=(math.radians(-16.0), 0.0, 0.0), puff=0.006, parent=sr)
-        _make_soft_cushion(f"Sandal_Strap_{idx}", (0.108, 0.092, 0.048), (0.0, 0.032, 0.042), mats["sandal_black"], col, bevel=0.016, puff=0.004, parent=sr)
+        sole = _make_soft_cushion(f"Sandal_Sole_{idx}", (0.105, 0.275, 0.028), (0.0, 0.0, 0.014), mats["sandal_black"], col, bevel=0.010, puff=0.001, parent=sr)
+        bpy.context.view_layer.update()
+        min_z = min(v.co.z + sole.location.z for v in sole.data.vertices)
+        sole.location.z -= min_z
+        _make_soft_cushion(f"Sandal_Sock_{idx}", (0.072, 0.12, 0.068), (0.0, -0.055, 0.054), mats["sock_white"], col, bevel=0.026, rotation=(math.radians(-16.0), 0.0, 0.0), puff=0.005, parent=sr)
+        _make_soft_cushion(f"Sandal_Strap_{idx}", (0.108, 0.092, 0.048), (0.0, 0.032, 0.038), mats["sandal_black"], col, bevel=0.016, puff=0.004, parent=sr)
         for st_i, sy in enumerate((-0.024, 0.0, 0.024)):
-            make_box(f"Sandal_Stripe_{idx}_{st_i}", (0.112, 0.013, 0.050), (0.0, 0.032 + sy, 0.043), mats["sock_white"], col, bevel=0.003, parent=sr)
+            make_box(f"Sandal_Stripe_{idx}_{st_i}", (0.112, 0.013, 0.050), (0.0, 0.032 + sy, 0.039), mats["sock_white"], col, bevel=0.003, parent=sr)
 
 
 def build_glowing_briefcase(mats, col):
-    """Silver aluminum briefcase slightly ajar with emerald-green glowing light leaking from seam."""
+    """Corrugated silver aluminum briefcase slightly ajar with emerald-green glow, combination dials & feet flush at Z=0."""
     br = bpy.data.objects.new("Prop_Briefcase_Root", None)
-    br.location = (-1.16, -0.34, 0.0)
+    br.location = (-1.12, -0.32, 0.0)
     br.rotation_euler = (0.0, 0.0, math.radians(-30.0))
     link_obj(br, col)
     for fx in (-0.16, 0.16):
-        make_box(f"Briefcase_Foot_{fx:.2f}", (0.036, 0.09, 0.014), (fx, 0.0, 0.007), mats["steel_black"], col, bevel=0.003, parent=br)
+        make_box(f"Briefcase_Foot_{fx:.2f}", (0.038, 0.10, 0.014), (fx, 0.0, 0.007), mats["steel_black"], col, bevel=0.003, parent=br)
     make_box("Briefcase_Half_L", (0.45, 0.058, 0.33), (0.0, -0.034, 0.178), mats["briefcase_alu"], col, bevel=0.012, parent=br)
     make_box("Briefcase_Half_R", (0.45, 0.058, 0.33), (0.0, 0.034, 0.178), mats["briefcase_alu"], col, bevel=0.012, parent=br)
+    # Corrugated aluminum ribs on both outer shells
+    for side_y in (-0.064, 0.064):
+        for ri in range(4):
+            rz = 0.092 + ri * 0.058
+            make_box(f"Briefcase_Rib_{side_y:.2f}_{ri}", (0.37, 0.006, 0.012), (0.0, side_y, rz), mats["steel_brushed"], col, bevel=0.002, parent=br)
     make_box("Briefcase_EmeraldCore", (0.435, 0.018, 0.315), (0.0, 0.0, 0.178), mats["briefcase_glow"], col, bevel=0.003, parent=br)
     for cx in (-0.215, 0.215):
-        for cz in (0.025, 0.33):
+        for cz in (0.028, 0.33):
             make_box(f"Briefcase_Corner_{cx:.2f}_{cz:.2f}", (0.034, 0.132, 0.034), (cx, 0.0, cz), mats["steel_brushed"], col, bevel=0.005, parent=br)
     for lx in (-0.12, 0.12):
-        make_box(f"Briefcase_Latch_{lx:.2f}", (0.040, 0.040, 0.030), (lx, 0.0, 0.348), mats["steel_black"], col, bevel=0.004, parent=br)
-    make_box("Briefcase_HandleBar", (0.135, 0.026, 0.024), (0.0, 0.0, 0.395), mats["steel_black"], col, bevel=0.006, parent=br)
-    for hx in (-0.058, 0.058):
-        make_box(f"Briefcase_HandlePost_{hx:.2f}", (0.020, 0.022, 0.052), (hx, 0.0, 0.368), mats["steel_brushed"], col, bevel=0.003, parent=br)
+        make_box(f"Briefcase_Latch_{lx:.2f}", (0.042, 0.046, 0.028), (lx, 0.0, 0.348), mats["steel_black"], col, bevel=0.004, parent=br)
+        # Combination dial cylinders beside each latch
+        _make_cylinder(f"Briefcase_Dial_{lx:.2f}", 0.010, 0.014, (lx + (0.032 if lx < 0 else -0.032), -0.063, 0.320), mats["brass"], col, vertices=14, rotation=(math.pi * 0.5, 0.0, 0.0), parent=br)
+    make_box("Briefcase_HandleBar", (0.140, 0.026, 0.024), (0.0, 0.0, 0.398), mats["steel_black"], col, bevel=0.007, parent=br)
+    for hx in (-0.060, 0.060):
+        make_box(f"Briefcase_HandlePost_{hx:.2f}", (0.020, 0.022, 0.056), (hx, 0.0, 0.370), mats["steel_brushed"], col, bevel=0.003, parent=br)
 
 
 def build_yellow_thermos(mats, col):
     tr = bpy.data.objects.new("Prop_YellowThermos_Root", None)
-    tr.location = (1.22, -0.54, 0.800)
+    tr.location = (1.22, -0.62, 0.800)
     tr.rotation_euler = (0.0, 0.0, math.radians(-42.0))
     link_obj(tr, col)
     mesh = bpy.data.meshes.new("Thermos_Body_Mesh")
@@ -455,47 +499,75 @@ def build_golden_lootbox(mats, col):
 
 
 def build_taube_47(top_z, mats, col):
+    """Organic unified subsurf pigeon body+chest+neck+head with layered wings & fanned tail, grounded flush on lootbox."""
     pr = bpy.data.objects.new("Prop_Taube47_Root", None)
     pr.location = (1.24, -0.92, top_z)
     pr.rotation_euler = (0.0, 0.0, math.radians(-58.0))
     link_obj(pr, col)
     for side in (-1.0, 1.0):
-        _make_cylinder(f"Taube_Leg_{side:.0f}", 0.0045, 0.038, (side * 0.022, 0.0, 0.019), mats["pigeon_feet"], col, vertices=10, parent=pr)
-        for toe in (-0.012, 0.0, 0.012):
-            make_box(f"Taube_Toe_{side:.0f}_{toe:.3f}", (0.005, 0.026, 0.004), (side * 0.022 + toe * 0.7, -0.010, 0.002), mats["pigeon_feet"], col, bevel=0.001, parent=pr)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.072, location=(0.0, 0.005, 0.088))
-    body = bpy.context.active_object
-    body.name = "Taube_Body"
-    body.scale = (0.88, 1.18, 0.90)
-    body.rotation_euler = (math.radians(-18.0), 0.0, 0.0)
+        _make_cylinder(f"Taube_Leg_{side:.0f}", 0.0048, 0.044, (side * 0.022, 0.002, 0.022), mats["pigeon_feet"], col, vertices=12, parent=pr)
+        for toe, tyaw in ((-0.014, -22.0), (0.0, 0.0), (0.014, 22.0)):
+            make_box(f"Taube_Toe_{side:.0f}_{toe:.3f}", (0.005, 0.028, 0.004), (side * 0.022 + toe * 0.7, -0.010, 0.002), mats["pigeon_feet"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(tyaw)), parent=pr)
+    # Unified curved spine profile from tail base -> plump breast -> slender neck -> rounded head
+    bm = bmesh.new()
+    segs = 24
+    spine = [
+        (0.088, 0.058, 0.018, 0.012),
+        (0.054, 0.072, 0.046, 0.042),
+        (0.016, 0.082, 0.062, 0.060),
+        (-0.020, 0.094, 0.060, 0.058),
+        (-0.040, 0.122, 0.044, 0.042),
+        (-0.048, 0.150, 0.032, 0.031),
+        (-0.052, 0.178, 0.034, 0.035),
+        (-0.054, 0.200, 0.024, 0.022),
+    ]
+    rings = []
+    for cy, cz, rx, rz in spine:
+        ring = []
+        for i in range(segs):
+            a = 2.0 * math.pi * i / segs
+            ring.append(bm.verts.new((math.cos(a) * rx, cy + math.sin(a) * rz * 0.85, cz + math.sin(a) * rz * 0.55)))
+        rings.append(ring)
+    c_tail = bm.verts.new((0.0, 0.106, 0.052))
+    c_top = bm.verts.new((0.0, -0.054, 0.214))
+    for i in range(segs):
+        ni = (i + 1) % segs
+        bm.faces.new((c_tail, rings[0][ni], rings[0][i]))
+        bm.faces.new((c_top, rings[-1][i], rings[-1][ni]))
+    for k in range(len(rings) - 1):
+        for i in range(segs):
+            ni = (i + 1) % segs
+            bm.faces.new((rings[k][i], rings[k][ni], rings[k + 1][ni], rings[k + 1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm_mesh = bpy.data.meshes.new("Taube_Body_Mesh")
+    bm.to_mesh(bm_mesh)
+    bm.free()
+    body = bpy.data.objects.new("Taube_Body", bm_mesh)
     for p in body.data.polygons:
         p.use_smooth = True
+    body.modifiers.new("Subsurf", "SUBSURF").levels = 1
     body.data.materials.append(mats["pigeon_grey"])
     body.parent = pr
     link_obj(body, col)
+    # Iridescent green/violet neck collar band hugging unified body
+    _make_cylinder("Taube_NeckCollar", 0.036, 0.032, (0.0, -0.044, 0.140), mats["pigeon_neck"], col, vertices=22, rotation=(math.radians(-18.0), 0.0, 0.0), parent=pr, taper_top=0.84)
+    # Layered sculpted wing shells
     for side in (-1.0, 1.0):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.056, location=(side * 0.054, 0.018, 0.094))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.052, location=(side * 0.046, 0.018, 0.092))
         w = bpy.context.active_object
         w.name = f"Taube_Wing_{side:.0f}"
-        w.scale = (0.34, 1.24, 0.72)
-        w.rotation_euler = (math.radians(-16.0), math.radians(side * 10.0), 0.0)
+        w.scale = (0.32, 1.28, 0.72)
+        w.rotation_euler = (math.radians(-14.0), math.radians(side * 12.0), math.radians(-side * 4.0))
         for p in w.data.polygons:
             p.use_smooth = True
         w.data.materials.append(mats["pigeon_wing"])
         w.parent = pr
         link_obj(w, col)
-    make_box("Taube_Tail", (0.068, 0.11, 0.012), (0.0, 0.105, 0.062), mats["pigeon_wing"], col, bevel=0.004, rotation=(math.radians(18.0), 0.0, 0.0), parent=pr)
-    _make_cylinder("Taube_Neck", 0.036, 0.056, (0.0, -0.044, 0.142), mats["pigeon_neck"], col, vertices=20, rotation=(math.radians(-16.0), 0.0, 0.0), parent=pr, taper_top=0.80)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=22, ring_count=16, radius=0.034, location=(0.0, -0.054, 0.184))
-    head = bpy.context.active_object
-    head.name = "Taube_Head"
-    for p in head.data.polygons:
-        p.use_smooth = True
-    head.data.materials.append(mats["pigeon_grey"])
-    head.parent = pr
-    link_obj(head, col)
-    _make_cylinder("Taube_Beak", 0.009, 0.028, (0.0, -0.095, 0.178), mats["sandal_black"], col, vertices=12, rotation=(math.radians(-98.0), 0.0, 0.0), parent=pr, taper_top=0.08)
-    _build_sunglasses("Taube_Sunglasses", (0.0, -0.072, 0.194), (0.0, 0.0, 0.0), 0.58, mats, col, parent=pr)
+    # 3 fanned tail feathers
+    for ti, tyaw in enumerate((-14.0, 0.0, 14.0)):
+        make_box(f"Taube_Tail_{ti}", (0.028, 0.115, 0.008), (math.sin(math.radians(tyaw)) * 0.028, 0.114, 0.050), mats["pigeon_wing"], col, bevel=0.003, rotation=(math.radians(16.0), 0.0, math.radians(tyaw)), parent=pr)
+    _make_cylinder("Taube_Beak", 0.009, 0.028, (0.0, -0.092, 0.178), mats["sandal_black"], col, vertices=12, rotation=(math.radians(-98.0), 0.0, 0.0), parent=pr, taper_top=0.08)
+    _build_sunglasses("Taube_Sunglasses", (0.0, -0.072, 0.190), (0.0, 0.0, 0.0), 0.56, mats, col, parent=pr)
 
 
 def build_viking_helmet(mats, col):
@@ -505,7 +577,7 @@ def build_viking_helmet(mats, col):
     link_obj(vr, col)
     mesh = bpy.data.meshes.new("Viking_Dome_Mesh")
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=0.082)
+    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=0.082)
     for v in list(bm.verts):
         if v.co.z < 0.0:
             bm.verts.remove(v)
@@ -519,8 +591,21 @@ def build_viking_helmet(mats, col):
     dome.data.materials.append(mats["viking_iron"])
     dome.parent = vr
     link_obj(dome, col)
-    _make_cylinder("Viking_Band", 0.086, 0.020, (0.0, 0.0, 0.010), mats["brass"], col, vertices=28, parent=vr)
+    # Center ridge crest over iron dome
+    make_box("Viking_Ridge", (0.016, 0.168, 0.018), (0.0, 0.0, 0.078), mats["brass"], col, bevel=0.006, parent=vr)
+    _make_cylinder("Viking_Band", 0.087, 0.022, (0.0, 0.0, 0.011), mats["brass"], col, vertices=30, parent=vr)
+    # Rivets around brow band
+    for ri in range(10):
+        ang = 2.0 * math.pi * ri / 10.0
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.0055, location=(math.cos(ang) * 0.089, math.sin(ang) * 0.089, 0.011))
+        rv = bpy.context.active_object
+        rv.name = f"Viking_Rivet_{ri}"
+        rv.data.materials.append(mats["brass"])
+        rv.parent = vr
+        link_obj(rv, col)
     for side in (-1.0, 1.0):
+        # Brass mounting collar around each horn base
+        _make_cylinder(f"Viking_HornCollar_{side:.0f}", 0.026, 0.018, (side * 0.072, 0.0, 0.042), mats["brass"], col, vertices=20, rotation=(0.0, math.radians(side * 72.0), 0.0), parent=vr)
         c = bpy.data.curves.new(f"Viking_Horn_{side:.0f}", type="CURVE")
         c.dimensions = "3D"
         c.bevel_depth = 1.0
@@ -540,13 +625,12 @@ def build_viking_helmet(mats, col):
 
 
 def build_desk_easter_eggs(mats, col):
-    """Wire wastebasket with discarded grey office necktie + mini gold coin & red mushroom (Staffel-II teaser)."""
-    # Wire-rim wastebasket under desk
-    bx, by = 2.26, 3.38
-    _make_cylinder("Trash_Bottom", 0.11, 0.014, (bx, by, 0.007), mats["steel_black"], col, vertices=24)
+    """Wire wastebasket with wires seated inside base plate + draped grey office necktie + mini coin & mushroom."""
+    bx, by = 2.04, 3.38
+    _make_cylinder("Trash_Bottom", 0.115, 0.014, (bx, by, 0.007), mats["steel_black"], col, vertices=24)
     for i in range(14):
         ang = 2.0 * math.pi * i / 14.0
-        _make_cylinder(f"Trash_Wire_{i}", 0.0035, 0.30, (bx + math.cos(ang) * 0.125, by + math.sin(ang) * 0.125, 0.155), mats["steel_black"], col, vertices=8, rotation=(math.sin(ang) * 0.06, -math.cos(ang) * 0.06, 0.0))
+        _make_cylinder(f"Trash_Wire_{i}", 0.0038, 0.304, (bx + math.cos(ang) * 0.122, by + math.sin(ang) * 0.122, 0.153), mats["steel_black"], col, vertices=8, rotation=(math.sin(ang) * 0.06, -math.cos(ang) * 0.06, 0.0))
     bpy.ops.mesh.primitive_torus_add(major_radius=0.135, minor_radius=0.007, location=(bx, by, 0.305))
     trim = bpy.context.active_object
     trim.name = "Trash_Rim"
@@ -596,15 +680,22 @@ def build_desk_easter_eggs(mats, col):
 
 
 def build_shelf_top_decor(mats, col, polyhaven_cache=None):
+    """Balanced top-plank silhouette (all 3 bookshelf tiers remain 100% open for Etappe-2 3D books!)."""
     top_z = 2.122
     vase1_bp = _model_path(polyhaven_cache, "ceramic_vase_01")
     if vase1_bp:
-        import_polyhaven_model(vase1_bp, "Shelf_Vase01", col, target_height=0.24, location=(0.58, 4.96, top_z), rotation_euler=(0.0, 0.0, math.radians(-15.0)))
+        import_polyhaven_model(vase1_bp, "Shelf_Vase01", col, target_height=0.24, location=(0.56, 4.96, top_z), rotation_euler=(0.0, 0.0, math.radians(-15.0)))
     else:
-        _make_cylinder("Shelf_Vase", 0.056, 0.18, (0.58, 4.96, top_z + 0.09), mats["ceramic_sage"], col, vertices=24, taper_top=0.58)
-        _make_cylinder("Shelf_VaseLip", 0.036, 0.030, (0.58, 4.96, top_z + 0.185), mats["ceramic_sage"], col, vertices=24, taper_top=1.12)
+        _make_cylinder("Shelf_Vase", 0.056, 0.18, (0.56, 4.96, top_z + 0.09), mats["ceramic_sage"], col, vertices=24, taper_top=0.58)
+        _make_cylinder("Shelf_VaseLip", 0.036, 0.030, (0.56, 4.96, top_z + 0.185), mats["ceramic_sage"], col, vertices=24, taper_top=1.12)
+    # Left side: small 2-book stack + CC0 standing picture frame
+    make_box("ShelfTop_Book_0", (0.21, 0.15, 0.026), (-0.54, 4.95, top_z + 0.013), mats["dossier_blue"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(6.0)))
+    make_box("ShelfTop_Book_1", (0.18, 0.13, 0.022), (-0.54, 4.95, top_z + 0.037), mats["dossier_ochre"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(-5.0)))
+    frame_bp = _model_path(polyhaven_cache, "standing_picture_frame_02")
+    if frame_bp:
+        import_polyhaven_model(frame_bp, "ShelfTop_Frame02", col, target_height=0.19, location=(-0.22, 4.98, top_z), rotation_euler=(0.0, 0.0, math.radians(168.0)))
     mr = bpy.data.objects.new("Prop_Magnifier_Root", None)
-    mr.location = (0.34, 4.86, top_z + 0.016)
+    mr.location = (0.30, 4.89, top_z + 0.010)
     mr.rotation_euler = (0.0, 0.0, math.radians(-26.0))
     link_obj(mr, col)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.052, minor_radius=0.008, location=(0.0, 0.0, 0.0))

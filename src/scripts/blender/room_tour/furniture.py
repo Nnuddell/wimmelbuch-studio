@@ -7,6 +7,58 @@ import bmesh
 from mathutils import Vector
 from .architecture import link_obj, make_box, _make_uv_quad, _add_area_light, assign_box_uvs
 from .polyhaven import import_polyhaven_model
+from mathutils.bvhtree import BVHTree
+
+
+def _collect_subtree_meshes(root_obj):
+    out = []
+    stack = [root_obj]
+    while stack:
+        node = stack.pop()
+        if node.type == "MESH":
+            out.append(node)
+        stack.extend(list(node.children))
+    return out
+
+
+def _build_bvh(obj, deps):
+    eo = obj.evaluated_get(deps)
+    me = eo.to_mesh()
+    if len(me.polygons) == 0:
+        eo.to_mesh_clear()
+        return None
+    mw = obj.matrix_world
+    verts = [mw @ v.co for v in me.vertices]
+    polys = [tuple(p.vertices) for p in me.polygons]
+    eo.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def _separate_obj_from_colliders(target_root, collider_objs, push_local_vec=(0.0, -0.015, 0.012), max_iters=32):
+    """Push target_root along chair-local vector until BVHTree reports zero overlaps with colliders."""
+    push_dir = Vector(push_local_vec)
+    target_meshes = _collect_subtree_meshes(target_root)
+    if not target_meshes:
+        return
+    for _ in range(max_iters):
+        bpy.context.view_layer.update()
+        deps = bpy.context.evaluated_depsgraph_get()
+        t_bvhs = [b for b in (_build_bvh(m, deps) for m in target_meshes) if b is not None]
+        c_bvhs = [b for b in (_build_bvh(c, deps) for c in collider_objs if c is not None) if b is not None]
+        hit = False
+        for tb in t_bvhs:
+            for cb in c_bvhs:
+                if len(tb.overlap(cb)) >= 2:
+                    hit = True
+                    break
+            if hit:
+                break
+        if not hit:
+            return
+        target_root.location.x += push_dir.x
+        target_root.location.y += push_dir.y
+        target_root.location.z += push_dir.z
+    bpy.context.view_layer.update()
 
 
 def _model_path(polyhaven_cache, asset_id, res="1k"):
@@ -453,14 +505,14 @@ def _make_draped_throw_blanket(name, collider_objs, mat, col, parent):
         verts, uvs = [], []
         for iy in range(ny + 1):
             fy = iy / ny
-            y = -0.30 + fy * 0.48
+            y = -0.34 + fy * 0.44
             row, uv_row = [], []
             for ix in range(nx + 1):
                 fx = ix / nx
-                # Arch gently above right armrest & seat edge so gravity drapes naturally over both sides
-                x = 0.14 + fx * 0.64
-                arch = math.sin(max(0.0, min(1.0, (fx - 0.10) / 0.72)) * math.pi)
-                z = 0.56 + arch * 0.145 + math.sin(fy * math.pi * 4.0) * 0.008
+                # Arch gently above right armrest & seat edge (clear of Chair_Backrest!)
+                x = 0.18 + fx * 0.56
+                arch = math.sin(max(0.0, min(1.0, (fx - 0.08) / 0.72)) * math.pi)
+                z = 0.62 + arch * 0.145 + math.sin(fy * math.pi * 4.0) * 0.008
                 row.append(bm.verts.new((x, y, z)))
                 uv_row.append((fy * 0.85, fx * 1.15))
             verts.append(row)
@@ -598,49 +650,77 @@ def build_armchair_and_lounge(mats, col, polyhaven_cache=None):
         parent=chair_root, pressure=0.0, sink_depth=0.028, seam_pinch=0.075, add_piping=False, wrinkle_amp=0.009, cuts=8,
     )
     # HERO Giant Plump Slouched Cloud Backrest Pillow (zero tuft spheres!)
-    _make_cloud_cushion(
+    chair_backrest = _make_cloud_cushion(
         "Chair_Backrest", (0.74, 0.26, 0.56), (0.0, 0.22, 0.69), boucle, piping, col,
         rotation=(math.radians(18.0), 0.0, 0.0), parent=chair_root,
         pressure=0.0, sink_depth=0.022, seam_pinch=0.080, add_piping=False, wrinkle_amp=0.010, cuts=8,
     )
+    chair_arm_l = bpy.data.objects.get("Chair_Arm_L")
 
-    # Layered cozy accent pillows: Mustard + Deep Emerald Velvet
+    # Real Cloth-draped cozy deep forest-emerald knit throw blanket (with ALL chair colliders incl. Backrest!)
+    chair_throw = _make_draped_throw_blanket(
+        "Chair_KnitThrow", [chair_arm_r, chair_seat, chair_backrest, chair_base], mats["knit_throw_emerald"], col, chair_root
+    )
+    _separate_obj_from_colliders(chair_throw, [chair_backrest], push_local_vec=(0.010, -0.016, 0.0), max_iters=18)
+
+    # Layered cozy accent pillows: Mustard + Deep Emerald Velvet, strictly BVH-separated horizontally & seated flush on cushion
+    seat_top_z = 0.454
+    def _snap_pillow_to_seat(p_root, target_z=seat_top_z):
+        bpy.context.view_layer.update()
+        deps = bpy.context.evaluated_depsgraph_get()
+        inv_chair = chair_root.matrix_world.inverted()
+        min_z = None
+        for m in _collect_subtree_meshes(p_root):
+            eo = m.evaluated_get(deps)
+            me = eo.to_mesh()
+            xform = inv_chair @ m.matrix_world
+            for v in me.vertices:
+                lz = (xform @ v.co).z
+                if min_z is None or lz < min_z:
+                    min_z = lz
+            eo.to_mesh_clear()
+        if min_z is not None:
+            p_root.location.z += (target_z - min_z)
+            bpy.context.view_layer.update()
+
     pillow_bp = _model_path(polyhaven_cache, "throw_pillows_01")
     if pillow_bp:
-        import_polyhaven_model(
+        p_mustard = import_polyhaven_model(
             pillow_bp, "Chair_Pillow_Mustard", col,
-            target_height=0.35,
-            location=(-0.14, 0.06, 0.468),
-            rotation_euler=(math.radians(22.0), math.radians(-10.0), math.radians(18.0)),
+            target_height=0.23,
+            location=(-0.13, -0.02, 0.456),
+            rotation_euler=(math.radians(14.0), math.radians(-8.0), math.radians(18.0)),
             parent=chair_root,
             material_tint=(0.84, 0.56, 0.14),
             material_tint_fac=0.92,
+            filter_substr="pillow01",
         )
-        import_polyhaven_model(
+        _separate_obj_from_colliders(p_mustard, [chair_backrest, chair_arm_l, chair_arm_r, chair_throw], push_local_vec=(0.005, -0.012, 0.0), max_iters=24)
+        _snap_pillow_to_seat(p_mustard)
+        p_emerald = import_polyhaven_model(
             pillow_bp, "Chair_Pillow_Emerald", col,
-            target_height=0.27,
-            location=(0.13, 0.00, 0.468),
-            rotation_euler=(math.radians(25.0), math.radians(10.0), math.radians(-18.0)),
+            target_height=0.165,
+            location=(0.11, -0.14, 0.456),
+            rotation_euler=(math.radians(16.0), math.radians(8.0), math.radians(-16.0)),
             parent=chair_root,
             material_tint=(0.026, 0.15, 0.10),
             material_tint_fac=0.94,
+            filter_substr="pillow02",
         )
+        mustard_meshes = _collect_subtree_meshes(p_mustard)
+        _separate_obj_from_colliders(p_emerald, [chair_backrest, chair_arm_l, chair_arm_r, chair_throw] + mustard_meshes, push_local_vec=(-0.002, -0.010, 0.0), max_iters=20)
+        _snap_pillow_to_seat(p_emerald)
     else:
         _make_cloud_cushion(
-            "Chair_Pillow_Mustard", (0.36, 0.14, 0.34), (-0.14, 0.07, 0.61), mats["mustard_pillow"], None, col,
-            rotation=(math.radians(22.0), math.radians(-10.0), math.radians(18.0)), parent=chair_root,
+            "Chair_Pillow_Mustard", (0.34, 0.14, 0.32), (-0.14, -0.04, 0.62), mats["mustard_pillow"], None, col,
+            rotation=(math.radians(18.0), math.radians(-8.0), math.radians(16.0)), parent=chair_root,
             pressure=2.2, sink_depth=0.0, add_piping=False,
         )
         _make_cloud_cushion(
-            "Chair_Pillow_Emerald", (0.28, 0.12, 0.27), (0.13, 0.02, 0.58), mats["emerald_velvet"], None, col,
-            rotation=(math.radians(25.0), math.radians(10.0), math.radians(-18.0)), parent=chair_root,
+            "Chair_Pillow_Emerald", (0.26, 0.12, 0.25), (0.11, -0.12, 0.59), mats["emerald_velvet"], None, col,
+            rotation=(math.radians(20.0), math.radians(8.0), math.radians(-16.0)), parent=chair_root,
             pressure=2.2, sink_depth=0.0, add_piping=False,
         )
-
-    # Real Cloth-draped cozy deep forest-emerald knit throw blanket
-    _make_draped_throw_blanket(
-        "Chair_KnitThrow", [chair_arm_r, chair_seat, chair_base], mats["knit_throw_emerald"], col, chair_root
-    )
 
     # Matching oversized Cloud Ottoman
     ott_root = bpy.data.objects.new("Ottoman_Root", None)
@@ -655,21 +735,37 @@ def build_armchair_and_lounge(mats, col, polyhaven_cache=None):
     )
 
     st_root = bpy.data.objects.new("SideTable_Root", None)
-    st_root.location = (-0.54, 3.16, 0.0)
+    st_root.location = (-0.42, 3.26, 0.0)
     link_obj(st_root, col)
-    _make_cylinder("SideTable_Top", 0.23, 0.028, (0.0, 0.0, 0.486), mats["oak"], col, vertices=36, parent=st_root)
+    _make_cylinder("SideTable_Top", 0.24, 0.028, (0.0, 0.0, 0.486), mats["oak"], col, vertices=36, parent=st_root)
     for i in range(3):
         ang = math.radians(i * 120.0 + 20.0)
-        _add_tapered_leg(f"SideTable_Leg_{i}", (math.cos(ang) * 0.13, math.sin(ang) * 0.13, 0.472), (math.cos(ang) * 0.19, math.sin(ang) * 0.19, rug_top), 0.019, 0.013, mats["oak"], mats["brass"], col, parent=st_root)
-    # Cozy stacked art books & cork coaster on side table
-    make_box("SideTable_Book_0", (0.16, 0.21, 0.022), (0.075, 0.065, 0.511), mats["dossier_blue"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(-16.0)), parent=st_root)
-    make_box("SideTable_Book_1", (0.14, 0.19, 0.018), (0.072, 0.062, 0.531), mats["dossier_ochre"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(-8.0)), parent=st_root)
-    _make_cylinder("SideTable_Coaster", 0.056, 0.007, (-0.065, -0.055, 0.5035), mats["cork_board"], col, vertices=24, parent=st_root)
-    _make_cylinder("SideTable_Saucer", 0.068, 0.012, (-0.065, -0.055, 0.513), mats["ceramic_cream"], col, vertices=28, parent=st_root, taper_top=1.12)
-    build_coffee_mug("Coffee_Mug_SideTable", (-0.605, 3.105, 0.519), mats, col, include_steam=False, scale=0.92)
+        _add_tapered_leg(f"SideTable_Leg_{i}", (math.cos(ang) * 0.135, math.sin(ang) * 0.135, 0.472), (math.cos(ang) * 0.195, math.sin(ang) * 0.195, rug_top), 0.019, 0.013, mats["oak"], mats["brass"], col, parent=st_root)
+    # Cozy stacked art books, CC0 round reading spectacles, porcelain cup/saucer & warm glass votive tealight
+    st_top_z = 0.500
+    # Move coaster/saucer/mug slightly further from books (zero saucer<->book contact!)
+    make_box("SideTable_Book_0", (0.16, 0.20, 0.022), (0.098, 0.078, st_top_z + 0.011), mats["dossier_blue"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(-16.0)), parent=st_root)
+    make_box("SideTable_Book_1", (0.14, 0.18, 0.018), (0.095, 0.074, st_top_z + 0.031), mats["dossier_ochre"], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(-8.0)), parent=st_root)
+    spec_bp = _model_path(polyhaven_cache, "round_spectacles")
+    if spec_bp:
+        import_polyhaven_model(spec_bp, "SideTable_Spectacles", col, target_height=0.042, location=(-0.42 + 0.096, 3.26 + 0.072, st_top_z + 0.040), rotation_euler=(0.0, 0.0, math.radians(28.0)))
+    _make_cylinder("SideTable_Coaster", 0.056, 0.007, (-0.092, -0.078, st_top_z + 0.0035), mats["cork_board"], col, vertices=24, parent=st_root)
+    _make_cylinder("SideTable_Saucer", 0.066, 0.012, (-0.092, -0.078, st_top_z + 0.013), mats["ceramic_cream"], col, vertices=28, parent=st_root, taper_top=1.12)
+    build_coffee_mug("Coffee_Mug_SideTable", (-0.42 - 0.092, 3.26 - 0.078, st_top_z + 0.019), mats, col, include_steam=False, scale=0.92)
+    # Warm glowing glass votive candle
+    _make_cylinder("SideTable_CandleGlass", 0.030, 0.048, (0.085, -0.088, st_top_z + 0.024), mats["clear_acrylic"], col, vertices=22, parent=st_root)
+    _make_cylinder("SideTable_CandleWax", 0.026, 0.030, (0.085, -0.088, st_top_z + 0.015), mats["candle_wax"], col, vertices=20, parent=st_root)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.008, location=(0.085, -0.088, st_top_z + 0.039))
+    s_flame = bpy.context.active_object
+    s_flame.name = "SideTable_CandleFlame"
+    s_flame.scale = (0.7, 0.7, 1.4)
+    s_flame.data.materials.append(mats["lamp_glow"])
+    s_flame.parent = st_root
+    link_obj(s_flame, col)
 
+    # Floor arc lamp seated strictly ON TOP of Lounge_Rug (z = 0.012!)
     lamp_root = bpy.data.objects.new("ArcLamp_Root", None)
-    lamp_root.location = (-1.94, 3.68, 0.0)
+    lamp_root.location = (-1.94, 3.68, rug_top)
     lamp_root.rotation_euler = (0.0, 0.0, math.radians(-58.0))
     link_obj(lamp_root, col)
     _make_cylinder("ArcLamp_Base", 0.19, 0.036, (0.0, 0.0, 0.018), mats["steel_black"], col, vertices=36, parent=lamp_root)
@@ -735,126 +831,174 @@ def build_ceiling_pendant(mats, col):
 
 
 def build_coffee_vinyl_bar(mats, col, polyhaven_cache=None):
-    """Extended oak/walnut slatted sideboard: espresso machine + hero mug + turntable + colorful vinyl covers + 2 floating shelves."""
+    """Extended oak/walnut slatted sideboard: Italian E61 espresso machine, kettle, turntable, vinyl stand & richly styled shelves."""
     root = bpy.data.objects.new("CoffeeVinylBar_Root", None)
     root.location = (2.48, 1.36, 0.0)
     link_obj(root, col)
 
-    for i, (lx, ly) in enumerate([(-0.22, -0.78), (0.22, -0.78), (-0.22, 0.78), (0.22, 0.78)]):
+    for i, (lx, ly) in enumerate([(-0.22, -0.84), (0.22, -0.84), (-0.22, 0.84), (0.22, 0.84)]):
         make_box(f"CoffeeBar_Leg_{i}", (0.036, 0.036, 0.18), (lx, ly, 0.09), mats["steel_black"], col, bevel=0.004, parent=root)
-    make_box("CoffeeBar_Body", (0.52, 1.72, 0.64), (0.0, 0.0, 0.50), mats["oak"], col, bevel=0.008, parent=root)
-    for i in range(22):
-        sy = -0.78 + i * (1.56 / 21.0)
+    make_box("CoffeeBar_Body", (0.52, 1.84, 0.64), (0.0, 0.0, 0.50), mats["oak"], col, bevel=0.008, parent=root)
+    for i in range(24):
+        sy = -0.84 + i * (1.68 / 23.0)
         make_box(f"CoffeeBar_Slat_{i}", (0.018, 0.042, 0.58), (-0.262, sy, 0.50), mats["walnut"], col, bevel=0.003, parent=root)
-    make_box("CoffeeBar_Top", (0.56, 1.78, 0.032), (0.0, 0.0, 0.836), mats["oak"], col, bevel=0.006, parent=root)
+    make_box("CoffeeBar_Top", (0.56, 1.92, 0.032), (0.0, 0.0, 0.836), mats["oak"], col, bevel=0.006, parent=root)
     make_box("CoffeeBar_Handle_1", (0.025, 0.14, 0.012), (-0.285, -0.18, 0.68), mats["steel_black"], col, bevel=0.003, parent=root)
     make_box("CoffeeBar_Handle_2", (0.025, 0.14, 0.012), (-0.285, 0.18, 0.68), mats["steel_black"], col, bevel=0.003, parent=root)
 
     top_z = 0.852
-    # Espresso machine (front-left along sideboard) — keep front face clear of extra boxes
-    make_box("Espresso_Base", (0.34, 0.30, 0.045), (0.02, -0.22, top_z + 0.0225), mats["steel_black"], col, bevel=0.008, parent=root)
-    make_box("Espresso_Body", (0.28, 0.29, 0.32), (0.05, -0.22, top_z + 0.20), mats["steel_brushed"], col, bevel=0.018, parent=root)
-    make_box("Espresso_Head", (0.14, 0.26, 0.12), (-0.09, -0.22, top_z + 0.30), mats["steel_brushed"], col, bevel=0.014, parent=root)
-    _make_cylinder("Espresso_Group", 0.044, 0.042, (-0.11, -0.22, top_z + 0.225), mats["chrome_dark"], col, vertices=22, parent=root)
-    _make_cylinder("Espresso_Handle", 0.013, 0.14, (-0.20, -0.22, top_z + 0.215), mats["oak"], col, vertices=16, rotation=(0.0, math.radians(82.0), 0.0), parent=root)
-    make_box("Espresso_Tray", (0.11, 0.24, 0.012), (-0.10, -0.22, top_z + 0.048), mats["steel_brushed"], col, bevel=0.002, parent=root)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.011, location=(-0.162, -0.30, top_z + 0.31))
+    # Authentic Italian E61 chrome & walnut espresso machine (front-left along sideboard)
+    em_y = -0.24
+    make_box("Espresso_Base", (0.35, 0.30, 0.044), (0.02, em_y, top_z + 0.022), mats["steel_black"], col, bevel=0.007, parent=root)
+    make_box("Espresso_DripTray", (0.14, 0.28, 0.018), (-0.11, em_y, top_z + 0.038), mats["steel_brushed"], col, bevel=0.003, parent=root)
+    # Slotted drip grate bars
+    for gi in range(7):
+        gy = em_y - 0.105 + gi * 0.035
+        make_box(f"Espresso_GrateBar_{gi}", (0.12, 0.008, 0.004), (-0.11, gy, top_z + 0.049), mats["chrome_dark"], col, bevel=0.001, parent=root)
+    make_box("Espresso_Body", (0.26, 0.29, 0.32), (0.06, em_y, top_z + 0.20), mats["steel_brushed"], col, bevel=0.020, parent=root)
+    make_box("Espresso_FacePlate", (0.022, 0.27, 0.26), (-0.072, em_y, top_z + 0.22), mats["steel_brushed"], col, bevel=0.006, parent=root)
+    # Top cup-warming guardrail (4 corner posts + 3 brass/steel rails)
+    rail_z = top_z + 0.392
+    for px in (-0.055, 0.17):
+        for py in (em_y - 0.125, em_y + 0.125):
+            _make_cylinder(f"Espresso_RailPost_{px:.2f}_{py:.2f}", 0.005, 0.036, (px, py, top_z + 0.376), mats["brass"], col, vertices=10, parent=root)
+    make_box("Espresso_Rail_L", (0.23, 0.008, 0.008), (0.058, em_y - 0.125, rail_z), mats["brass"], col, bevel=0.002, parent=root)
+    make_box("Espresso_Rail_R", (0.23, 0.008, 0.008), (0.058, em_y + 0.125, rail_z), mats["brass"], col, bevel=0.002, parent=root)
+    make_box("Espresso_Rail_B", (0.008, 0.258, 0.008), (0.17, em_y, rail_z), mats["brass"], col, bevel=0.002, parent=root)
+    # Sculpted E61 cylindrical chrome grouphead + brew lever + twin-spout walnut portafilter
+    _make_cylinder("Espresso_GroupBell", 0.044, 0.066, (-0.118, em_y, top_z + 0.242), mats["steel_brushed"], col, vertices=26, parent=root)
+    _make_cylinder("Espresso_GroupNeck", 0.032, 0.068, (-0.095, em_y, top_z + 0.258), mats["chrome_dark"], col, vertices=20, rotation=(0.0, math.pi * 0.5, 0.0), parent=root)
+    _make_cylinder("Espresso_BrewLever", 0.006, 0.072, (-0.118, em_y + 0.056, top_z + 0.258), mats["steel_brushed"], col, vertices=10, rotation=(math.radians(52.0), 0.0, 0.0), parent=root)
+    _make_cylinder("Espresso_Basket", 0.038, 0.028, (-0.118, em_y, top_z + 0.200), mats["chrome_dark"], col, vertices=22, parent=root)
+    _make_cylinder("Espresso_Spout", 0.014, 0.022, (-0.118, em_y, top_z + 0.178), mats["steel_brushed"], col, vertices=14, parent=root)
+    _make_cylinder("Espresso_Handle", 0.013, 0.135, (-0.195, em_y, top_z + 0.194), mats["walnut"], col, vertices=18, rotation=(0.0, math.radians(82.0), 0.0), parent=root, taper_top=1.18)
+    _make_cylinder("Espresso_HandleCap", 0.016, 0.010, (-0.262, em_y, top_z + 0.184), mats["brass"], col, vertices=16, rotation=(0.0, math.radians(82.0), 0.0), parent=root)
+    # Curved chrome steam wand + rotary brass steam knob
+    sw_c = bpy.data.curves.new("Espresso_SteamWand", type="CURVE")
+    sw_c.dimensions = "3D"
+    sw_c.bevel_depth = 0.0055
+    sw_c.bevel_resolution = 4
+    sw_sp = sw_c.splines.new("BEZIER")
+    for idx, pt in enumerate([(-0.082, em_y - 0.095, top_z + 0.232), (-0.135, em_y - 0.118, top_z + 0.178), (-0.145, em_y - 0.125, top_z + 0.112)]):
+        if idx > 0:
+            sw_sp.bezier_points.add(1)
+        sw_sp.bezier_points[idx].co = pt
+        sw_sp.bezier_points[idx].handle_left_type = "AUTO"
+        sw_sp.bezier_points[idx].handle_right_type = "AUTO"
+    sw_obj = bpy.data.objects.new("Espresso_SteamWand", sw_c)
+    sw_obj.data.materials.append(mats["steel_brushed"])
+    sw_obj.parent = root
+    link_obj(sw_obj, col)
+    _make_cylinder("Espresso_SteamKnob", 0.022, 0.026, (-0.092, em_y - 0.098, top_z + 0.278), mats["steel_black"], col, vertices=18, rotation=(0.0, math.pi * 0.5, 0.0), parent=root)
+    # Two circular recessed pressure gauges (brass bezel + gauge_face dial!)
+    for gi, gy in enumerate((em_y - 0.072, em_y + 0.072)):
+        _make_cylinder(f"Espresso_GaugeRim_{gi}", 0.028, 0.012, (-0.084, gy, top_z + 0.305), mats["brass"], col, vertices=24, rotation=(0.0, math.pi * 0.5, 0.0), parent=root)
+        _make_uv_quad(f"Espresso_GaugeDial_{gi}", 0.044, 0.044, mats["gauge_face"], col, location=(-0.091, gy, top_z + 0.305), rotation=(0.0, 0.0, math.radians(-90.0)), parent=root)
+    # Toggle switches & warm amber pilot lamp
+    for ti, ty in enumerate((em_y + 0.082, em_y + 0.112)):
+        _make_cylinder(f"Espresso_Toggle_{ti}", 0.004, 0.020, (-0.090, ty, top_z + 0.205), mats["steel_brushed"], col, vertices=8, rotation=(0.0, math.radians(65.0), 0.0), parent=root)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.0085, location=(-0.086, em_y - 0.098, top_z + 0.312))
     ind = bpy.context.active_object
     ind.name = "Espresso_Indicator"
     ind.data.materials.append(mats["indicator_amber"])
     ind.parent = root
     link_obj(ind, col)
-    _make_cylinder("Espresso_TopCup", 0.030, 0.056, (0.06, -0.27, top_z + 0.388), mats["ceramic_cream"], col, vertices=22, parent=root, taper_top=1.12)
+    # Porcelain espresso cup on grate + 2 inverted warming cups on top tray
+    _make_cylinder("Espresso_CupBottom", 0.024, 0.048, (-0.118, em_y, top_z + 0.076), mats["ceramic_cream"], col, vertices=20, parent=root, taper_top=1.18)
+    _make_cylinder("Espresso_TopCup_0", 0.028, 0.052, (0.06, em_y - 0.055, top_z + 0.386), mats["ceramic_cream"], col, vertices=22, parent=root, taper_top=0.86)
+    _make_cylinder("Espresso_TopCup_1", 0.028, 0.052, (0.06, em_y + 0.042, top_z + 0.386), mats["ceramic_sage"], col, vertices=22, parent=root, taper_top=0.86)
 
-    # Coffee bean canisters
-    _make_cylinder("Coffee_Canister_1", 0.056, 0.16, (0.04, -0.50, top_z + 0.08), mats["ceramic_sage"], col, vertices=26, parent=root)
-    _make_cylinder("Coffee_Canister_1_Lid", 0.058, 0.022, (0.04, -0.50, top_z + 0.171), mats["oak"], col, vertices=26, parent=root)
-    _make_cylinder("Coffee_Canister_2", 0.048, 0.12, (0.06, -0.66, top_z + 0.06), mats["ceramic_cream"], col, vertices=24, parent=root)
-    _make_cylinder("Coffee_Canister_2_Lid", 0.050, 0.018, (0.06, -0.66, top_z + 0.129), mats["oak"], col, vertices=24, parent=root)
+    # CC0 Vintage electric kettle & ceramic coffee canister beside espresso machine
+    kettle_bp = _model_path(polyhaven_cache, "vintage_electric_kettle")
+    if kettle_bp:
+        import_polyhaven_model(kettle_bp, "CoffeeBar_Kettle", col, target_height=0.22, location=(2.48 + 0.04, 1.36 - 0.58, top_z), rotation_euler=(0.0, 0.0, math.radians(-115.0)))
+    _make_cylinder("Coffee_Canister_1", 0.054, 0.15, (0.08, -0.78, top_z + 0.075), mats["ceramic_sage"], col, vertices=26, parent=root)
+    _make_cylinder("Coffee_Canister_1_Lid", 0.056, 0.020, (0.08, -0.78, top_z + 0.160), mats["oak"], col, vertices=26, parent=root)
 
-    # Hero steaming coffee mug ready at front edge (for Clip 1 pickup!)
-    build_coffee_mug("Coffee_Mug_Hero", (2.26, 0.72, top_z), mats, col, include_steam=False, scale=1.10)
+    # Hero steaming coffee mug ready at front edge (steam wisps rendered in Three.js!)
+    build_coffee_mug("Coffee_Mug_Hero", (2.25, 0.62, top_z), mats, col, include_steam=False, scale=1.08)
 
-    # Turntable / Vinyl Player (rear half of sideboard)
-    make_box("Turntable_Plinth", (0.36, 0.44, 0.068), (0.02, 0.34, top_z + 0.034), mats["walnut"], col, bevel=0.008, parent=root)
-    _make_cylinder("Turntable_Platter", 0.156, 0.018, (0.01, 0.28, top_z + 0.077), mats["steel_brushed"], col, vertices=42, parent=root)
-    _make_cylinder("Turntable_Vinyl", 0.148, 0.005, (0.01, 0.28, top_z + 0.088), mats["vinyl_black"], col, vertices=42, parent=root)
-    _make_cylinder("Turntable_Label", 0.048, 0.006, (0.01, 0.28, top_z + 0.089), mats["vinyl_label"], col, vertices=28, parent=root)
-    _make_cylinder("Turntable_Spindle", 0.006, 0.018, (0.01, 0.28, top_z + 0.095), mats["steel_brushed"], col, vertices=12, parent=root)
-    _make_cylinder("Turntable_ArmBase", 0.028, 0.030, (0.09, 0.49, top_z + 0.082), mats["steel_brushed"], col, vertices=20, parent=root)
-    make_box("Turntable_Tonearm", (0.010, 0.20, 0.010), (0.055, 0.41, top_z + 0.098), mats["steel_brushed"], col, bevel=0.002, rotation=(0.0, 0.0, math.radians(-18.0)), parent=root)
-    # Tilted clear acrylic dust cover
-    make_box("Turntable_DustCover", (0.355, 0.435, 0.072), (0.13, 0.34, top_z + 0.25), mats["clear_acrylic"], col, bevel=0.005, rotation=(0.0, math.radians(-58.0), 0.0), parent=root)
+    # Turntable / Vinyl Player (shifted slightly toward -Y for crisp >=7cm gap before vinyl sleeves!)
+    tt_y = 0.28
+    make_box("Turntable_Plinth", (0.36, 0.44, 0.068), (0.00, tt_y, top_z + 0.034), mats["walnut"], col, bevel=0.008, parent=root)
+    _make_cylinder("Turntable_Platter", 0.156, 0.018, (-0.01, tt_y - 0.04, top_z + 0.077), mats["steel_brushed"], col, vertices=42, parent=root)
+    _make_cylinder("Turntable_Vinyl", 0.148, 0.005, (-0.01, tt_y - 0.04, top_z + 0.088), mats["vinyl_black"], col, vertices=42, parent=root)
+    _make_cylinder("Turntable_Label", 0.048, 0.006, (-0.01, tt_y - 0.04, top_z + 0.089), mats["vinyl_label"], col, vertices=28, parent=root)
+    _make_cylinder("Turntable_Spindle", 0.006, 0.018, (-0.01, tt_y - 0.04, top_z + 0.095), mats["steel_brushed"], col, vertices=12, parent=root)
+    _make_cylinder("Turntable_ArmBase", 0.028, 0.030, (0.08, tt_y + 0.15, top_z + 0.082), mats["steel_brushed"], col, vertices=20, parent=root)
+    _make_cylinder("Turntable_Counterweight", 0.016, 0.022, (0.095, tt_y + 0.175, top_z + 0.098), mats["chrome_dark"], col, vertices=16, rotation=(math.pi * 0.5, 0.0, math.radians(-18.0)), parent=root)
+    make_box("Turntable_Tonearm", (0.010, 0.20, 0.010), (0.045, tt_y + 0.07, top_z + 0.098), mats["steel_brushed"], col, bevel=0.002, rotation=(0.0, 0.0, math.radians(-18.0)), parent=root)
+    make_box("Turntable_Headshell", (0.020, 0.032, 0.012), (0.018, tt_y - 0.018, top_z + 0.096), mats["steel_black"], col, bevel=0.002, rotation=(0.0, 0.0, math.radians(-18.0)), parent=root)
+    _make_cylinder("Turntable_SpeedDial", 0.014, 0.012, (-0.125, tt_y + 0.15, top_z + 0.074), mats["brass"], col, vertices=18, parent=root)
+    # Metallic rear hinges & tilted clear acrylic dust cover (kept well inside X < 2.80!)
+    for hy in (tt_y - 0.13, tt_y + 0.13):
+        make_box(f"Turntable_Hinge_{hy:.2f}", (0.026, 0.036, 0.024), (0.172, hy, top_z + 0.072), mats["steel_brushed"], col, bevel=0.003, parent=root)
+    make_box("Turntable_DustCover", (0.34, 0.43, 0.016), (0.11, tt_y, top_z + 0.235), mats["clear_acrylic"], col, bevel=0.004, rotation=(0.0, math.radians(-62.0), 0.0), parent=root)
 
-    # Vinyl sleeve stand angled toward the living room so colorful retro album art pops clearly!
+    # Vinyl sleeve stand shifted to y = 0.78 (clean gap from turntable!)
     vs_root = bpy.data.objects.new("VinylStand_Root", None)
-    vs_root.location = (0.02, 0.72, top_z)
-    vs_root.rotation_euler = (0.0, 0.0, math.radians(-18.0))
+    vs_root.location = (0.00, 0.78, top_z)
+    vs_root.rotation_euler = (0.0, 0.0, math.radians(-14.0))
     vs_root.parent = root
     link_obj(vs_root, col)
-    make_box("VinylStand_Base", (0.26, 0.34, 0.020), (0.0, 0.0, 0.010), mats["steel_black"], col, bevel=0.004, parent=vs_root)
+    make_box("VinylStand_Base", (0.24, 0.32, 0.020), (0.0, 0.0, 0.010), mats["steel_black"], col, bevel=0.004, parent=vs_root)
     for i in range(5):
         cov_mat = mats[f"vinyl_cover_{i % 3}"]
-        sx = -0.08 + i * 0.038
-        make_box(f"Vinyl_Sleeve_{i}", (0.010, 0.31, 0.31), (sx, 0.0, 0.165), mats["paper_matte"], col, bevel=0.002, rotation=(0.0, math.radians(-10.0), 0.0), parent=vs_root)
-        # Explicit UV decal quad on visible -X front face of every sleeve (fixes black box UVs!)
+        sx = -0.076 + i * 0.038
+        make_box(f"Vinyl_Sleeve_{i}", (0.010, 0.30, 0.30), (sx, 0.0, 0.165), mats["paper_matte"], col, bevel=0.002, rotation=(0.0, math.radians(-10.0), 0.0), parent=vs_root)
         _make_uv_quad(
-            f"Vinyl_SleeveArt_{i}", 0.302, 0.302, cov_mat, col,
+            f"Vinyl_SleeveArt_{i}", 0.292, 0.292, cov_mat, col,
             location=(sx - 0.0062, 0.0, 0.165),
             rotation=(0.0, math.radians(-10.0), math.radians(-90.0)),
             parent=vs_root,
         )
 
-    # Two floating oak wall shelves above right wall (Z = 1.48 & 1.90) with cups, glasses, vase & books
+    # Two floating oak wall shelves above right wall (Z = 1.48 & 1.90) with real porcelain tea set, clock, books & vases
     for idx, sz in enumerate((1.48, 1.90)):
         make_box(f"BarShelf_{idx}", (0.24, 1.56, 0.032), (2.72, 1.36, sz), mats["oak"], col, bevel=0.005)
         for by in (0.76, 1.96):
             make_box(f"BarShelf_{idx}_Bracket_{by:.2f}", (0.19, 0.018, 0.056), (2.75, by, sz - 0.044), mats["steel_black"], col, bevel=0.002)
 
     s0 = 1.496
-    for i, cy in enumerate((0.80, 0.96, 1.12)):
-        _make_cylinder(f"ShelfCup_{i}", 0.036, 0.072, (2.70, cy, s0 + 0.036), mats["ceramic_cream" if i % 2 == 0 else "ceramic_sage"], col, vertices=22)
-    for i, gy in enumerate((1.34, 1.48, 1.62)):
-        _make_cylinder(f"ShelfGlass_{i}", 0.032, 0.115, (2.70, gy, s0 + 0.0575), mats["clear_acrylic"], col, vertices=22)
-    make_box("ShelfBook_0", (0.18, 0.24, 0.032), (2.71, 1.92, s0 + 0.016), mats["dossier_blue"], col, bevel=0.003)
-    make_box("ShelfBook_1", (0.16, 0.22, 0.028), (2.71, 1.91, s0 + 0.046), mats["dossier_red"], col, bevel=0.003)
-    make_box("ShelfBook_2", (0.15, 0.20, 0.026), (2.71, 1.90, s0 + 0.073), mats["dossier_ochre"], col, bevel=0.003)
+    tea_bp = _model_path(polyhaven_cache, "tea_set_01")
+    if tea_bp:
+        import_polyhaven_model(tea_bp, "ShelfBar_Teapot", col, target_height=0.145, location=(2.69, 0.96, s0), rotation_euler=(0.0, 0.0, math.radians(-90.0)), filter_substr="teapot_01")
+    else:
+        _make_cylinder("ShelfCup_0", 0.036, 0.072, (2.70, 0.96, s0 + 0.036), mats["ceramic_cream"], col, vertices=22)
+    # Ceramic mugs with handles replacing plain transparent cylinders
+    for i, gy in enumerate((1.38, 1.54)):
+        build_coffee_mug(f"ShelfCup_Mug_{i}", (2.69, gy, s0), mats, col, include_steam=False, scale=0.80)
+    make_box("ShelfBook_0", (0.18, 0.24, 0.030), (2.71, 1.92, s0 + 0.015), mats["dossier_blue"], col, bevel=0.003)
+    make_box("ShelfBook_1", (0.16, 0.22, 0.026), (2.71, 1.91, s0 + 0.043), mats["dossier_red"], col, bevel=0.003)
+    make_box("ShelfBook_2", (0.15, 0.20, 0.024), (2.71, 1.90, s0 + 0.068), mats["dossier_ochre"], col, bevel=0.003)
 
+    # Upper bar shelf: clean crisp hardcover row (y=0.86..1.10), clock (1.28), vase (1.52); leaves y=0.66 pothos & y=1.88 fern!
     s1 = 1.916
     row_specs = [
-        (0.71, 0.034, 0.225, 0.168, "dossier_red", 0.0),
-        (0.75, 0.030, 0.198, 0.155, "dossier_blue", 0.0),
-        (0.788, 0.038, 0.235, 0.178, "emerald_velvet", 0.0),
-        (0.826, 0.028, 0.185, 0.152, "dossier_ochre", 0.0),
-        (0.862, 0.036, 0.215, 0.170, "cognac_leather", 0.0),
-        (0.900, 0.032, 0.205, 0.162, "walnut", 0.0),
-        (0.938, 0.036, 0.228, 0.175, "dossier_blue", 0.0),
-        (1.005, 0.030, 0.202, 0.158, "dossier_red", -16.0),
+        (0.86, 0.034, 0.220, 0.165, "dossier_red", 0.0),
+        (0.90, 0.030, 0.195, 0.152, "dossier_blue", 0.0),
+        (0.938, 0.036, 0.232, 0.172, "emerald_velvet", 0.0),
+        (0.976, 0.028, 0.182, 0.148, "dossier_ochre", 0.0),
+        (1.012, 0.034, 0.212, 0.166, "cognac_leather", 0.0),
+        (1.050, 0.030, 0.202, 0.158, "walnut", 0.0),
     ]
     for i, (by, bw, bh, bd, mat_k, tilt_deg) in enumerate(row_specs):
-        make_box(
-            f"UpShelfBook_{i}",
-            (bd, bw, bh),
-            (2.71, by, s1 + bh * 0.5),
-            mats[mat_k],
-            col,
-            bevel=0.003,
-            rotation=(math.radians(tilt_deg), 0.0, 0.0),
-        )
-    vase2_bp = _model_path(polyhaven_cache, "ceramic_vase_02")
-    if vase2_bp:
-        import_polyhaven_model(vase2_bp, "UpShelf_Vase02", col, target_height=0.22, location=(2.71, 1.32, s1), rotation_euler=(0.0, 0.0, math.radians(24.0)), filter_substr="ceramic_vase_02")
-    else:
-        _make_cylinder("UpShelf_Jar", 0.050, 0.14, (2.72, 1.24, s1 + 0.07), mats["ceramic_cream"], col, vertices=24)
+        make_box(f"UpShelfBook_{i}", (bd, bw, bh), (2.71, by, s1 + bh * 0.5), mats[mat_k], col, bevel=0.003, rotation=(math.radians(tilt_deg), 0.0, 0.0))
+        make_box(f"UpShelfBook_Pages_{i}", (bd - 0.012, bw - 0.008, bh - 0.014), (2.705, by, s1 + bh * 0.5), mats["paper_white"], col, bevel=0.0)
+    clock_bp = _model_path(polyhaven_cache, "mantel_clock_01")
+    if clock_bp:
+        import_polyhaven_model(clock_bp, "UpShelf_MantelClock", col, target_height=0.16, location=(2.70, 1.28, s1), rotation_euler=(0.0, 0.0, math.radians(-90.0)), exclude_substr="glass")
+    vase4_bp = _model_path(polyhaven_cache, "ceramic_vase_04")
+    if vase4_bp:
+        import_polyhaven_model(vase4_bp, "UpShelf_Vase04", col, target_height=0.18, location=(2.70, 1.54, s1), rotation_euler=(0.0, 0.0, math.radians(18.0)))
 
 
-def build_desk_corner(mats, col):
-    """Cozy right-rear home-office nook: oak desk, cognac swivel chair, retro typewriter, AKTE folders, green banker lamp & cork pinboard."""
+def build_desk_corner(mats, col, polyhaven_cache=None):
+    """Cozy right-rear home-office nook: oak desk, cognac swivel chair, upgraded typewriter, curved banker lamp & detailed pinboard."""
     root = bpy.data.objects.new("DeskCorner_Root", None)
     root.location = (2.50, 3.88, 0.0)
     link_obj(root, col)
 
-    # Oak desk top (0.62 x 1.28 x 0.034, top Z = 0.750)
     top_z = 0.750
     make_box("Desk_Top", (0.62, 1.28, 0.034), (0.0, 0.0, top_z - 0.017), mats["oak"], col, bevel=0.006, parent=root)
     make_box("Desk_Drawer", (0.48, 0.36, 0.16), (0.0, 0.42, top_z - 0.114), mats["oak"], col, bevel=0.005, parent=root)
@@ -875,47 +1019,159 @@ def build_desk_corner(mats, col):
     _make_soft_cushion("DeskChair_Seat", (0.48, 0.46, 0.09), (0.0, 0.0, 0.46), mats["cognac_leather"], col, bevel=0.038, puff=0.016, parent=chr_r)
     _make_soft_cushion("DeskChair_Back", (0.46, 0.09, 0.42), (0.0, 0.22, 0.72), mats["cognac_leather"], col, bevel=0.038, rotation=(math.radians(10.0), 0.0, 0.0), puff=0.014, parent=chr_r)
 
-    # Retro typewriter sitting on desk facing -X (toward swivel chair)
+    # Upgraded retro typewriter with curved paper sheet wrapping roller, spools, carriage lever & spacebar
     tw = bpy.data.objects.new("Desk_Typewriter", None)
     tw.location = (-0.04, -0.02, top_z)
     tw.rotation_euler = (0.0, 0.0, math.radians(-90.0))
     tw.parent = root
     link_obj(tw, col)
-    make_box("TW_Base", (0.30, 0.28, 0.075), (0.0, 0.0, 0.0375), mats["typewriter_body"], col, bevel=0.014, parent=tw)
-    make_box("TW_Upper", (0.28, 0.16, 0.095), (0.0, 0.055, 0.095), mats["typewriter_body"], col, bevel=0.012, parent=tw)
+    make_box("TW_Base", (0.30, 0.28, 0.072), (0.0, 0.0, 0.036), mats["typewriter_body"], col, bevel=0.016, parent=tw)
+    make_box("TW_Upper", (0.28, 0.16, 0.092), (0.0, 0.055, 0.092), mats["typewriter_body"], col, bevel=0.014, parent=tw)
     _make_cylinder("TW_Roller", 0.026, 0.34, (0.0, 0.078, 0.148), mats["sandal_black"], col, vertices=22, rotation=(0.0, math.pi * 0.5, 0.0), parent=tw)
-    make_box("TW_PaperSheet", (0.20, 0.005, 0.22), (0.0, 0.088, 0.238), mats["paper_white"], col, bevel=0.0, rotation=(math.radians(12.0), 0.0, 0.0), parent=tw)
-    # Rows of tiny round keys
-    for r_i, ky in enumerate((-0.095, -0.068, -0.040)):
+    # Dual ribbon spools + metallic carriage return lever
+    for side in (-0.088, 0.088):
+        _make_cylinder(f"TW_Spool_{side:.2f}", 0.028, 0.014, (side, 0.035, 0.142), mats["steel_black"], col, vertices=18, parent=tw)
+    _make_cylinder("TW_CarriageKnob_L", 0.018, 0.024, (-0.18, 0.078, 0.148), mats["steel_black"], col, vertices=14, rotation=(0.0, math.pi * 0.5, 0.0), parent=tw)
+    make_box("TW_ReturnLever", (0.068, 0.010, 0.008), (-0.135, 0.060, 0.180), mats["steel_brushed"], col, bevel=0.003, rotation=(0.0, math.radians(-18.0), math.radians(15.0)), parent=tw)
+    # Smoothly curved paper sheet emerging from behind rubber platen roller
+    pm = bpy.data.meshes.new("TW_PaperSheet_Mesh")
+    pbm = bmesh.new()
+    pu = pbm.loops.layers.uv.verify()
+    p_rows = []
+    for i in range(13):
+        t = i / 12.0
+        # Curl from roller back (y=0.056, z=0.14) smoothly up & gently back
+        py = 0.056 + math.sin(t * math.pi * 0.55) * 0.048 + t * 0.016
+        pz = 0.140 + t * 0.195 - (t ** 2) * 0.012
+        p_rows.append((pbm.verts.new((-0.098, py, pz)), pbm.verts.new((0.098, py, pz)), t))
+    for i in range(12):
+        a0, a1, t0 = p_rows[i]
+        b0, b1, t1 = p_rows[i + 1]
+        f = pbm.faces.new((a0, a1, b1, b0))
+        for lp, uv in zip(f.loops, [(0.0, t0), (1.0, t0), (1.0, t1), (0.0, t1)]):
+            lp[pu].uv = uv
+    pbm.to_mesh(pm)
+    pbm.free()
+    paper = bpy.data.objects.new("TW_PaperSheet", pm)
+    for p in paper.data.polygons:
+        p.use_smooth = True
+    paper.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.0025
+    paper.data.materials.append(mats["paper_white"])
+    paper.parent = tw
+    link_obj(paper, col)
+    # Stepped round keys + wide spacebar
+    for r_i, ky in enumerate((-0.098, -0.070, -0.042)):
         for c_i in range(7):
             kx = -0.105 + c_i * 0.035
-            _make_cylinder(f"TW_Key_{r_i}_{c_i}", 0.011, 0.012, (kx, ky, 0.082 + r_i * 0.010), mats["paper_matte"], col, vertices=12, parent=tw)
+            _make_cylinder(f"TW_KeyRim_{r_i}_{c_i}", 0.0125, 0.010, (kx, ky, 0.078 + r_i * 0.010), mats["steel_brushed"], col, vertices=12, parent=tw)
+            _make_cylinder(f"TW_Key_{r_i}_{c_i}", 0.0105, 0.013, (kx, ky, 0.081 + r_i * 0.010), mats["paper_matte"], col, vertices=12, parent=tw)
+    make_box("TW_Spacebar", (0.145, 0.016, 0.010), (0.0, -0.125, 0.076), mats["paper_matte"], col, bevel=0.003, parent=tw)
 
-    # Stacked "AKTE" dossier folders
-    for idx, (mz, yaw, mk) in enumerate([(0.016, 4.0, "dossier_ochre"), (0.048, -6.0, "dossier_blue"), (0.080, 2.0, "dossier_red")]):
-        make_box(f"Desk_Dossier_{idx}", (0.24, 0.31, 0.030), (0.02, 0.42, top_z + mz), mats[mk], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(yaw)), parent=root)
+    # Stacked "AKTE" dossier folders + CC0 notebook & stationery supplies
+    for idx, (mz, yaw, mk) in enumerate([(0.015, 4.0, "dossier_ochre"), (0.045, -6.0, "dossier_blue"), (0.075, 2.0, "dossier_red")]):
+        make_box(f"Desk_Dossier_{idx}", (0.24, 0.31, 0.028), (0.02, 0.42, top_z + mz), mats[mk], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(yaw)), parent=root)
+        make_box(f"Desk_DossierPages_{idx}", (0.228, 0.296, 0.020), (0.016, 0.42, top_z + mz), mats["paper_white"], col, bevel=0.0, rotation=(0.0, 0.0, math.radians(yaw)), parent=root)
+    nb_bp = _model_path(polyhaven_cache, "binder_notebook")
+    if nb_bp:
+        import_polyhaven_model(nb_bp, "Desk_Notebook", col, target_height=0.028, location=(2.50 - 0.14, 3.88 - 0.28, top_z), rotation_euler=(0.0, 0.0, math.radians(104.0)), filter_substr="closed")
+    st_bp = _model_path(polyhaven_cache, "stationery_supplies")
+    if st_bp:
+        import_polyhaven_model(st_bp, "Desk_Stationery", col, target_height=0.11, location=(2.50 + 0.14, 3.88 - 0.30, top_z), rotation_euler=(0.0, 0.0, math.radians(-22.0)))
+    else:
+        _make_cylinder("Desk_PencilCup", 0.038, 0.098, (0.16, -0.34, top_z + 0.049), mats["ceramic_sage"], col, vertices=22, parent=root)
 
-    # Pencil cup
-    _make_cylinder("Desk_PencilCup", 0.038, 0.098, (0.16, -0.34, top_z + 0.049), mats["ceramic_sage"], col, vertices=22, parent=root)
-    for i, ang in enumerate((0.2, 1.4, 2.6)):
-        _make_cylinder(f"Desk_Pencil_{i}", 0.0045, 0.16, (0.16 + math.cos(ang) * 0.014, -0.34 + math.sin(ang) * 0.014, top_z + 0.10), mats["mustard_pillow" if i == 0 else "oak"], col, vertices=8, rotation=(math.radians(10 * (i - 1)), math.radians(8), ang), parent=root)
+    # Authentic curved emerald-glass banker lamp (replaces 6-face prism box!)
+    bk_x, bk_y = 0.03, -0.44
+    _make_cylinder("Banker_Base", 0.076, 0.022, (bk_x, bk_y, top_z + 0.011), mats["brass"], col, vertices=28, parent=root, taper_top=0.88)
+    _make_cylinder("Banker_BaseStep", 0.048, 0.020, (bk_x, bk_y, top_z + 0.030), mats["brass"], col, vertices=24, parent=root, taper_top=0.72)
+    _make_cylinder("Banker_Stem", 0.010, 0.255, (bk_x, bk_y, top_z + 0.165), mats["brass"], col, vertices=16, parent=root)
+    # Yoke arms cradling the curved glass shade
+    for sy in (-0.116, 0.116):
+        make_box(f"Banker_Arm_{sy:.2f}", (0.010, 0.012, 0.068), (bk_x - 0.008, bk_y + sy, top_z + 0.296), mats["brass"], col, bevel=0.002, parent=root)
+        _make_cylinder(f"Banker_Cap_{sy:.2f}", 0.012, 0.014, (bk_x - 0.012, bk_y + sy, top_z + 0.320), mats["brass"], col, vertices=14, rotation=(math.pi * 0.5, 0.0, 0.0), parent=root)
+    # True curved emerald-glass half-cylinder arch (20 segments!)
+    bm_sh = bmesh.new()
+    s_arc, s_len = 20, 0.215
+    sr_x, sr_z = 0.068, 0.060
+    sh_rings = []
+    for side_y in (-s_len * 0.5, s_len * 0.5):
+        row = []
+        for k in range(s_arc + 1):
+            ang = math.pi * (k / s_arc)
+            row.append(bm_sh.verts.new((math.cos(ang) * sr_x, side_y, math.sin(ang) * sr_z)))
+        sh_rings.append(row)
+    for k in range(s_arc):
+        bm_sh.faces.new((sh_rings[0][k], sh_rings[0][k + 1], sh_rings[1][k + 1], sh_rings[1][k]))
+    sh_mesh = bpy.data.meshes.new("Banker_Shade_Mesh")
+    bm_sh.to_mesh(sh_mesh)
+    bm_sh.free()
+    shade = bpy.data.objects.new("Banker_Shade", sh_mesh)
+    shade.location = (bk_x - 0.012, bk_y, top_z + 0.286)
+    shade.rotation_euler = (0.0, math.radians(-16.0), 0.0)
+    for p in shade.data.polygons:
+        p.use_smooth = True
+    shade.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.0055
+    shade.data.materials.append(mats["banker_green"])
+    shade.parent = root
+    link_obj(shade, col)
+    # Warm glowing bulb tucked inside arch + delicate brass pull chain
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.024, location=(bk_x - 0.016, bk_y, top_z + 0.305))
+    b_bulb = bpy.context.active_object
+    b_bulb.name = "Banker_Bulb"
+    b_bulb.data.materials.append(mats["lamp_glow"])
+    b_bulb.parent = root
+    link_obj(b_bulb, col)
+    _make_cylinder("Banker_PullChain", 0.0018, 0.085, (bk_x - 0.026, bk_y - 0.036, top_z + 0.236), mats["brass"], col, vertices=8, parent=root)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.006, location=(bk_x - 0.026, bk_y - 0.036, top_z + 0.194))
+    b_ball = bpy.context.active_object
+    b_ball.name = "Banker_PullBead"
+    b_ball.data.materials.append(mats["brass"])
+    b_ball.parent = root
+    link_obj(b_ball, col)
 
-    # Glowing brass & emerald-glass banker lamp
-    _make_cylinder("Banker_Base", 0.072, 0.024, (0.04, -0.44, top_z + 0.012), mats["brass"], col, vertices=26, parent=root)
-    _make_cylinder("Banker_Stem", 0.010, 0.28, (0.04, -0.44, top_z + 0.16), mats["brass"], col, vertices=16, parent=root)
-    make_box("Banker_Shade", (0.11, 0.21, 0.076), (0.02, -0.44, top_z + 0.31), mats["banker_green"], col, bevel=0.022, rotation=(0.0, math.radians(-18.0), 0.0), parent=root)
-
-    # Cork pinboard on right wall above desk with "Wartemarke 4712" + postcards
+    # Cork pinboard on right wall above desk: pushpins, Polaroid cards & red twine (right/bottom open for Etappe-2!)
     make_box("Cork_Frame", (0.028, 0.88, 0.58), (2.835, 3.92, 1.44), mats["oak"], col, bevel=0.004)
     make_box("Cork_Panel", (0.016, 0.82, 0.52), (2.826, 3.92, 1.44), mats["cork_board"], col, bevel=0.0)
-    # Wartemarke 4712 facing -X
-    _make_uv_quad("Pin_Wartemarke", 0.19, 0.135, mats["wartemarke"], col, location=(2.815, 3.74, 1.50), rotation=(0.0, 0.0, math.radians(-90.0)))
-    # Two pinned mini postcards
-    make_box("Pin_Card_A", (0.004, 0.16, 0.12), (2.815, 4.02, 1.52), mats["vinyl_cover_1"], col, bevel=0.0, rotation=(math.radians(6.0), 0.0, 0.0))
-    make_box("Pin_Card_B", (0.004, 0.15, 0.11), (2.815, 3.96, 1.32), mats["paper_matte"], col, bevel=0.0, rotation=(math.radians(-4.0), 0.0, 0.0))
+    _make_uv_quad("Pin_Wartemarke", 0.19, 0.135, mats["wartemarke"], col, location=(2.813, 3.74, 1.50), rotation=(0.0, 0.0, math.radians(-90.0)))
+    _make_uv_quad("Pin_Card_A", 0.15, 0.115, mats["vinyl_cover_1"], col, location=(2.812, 4.02, 1.52), rotation=(math.radians(6.0), 0.0, math.radians(-90.0)))
+    _make_uv_quad("Pin_Card_B", 0.14, 0.105, mats["paper_matte"], col, location=(2.812, 3.92, 1.32), rotation=(math.radians(-4.0), 0.0, math.radians(-90.0)))
+    # 5 miniature 3D brass & red pushpins
+    for pi, (py, pz, pmat) in enumerate([
+        (3.74, 1.555, "mario_red"),
+        (4.02, 1.568, "brass"),
+        (3.92, 1.365, "mario_red"),
+        (3.64, 1.295, "brass"),
+        (4.20, 1.425, "brass"),
+    ]):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.0085, location=(2.808, py, pz))
+        tack = bpy.context.active_object
+        tack.name = f"Pin_Tack_{pi}"
+        tack.data.materials.append(mats[pmat])
+        link_obj(tack, col)
+    # Thin curved red detective twine linking Wartemarke to Card A
+    rc = bpy.data.curves.new("Pin_RedString", type="CURVE")
+    rc.dimensions = "3D"
+    rc.bevel_depth = 0.0022
+    rc.bevel_resolution = 3
+    rsp = rc.splines.new("BEZIER")
+    for idx, pt in enumerate([(2.809, 3.74, 1.555), (2.806, 3.88, 1.515), (2.809, 4.02, 1.568)]):
+        if idx > 0:
+            rsp.bezier_points.add(1)
+        rsp.bezier_points[idx].co = pt
+        rsp.bezier_points[idx].handle_left_type = "AUTO"
+        rsp.bezier_points[idx].handle_right_type = "AUTO"
+    rstr = bpy.data.objects.new("Pin_RedString", rc)
+    rstr.data.materials.append(mats["red_string"])
+    link_obj(rstr, col)
 
-    # Small oak wall shelf above pinboard for Staffel-II Easter eggs
-    make_box("DeskShelf_Top", (0.20, 0.72, 0.028), (2.74, 3.92, 1.94), mats["oak"], col, bevel=0.004)
+    # Small oak wall shelf above pinboard (left half open for Etappe-2 trophies, right holds vintage camera w/o stray strap!)
+    make_box("DeskShelf_Top", (0.20, 0.78, 0.028), (2.74, 3.92, 1.94), mats["oak"], col, bevel=0.004)
+    cam_bp = _model_path(polyhaven_cache, "Camera_01")
+    if cam_bp:
+        import_polyhaven_model(cam_bp, "DeskShelf_Camera01", col, target_height=0.095, location=(2.72, 4.18, 1.954), rotation_euler=(0.0, 0.0, math.radians(-115.0)), exclude_substr="strap")
+    spf_bp = _model_path(polyhaven_cache, "standing_picture_frame_01")
+    if spf_bp:
+        import_polyhaven_model(spf_bp, "DeskShelf_Frame01", col, target_height=0.16, location=(2.75, 3.60, 1.954), rotation_euler=(0.0, 0.0, math.radians(-84.0)))
 
 
 def build_bookshelf_and_portrait(mats, col, polyhaven_cache=None):
@@ -965,11 +1221,42 @@ def build_bookshelf_and_portrait(mats, col, polyhaven_cache=None):
         link_obj(flame, col)
 
 
+def build_passage_wall_decor(mats, col, polyhaven_cache=None):
+    """Decorate the bare beige Wall_Passage_Right facing the living room (+Y): brass wall clock, print & ceramic vase ledge."""
+    wall_y = 0.072
+    # 1. Round brushed-brass wall clock (facing +Y into living room!)
+    cr = bpy.data.objects.new("PassageWall_Clock_Root", None)
+    cr.location = (1.92, wall_y + 0.018, 1.88)
+    cr.rotation_euler = (math.pi * 0.5, 0.0, math.pi)
+    link_obj(cr, col)
+    _make_cylinder("PassageWall_ClockBody", 0.19, 0.036, (0.0, 0.0, 0.0), mats["brass"], col, vertices=44, parent=cr)
+    _make_cylinder("PassageWall_ClockRim", 0.196, 0.016, (0.0, 0.0, 0.016), mats["brass"], col, vertices=44, parent=cr)
+    _make_uv_quad("PassageWall_ClockDial", 0.35, 0.35, mats["clock_face"], col, location=(0.0, 0.0, 0.019), rotation=(-math.pi * 0.5, 0.0, 0.0), parent=cr)
+    # Clock hands set to cozy 18:10 Golden Hour!
+    make_box("PassageWall_ClockHour", (0.014, 0.095, 0.005), (-0.036, 0.012, 0.025), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(72.0)), parent=cr)
+    make_box("PassageWall_ClockMin", (0.010, 0.135, 0.005), (0.046, 0.034, 0.028), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(-58.0)), parent=cr)
+    _make_cylinder("PassageWall_ClockPin", 0.010, 0.010, (0.0, 0.0, 0.027), mats["brass"], col, vertices=14, parent=cr)
+
+    # 2. Framed print left of clock facing +Y
+    _make_framed_art("PassageWall_Print", 0.38, 0.28, (1.30, wall_y + 0.012, 1.66), mats["gallery_0"], mats, col, rotation=(0.0, 0.0, math.pi))
+
+    # 3. Short floating oak ledge below clock (clear of CoffeeBar which starts at X>=2.20, Y>=0.40!)
+    make_box("PassageWall_Ledge", (0.54, 0.14, 0.026), (1.92, wall_y + 0.070, 1.18), mats["oak"], col, bevel=0.004)
+    v3_bp = _model_path(polyhaven_cache, "ceramic_vase_03")
+    if v3_bp:
+        import_polyhaven_model(v3_bp, "PassageWall_Vase03", col, target_height=0.22, location=(1.84, wall_y + 0.075, 1.193), rotation_euler=(0.0, 0.0, math.radians(15.0)))
+    make_box("PassageWall_MiniFrame", (0.12, 0.016, 0.16), (2.06, wall_y + 0.048, 1.273), mats["walnut"], col, bevel=0.003, rotation=(math.radians(-8.0), 0.0, math.radians(-12.0)))
+
+
 def build_hallway_furniture(mats, col, polyhaven_cache=None):
-    """Fully furnished hallway (Y in [-2.40, 0.00]): coat rack + shoe bench + kilim runner + pendant + console + wicker basket + mirror."""
-    make_box("Hall_Runner", (0.86, 1.66, 0.010), (0.0, -1.08, 0.005), mats["runner_rug"], col, bevel=0.004)
-    for idx, ry in enumerate((-1.80, -0.36)):
-        make_box(f"Hall_Runner_Band_{idx}", (0.858, 0.11, 0.0115), (0.0, ry, 0.0058), mats["runner_band"], col, bevel=0.002)
+    """Fully furnished hallway: doormat, clean runner bands, key rack, coat rack, bench, console, prints & leather-strap brass mirror."""
+    # Interior woven coir doormat (z = 0..0.009, cleanly under Door_Slab z_min = 0.012!)
+    make_box("Hall_Doormat", (0.78, 0.46, 0.009), (0.0, -2.02, 0.0045), mats["doormat_coir"], col, bevel=0.002)
+
+    make_box("Hall_Runner", (0.86, 1.56, 0.010), (0.0, -0.94, 0.005), mats["runner_rug"], col, bevel=0.004)
+    # Runner bands raised cleanly above Hall_Runner top (z=0.010) -> zero Z-fighting & 4cm gap from doormat!
+    for idx, ry in enumerate((-1.60, -0.28)):
+        make_box(f"Hall_Runner_Band_{idx}", (0.858, 0.11, 0.002), (0.0, ry, 0.0110), mats["runner_band"], col, bevel=0.0005)
 
     # Warm hallway ceiling pendant lamp
     _make_cylinder("HallPendant_Canopy", 0.065, 0.03, (0.0, -1.16, 2.835), mats["brass"], col, vertices=22)
@@ -981,6 +1268,16 @@ def build_hallway_furniture(mats, col, polyhaven_cache=None):
         p.use_smooth = True
     hp_g.data.materials.append(mats["opal_glass"])
     link_obj(hp_g, col)
+
+    # Small oak key rack with 4 brass pegs next to hallway light switch (Wall_Entry_R interior face Y=-2.33)
+    make_box("Hall_KeyRack_Board", (0.34, 0.020, 0.095), (0.98, -2.320, 1.28), mats["oak"], col, bevel=0.004)
+    for ki in range(4):
+        kx = 0.86 + ki * 0.08
+        _make_cylinder(f"Hall_KeyRack_Peg_{ki}", 0.008, 0.030, (kx, -2.300, 1.275), mats["brass"], col, vertices=12, rotation=(math.pi * 0.5, 0.0, 0.0))
+
+    # Small curated framed prints on bare hallway walls (clear of coat rack & mirror!)
+    _make_framed_art("Hall_Art_PassageL", 0.32, 0.24, (-1.85, -0.075, 1.56), mats["gallery_2"], mats, col)
+    _make_framed_art("Hall_Art_EntryL", 0.28, 0.36, (-1.00, -2.322, 1.54), mats["gallery_1"], mats, col, rotation=(0.0, 0.0, math.pi))
 
     # Left wall open coat rack (Y in [-1.42, -0.64], cleanly clear of inward-swinging door!)
     make_box("Hall_CoatShelf", (0.28, 0.86, 0.028), (-1.34, -1.04, 1.88), mats["oak"], col, bevel=0.004)
@@ -995,7 +1292,6 @@ def build_hallway_furniture(mats, col, polyhaven_cache=None):
     make_box("HallBench_Top", (0.40, 0.88, 0.036), (0.0, 0.0, 0.402), mats["oak"], col, bevel=0.006, parent=b_root)
     for i, (lx, ly) in enumerate([(-0.17, -0.40), (0.17, -0.40), (-0.17, 0.40), (0.17, 0.40)]):
         make_box(f"HallBench_Leg_{i}", (0.030, 0.030, 0.384), (lx, ly, 0.192), mats["steel_black"], col, bevel=0.003, parent=b_root)
-    # Slatted lower shoe rack at Z = 0.14
     for sx in (-0.11, 0.0, 0.11):
         make_box(f"HallBench_Slat_{sx:.2f}", (0.048, 0.82, 0.016), (sx, 0.0, 0.14), mats["oak"], col, bevel=0.002, parent=b_root)
 
@@ -1008,23 +1304,88 @@ def build_hallway_furniture(mats, col, polyhaven_cache=None):
     for i, (lx, ly) in enumerate([(-0.16, -0.57), (0.16, -0.57), (-0.16, 0.57), (0.16, 0.57)]):
         make_box(f"HallConsole_Leg_{i}", (0.024, 0.024, 0.768), (lx, ly, 0.384), mats["steel_black"], col, bevel=0.003, parent=c_root)
 
-    # Woven wicker basket & stacked books on bottom console shelf (Z = 0.232)
+    # Carved wooden catch-all tray on console top (front-right, clear of thermos/lootbox/succulent!)
+    plate_bp = _model_path(polyhaven_cache, "carved_wooden_plate")
+    if plate_bp:
+        import_polyhaven_model(plate_bp, "HallConsole_Tray", col, target_height=0.024, location=(1.22, -1.48, 0.800), rotation_euler=(0.0, 0.0, math.radians(15.0)))
+    # Woven wicker basket & CC0 hardcover books on bottom console shelf (Z = 0.232)
     bask2_bp = _model_path(polyhaven_cache, "wicker_basket_02")
     if bask2_bp:
         import_polyhaven_model(bask2_bp, "HallConsole_WickerBasket", col, target_height=0.28, location=(1.26, -0.74, 0.232), rotation_euler=(0.0, 0.0, math.radians(14.0)))
-    # Horizontal stack of 3 hardcover coffee-table books beside wicker basket (Z = 0.232)
+    # Crisp 3-book hardcover stack beside wicker basket (0 intra-book overlap, super low poly!)
     for i, (bz, yaw_deg, mk) in enumerate([(0.246, -4.0, "dossier_blue"), (0.274, 5.0, "dossier_ochre"), (0.302, -2.0, "dossier_red")]):
         make_box(f"HallConsole_Book_{i}", (0.22, 0.28, 0.028), (1.26, -1.26, bz), mats[mk], col, bevel=0.003, rotation=(0.0, 0.0, math.radians(yaw_deg)))
 
-    # Large round brass mirror above right hallway console (facing -X)
+    # Upgraded round brass hallway mirror: deep profiled brass bezel, flush dark backing disc, glass facing -X & leather hanging strap!
     mr = bpy.data.objects.new("HallMirror_Root", None)
     mr.location = (1.462, -0.98, 1.56)
-    mr.rotation_euler = (0.0, math.pi * 0.5, 0.0)
+    mr.rotation_euler = (0.0, -math.pi * 0.5, 0.0)
     link_obj(mr, col)
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.34, minor_radius=0.016, location=(0.0, 0.0, 0.0))
-    mrim = bpy.context.active_object
-    mrim.name = "HallMirror_BrassRim"
-    mrim.data.materials.append(mats["brass"])
-    mrim.parent = mr
-    link_obj(mrim, col)
-    _make_cylinder("HallMirror_Glass", 0.33, 0.012, (0.0, 0.0, 0.0), mats["mirror_glass"], col, vertices=48, parent=mr)
+    # Deep profiled outer brass frame (hollow tube built from bmesh so front glass sits cleanly recessed!)
+    bm_fr = bmesh.new()
+    segs, r_out, r_in, d_front, d_back = 52, 0.356, 0.324, 0.022, -0.014
+    ro_f = [bm_fr.verts.new((math.cos(2 * math.pi * i / segs) * r_out, math.sin(2 * math.pi * i / segs) * r_out, d_front)) for i in range(segs)]
+    ro_b = [bm_fr.verts.new((math.cos(2 * math.pi * i / segs) * r_out, math.sin(2 * math.pi * i / segs) * r_out, d_back)) for i in range(segs)]
+    ri_f = [bm_fr.verts.new((math.cos(2 * math.pi * i / segs) * r_in, math.sin(2 * math.pi * i / segs) * r_in, d_front)) for i in range(segs)]
+    ri_s = [bm_fr.verts.new((math.cos(2 * math.pi * i / segs) * r_in, math.sin(2 * math.pi * i / segs) * r_in, 0.004)) for i in range(segs)]
+    for i in range(segs):
+        ni = (i + 1) % segs
+        bm_fr.faces.new((ro_b[i], ro_b[ni], ro_f[ni], ro_f[i]))
+        bm_fr.faces.new((ro_f[i], ro_f[ni], ri_f[ni], ri_f[i]))
+        bm_fr.faces.new((ri_f[i], ri_f[ni], ri_s[ni], ri_s[i]))
+    bmesh.ops.recalc_face_normals(bm_fr, faces=bm_fr.faces)
+    fr_mesh = bpy.data.meshes.new("HallMirror_Frame_Mesh")
+    bm_fr.to_mesh(fr_mesh)
+    bm_fr.free()
+    mframe = bpy.data.objects.new("HallMirror_BrassRim", fr_mesh)
+    for p in mframe.data.polygons:
+        p.use_smooth = True
+    mframe.data.materials.append(mats["brass"])
+    mframe.parent = mr
+    link_obj(mframe, col)
+    # Flush dark wall backing disc
+    _make_cylinder("HallMirror_Back", 0.348, 0.014, (0.0, 0.0, -0.008), mats["steel_black"], col, vertices=48, parent=mr)
+    # Planar glass disc facing -X (Three.js replaces material with real-time planar mirror!)
+    _make_cylinder("HallMirror_Glass", 0.326, 0.004, (0.0, 0.0, 0.006), mats["mirror_glass"], col, vertices=52, parent=mr)
+    # Cognac leather hanging strap looping cleanly over top rim up to brass wall peg at Z=2.04
+    lc = bpy.data.curves.new("HallMirror_LeatherStrap", type="CURVE")
+    lc.dimensions = "3D"
+    lc.bevel_depth = 0.010
+    lc.bevel_resolution = 3
+    lsp = lc.splines.new("BEZIER")
+    for idx, pt in enumerate([
+        (-0.32, 0.16, 0.002),
+        (-0.24, 0.28, 0.002),
+        (0.0, 0.48, 0.002),
+        (0.24, 0.28, 0.002),
+        (0.32, 0.16, 0.002),
+    ]):
+        if idx > 0:
+            lsp.bezier_points.add(1)
+        # Note: mr has rotation_euler=(0,-90°,0) so local +X maps to world +Z! Wait: use world-space strap instead for clarity!
+        lsp.bezier_points[idx].co = pt
+        lsp.bezier_points[idx].handle_left_type = "AUTO"
+        lsp.bezier_points[idx].handle_right_type = "AUTO"
+    bpy.data.curves.remove(lc)
+    sc = bpy.data.curves.new("HallMirror_LeatherStrap", type="CURVE")
+    sc.dimensions = "3D"
+    sc.bevel_depth = 0.009
+    sc.bevel_resolution = 3
+    ssp = sc.splines.new("BEZIER")
+    for idx, pt in enumerate([
+        (1.462, -0.98 - 0.33, 1.72),
+        (1.462, -0.98 - 0.22, 1.88),
+        (1.462, -0.98, 2.04),
+        (1.462, -0.98 + 0.22, 1.88),
+        (1.462, -0.98 + 0.33, 1.72),
+    ]):
+        if idx > 0:
+            ssp.bezier_points.add(1)
+        ssp.bezier_points[idx].co = pt
+        ssp.bezier_points[idx].handle_left_type = "AUTO"
+        ssp.bezier_points[idx].handle_right_type = "AUTO"
+    strap = bpy.data.objects.new("HallMirror_LeatherStrap", sc)
+    strap.data.materials.append(mats["leather_strap"])
+    link_obj(strap, col)
+    # Turned brass wall peg at top of leather strap
+    _make_cylinder("HallMirror_WallPeg", 0.018, 0.036, (1.460, -0.98, 2.04), mats["brass"], col, vertices=20, rotation=(0.0, math.pi * 0.5, 0.0))

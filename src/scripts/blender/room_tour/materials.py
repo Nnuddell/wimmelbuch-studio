@@ -508,6 +508,107 @@ def build_vinyl_cover_material(name, col_a, col_b, seed=1):
     return mat
 
 
+def build_window_glass_material(name="Mat_WindowGlass"):
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    mat = _new_material(name)
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (420, 0)
+    transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    transp.location = (-40, 120)
+    transp.inputs["Color"].default_value = (0.98, 0.99, 1.0, 1.0)
+    gloss = nt.nodes.new("ShaderNodeBsdfGlossy")
+    gloss.location = (-40, -100)
+    gloss.inputs["Color"].default_value = (0.94, 0.97, 1.0, 1.0)
+    gloss.inputs["Roughness"].default_value = 0.04
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.location = (-260, 260)
+    lw.inputs["Blend"].default_value = 0.14
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.location = (200, 0)
+    nt.links.new(lw.outputs["Fresnel"], mix.inputs["Fac"])
+    nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(gloss.outputs["BSDF"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    mat["hub3d_window_glass"] = True
+    return mat
+
+
+def build_clock_face_material(name="Mat_ClockFace"):
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    size = 512
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    cx = cy = size * 0.5
+    dx = (xx - cx) / (size * 0.5)
+    dy = (yy - cy) / (size * 0.5)
+    r = np.sqrt(dx * dx + dy * dy)
+    ang = np.arctan2(dy, dx)
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.array([0.96, 0.93, 0.87], dtype=np.float32)
+    ring_outer = (r > 0.89) & (r < 0.93)
+    rgba[ring_outer, :3] = np.array([0.22, 0.18, 0.14], dtype=np.float32)
+    ring_inner = (r > 0.83) & (r < 0.845)
+    rgba[ring_inner, :3] = np.array([0.52, 0.42, 0.24], dtype=np.float32)
+    # 12 crisp hour markers + 60 subtle minute ticks
+    for k in range(12):
+        ta = (k / 12.0) * 2.0 * math.pi - math.pi * 0.5
+        da = np.abs(np.arctan2(np.sin(ang - ta), np.cos(ang - ta)))
+        major = (k % 3 == 0)
+        half_w = 0.036 if major else 0.020
+        r_lo = 0.68 if major else 0.72
+        mask = (da < half_w) & (r > r_lo) & (r < 0.84)
+        rgba[mask, :3] = np.array([0.12, 0.11, 0.10], dtype=np.float32)
+    center = r < 0.045
+    rgba[center, :3] = np.array([0.62, 0.46, 0.18], dtype=np.float32)
+    img = _np_to_image("Tex_ClockFace", rgba, colorspace="sRGB")
+    mat = _new_material(name)
+    nt = mat.node_tree
+    bsdf = _bsdf_of(mat)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.extension = "CLIP"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    _set_input(bsdf, "Roughness", 0.72)
+    return mat
+
+
+def build_gauge_face_material(name="Mat_GaugeFace"):
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    size = 128
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    dx = (xx - size * 0.5) / (size * 0.5)
+    dy = (yy - size * 0.5) / (size * 0.5)
+    r = np.sqrt(dx * dx + dy * dy)
+    ang = np.arctan2(dy, dx)
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.array([0.96, 0.94, 0.90], dtype=np.float32)
+    arc = (r > 0.62) & (r < 0.74) & (dy < 0.35)
+    rgba[arc, :3] = np.array([0.15, 0.16, 0.18], dtype=np.float32)
+    green_zone = arc & (ang > -0.6) & (ang < 0.4)
+    rgba[green_zone, :3] = np.array([0.18, 0.62, 0.34], dtype=np.float32)
+    needle = (np.abs(np.arctan2(np.sin(ang + 0.35), np.cos(ang + 0.35))) < 0.08) & (r < 0.70)
+    rgba[needle, :3] = np.array([0.78, 0.14, 0.12], dtype=np.float32)
+    rgba[r < 0.12, :3] = np.array([0.12, 0.12, 0.14], dtype=np.float32)
+    img = _np_to_image("Tex_GaugeFace", rgba, colorspace="sRGB")
+    mat = _new_material(name)
+    nt = mat.node_tree
+    bsdf = _bsdf_of(mat)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.extension = "CLIP"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    _set_input(bsdf, "Roughness", 0.25)
+    _set_input(bsdf, ("Coat Weight", "Clearcoat"), 0.85)
+    return mat
+
+
 def build_thermos_label_material(name="Mat_ThermosWarning"):
     existing = bpy.data.materials.get(name)
     if existing is not None:
@@ -1028,6 +1129,22 @@ def create_material_library(
         "sky_roof": make_simple_pbr("Mat_SkyRoofDark", color=(0.035, 0.025, 0.030), roughness=0.92, specular=0.10),
         "sky_tree": make_simple_pbr("Mat_SkyTreeDark", color=(0.055, 0.095, 0.048), roughness=0.92, specular=0.08),
         "taube_portrait": build_image_plane_material("Mat_TaubePortrait", taube_tex_path, roughness=0.42),
+        # Architectural window glass (Cycles Fresnel transparent+glossy; marked for glTF clearcoat BLEND)
+        "window_glass": build_window_glass_material("Mat_WindowGlass"),
+        # Staggered Altbau exterior skyline & evening trees outside the living room window
+        "ext_facade_warm": make_simple_pbr("Mat_ExtFacadeWarm", color=(0.42, 0.30, 0.22), roughness=0.88, specular=0.14, noise_scale=28.0, bump_strength=0.06),
+        "ext_facade_slate": make_simple_pbr("Mat_ExtFacadeSlate", color=(0.36, 0.22, 0.18), roughness=0.88, specular=0.14, noise_scale=28.0, bump_strength=0.06),
+        "ext_roof_tile": make_simple_pbr("Mat_ExtRoofTile", color=(0.14, 0.065, 0.055), roughness=0.82, specular=0.18, noise_scale=36.0, bump_strength=0.08),
+        "ext_roof_slate": make_simple_pbr("Mat_ExtRoofSlate", color=(0.075, 0.080, 0.105), roughness=0.80, specular=0.20, noise_scale=36.0, bump_strength=0.06),
+        "ext_window_lit": make_simple_pbr("Mat_ExtWindowLit", color=(1.0, 0.80, 0.46), roughness=0.18, emission_color=(1.0, 0.72, 0.34), emission_strength=3.2),
+        "ext_window_dark": make_simple_pbr("Mat_ExtWindowDark", color=(0.04, 0.05, 0.08), roughness=0.15, coat=0.8, coat_rough=0.06),
+        "ext_tree_sunset": make_simple_pbr("Mat_ExtTreeSunset", color=(0.045, 0.078, 0.040), roughness=0.88, specular=0.08, noise_scale=22.0, bump_strength=0.08),
+        # Decor micro-materials
+        "clock_face": build_clock_face_material("Mat_ClockFace"),
+        "gauge_face": build_gauge_face_material("Mat_GaugeFace"),
+        "red_string": make_simple_pbr("Mat_PinRedString", color=(0.68, 0.09, 0.08), roughness=0.85),
+        "candle_wax": make_simple_pbr("Mat_CandleWax", color=(0.95, 0.90, 0.80), roughness=0.45, subsurface=0.35),
+        "leather_strap": make_simple_pbr("Mat_MirrorLeatherStrap", color=(0.38, 0.17, 0.075), roughness=0.42, coat=0.18, coat_rough=0.26, noise_scale=65.0, bump_strength=0.06),
     }
     for i in range(4):
         gp = gallery_paths[i] if i < len(gallery_paths) else None

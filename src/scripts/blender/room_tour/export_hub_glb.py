@@ -369,27 +369,29 @@ def _decimate_meshes():
         ratio = 1.0
 
         if "pebbles" in lower or "potted_plant_02_dirt" in lower:
-            ratio = max(0.008, min(0.02, 420.0 / cur_tris))
+            ratio = max(0.008, min(0.02, 380.0 / cur_tris))
         elif "brass_candleholder" in lower:
-            ratio = max(0.03, min(0.08, 1000.0 / cur_tris))
+            ratio = max(0.03, min(0.08, 850.0 / cur_tris))
         elif "wicker_basket" in lower:
-            ratio = max(0.05, min(0.14, 1200.0 / cur_tris))
+            ratio = max(0.05, min(0.14, 1000.0 / cur_tris))
         elif "ceramic_vase" in lower:
-            ratio = min(1.0, 1200.0 / cur_tris)
+            ratio = min(1.0, 950.0 / cur_tris)
         elif "throw_pillows" in lower:
-            ratio = min(1.0, 1400.0 / cur_tris)
+            ratio = min(1.0, 1200.0 / cur_tris)
         elif "curtain_" in lower:
-            ratio = min(1.0, 1400.0 / cur_tris)
+            ratio = min(1.0, 1200.0 / cur_tris)
+        elif any(k in lower for k in ("vintage_electric_kettle", "tea_set", "camera_01", "mantel_clock", "decorative_book_set", "hanging_picture_frame", "standing_picture_frame", "carved_wooden_plate", "round_spectacles", "binder_notebook", "stationery_supplies")):
+            ratio = min(1.0, 900.0 / cur_tris)
         elif col_name == "Plants" or any(k in lower for k in ("potted_plant_", "pachira_aquatica_", "calathea_", "anthurium_", "fern_")):
-            target = 2400.0 if (("leaves" in lower or "pachira" in lower) and cur_tris > 10000) else 1400.0
+            target = 1800.0 if (("leaves" in lower or "pachira" in lower) and cur_tris > 10000) else 1050.0
             ratio = min(1.0, target / cur_tris)
         elif any(lower.startswith(p) for p in ("chair_", "ottoman_", "bathrobe_")):
-            if cur_tris > 2200:
-                ratio = min(1.0, 2200.0 / cur_tris)
+            if cur_tris > 1800:
+                ratio = min(1.0, 1800.0 / cur_tris)
         elif any(lower.startswith(p) for p in ("wall_", "floor_", "ceiling_", "ext_")):
             ratio = 1.0
-        elif cur_tris > 1100:
-            ratio = min(1.0, 1000.0 / cur_tris)
+        elif cur_tris > 900:
+            ratio = min(1.0, 820.0 / cur_tris)
 
         if ratio >= 0.96:
             continue
@@ -1456,6 +1458,22 @@ def _simplify_materials_for_gltf(tex_max=512):
         if not mat.node_tree:
             continue
         nt = mat.node_tree
+        if mat.name == "Mat_WindowGlass" or mat.get("hub3d_window_glass"):
+            nt.nodes.clear()
+            w_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+            w_bsdf.inputs["Base Color"].default_value = (0.86, 0.93, 0.98, 1.0)
+            w_bsdf.inputs["Roughness"].default_value = 0.04
+            w_bsdf.inputs["Metallic"].default_value = 0.0
+            if "Coat Weight" in w_bsdf.inputs:
+                w_bsdf.inputs["Coat Weight"].default_value = 1.0
+            if "Coat Roughness" in w_bsdf.inputs:
+                w_bsdf.inputs["Coat Roughness"].default_value = 0.03
+            if "Alpha" in w_bsdf.inputs:
+                w_bsdf.inputs["Alpha"].default_value = 0.14
+            w_out = nt.nodes.new("ShaderNodeOutputMaterial")
+            nt.links.new(w_bsdf.outputs["BSDF"], w_out.inputs["Surface"])
+            mat.use_backface_culling = False
+            continue
         bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
         out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
         if bsdf is None or out is None:
@@ -1623,10 +1641,14 @@ def _simplify_materials_for_gltf(tex_max=512):
                 for lk in list(alpha_sock.links):
                     nt.links.remove(lk)
                 alpha_sock.default_value = 1.0
-            elif mat.name in ("Mat_ClearAcrylic", "Mat_MagnifierGlass"):
+            elif mat.name in ("Mat_ClearAcrylic", "Mat_MagnifierGlass", "Mat_WindowGlass"):
                 for lk in list(alpha_sock.links):
                     nt.links.remove(lk)
-                alpha_sock.default_value = alpha_val
+                alpha_sock.default_value = 0.14 if mat.name == "Mat_WindowGlass" else alpha_val
+                if mat.name == "Mat_WindowGlass":
+                    rough_val = 0.04
+                    coat_w = 1.0
+                    coat_r = 0.03
             elif mat.name == "Mat_LeafCannabisAlpha" and final_bc_tex_node is not None:
                 for lk in list(alpha_sock.links):
                     nt.links.remove(lk)
@@ -1930,9 +1952,9 @@ def main():
     else:
         print("[export_hub_glb] Skipping Cycles bake (--skip-bake)", flush=True)
 
-    # 4) Export warm window sunset sky background map
+    # 4) Export crisp 2048x1024 warm window sunset sky background map
     env_sky_path = os.path.join(out_dir, "hub-env-sunset.webp")
-    env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=1024, height=512)
+    env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=2048, height=1024)
 
     # 5) Dedup images, flatten materials preserving roughness & clearcoat, merge static groups & add anchors
     _deduplicate_identical_images()
@@ -1947,19 +1969,32 @@ def main():
     _merge_static_group(scene, "Static_FurnHero_Merged", lm_groups["furn_hero"], lightmap_group="furn_hero")
     _merge_static_group(scene, "Static_FurnProps_Merged", lm_groups["furn_props"], lightmap_group="furn_props")
     _merge_static_group(scene, "Static_Plants_Merged", plant_objs, lightmap_group=None)
+    ext_objs = [
+        obj for obj in list(bpy.data.objects)
+        if obj.type == "MESH" and not obj.hide_render and obj.name.startswith("Ext_") and obj.name not in dynamic_names
+    ]
+    win_glass_objs = [
+        obj for obj in list(bpy.data.objects)
+        if obj.type == "MESH" and not obj.hide_render and obj.name.startswith("Win_Glass_") and obj.name not in dynamic_names
+    ]
+    _merge_static_group(scene, "Static_Exterior_Merged", ext_objs, lightmap_group=None)
+    _merge_static_group(scene, "Static_WindowGlass_Merged", win_glass_objs, lightmap_group=None)
     _create_hub_anchors(scene)
 
     bpy.ops.object.select_all(action="DESELECT")
     mesh_count = 0
-    for obj in bpy.data.objects:
+    for obj in bpy.context.view_layer.objects:
         if obj.type in ("MESH", "EMPTY") and not obj.hide_render:
-            obj.select_set(True)
-            if obj.type == "MESH":
-                mesh_count += 1
+            try:
+                obj.select_set(True)
+                if obj.type == "MESH":
+                    mesh_count += 1
+            except RuntimeError:
+                pass
 
     expected_nodes = (
         list(DYNAMIC_ROOT_NAMES)
-        + ["Turntable_Platter", "Bookshelf_Root"]
+        + ["Turntable_Platter", "Bookshelf_Root", "HallMirror_Glass"]
         + [a[0] for a in HUB_CAMERA_ANCHORS]
         + [a[0] + "_Target" for a in HUB_CAMERA_ANCHORS]
         + [a[0] for a in HUB_POINT_ANCHORS]

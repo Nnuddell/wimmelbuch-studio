@@ -78,11 +78,12 @@ def _make_uv_quad(name, width, height, mat, col, location, rotation=(0.0, 0.0, 0
     return obj
 
 
-def _build_curtain_panel(name, x_pos, y_start, y_end, z_bot, z_top, mat, col):
+def _build_curtain_panel(name, x_pos, y_start, y_end, z_bot, z_top, mat, col, colliders=()):
+    """Build a linen curtain draped with real Blender Cloth physics against sill, radiator & walls."""
     mesh = bpy.data.meshes.new(name + "_Mesh")
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.verify()
-    ny, nz = 44, 24
+    ny, nz = 32, 22
     verts = []
     uvs = []
     for iz in range(nz + 1):
@@ -93,12 +94,11 @@ def _build_curtain_panel(name, x_pos, y_start, y_end, z_bot, z_top, mat, col):
         for iy in range(ny + 1):
             fy = iy / ny
             y = y_start + (y_end - y_start) * fy
-            # Soft multi-harmonic pleats that flare gently toward the floor
-            amp_scale = 0.72 + 0.36 * (1.0 - fz)
-            pleat = (math.sin(fy * math.pi * 11.0) * 0.042 + math.sin(fy * math.pi * 5.0 + 0.7) * 0.018) * amp_scale
-            sway = math.sin(fz * math.pi) * 0.010
-            hem_flare = (1.0 - fz) ** 3 * 0.024
-            row.append(bm.verts.new((x_pos + pleat + sway + hem_flare, y, z)))
+            # Soft initial pleats (hanging freely at x_pos = -2.55, 14cm clear of Window_Sill!)
+            amp_scale = 0.72 + 0.30 * (1.0 - fz)
+            pleat = (math.sin(fy * math.pi * 10.0) * 0.036 + math.sin(fy * math.pi * 4.0 + 0.6) * 0.014) * amp_scale
+            sway = math.sin(fz * math.pi) * 0.006
+            row.append(bm.verts.new((x_pos + pleat + sway, y, z)))
             uv_row.append((fy * abs(y_end - y_start) * 1.4, fz * abs(z_top - z_bot) * 1.0))
         verts.append(row)
         uvs.append(uv_row)
@@ -108,35 +108,140 @@ def _build_curtain_panel(name, x_pos, y_start, y_end, z_bot, z_top, mat, col):
             coords = [uvs[iz][iy], uvs[iz][iy + 1], uvs[iz + 1][iy + 1], uvs[iz + 1][iy]]
             for lp, uv in zip(f.loops, coords):
                 lp[uv_layer].uv = uv
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    pin_indices = [v.index for v in verts[nz]]
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    obj.data.materials.append(mat)
+    link_obj(obj, col)
+
+    # Real Blender Cloth simulation (pinned top rings, colliding against sill/radiator/wall/floor)
+    scene = bpy.context.scene
+    prev_frame = scene.frame_current
+    prev_end = scene.frame_end
+    added_cols = []
+    try:
+        vg = obj.vertex_groups.new(name="Curtain_Pin")
+        vg.add(pin_indices, 1.0, "REPLACE")
+        for cobj in colliders:
+            if cobj is None or cobj.type != "MESH":
+                continue
+            cm = cobj.modifiers.new("TempCurtainCol", "COLLISION")
+            if hasattr(cobj, "collision") and cobj.collision is not None:
+                cobj.collision.thickness_outer = 0.012
+            added_cols.append((cobj, cm))
+
+        mod = obj.modifiers.new("CurtainCloth", "CLOTH")
+        cs = mod.settings
+        cs.quality = 5
+        cs.mass = 0.28
+        cs.tension_stiffness = 16.0
+        cs.compression_stiffness = 12.0
+        cs.shear_stiffness = 8.0
+        cs.bending_stiffness = 0.85
+        cs.air_damping = 2.4
+        cs.vertex_group_mass = "Curtain_Pin"
+        mod.collision_settings.use_collision = True
+        mod.collision_settings.distance_min = 0.012
+        mod.point_cache.frame_start = 1
+        mod.point_cache.frame_end = 18
+        scene.frame_end = max(prev_end, 20)
+        for f in range(1, 19):
+            scene.frame_set(f)
+        bpy.context.view_layer.update()
+        deps = bpy.context.evaluated_depsgraph_get()
+        eval_obj = obj.evaluated_get(deps)
+        eval_me = eval_obj.to_mesh()
+        coords = [v.co.copy() for v in eval_me.vertices]
+        eval_obj.to_mesh_clear()
+        obj.modifiers.remove(mod)
+        if len(coords) == len(obj.data.vertices) and all(math.isfinite(c.x + c.y + c.z) for c in coords):
+            min_z_raw = min(c.z for c in coords)
+            max_z_raw = max(c.z for c in coords)
+            span_z = max(1e-4, max_z_raw - min_z_raw)
+            # Linearly stretch baked drape hem down cleanly to z = 0.010m (zero floating!)
+            for v, co in zip(obj.data.vertices, coords):
+                t_top = (co.z - min_z_raw) / span_z
+                nz = 0.012 + t_top * (max_z_raw - 0.012)
+                v.co = (max(-2.65, co.x), co.y, nz)
+            obj.data.update()
+        obj.vertex_groups.clear()
+    except Exception as exc:
+        print(f"[room_tour] WARN: Curtain Cloth skipped on {name}: {exc}", flush=True)
+        for m in list(obj.modifiers):
+            if m.type == "CLOTH":
+                obj.modifiers.remove(m)
+    finally:
+        for cobj, cm in added_cols:
+            try:
+                cobj.modifiers.remove(cm)
+            except Exception:
+                pass
+        scene.frame_end = prev_end
+        scene.frame_set(prev_frame)
+        bpy.context.view_layer.update()
+
+    sol = obj.modifiers.new("Solidify", "SOLIDIFY")
+    sol.thickness = 0.0045
+    sub = obj.modifiers.new("Subsurf", "SUBSURF")
+    sub.levels = 1
+    sub.render_levels = 1
+    return obj
+
+
+def _build_exterior_tree(name, x, y, base_z, scale, mat, col):
+    """Lightweight multi-cluster evening tree crown silhouette peeking between Altbau rooftops."""
+    bm = bmesh.new()
+    offsets = [
+        (0.0, 0.0, 1.05, 0.92),
+        (-0.55, 0.42, 0.72, 0.68),
+        (0.45, -0.48, 0.78, 0.72),
+        (0.28, 0.56, 0.95, 0.60),
+    ]
+    for ox, oy, oz, rad in offsets:
+        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rad * scale)
+        for v in ret["verts"]:
+            wob = 1.0 + 0.14 * math.sin(v.co.x * 4.2 + ox * 3.0) * math.cos(v.co.y * 3.7 + oz * 2.5)
+            v.co = (x + ox * scale + v.co.x * wob, y + oy * scale + v.co.y * wob, base_z + oz * scale + v.co.z * 0.85 * wob)
+    mesh = bpy.data.meshes.new(name + "_Mesh")
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
     for p in obj.data.polygons:
         p.use_smooth = True
-    sol = obj.modifiers.new("Solidify", "SOLIDIFY")
-    sol.thickness = 0.004
     obj.data.materials.append(mat)
     link_obj(obj, col)
     return obj
 
 
 def _build_exterior_silhouettes(mats, col):
-    """Distant low neighboring Altbau gable rooflines framing the bottom ~12% of the window below the sunset sky."""
-    make_box("Ext_Ground", (18.0, 22.0, 0.2), (-17.5, 2.7, -2.35), mats["sky_roof"], col, bevel=0.0)
-    roofs = [
-        (-16.6, 0.2, 2.4, 2.8, 1.9),
-        (-17.8, 3.1, 2.8, 3.4, 2.1),
-        (-16.8, 6.2, 2.4, 2.8, 1.8),
+    """Staggered European Altbau rooftop skyline with dormers, warm glowing windows & sunset tree crowns (<3.5k tris)."""
+    make_box("Ext_Ground", (28.0, 34.0, 0.25), (-20.0, 2.7, -5.2), mats["ext_roof_slate"], col, bevel=0.0)
+    # 2 staggered rows well outside window (X in [-16, -24]); peak heights stay in lower ~25-35% of window!
+    houses = [
+        # (x, y, depth_x, width_y, base_z, wall_h, roof_h, facade_mat, roof_mat, lit_seed)
+        (-16.2, -1.6, 3.6, 4.4, -5.1, 4.4, 0.95, "ext_facade_warm", "ext_roof_tile", 1),
+        (-16.8, 2.6, 3.4, 3.8, -5.1, 4.2, 0.88, "ext_facade_slate", "ext_roof_slate", 2),
+        (-16.0, 6.8, 3.8, 4.6, -5.1, 4.6, 1.05, "ext_facade_warm", "ext_roof_tile", 3),
+        (-22.4, 0.2, 4.2, 5.2, -5.1, 5.0, 1.15, "ext_facade_slate", "ext_roof_slate", 4),
+        (-22.8, 5.1, 4.2, 5.4, -5.1, 5.3, 1.25, "ext_facade_warm", "ext_roof_tile", 5),
+        (-22.2, 10.2, 4.0, 4.6, -5.1, 4.8, 1.05, "ext_facade_slate", "ext_roof_slate", 6),
     ]
-    for idx, (rx, ry, rw, rd, rh) in enumerate(roofs):
-        base_z = -2.25
-        make_box(f"Ext_House_{idx}", (rw, rd, rh), (rx, ry, base_z + rh * 0.5), mats["sky_roof"], col, bevel=0.02)
+    for idx, (rx, ry, dx, wy, bz, wh, rh, fmat, rmat, seed) in enumerate(houses):
+        make_box(f"Ext_House_{idx}", (dx, wy, wh), (rx, ry, bz + wh * 0.5), mats[fmat], col, bevel=0.0)
+        # Subtle cornice band below roofline
+        make_box(f"Ext_Cornice_{idx}", (dx + 0.16, wy + 0.12, 0.12), (rx, ry, bz + wh), mats["ext_roof_slate"], col, bevel=0.0)
+        # Gabled pitched roof ridge running along Y
         mesh = bpy.data.meshes.new(f"Ext_Roof_{idx}_Mesh")
         bm = bmesh.new()
-        hx, hy = rw * 0.56, rd * 0.52
-        z0, z1 = 0.0, 0.62
-        v0, v1, v2, v3 = bm.verts.new((-hx, -hy, z0)), bm.verts.new((hx, -hy, z0)), bm.verts.new((hx, hy, z0)), bm.verts.new((-hx, hy, z0))
-        vr0, vr1 = bm.verts.new((0.0, -hy, z1)), bm.verts.new((0.0, hy, z1))
+        hx, hy = dx * 0.54, wy * 0.51
+        v0, v1, v2, v3 = bm.verts.new((-hx, -hy, 0.0)), bm.verts.new((hx, -hy, 0.0)), bm.verts.new((hx, hy, 0.0)), bm.verts.new((-hx, hy, 0.0))
+        vr0, vr1 = bm.verts.new((0.0, -hy, rh)), bm.verts.new((0.0, hy, rh))
         bm.faces.new((v0, v1, vr0))
         bm.faces.new((v2, v3, vr1))
         bm.faces.new((v1, v2, vr1, vr0))
@@ -144,10 +249,33 @@ def _build_exterior_silhouettes(mats, col):
         bm.to_mesh(mesh)
         bm.free()
         roof = bpy.data.objects.new(f"Ext_Roof_{idx}", mesh)
-        roof.location = (rx, ry, base_z + rh)
-        roof.data.materials.append(mats["sky_roof"])
+        roof.location = (rx, ry, bz + wh + 0.04)
+        roof.data.materials.append(mats[rmat])
         link_obj(roof, col)
-        make_box(f"Ext_Chimney_{idx}", (0.24, 0.30, 0.50), (rx + 0.25, ry + 0.4, base_z + rh + 0.54), mats["sky_roof"], col, bevel=0.01)
+        # Dormer windows (Dachgauben) on visible +X roof slope
+        for di, dy in enumerate((-wy * 0.24, wy * 0.24)):
+            make_box(f"Ext_Dormer_{idx}_{di}", (0.72, 0.68, 0.62), (rx + dx * 0.24, ry + dy, bz + wh + rh * 0.42), mats[fmat], col, bevel=0.0)
+            is_lit = ((seed + di) % 3 == 0)
+            make_box(f"Ext_DormerWin_{idx}_{di}", (0.04, 0.42, 0.40), (rx + dx * 0.24 + 0.37, ry + dy, bz + wh + rh * 0.42), mats["ext_window_lit" if is_lit else "ext_window_dark"], col, bevel=0.0)
+        # Slim Altbau brick chimney
+        make_box(f"Ext_Chimney_{idx}", (0.30, 0.34, 0.56), (rx - dx * 0.16, ry + wy * 0.18, bz + wh + rh + 0.18), mats[rmat], col, bevel=0.0)
+        # Grid of evening facade windows facing +X toward the living room (~30% warm glowing amber!)
+        fx = rx + dx * 0.5 + 0.025
+        for row_i, wz in enumerate((bz + wh - 0.72, bz + wh - 1.85)):
+            for col_i in range(3):
+                wy_off = (col_i - 1) * (wy * 0.28)
+                lit = ((seed * 7 + row_i * 3 + col_i * 5) % 10) < 3
+                make_box(f"Ext_Win_{idx}_{row_i}_{col_i}", (0.04, 0.58, 0.84), (fx, ry + wy_off, wz), mats["ext_window_lit" if lit else "ext_window_dark"], col, bevel=0.0)
+
+    # Silhouetted organic tree crowns peeking warmly between townhouses
+    for ti, (tx, ty, tz, sc) in enumerate([
+        (-13.8, 0.55, -1.75, 1.05),
+        (-14.2, 4.75, -1.65, 1.18),
+        (-19.2, 2.75, -1.10, 1.32),
+        (-19.0, 8.20, -1.25, 1.24),
+        (-13.4, -3.60, -1.90, 0.95),
+    ]):
+        _build_exterior_tree(f"Ext_Tree_{ti}", tx, ty, tz, sc, mats["ext_tree_sunset"], col)
 
 
 def _add_wall_sconce(name, x, y, z, mats, col):
@@ -305,6 +433,7 @@ def build_architecture(mats, col):
     make_box("Wall_Living_Left_Sill", (wt, 2.80, 0.55), (-2.85 - wt * 0.5, 2.70, 0.275), mats["wall_cream"], col, bevel=0.0)
     make_box("Wall_Living_Left_Head", (wt, 2.80, h_ceil - 2.58), (-2.85 - wt * 0.5, 2.70, 2.58 + (h_ceil - 2.58) * 0.5), mats["wall_cream"], col, bevel=0.0)
     make_box("Window_Sill", (0.28, 2.92, 0.036), (-2.83, 2.70, 0.555), mats["trim_white"], col, bevel=0.005)
+    make_box("Window_Sill_Ext", (0.12, 2.92, 0.028), (-3.02, 2.70, 0.550), mats["ext_roof_slate"], col, bevel=0.003)
 
     wx = -2.92
     make_box("Win_Bot", (0.06, 2.82, 0.055), (wx, 2.70, 0.595), mats["steel_black"], col, bevel=0.003)
@@ -314,6 +443,18 @@ def build_architecture(mats, col):
     make_box("Win_Mullion_1", (0.05, 0.038, 1.96), (wx, 2.23, 1.575), mats["steel_black"], col, bevel=0.002)
     make_box("Win_Mullion_2", (0.05, 0.038, 1.96), (wx, 3.17, 1.575), mats["steel_black"], col, bevel=0.002)
     make_box("Win_Transom", (0.045, 2.76, 0.032), (wx, 2.70, 2.06), mats["steel_black"], col, bevel=0.002)
+    # 6 real architectural window glass panes + chamfered inner glazing beads
+    pane_ys = [(1.348, 2.210), (2.250, 3.150), (3.190, 4.052)]
+    pane_zs = [(0.624, 2.044), (2.076, 2.528)]
+    p_idx = 0
+    for y0, y1 in pane_ys:
+        for z0, z1 in pane_zs:
+            cy, cz = (y0 + y1) * 0.5, (z0 + z1) * 0.5
+            pw, ph = y1 - y0, z1 - z0
+            make_box(f"Win_Glass_{p_idx}", (0.005, pw, ph), (wx, cy, cz), mats["window_glass"], col, bevel=0.0)
+            make_box(f"Win_BeadTop_{p_idx}", (0.014, pw, 0.012), (wx + 0.016, cy, z1 - 0.006), mats["steel_black"], col, bevel=0.002)
+            make_box(f"Win_BeadBot_{p_idx}", (0.014, pw, 0.012), (wx + 0.016, cy, z0 + 0.006), mats["steel_black"], col, bevel=0.002)
+            p_idx += 1
     # Matte-black window latch handles
     for idx, my in enumerate((2.23, 3.17)):
         make_box(f"Win_HandleBase_{idx}", (0.022, 0.028, 0.068), (wx + 0.032, my, 1.38), mats["steel_black"], col, bevel=0.003)
@@ -322,29 +463,41 @@ def build_architecture(mats, col):
     # Classic Altbau ribbed cast-iron radiator under window
     _build_radiator(mats, col)
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.013, depth=3.70, location=(-2.68, 2.70, 2.70), rotation=(math.pi * 0.5, 0.0, 0.0))
+    # Curtains hung cleanly inside room at X = -2.54 (15cm clear of Window_Sill & radiator!)
+    curt_x = -2.54
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.013, depth=3.84, location=(curt_x, 2.70, 2.70), rotation=(math.pi * 0.5, 0.0, 0.0))
     rod = bpy.context.active_object
     rod.name = "Curtain_Rod"
     rod.data.materials.append(mats["steel_black"])
     link_obj(rod, col)
-    # Curtain rod finials & rings
-    for fy in (0.83, 4.57):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.022, location=(-2.68, fy, 2.70))
+    # Curtain rod finials & wall brackets
+    for fy in (0.76, 4.64):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.022, location=(curt_x, fy, 2.70))
         fn = bpy.context.active_object
         fn.name = f"Curtain_Finial_{fy:.2f}"
         fn.data.materials.append(mats["brass"])
         link_obj(fn, col)
-    for idx, ry in enumerate([0.92, 1.06, 1.20, 1.34, 1.48, 3.92, 4.06, 4.20, 4.34, 4.48]):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.020, minor_radius=0.0035, location=(-2.68, ry, 2.70), rotation=(math.pi * 0.5, 0.0, 0.0))
+    for by in (0.84, 2.70, 4.56):
+        make_box(f"Curtain_Bracket_{by:.2f}", (0.31, 0.018, 0.022), (-2.695, by, 2.70), mats["steel_black"], col, bevel=0.002)
+    for idx, ry in enumerate([0.88, 1.02, 1.16, 1.30, 1.46, 3.94, 4.08, 4.22, 4.36, 4.52]):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.020, minor_radius=0.0035, location=(curt_x, ry, 2.70), rotation=(math.pi * 0.5, 0.0, 0.0))
         ring = bpy.context.active_object
         ring.name = f"Curtain_Ring_{idx}"
         ring.data.materials.append(mats["steel_black"])
         link_obj(ring, col)
-    _build_curtain_panel("Curtain_Near", -2.66, 0.88, 1.54, 0.008, 2.685, mats["curtain_linen"], col)
-    _build_curtain_panel("Curtain_Far", -2.66, 3.86, 4.52, 0.008, 2.685, mats["curtain_linen"], col)
+    curt_cols = [
+        bpy.data.objects.get("Window_Sill"),
+        bpy.data.objects.get("Floor_LivingHall"),
+        bpy.data.objects.get("Wall_Living_Left_Near"),
+        bpy.data.objects.get("Wall_Living_Left_Far"),
+    ]
+    _build_curtain_panel("Curtain_Near", curt_x, 0.86, 1.50, 0.012, 2.685, mats["curtain_linen"], col, colliders=curt_cols)
+    _build_curtain_panel("Curtain_Far", curt_x, 3.90, 4.54, 0.012, 2.685, mats["curtain_linen"], col, colliders=curt_cols)
 
     # Taller profiled Altbau baseboards (0.105 m + stepped cap trim!)
     bh, bt = 0.105, 0.018
+    # Base_Entry_* stops flush at outer edge of DoorFrame_Left/Right (x = +-0.526, 0 overlap!)
+    entry_base_w = 1.62 - 0.526
     for nm, sz, lc in [
         ("Base_Back", (5.72, bt, bh), (0.0, 5.20 - bt * 0.5, bh * 0.5)),
         ("Base_Right", (bt, 5.22, bh), (2.85 - bt * 0.5, 2.60, bh * 0.5)),
@@ -354,8 +507,8 @@ def build_architecture(mats, col):
         ("Base_Stair_L", (bt, 2.12, bh), (-1.62 + bt * 0.5, -3.45, bh * 0.5)),
         ("Base_Stair_R", (bt, 2.12, bh), (1.62 - bt * 0.5, -3.45, bh * 0.5)),
         ("Base_Stair_Back", (3.24, bt, bh), (0.0, -4.50 + bt * 0.5, bh * 0.5)),
-        ("Base_Entry_L", (side_w, bt, bh), (-0.47 - side_w * 0.5, -2.475 - bt * 0.5, bh * 0.5)),
-        ("Base_Entry_R", (side_w, bt, bh), (0.47 + side_w * 0.5, -2.475 - bt * 0.5, bh * 0.5)),
+        ("Base_Entry_L", (entry_base_w, bt, bh), (-0.526 - entry_base_w * 0.5, -2.475 - bt * 0.5, bh * 0.5)),
+        ("Base_Entry_R", (entry_base_w, bt, bh), (0.526 + entry_base_w * 0.5, -2.475 - bt * 0.5, bh * 0.5)),
     ]:
         make_box(nm, sz, lc, mats["trim_white"], col, bevel=0.002)
         cap_sz = (sz[0] + (0.006 if sz[0] < 0.05 else 0.0), sz[1] + (0.006 if sz[1] < 0.05 else 0.0), 0.018)
@@ -382,7 +535,8 @@ def build_architecture(mats, col):
     door_pivot.location = (-0.455, -2.37, 0.0)
     link_obj(door_pivot, col)
 
-    make_box("Door_Slab", (0.91, 0.044, 2.11), (0.455, 0.0, 1.055), mats["door_white"], col, bevel=0.004, parent=door_pivot)
+    # Door slab bottom clears interior coir doormat (z = 0..0.009) with 3mm sweep gap (z_min = 0.012)!
+    make_box("Door_Slab", (0.91, 0.044, 2.098), (0.455, 0.0, 1.061), mats["door_white"], col, bevel=0.004, parent=door_pivot)
     _add_door_kassette("Door_Kassette_Top", 0.455, 1.48, 0.62, 0.72, -0.025, mats, col, door_pivot)
     _add_door_kassette("Door_Kassette_Bot", 0.455, 0.54, 0.62, 0.64, -0.025, mats, col, door_pivot)
 

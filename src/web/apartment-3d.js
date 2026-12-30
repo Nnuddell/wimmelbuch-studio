@@ -315,6 +315,7 @@ function computeTightIndexedBounds(geo) {
 
 function computeEnvMapIntensity(mat, variant) {
   const name = String(mat?.name || '');
+  if (name.startsWith('Mat_WindowGlass')) return 2.4;
   if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.45;
   if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.85;
   if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.35;
@@ -324,6 +325,202 @@ function computeEnvMapIntensity(mat, variant) {
   if (/^Mat_(DoorWhite|TrimWhite|Ceramic|Typewriter|BankerGreenGlass|Vinyl|CoffeeLiquid|Sunglasses|Easter|Thermos)/.test(name)) return 1.75;
   if ((Number(mat?.clearcoat) || 0) > 0.05 || ((Number(mat?.roughness) || 1) < 0.45 && !mat?.roughnessMap)) return 1.40;
   return 0.32;
+}
+
+function createCoffeeSteam(scene, anchors) {
+  const origins = [];
+  for (const a of anchors) {
+    if (a) origins.push(a.clone());
+  }
+  if (!origins.length) return null;
+  const perMug = 9;
+  const count = origins.length * perMug;
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const mugIdx = new Uint8Array(count);
+  for (let m = 0; m < origins.length; m += 1) {
+    for (let k = 0; k < perMug; k += 1) {
+      const i = m * perMug + k;
+      mugIdx[i] = m;
+      phases[i] = k / perMug;
+      positions[i * 3] = origins[m].x;
+      positions[i * 3 + 1] = origins[m].y + phases[i] * 0.16;
+      positions[i * 3 + 2] = origins[m].z;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 48;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+  grad.addColorStop(0, 'rgba(255, 248, 236, 0.72)');
+  grad.addColorStop(0.45, 'rgba(255, 244, 226, 0.28)');
+  grad.addColorStop(1, 'rgba(255, 244, 226, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 48, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.PointsMaterial({
+    map: tex,
+    size: 0.085,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    sizeAttenuation: true
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'Coffee_Steam_Points';
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, geo, mat, tex, origins, phases, mugIdx, count };
+}
+
+function createPlanarMirror(mirrorMesh) {
+  const mirrorRT = new THREE.WebGLRenderTarget(512, 512, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter
+  });
+  const textureMatrix = new THREE.Matrix4();
+  const mirrorMat = new THREE.ShaderMaterial({
+    name: 'Mat_PlanarHallMirror',
+    uniforms: {
+      tDiffuse: { value: mirrorRT.texture },
+      textureMatrix: { value: textureMatrix },
+      tint: { value: new THREE.Color(0.92, 0.91, 0.89) }
+    },
+    vertexShader: `
+      uniform mat4 textureMatrix;
+      varying vec4 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vUv = textureMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform vec3 tint;
+      varying vec4 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 proj = texture2DProj(tDiffuse, vUv);
+        vec3 vDir = normalize(cameraPosition - vWorldPos);
+        float ndotv = clamp(abs(dot(normalize(vWorldNormal), vDir)), 0.0, 1.0);
+        float fresnel = 0.08 + 0.92 * pow(1.0 - ndotv, 4.0);
+        vec3 col = proj.rgb * mix(tint, vec3(1.0), fresnel * 0.25);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  });
+  mirrorMesh.material = mirrorMat;
+  mirrorMesh.updateWorldMatrix(true, false);
+  const box = new THREE.Box3().setFromObject(mirrorMesh);
+  const mirrorPos = box.getCenter(new THREE.Vector3());
+  const normal = new THREE.Vector3(-1, 0, 0);
+  const virtualCamera = new THREE.PerspectiveCamera();
+  const mirrorPlane = new THREE.Plane();
+  const reflectorWorldPosition = new THREE.Vector3();
+  const cameraWorldPosition = new THREE.Vector3();
+  const rotationMatrix = new THREE.Matrix4();
+  const lookAtPosition = new THREE.Vector3(0, 0, -1);
+  const clipPlane = new THREE.Vector4();
+  const view = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  const q = new THREE.Vector4();
+  const frustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+
+  function update(renderer, scene, camera) {
+    mirrorMesh.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
+    reflectorWorldPosition.copy(mirrorPos);
+    cameraWorldPosition.setFromMatrixPosition(camera.matrixWorld);
+    if (cameraWorldPosition.z > 2.38) return false;
+    if (cameraWorldPosition.x >= reflectorWorldPosition.x - 0.04) return false;
+    if (cameraWorldPosition.distanceTo(reflectorWorldPosition) > 6.5) return false;
+    projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projScreenMatrix);
+    if (!frustum.intersectsBox(box)) return false;
+
+    view.subVectors(reflectorWorldPosition, cameraWorldPosition);
+    if (view.dot(normal) > 0) return false;
+    view.reflect(normal).negate();
+    view.add(reflectorWorldPosition);
+
+    rotationMatrix.extractRotation(camera.matrixWorld);
+    lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
+    target.subVectors(reflectorWorldPosition, lookAtPosition);
+    target.reflect(normal).negate().add(reflectorWorldPosition);
+
+    virtualCamera.position.copy(view);
+    virtualCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+    virtualCamera.lookAt(target);
+    virtualCamera.far = camera.far;
+    virtualCamera.near = camera.near;
+    virtualCamera.fov = camera.fov;
+    virtualCamera.aspect = camera.aspect;
+    virtualCamera.updateMatrixWorld();
+    virtualCamera.projectionMatrix.copy(camera.projectionMatrix);
+
+    textureMatrix.set(
+      0.5, 0.0, 0.0, 0.5,
+      0.0, 0.5, 0.0, 0.5,
+      0.0, 0.0, 0.5, 0.5,
+      0.0, 0.0, 0.0, 1.0
+    );
+    textureMatrix.multiply(virtualCamera.projectionMatrix);
+    textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+    textureMatrix.multiply(mirrorMesh.matrixWorld);
+
+    mirrorPlane.setFromNormalAndCoplanarPoint(normal, reflectorWorldPosition);
+    mirrorPlane.applyMatrix4(virtualCamera.matrixWorldInverse);
+    clipPlane.set(mirrorPlane.normal.x, mirrorPlane.normal.y, mirrorPlane.normal.z, mirrorPlane.constant);
+    const projectionMatrix = virtualCamera.projectionMatrix;
+    q.x = (Math.sign(clipPlane.x) + projectionMatrix.elements[8]) / projectionMatrix.elements[0];
+    q.y = (Math.sign(clipPlane.y) + projectionMatrix.elements[9]) / projectionMatrix.elements[5];
+    q.z = -1.0;
+    q.w = (1.0 + projectionMatrix.elements[10]) / projectionMatrix.elements[14];
+    clipPlane.multiplyScalar(2.0 / clipPlane.dot(q));
+    projectionMatrix.elements[2] = clipPlane.x;
+    projectionMatrix.elements[6] = clipPlane.y;
+    projectionMatrix.elements[10] = clipPlane.z + 1.0 - 0.004;
+    projectionMatrix.elements[14] = clipPlane.w;
+
+    const prevRT = renderer.getRenderTarget();
+    const prevXr = renderer.xr.enabled;
+    const prevShadowAuto = renderer.shadowMap.autoUpdate;
+    mirrorMesh.visible = false;
+    renderer.xr.enabled = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(mirrorRT);
+    renderer.state.buffers.depth.setMask(true);
+    renderer.clear();
+    renderer.render(scene, virtualCamera);
+    renderer.xr.enabled = prevXr;
+    renderer.shadowMap.autoUpdate = prevShadowAuto;
+    renderer.setRenderTarget(prevRT);
+    mirrorMesh.visible = true;
+    return true;
+  }
+
+  return {
+    update,
+    dispose: () => {
+      mirrorRT.dispose();
+      mirrorMat.dispose();
+    }
+  };
 }
 
 function createSunDustMotes(scene) {
@@ -461,11 +658,14 @@ export function createApartmentHub3D({
   const anchors = new Map();
   let doorPivot = null;
   let handlePivot = null;
+  let handleLever = null;
   let heroMug = null;
   let heroMugBasePos = null;
   let heroMugBaseRot = null;
   let turntablePlatter = null;
   let turntableVinyl = null;
+  let planarMirror = null;
+  let coffeeSteam = null;
   let introSpline = null;
   let introTargetSpline = null;
   let introTargets = [];
@@ -672,8 +872,8 @@ export function createApartmentHub3D({
       enterHubImmediate();
       return;
     }
-    // 1) Door handle press & smooth swing open (0.30 -> 2.45s)
-    const hDeg = tSec < 0.3 ? 0 : tSec < 0.7 ? -28 * easeOutCubic((tSec - 0.3) / 0.4) : tSec < 1.15 ? -28 * (1 - (tSec - 0.7) / 0.45) : 0;
+    // 1) Door handle pushes DOWNWARD (+32° around Three.js +Z) & smooth swing open (0.30 -> 2.45s)
+    const hDeg = tSec < 0.3 ? 0 : tSec < 0.7 ? 32 * easeOutCubic((tSec - 0.3) / 0.4) : tSec < 1.15 ? 32 * (1 - (tSec - 0.7) / 0.45) : 0;
     const dDeg = tSec < 0.5 ? 0 : tSec < 2.45 ? 98 * easeInOutCubic((tSec - 0.5) / 1.95) : 98;
     setDoorPose(dDeg, hDeg);
 
@@ -756,6 +956,17 @@ export function createApartmentHub3D({
       }
       dustMotes.geo.attributes.position.needsUpdate = true;
     }
+    if (coffeeSteam && !reducedMotion) {
+      const arr = coffeeSteam.geo.attributes.position.array;
+      for (let i = 0; i < coffeeSteam.count; i += 1) {
+        const ph = (coffeeSteam.phases[i] + now * 0.00022) % 1;
+        const o = coffeeSteam.origins[coffeeSteam.mugIdx[i]];
+        arr[i * 3] = o.x + Math.sin(ph * Math.PI * 2.5 + i * 0.9) * (0.012 + ph * 0.022);
+        arr[i * 3 + 1] = o.y + 0.095 + ph * 0.17;
+        arr[i * 3 + 2] = o.z + Math.cos(ph * Math.PI * 2.0 + i * 0.7) * (0.008 + ph * 0.016);
+      }
+      coffeeSteam.geo.attributes.position.needsUpdate = true;
+    }
 
     if (mode === 'intro') {
       updateIntro(now);
@@ -783,6 +994,7 @@ export function createApartmentHub3D({
       updateHotspotPositions();
     }
 
+    if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
     renderer.render(scene, camera);
 
     fpsFrames += 1;
@@ -840,6 +1052,14 @@ export function createApartmentHub3D({
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKeyDown, true);
+    planarMirror?.dispose();
+    planarMirror = null;
+    if (coffeeSteam) {
+      coffeeSteam.geo?.dispose?.();
+      coffeeSteam.mat?.dispose?.();
+      coffeeSteam.tex?.dispose?.();
+      coffeeSteam = null;
+    }
     disposeSceneResources(scene, renderer, pmrem);
     canvasHost.innerHTML = '';
   }
@@ -894,6 +1114,7 @@ export function createApartmentHub3D({
         if (obj.name.startsWith('Anchor_')) anchors.set(obj.name, obj);
         if (obj.name === 'Door_Pivot') doorPivot = obj;
         else if (obj.name === 'Door_Handle_Pivot') handlePivot = obj;
+        else if (obj.name === 'Door_Lever_Hall') handleLever = obj;
         else if (obj.name === 'Coffee_Mug_Hero_Root') {
           heroMug = obj;
           heroMugBasePos = obj.position.clone();
@@ -903,6 +1124,10 @@ export function createApartmentHub3D({
 
         if (!obj.isMesh) return;
         computeTightIndexedBounds(obj.geometry);
+        if (obj.name === 'HallMirror_Glass') {
+          planarMirror = createPlanarMirror(obj);
+          return;
+        }
         const lmGroup = obj.userData?.lightmapGroup || obj.parent?.userData?.lightmapGroup || '';
         const lmTex = lmMap[lmGroup] || null;
         const hasUv1 = Boolean(obj.geometry?.attributes?.uv1);
@@ -923,6 +1148,24 @@ export function createApartmentHub3D({
               applyLightmapOnlyIblPatch(mat);
             }
             mat.envMapIntensity = computeEnvMapIntensity(mat, variant);
+            if (String(mat.name || '').startsWith('Mat_WindowGlass')) {
+              mat.transparent = true;
+              mat.opacity = 0.14;
+              mat.depthWrite = false;
+              mat.roughness = 0.04;
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.03;
+              mat.envMapIntensity = 2.4;
+            } else if ((Number(mat.transmission) || 0) > 0) {
+              mat.transmission = 0;
+              mat.transparent = true;
+              mat.opacity = 0.24;
+              mat.depthWrite = false;
+              mat.roughness = 0.05;
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.04;
+              mat.envMapIntensity = 2.2;
+            }
             mat.needsUpdate = true;
             matVariants.set(key, mat);
           }
@@ -954,6 +1197,14 @@ export function createApartmentHub3D({
       const startPose = makePose(wpPoints[0], introTargets[0]);
       camera.position.copy(startPose.pos);
       camera.quaternion.copy(startPose.quat);
+
+      // Subtle rising coffee steam wisps over hero & side-table mugs (frozen/hidden on reduced motion)
+      if (!reducedMotion) {
+        const steamOrigins = [];
+        if (heroMugBasePos) steamOrigins.push(heroMugBasePos.clone());
+        steamOrigins.push(new THREE.Vector3(-0.492, 0.519, -3.202));
+        coffeeSteam = createCoffeeSteam(scene, steamOrigins);
+      }
 
       mode = 'door';
       setLoading('', true);
@@ -1000,6 +1251,7 @@ export function createApartmentHub3D({
     camera.quaternion.copy(pose.quat);
     updateUiChrome();
     if (showHotspots && hotspotLayer) hotspotLayer.classList.remove('hidden');
+    if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
     renderer.render(scene, camera);
     return true;
   }
@@ -1012,8 +1264,23 @@ export function createApartmentHub3D({
     camera.position.copy(hubOrigin);
     camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
     updateHotspotPositions();
+    if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
     renderer.render(scene, camera);
     return true;
+  }
+
+  function getHandleTipY(pressDeg = null) {
+    if (!handlePivot || !handleLever) return null;
+    const prevZ = handlePivot.rotation.z;
+    if (pressDeg !== null) handlePivot.rotation.z = THREE.MathUtils.degToRad(pressDeg);
+    handlePivot.updateWorldMatrix(true, true);
+    const tip = new THREE.Vector3(-0.06, 0, 0);
+    handleLever.localToWorld(tip);
+    if (pressDeg !== null) {
+      handlePivot.rotation.z = prevZ;
+      handlePivot.updateWorldMatrix(true, true);
+    }
+    return Number(tip.y.toFixed(4));
   }
 
   return {
@@ -1022,6 +1289,8 @@ export function createApartmentHub3D({
     goToStation,
     snapToAnchor,
     setHubLookDeg,
+    setDoorPose,
+    getHandleTipY,
     getPerfStats: () => ({
       fps: lastFps,
       calls: renderer.info.render.calls,

@@ -22,9 +22,11 @@ from room_tour.furniture import (
     build_desk_corner,
     build_bookshelf_and_portrait,
     build_hallway_furniture,
+    build_passage_wall_decor,
 )
 from room_tour.plants import build_all_plants
 from room_tour.props import build_all_props
+from room_tour.polyhaven import ensure_curated_room_models
 
 
 def _parse_cli_args():
@@ -146,12 +148,15 @@ def main():
         wallpaper_tex_path=wallpaper_tex,
     )
 
+    if ph_cache and os.path.isdir(ph_cache):
+        ensure_curated_room_models(ph_cache, res="1k")
     build_architecture(mats, col_arch)
     build_armchair_and_lounge(mats, col_furn, polyhaven_cache=ph_cache)
     build_ceiling_pendant(mats, col_furn)
     build_coffee_vinyl_bar(mats, col_furn, polyhaven_cache=ph_cache)
-    build_desk_corner(mats, col_furn)
+    build_desk_corner(mats, col_furn, polyhaven_cache=ph_cache)
     build_bookshelf_and_portrait(mats, col_furn, polyhaven_cache=ph_cache)
+    build_passage_wall_decor(mats, col_furn, polyhaven_cache=ph_cache)
     build_hallway_furniture(mats, col_furn, polyhaven_cache=ph_cache)
     build_all_plants(mats, col_plants, polyhaven_cache=ph_cache)
     build_all_props(mats, col_props, polyhaven_cache=ph_cache)

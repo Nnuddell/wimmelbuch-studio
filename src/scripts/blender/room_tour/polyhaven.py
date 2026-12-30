@@ -10,6 +10,43 @@ from mathutils import Vector
 _USER_AGENT = "WimmelbuchStudio/1.0"
 _API_BASE = "https://api.polyhaven.com/files/"
 
+CURATED_DECOR_MODELS = (
+    "vintage_electric_kettle",
+    "tea_set_01",
+    "decorative_book_set_01",
+    "binder_notebook",
+    "stationery_supplies",
+    "round_spectacles",
+    "mantel_clock_01",
+    "Camera_01",
+    "ceramic_vase_03",
+    "ceramic_vase_04",
+    "standing_picture_frame_01",
+    "standing_picture_frame_02",
+    "hanging_picture_frame_01",
+    "hanging_picture_frame_02",
+    "carved_wooden_plate",
+    "tree_small_02",
+)
+
+
+def ensure_curated_room_models(cache_dir, res="1k"):
+    """Idempotently cache all curated CC0 Poly Haven decor models (0 EUR, skips existing)."""
+    ok, failed = [], []
+    for asset_id in CURATED_DECOR_MODELS:
+        expected = os.path.join(cache_dir, "models", asset_id, f"{asset_id}_{res}.blend")
+        if os.path.isfile(expected) and os.path.getsize(expected) > 0:
+            ok.append(asset_id)
+            continue
+        try:
+            ensure_polyhaven_model(asset_id, cache_dir, res=res)
+            ok.append(asset_id)
+            print(f"[polyhaven] Cached {asset_id} ({res})", flush=True)
+        except Exception as exc:
+            failed.append((asset_id, str(exc)))
+            print(f"[polyhaven] WARN: Failed {asset_id}: {exc}", flush=True)
+    return ok, failed
+
 
 def _http_get_json(url, timeout=30):
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
@@ -198,15 +235,21 @@ def import_polyhaven_model(
     material_tint=None,
     material_tint_fac=0.88,
     filter_substr=None,
+    exclude_substr=None,
 ):
     """Append objects from a Poly Haven .blend, normalize XY center & min_z=0, scale to target_height."""
     if not blend_path or not os.path.isfile(blend_path):
         raise FileNotFoundError(f"Poly Haven blend not found: {blend_path}")
 
+    skip_prefixes = ("wdg_", "wgt_", "cs_")
     with bpy.data.libraries.load(blend_path, link=False) as (data_from, data_to):
         want = []
         for oname in data_from.objects:
+            if oname.lower().startswith(skip_prefixes):
+                continue
             if filter_substr and filter_substr.lower() not in oname.lower():
+                continue
+            if exclude_substr and exclude_substr.lower() in oname.lower():
                 continue
             want.append(oname)
         data_to.objects = want
@@ -215,7 +258,7 @@ def import_polyhaven_model(
     for obj in data_to.objects:
         if obj is None:
             continue
-        if obj.type in ("CAMERA", "LIGHT"):
+        if obj.type in ("CAMERA", "LIGHT", "ARMATURE") or obj.hide_render or obj.name.lower().startswith(skip_prefixes):
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
         col.objects.link(obj)
@@ -275,4 +318,20 @@ def import_polyhaven_model(
     if parent is not None:
         root.parent = parent
     bpy.context.view_layer.update()
+    # Snap evaluated world min-Z precisely to requested location[2] when unparented & upright
+    if parent is None and abs(rotation_euler[0]) < 1e-4 and abs(rotation_euler[1]) < 1e-4 and meshes:
+        deps = bpy.context.evaluated_depsgraph_get()
+        min_z = None
+        for obj in meshes:
+            eo = obj.evaluated_get(deps)
+            me = eo.to_mesh()
+            mw = obj.matrix_world
+            for v in me.vertices:
+                wz = (mw @ v.co).z
+                if min_z is None or wz < min_z:
+                    min_z = wz
+            eo.to_mesh_clear()
+        if min_z is not None and abs(location[2] - min_z) > 1e-4:
+            root.location.z += (location[2] - min_z)
+            bpy.context.view_layer.update()
     return root
