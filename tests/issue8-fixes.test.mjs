@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parsePublishedPreviewNames } from '../src/scripts/build-pages.mjs';
 import { getPrintableScenes } from '../src/pdf/build-pdf.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,9 +31,12 @@ test('blender scripts contain zero hardcoded personal paths or session IDs', asy
   }
 });
 
-test('parsePublishedPreviewNames parses explicit allow-list and legacy previews/ is removed', async () => {
-  assert.deepEqual([...parsePublishedPreviewNames('# comment\n\nfoo\n  bar \n../bad\n')], ['foo', 'bar']);
+test('legacy previews/ folder and previews/PUBLISH build code are removed', async () => {
   await assert.rejects(fs.access(path.join(PROJECT_ROOT, 'previews')));
+  const buildCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
+  assert.equal(buildCode.includes('parsePublishedPreviewNames'), false);
+  assert.equal(buildCode.includes('--include-previews'), false);
+  assert.equal(buildCode.includes('INCLUDE_PREVIEWS'), false);
 });
 
 test('getPrintableScenes excludes secretBonus boss scene from Book 3 print PDF', async () => {

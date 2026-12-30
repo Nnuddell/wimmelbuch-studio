@@ -23,15 +23,17 @@ import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
   createBookshelfBootController,
+  renderBookshelfCabinet
+} from './bookshelf-ui.js';
+import {
   isDarkPaperColor,
   isSinglePageReaderViewport,
   buildBookPages,
   mapBookPageIndexOnModeChange,
   clampSpreadIndex,
-  renderBookshelfCabinet,
   renderBookReaderContent,
   triggerBookPageTurnFx
-} from './bookshelf-ui.js';
+} from './book-reader-ui.js';
 import {
   ROOM_TOUR_PLAYED_SESSION_KEY,
   shouldShowDoorStartscreen,

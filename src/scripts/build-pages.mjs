@@ -182,18 +182,6 @@ function extractStaticRelativeImports(code) {
   return [...imports];
 }
 
-export function parsePublishedPreviewNames(content) {
-  const names = new Set();
-  for (const rawLine of String(content || '').split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    if (!line.includes('..') && !line.includes('/') && !line.includes('\\')) {
-      names.add(line);
-    }
-  }
-  return names;
-}
-
 export function stripChannelOnlyHtml(html, { isDev = false, includeStudio = false } = {}) {
   let out = String(html || '');
   const processGroup = (group, keep) => {
@@ -296,23 +284,6 @@ async function buildPages() {
     }
   }
 
-  // 1b) Optionale Entwurfs-Vorschauen (strikt NUR im DEV-Kanal & explizite Allow-List in previews/PUBLISH, nie im SW-Precache)
-  const previewsDir = path.join(PROJECT_ROOT, 'previews');
-  const includeAllPreviews =
-    isDev && (process.argv.includes('--include-previews') || process.env.INCLUDE_PREVIEWS === '1');
-  const publishListPath = path.join(previewsDir, 'PUBLISH');
-  const allowedPreviewNames =
-    isDev && !includeAllPreviews && (await exists(publishListPath))
-      ? parsePublishedPreviewNames(await fs.readFile(publishListPath, 'utf8'))
-      : null;
-  if (isDev && (includeAllPreviews || (allowedPreviewNames && allowedPreviewNames.size > 0)) && (await exists(previewsDir))) {
-    for (const entry of await fs.readdir(previewsDir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      if (!includeAllPreviews && !allowedPreviewNames.has(entry.name)) continue;
-      await copyDirFiltered(path.join(previewsDir, entry.name), path.join(OUT_DIR, 'preview', entry.name));
-    }
-  }
-
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
   const booksMeta = [];
   let totalScenes = 0;
@@ -335,6 +306,7 @@ async function buildPages() {
     ...(isDev ? ['./qa-mode.js', './viewer-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
     './bookshelf-ui.js',
+    './book-reader-ui.js',
     './room-tour.js',
     './boss-logic.js',
     './boss-mode.js',
