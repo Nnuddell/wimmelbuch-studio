@@ -1,5 +1,5 @@
 import { SceneViewer } from './viewer.js';
-import { escapeHtml } from './utils/html.js';
+import { escapeHtml, sanitizeHexColor } from './utils/html.js';
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -82,9 +82,9 @@ export class StudioEditor {
   }
 
   _getColorForTarget(t) {
-    if (t.markerColor) return t.markerColor;
+    if (t.markerColor) return sanitizeHexColor(t.markerColor, '#F97316');
     const ch = this.config.characters.find((c) => c.id === t.characterId);
-    return ch?.markerColor || '#F97316';
+    return sanitizeHexColor(ch?.markerColor, '#F97316');
   }
 
   load(bookId, config, initialSceneIdx = 0) {
@@ -202,7 +202,7 @@ export class StudioEditor {
       <div class="form-card">
         <div class="field"><label>Cover-Bild austauschen</label>
           <div class="upload-row">
-            <img class="upload-preview" src="${this._assetUrl(this.config.cover?.image || '')}" alt="Cover">
+            <img class="upload-preview" src="${escapeHtml(this._assetUrl(this.config.cover?.image || ''))}" alt="Cover">
             <input type="file" id="ed-cover-file" accept="image/png,image/jpeg,image/webp">
           </div>
         </div>
@@ -211,9 +211,9 @@ export class StudioEditor {
       <div class="form-card">
         <label style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase">Farbschema</label>
         <div class="color-row">
-          <div class="field"><label>Hauptfarbe</label><input type="color" id="ed-c-primary" value="${escapeHtml(t.primaryColor)}"></div>
-          <div class="field"><label>Akzent</label><input type="color" id="ed-c-accent" value="${escapeHtml(t.accentColor)}"></div>
-          <div class="field"><label>Papier</label><input type="color" id="ed-c-paper" value="${escapeHtml(t.paperColor)}"></div>
+          <div class="field"><label>Hauptfarbe</label><input type="color" id="ed-c-primary" value="${escapeHtml(sanitizeHexColor(t.primaryColor, '#0F766E'))}"></div>
+          <div class="field"><label>Akzent</label><input type="color" id="ed-c-accent" value="${escapeHtml(sanitizeHexColor(t.accentColor, '#F97316'))}"></div>
+          <div class="field"><label>Papier</label><input type="color" id="ed-c-paper" value="${escapeHtml(sanitizeHexColor(t.paperColor, '#FFFDF7'))}"></div>
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export class StudioEditor {
           ${this.config.characters.length > 1 ? `<button class="btn-danger btn-xs" data-del-char="${idx}">Löschen</button>` : ''}
         </div>
         <div class="upload-row">
-          <img class="upload-preview" src="${this._assetUrl(ch.avatar || '')}" alt="${escapeHtml(ch.name)}">
+          <img class="upload-preview" src="${escapeHtml(this._assetUrl(ch.avatar || ''))}" alt="${escapeHtml(ch.name)}">
           <div style="flex:1">
             <div class="field"><label>Avatar tauschen</label><input type="file" data-char-file="${idx}" accept="image/png,image/jpeg,image/webp"></div>
           </div>
@@ -298,7 +298,7 @@ export class StudioEditor {
           <div class="field"><label>Rolle</label><input type="text" data-char-field="shortLabel" data-idx="${idx}" value="${escapeHtml(ch.shortLabel || '')}"></div>
         </div>
         <div class="field-row">
-          <div class="field"><label>Farbe</label><input type="color" data-char-field="markerColor" data-idx="${idx}" value="${escapeHtml(ch.markerColor || '#F97316')}"></div>
+          <div class="field"><label>Farbe</label><input type="color" data-char-field="markerColor" data-idx="${idx}" value="${escapeHtml(sanitizeHexColor(ch.markerColor, '#F97316'))}"></div>
           <div class="field"><label>ID</label><input type="text" value="${escapeHtml(ch.id)}" disabled></div>
         </div>
         <div class="field"><label>Beschreibung</label><textarea data-char-field="description" data-idx="${idx}">${escapeHtml(ch.description || '')}</textarea></div>
@@ -334,7 +334,18 @@ export class StudioEditor {
     this.tabContent.querySelectorAll('[data-del-char]').forEach((el) => {
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.delChar);
+        const removed = this.config.characters[idx];
         this.config.characters.splice(idx, 1);
+        if (removed?.id) {
+          for (const sc of this.config.scenes || []) {
+            for (const t of sc.targets || []) {
+              if (t.characterId === removed.id) {
+                delete t.characterId;
+              }
+            }
+          }
+        }
+        this.viewer.renderOverlays();
         this._renderCharactersTab();
       });
     });
@@ -432,6 +443,8 @@ export class StudioEditor {
         try {
           const assetPath = await this._uploadImage(file, `scenes/${scene.id}`);
           scene.image = assetPath;
+          delete scene.tiles;
+          delete scene.thumb;
           await this.loadSceneCanvas();
           this._setStatus('Neues Szenenbild hochgeladen – jetzt speichern.');
         } catch (err) {

@@ -1,4 +1,4 @@
-import { escapeHtml as esc } from './utils/html.js';
+import { escapeHtml as esc, sanitizeHexColor } from './utils/html.js';
 
 export function getShelfPlaqueTitle(season, seasonTitle = '') {
   const s = Number(season) || 1;
@@ -417,8 +417,8 @@ export function renderBookshelfCabinet(tiersEl, {
       const isUnlocking = !isLocked && unlockingSet.has(b.id);
       const isStarterHint = !isLocked && !isFreshUnlock && Boolean(starterBookId && b.id === starterBookId && prog.found === 0);
       const spineW = getBookSpineWidthPx(b.sceneCount || b.scenes?.length || 1);
-      const primary = b.primaryColor || '#881337';
-      const accent = b.accentColor || '#D97706';
+      const primary = sanitizeHexColor(b.primaryColor, '#881337');
+      const accent = sanitizeHexColor(b.accentColor, '#D97706');
       const spineTitle = b.spineTitle || b.title || b.id;
       const spineTag = b.spineTag || (b.isTutorial ? 'TUTORIAL' : b.devOnly ? 'DEV' : '');
       const statusText = isLocked

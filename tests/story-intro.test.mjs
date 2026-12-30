@@ -19,6 +19,7 @@ import {
   isBackupStorageKey
 } from '../src/web/updates.js';
 import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
+import { discoverBooks } from '../src/scripts/discover-books.mjs';
 import { INTRO_PAGES, createTwoTapSkipGuard } from '../src/web/intro-comic.js';
 import { INTRO_COMIC_VOICE_LINES } from '../src/scripts/generate-story-audio.mjs';
 
@@ -68,45 +69,56 @@ test('intro-comic captions and scene ttsText match displayed text verbatim', asy
   }
 
   const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const books = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
-  for (const bookId of books) {
-    const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
-    const cfg = JSON.parse(await fs.readFile(path.join(bookDir, 'book.config.json'), 'utf8'));
-    for (const sc of cfg.scenes) {
+  const discovered = await discoverBooks(PROJECT_ROOT);
+  assert.ok(discovered.length >= 3, 'discoverBooks must find books');
+  for (const { id: bookId, config: cfg } of discovered) {
+    const isDevOnly = Boolean(cfg.meta?.devOnly);
+    for (const sc of cfg.scenes || []) {
       for (const line of sc.storyIntro?.lines || []) {
         if (line.ttsText) {
-          assert.equal(
-            norm(line.ttsText.replace(/<[^>]+>/g, '')),
-            norm(line.text),
-            `ttsText weicht von text ab in ${bookId}/${sc.id}/${line.speakerId}`
-          );
+          const cleanTts = norm(line.ttsText.replace(/<[^>]+>/g, ''));
+          if (isDevOnly) {
+            assert.ok(cleanTts.length > 0, `leerer ttsText in ${bookId}/${sc.id}/${line.speakerId}`);
+          } else {
+            assert.equal(
+              cleanTts,
+              norm(line.text),
+              `ttsText weicht von text ab in ${bookId}/${sc.id}/${line.speakerId}`
+            );
+          }
         }
       }
     }
   }
 });
 
-test('all 17 real scenes across all 3 books have valid storyIntro entries and MP3s', async () => {
+test('all discovered books have valid storyIntro entries; productive books require MP3s while devOnly allows silent reading timers', async () => {
   const validFx = new Set(VOICE_FX_PRESETS);
-  const books = ['herr-niemand-tutorial', 'herr-niemand', 'herr-niemand-weltreise'];
-  let sceneCount = 0;
-  let audioCount = 0;
+  const discovered = await discoverBooks(PROJECT_ROOT);
+  assert.ok(discovered.length >= 4, 'expected productive + devOnly books');
+  let prodSceneCount = 0;
+  let prodAudioCount = 0;
+  let devSilentCount = 0;
 
-  for (const bookId of books) {
-    const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
-    const cfg = JSON.parse(await fs.readFile(path.join(bookDir, 'book.config.json'), 'utf8'));
-    for (const sc of cfg.scenes) {
-      sceneCount++;
-      assert.ok(Array.isArray(sc.storyIntro?.lines) && sc.storyIntro.lines.length >= 2, `Fehlende storyIntro-Zeilen in ${bookId}/${sc.id}`);
+  for (const { id: bookId, dir: bookDir, config: cfg } of discovered) {
+    const isDevOnly = Boolean(cfg.meta?.devOnly);
+    for (const sc of cfg.scenes || []) {
+      if (!isDevOnly) prodSceneCount++;
+      assert.ok(
+        Array.isArray(sc.storyIntro?.lines) && sc.storyIntro.lines.length >= 2,
+        `Fehlende storyIntro-Zeilen in ${bookId}/${sc.id}`
+      );
       for (const line of sc.storyIntro.lines) {
         assert.ok(line.speakerName && line.text, `Unvollständige Zeile in ${bookId}/${sc.id}`);
         assert.ok(validFx.has(line.fx || 'none'), `Ungültiges FX "${line.fx}" in ${bookId}/${sc.id}`);
         if (line.audio) {
           const st = await fs.stat(path.join(bookDir, line.audio));
           assert.ok(st.size > 5120, `Audio zu klein: ${bookId}/${line.audio}`);
-          audioCount++;
-        } else {
+          if (!isDevOnly) prodAudioCount++;
+        } else if (!isDevOnly) {
           assert.equal(line.sfx, 'pigeon-coo', `Zeile ohne audio braucht sfx pigeon-coo (${bookId}/${sc.id})`);
+        } else {
+          devSilentCount++;
         }
         if (line.avatar) {
           const absAvatar = path.join(bookDir, line.avatar);
@@ -117,8 +129,9 @@ test('all 17 real scenes across all 3 books have valid storyIntro entries and MP
     }
   }
 
-  assert.equal(sceneCount, 17);
-  assert.equal(audioCount, 34);
+  assert.equal(prodSceneCount, 17);
+  assert.equal(prodAudioCount, 34);
+  assert.ok(devSilentCount >= 15, `expected devOnly silent reading-timer lines (gaming-1), got ${devSilentCount}`);
 });
 
 test('adding storyIntro copy does not affect computeSceneContentHash', async () => {

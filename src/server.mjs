@@ -330,6 +330,35 @@ export const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Studio-Fallback für generierte PWA-Icons (/icons/icon-192.png, /icons/icon-512.png)
+    if (method === 'GET' && (pathname === '/icons/icon-192.png' || pathname === '/icons/icon-512.png')) {
+      const staticIcon = resolveInside(WEB_DIR, pathname.slice(1));
+      if (staticIcon) {
+        try {
+          const st = await fs.stat(staticIcon);
+          if (st.isFile()) return serveFile(res, staticIcon);
+        } catch {
+          // Weiter zum Studio-Fallback
+        }
+      }
+      const fallbackAvatar = resolveInside(BOOKS_DIR, 'herr-niemand-tutorial/assets/characters/niemand-avatar.png');
+      if (fallbackAvatar) {
+        try {
+          const st = await fs.stat(fallbackAvatar);
+          if (st.isFile()) return serveFile(res, fallbackAvatar);
+        } catch {
+          // Weiter zum Inline-SVG-Fallback
+        }
+      }
+      const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#7F1D1D"/><text x="96" y="122" text-anchor="middle" font-size="92" font-family="sans-serif" fill="#FAF5EC">🔍</text></svg>';
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300'
+      });
+      res.end(svgIcon);
+      return;
+    }
+
     // Statische Buch-Assets (/books/<id>/...)
     if (pathname.startsWith('/books/')) {
       const rel = sanitizeRelPath(pathname.slice('/books/'.length));

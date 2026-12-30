@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { escapeHtml, stripLeadingStars, renderAllowedBoldHtml } from '../src/web/utils/html.js';
+import { escapeHtml, stripLeadingStars, renderAllowedBoldHtml, sanitizeHexColor as sanitizeWebHexColor } from '../src/web/utils/html.js';
 import {
   playCelebrationFanfare,
   playChime,
@@ -26,7 +26,12 @@ import {
   validateMutatingRequest,
   server as studioServer
 } from '../src/server.mjs';
-import { resolveInside, sanitizeHexColor } from '../src/pdf/build-pdf.mjs';
+import { resolveInside, sanitizeHexColor, renderAllowedPdfHtml } from '../src/pdf/build-pdf.mjs';
+import {
+  TILE_SUM_WARN_BYTES,
+  SINGLE_TILE_WARN_BYTES,
+  RAW_AVATAR_PNG_WARN_BYTES
+} from '../src/scripts/validate-book.mjs';
 import { bundleCssImports, rewriteCssPartialUrls } from '../src/scripts/build-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -67,6 +72,8 @@ test('utils/html.js escapes XSS, strips leading stars, and only permits bare <b>
     'Finde <b>6 Suchziele</b> und &lt;script&gt;alert(1)&lt;/script&gt; &lt;b onclick=&quot;x&quot;&gt;nope&lt;/b&gt;'
   );
   assert.equal(renderAllowedBoldHtml('<b>unclosed'), '&lt;b&gt;unclosed');
+  assert.equal(sanitizeWebHexColor('#F97316'), '#F97316');
+  assert.equal(sanitizeWebHexColor('red; background:url(x)', '#F97316'), '#F97316');
 });
 
 test('audio.js runs playCelebrationFanfare and playChime on shared AudioContext without ReferenceError', async () => {
@@ -329,6 +336,38 @@ test('build-pdf.mjs resolveInside prevents traversal & prefix bypass and sanitiz
   assert.equal(sanitizeHexColor('#fff'), '#fff');
   assert.equal(sanitizeHexColor('red; } body { display:none', '#0F766E'), '#0F766E');
   assert.equal(sanitizeHexColor('javascript:alert(1)', '#F97316'), '#F97316');
+
+  assert.equal(
+    renderAllowedPdfHtml('<b>Fett</b>, <strong>Stark</strong>, <em>Kursiv</em><br>Zeile 2 <script>x()</script> <b onclick="evil()">nope</b>'),
+    '<b>Fett</b>, <strong>Stark</strong>, <em>Kursiv</em><br>Zeile 2 &lt;script&gt;x()&lt;/script&gt; &lt;b onclick=&quot;evil()&quot;&gt;nope&lt;/b&gt;'
+  );
+  assert.equal(
+    renderAllowedPdfHtml('<b>Äußere <em>innere</em></b><br/>Ende'),
+    '<b>Äußere <em>innere</em></b><br>Ende'
+  );
+});
+
+test('editor.js hygiene, validate-book soft budgets, and Studio server /icons/icon-192.png fallback', async () => {
+  assert.equal(TILE_SUM_WARN_BYTES, Math.round(6.5 * 1024 * 1024));
+  assert.equal(SINGLE_TILE_WARN_BYTES, 950 * 1024);
+  assert.equal(RAW_AVATAR_PNG_WARN_BYTES, 400 * 1024);
+
+  const editorCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'editor.js'), 'utf8');
+  assert.match(editorCode, /delete t\.characterId;/);
+  assert.match(editorCode, /delete scene\.tiles;\s*delete scene\.thumb;/);
+  assert.match(editorCode, /src="\$\{escapeHtml\(this\._assetUrl\(this\.config\.cover\?\.image \|\| ''\)\)\}"/);
+  assert.match(editorCode, /src="\$\{escapeHtml\(this\._assetUrl\(ch\.avatar \|\| ''\)\)\}"/);
+  assert.match(editorCode, /sanitizeHexColor/);
+
+  await new Promise((resolve) => studioServer.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = studioServer.address();
+    const iconRes = await fetch(`http://127.0.0.1:${port}/icons/icon-192.png`);
+    assert.equal(iconRes.status, 200);
+    assert.match(iconRes.headers.get('content-type') || '', /^image\/(png|svg\+xml)/);
+  } finally {
+    await new Promise((resolve) => studioServer.close(resolve));
+  }
 });
 
 test('CSS partial bundler rewrites ../assets URLs cleanly, Studio server serves apartment-bg 200, and legacy previews/ stays absent', async () => {

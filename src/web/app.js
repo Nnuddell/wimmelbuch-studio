@@ -18,7 +18,7 @@ import { createFullscreenController } from './fullscreen.js';
 import { createOverlayManager } from './overlay-manager.js';
 import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
-import { escapeHtml, stripLeadingStars } from './utils/html.js';
+import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
@@ -842,22 +842,24 @@ function applyTheme() {
   if (!t) return;
   const root = document.documentElement;
   if (t.primaryColor) {
-    root.style.setProperty('--primary', t.primaryColor);
-    root.style.setProperty('--primary-dark', `color-mix(in srgb, ${t.primaryColor} 80%, #000000)`);
+    const safePrimary = sanitizeHexColor(t.primaryColor, '#0F766E');
+    root.style.setProperty('--primary', safePrimary);
+    root.style.setProperty('--primary-dark', `color-mix(in srgb, ${safePrimary} 80%, #000000)`);
   }
   if (t.accentColor) {
-    root.style.setProperty('--accent', t.accentColor);
-    root.style.setProperty('--accent-dark', `color-mix(in srgb, ${t.accentColor} 82%, #000000)`);
+    const safeAccent = sanitizeHexColor(t.accentColor, '#F97316');
+    root.style.setProperty('--accent', safeAccent);
+    root.style.setProperty('--accent-dark', `color-mix(in srgb, ${safeAccent} 82%, #000000)`);
   }
-  const safePaper = t.paperColor && !isDarkPaperColor(t.paperColor) ? t.paperColor : '#FAF8F3';
+  const safePaper = t.paperColor && !isDarkPaperColor(t.paperColor) ? sanitizeHexColor(t.paperColor, '#FAF8F3') : '#FAF8F3';
   root.style.setProperty('--paper', safePaper);
   root.dataset.bookSeason = String(getBookSeason(state.config));
 }
 
 function getColorForTarget(target) {
-  if (target.markerColor) return target.markerColor;
+  if (target.markerColor) return sanitizeHexColor(target.markerColor, '#F97316');
   const ch = (state.config?.characters || []).find((c) => c.id === target.characterId);
-  return ch?.markerColor || '#F97316';
+  return sanitizeHexColor(ch?.markerColor, '#F97316');
 }
 
 function getMainScenes() {

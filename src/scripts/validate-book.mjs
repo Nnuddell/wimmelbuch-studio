@@ -19,6 +19,10 @@ function parseArgs(argv) {
   return args;
 }
 
+export const TILE_SUM_WARN_BYTES = Math.round(6.5 * 1024 * 1024);
+export const SINGLE_TILE_WARN_BYTES = 950 * 1024;
+export const RAW_AVATAR_PNG_WARN_BYTES = 400 * 1024;
+
 async function exists(filePath) {
   try {
     await fs.access(filePath);
@@ -34,6 +38,24 @@ async function validateBook(bookId, { web = false } = {}) {
   const errors = [];
   const warnings = [];
   const summaryRows = [];
+  const warnedLargeAvatars = new Set();
+
+  async function warnIfLargeAvatarPng(relPath) {
+    if (!relPath || typeof relPath !== 'string' || !relPath.toLowerCase().endsWith('.png')) return;
+    if (warnedLargeAvatars.has(relPath)) return;
+    const absPath = path.join(bookDir, relPath);
+    try {
+      const st = await fs.stat(absPath);
+      if (st.size > RAW_AVATAR_PNG_WARN_BYTES) {
+        warnedLargeAvatars.add(relPath);
+        warnings.push(
+          `Großes Roh-Avatar-/Speaker-PNG (${Math.round(st.size / 1024)} KB > 400 KB Soft-Budget): ${relPath}`
+        );
+      }
+    } catch {
+      // Fehlende Dateien werden bereits als Fehler gemeldet
+    }
+  }
 
   if (!(await exists(configPath))) {
     console.error(`FEHLER: Konfigurationsdatei fehlt: ${configPath}`);
@@ -121,6 +143,7 @@ async function validateBook(bookId, { web = false } = {}) {
         try {
           const meta = await sharp(avatarPath).metadata();
           summaryRows.push([`Figur: ${ch.name}`, ch.avatar, `${meta.width}x${meta.height}`, 'OK']);
+          await warnIfLargeAvatarPng(ch.avatar);
         } catch (err) {
           errors.push(`Avatar nicht lesbar für "${ch.id}": ${err.message}`);
         }
@@ -178,22 +201,34 @@ async function validateBook(bookId, { web = false } = {}) {
         }
       }
       let tilesOk = 0;
+      let tileSumBytes = 0;
       for (const tileRel of scene.tiles.items) {
         const tilePath = path.join(bookDir, tileRel);
         if (!(await exists(tilePath))) {
           errors.push(`Kachel fehlt für "${scene.id}": ${tileRel}`);
         } else {
           try {
-            const meta = await sharp(tilePath).metadata();
+            const [meta, st] = await Promise.all([sharp(tilePath).metadata(), fs.stat(tilePath)]);
             if (!meta.width || !meta.height) {
               errors.push(`Kachel-Dimensionen nicht lesbar: ${tileRel}`);
             } else {
               tilesOk++;
+              tileSumBytes += st.size;
+              if (st.size > SINGLE_TILE_WARN_BYTES) {
+                warnings.push(
+                  `Szene "${scene.id}": Einzeltile ${tileRel} ist ${Math.round(st.size / 1024)} KB (> 950 KB Soft-Budget).`
+                );
+              }
             }
           } catch (err) {
             errors.push(`Kachel nicht lesbar für "${scene.id}": ${err.message}`);
           }
         }
+      }
+      if (tileSumBytes > TILE_SUM_WARN_BYTES) {
+        warnings.push(
+          `Szene "${scene.id}": Kachel-Summe ist ${(tileSumBytes / (1024 * 1024)).toFixed(2)} MB (> 6,5 MB Soft-Budget).`
+        );
       }
       if (tilesOk === scene.tiles.items.length) {
         summaryRows.push([
@@ -352,6 +387,8 @@ async function validateBook(bookId, { web = false } = {}) {
                 const meta = await sharp(avatarPath).metadata();
                 if (!meta.width || !meta.height) {
                   errors.push(`${label}: Avatar nicht lesbar (${line.avatar}).`);
+                } else {
+                  await warnIfLargeAvatarPng(line.avatar);
                 }
               } catch (err) {
                 errors.push(`${label}: Avatar nicht lesbar (${line.avatar}): ${err.message}`);
@@ -445,6 +482,8 @@ async function validateBook(bookId, { web = false } = {}) {
             const meta = await sharp(targetAvatarPath).metadata();
             if (!meta.width || !meta.height) {
               errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${t.avatar}`);
+            } else {
+              await warnIfLargeAvatarPng(t.avatar);
             }
           } catch (err) {
             errors.push(`Welt-Avatar nicht lesbar für Ziel "${t.id}" in "${scene.id}": ${err.message}`);
@@ -500,8 +539,11 @@ async function validateBook(bookId, { web = false } = {}) {
   console.log('\nERFOLG: Buchkonfiguration und Assets sind vollständig gültig.\n');
 }
 
-const args = parseArgs(process.argv.slice(2));
-validateBook(args.book, { web: args.web }).catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  const args = parseArgs(process.argv.slice(2));
+  validateBook(args.book, { web: args.web }).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

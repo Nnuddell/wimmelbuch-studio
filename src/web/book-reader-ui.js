@@ -1,4 +1,4 @@
-import { escapeHtml as esc, renderAllowedBoldHtml } from './utils/html.js';
+import { escapeHtml as esc, renderAllowedBoldHtml, sanitizeHexColor } from './utils/html.js';
 
 function renderStars(count) {
   const n = Math.max(0, Math.min(5, Math.round(Number(count) || 0)));
@@ -149,9 +149,10 @@ export function renderBookReaderContent({
   const idx = clampSpreadIndex(spreadIdx, spreads.length);
   const spread = spreads[idx];
   const isSingle = singlePage === null ? spreads.some((sp) => sp.type === 'guests') : Boolean(singlePage);
-  const primary = config.theme?.primaryColor || '#881337';
-  const accent = config.theme?.accentColor || '#D97706';
+  const primary = sanitizeHexColor(config.theme?.primaryColor, '#881337');
+  const accent = sanitizeHexColor(config.theme?.accentColor, '#D97706');
   const darkPaper = isDarkPaperColor(config.theme?.paperColor);
+  const safePaper = !darkPaper && config.theme?.paperColor ? sanitizeHexColor(config.theme.paperColor, '#fbf5e8') : '#fbf5e8';
   const totalMain = (config.scenes || []).filter((s) => !s?.secretBonus).reduce((acc, s) => acc + (s.targets?.length || 0), 0);
   const foundMain = (config.scenes || []).filter((s) => !s?.secretBonus).reduce((acc, s) => {
     const fSet = new Set(foundByScene[s.id] || []);
@@ -161,7 +162,7 @@ export function renderBookReaderContent({
 
   stageEl.style.setProperty('--book-primary', primary);
   stageEl.style.setProperty('--book-accent', accent);
-  stageEl.style.setProperty('--book-paper', !darkPaper && config.theme?.paperColor ? config.theme.paperColor : '#fbf5e8');
+  stageEl.style.setProperty('--book-paper', safePaper);
   stageEl.dataset.bookSeason = String(config.meta?.season || 1);
   stageEl.classList.toggle('is-dark-paper', darkPaper);
   stageEl.classList.toggle('is-single-page', isSingle);
@@ -233,7 +234,7 @@ export function renderBookReaderContent({
         <div class="book-chars-grid">
           ${chars.map((ch) => `
             <button type="button" class="book-char-btn${ch.id === selectedCharId ? ' is-selected' : ''}" data-char-id="${esc(ch.id)}">
-              <span class="book-char-avatar" style="border-color:${esc(ch.markerColor || '#F97316')}">
+              <span class="book-char-avatar" style="border-color:${esc(sanitizeHexColor(ch.markerColor, '#F97316'))}">
                 <img src="${esc(assetUrl(ch.avatar || ''))}" alt="${esc(ch.name)}">
               </span>
               <span class="book-char-name">${esc(ch.name)}</span>
