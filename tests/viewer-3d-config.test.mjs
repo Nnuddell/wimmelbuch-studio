@@ -142,6 +142,27 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
     const hero = scene5.targets.find((t) => t.id === heroId);
     assert.ok(hero?.avatar?.includes('05-drachenschrei-taverne-glitch-berg/avatar-'), `missing world-5 avatar for ${heroId}`);
   }
+
+  const scene6 = cfg.scenes?.[5];
+  assert.ok(scene6, 'missing sixth scene');
+  assert.equal(scene6.id, '06-wildwest-saloon-zugueberfall');
+  assert.equal(scene6.variantTag, 'Outlaw-Bademantel & Messing-Dampflok-Look');
+  assert.equal(scene6.tiles?.items?.length, 8);
+  assert.equal(scene6.tiles?.width, 6400);
+  assert.equal(scene6.tiles?.height, 3600);
+  assert.equal(scene6.targets?.length, 15);
+  assert.equal(scene6.targets.some((t) => t.id === 'tpose'), false);
+
+  const lootbox6 = scene6.targets.find((t) => t.id === 'lootbox');
+  assert.equal(lootbox6?.lootTrophy?.id, 'ehren-bohnen');
+
+  const tarred = scene6.targets.find((t) => t.id === 'teer-und-federn');
+  assert.equal(tarred?.requiresTargetId, 'poker-falschspieler');
+
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene6.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('06-wildwest-saloon-zugueberfall/avatar-'), `missing world-6 avatar for ${heroId}`);
+  }
 });
 
 test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TARGET_* nodes', async () => {
