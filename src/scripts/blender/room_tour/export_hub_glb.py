@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,6 @@ FOLIAGE_INCLUDE_TOKENS = (
 )
 
 FOLIAGE_EXCLUDE_TOKENS = (
-    "pot",
     "soil",
     "dirt",
     "bark",
@@ -1130,18 +1130,307 @@ def _merge_static_group(scene, group_name, objs, lightmap_group=None):
     return [merged]
 
 
+def _fix_export_geometry_overlaps():
+    """Fix in-memory geometry intersections before baking (source .blend remains strictly read-only)."""
+    if bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    fixed_bands = 0
+    for band_name in ("Hall_Runner_Band_0", "Hall_Runner_Band_1"):
+        band = bpy.data.objects.get(band_name)
+        if band is None or band.type != "MESH" or len(band.data.vertices) == 0:
+            continue
+        mw = band.matrix_world
+        mwi = mw.inverted()
+        zs = [(mw @ v.co).z for v in band.data.vertices]
+        z0, z1 = min(zs), max(zs)
+        span = max(1e-6, z1 - z0)
+        for v in band.data.vertices:
+            wp = mw @ v.co
+            u = (wp.z - z0) / span
+            wp.z = 0.0102 + u * 0.0018
+            v.co = mwi @ wp
+        band.data.update()
+        fixed_bands += 1
+
+    pin_a = bpy.data.objects.get("Pin_Card_A")
+    fixed_pin = False
+    if pin_a is not None and pin_a.type == "MESH" and len(pin_a.data.polygons) > 0:
+        pin_a.location.x = 2.811
+        mesh = pin_a.data
+        if len(mesh.uv_layers) == 0:
+            mesh.uv_layers.new(name="UVMap")
+        uv_layer = mesh.uv_layers[0]
+        ys = [v.co.y for v in mesh.vertices]
+        zs = [v.co.z for v in mesh.vertices]
+        y0, y1 = min(ys), max(ys)
+        z0, z1 = min(zs), max(zs)
+        yspan = max(1e-6, y1 - y0)
+        zspan = max(1e-6, z1 - z0)
+        for poly in mesh.polygons:
+            for li in poly.loop_indices:
+                vi = mesh.loops[li].vertex_index
+                co = mesh.vertices[vi].co
+                uv_layer.data[li].uv = ((co.y - y0) / yspan, (co.z - z0) / zspan)
+        mesh.update()
+        fixed_pin = True
+
+    bpy.context.view_layer.update()
+    print(f"[export_hub_glb] Pre-bake overlaps fixed: hall_bands={fixed_bands}, pin_card_a={fixed_pin}", flush=True)
+
+
+def _get_or_create_gltf_output_group():
+    """Return official Blender glTF 2.0 custom output node group ('glTF Material Output' with 'Occlusion')."""
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    has_occ = any(
+        getattr(item, "in_out", "") == "INPUT" and getattr(item, "name", "") == "Occlusion"
+        for item in ng.interface.items_tree
+    )
+    if not has_occ:
+        ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
+def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
+    """Bake Cycles-HIP Ambient Occlusion reusing UVMap_LM (TEXCOORD_1) and OIDN-denoise into packed Non-Color image."""
+    if not objs:
+        return None
+    t0 = time.time()
+    temp_copies = []
+    saved_hide = []
+    for obj in objs:
+        saved_hide.append((obj, obj.hide_render))
+        dup_mesh = obj.data.copy()
+        if len(dup_mesh.uv_layers) >= 1:
+            dup_mesh.uv_layers[0].name = "UV0"
+        lm_l = dup_mesh.uv_layers.get("UVMap_LM")
+        if lm_l is not None:
+            lm_l.name = "UVMap_LM"
+        dup = bpy.data.objects.new(f"_TMP_AO_COPY_{obj.name}", dup_mesh)
+        dup.matrix_world = obj.matrix_world.copy()
+        scene.collection.objects.link(dup)
+        temp_copies.append(dup)
+        obj.hide_render = True
+
+    if bpy.context.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="DESELECT")
+    for dup in temp_copies:
+        dup.select_set(True)
+    bpy.context.view_layer.objects.active = temp_copies[0]
+    if len(temp_copies) > 1:
+        bpy.ops.object.join()
+    joined_obj = bpy.context.view_layer.objects.active
+    joined_obj.name = f"_TMP_AO_JOINED_{group_name}"
+    joined_obj.data.validate(verbose=False)
+    if "UV0" in joined_obj.data.uv_layers:
+        joined_obj.data.uv_layers["UV0"].active_render = True
+    if "UVMap_LM" in joined_obj.data.uv_layers:
+        joined_obj.data.uv_layers["UVMap_LM"].active = True
+
+    ao_bake_name = f"_TMP_AO_BAKE_{group_name}"
+    old_img = bpy.data.images.get(ao_bake_name)
+    if old_img is not None:
+        bpy.data.images.remove(old_img)
+    bake_img = bpy.data.images.new(name=ao_bake_name, width=ao_size, height=ao_size, alpha=False, float_buffer=True)
+    bake_img.colorspace_settings.name = "Non-Color"
+    bake_img.pixels.foreach_set(np.ones((ao_size * ao_size * 4,), dtype=np.float32))
+
+    mats = {slot.material for slot in joined_obj.material_slots if slot.material is not None and slot.material.node_tree is not None}
+    temp_nodes = []
+    for mat in mats:
+        nt = mat.node_tree
+        for n in nt.nodes:
+            n.select = False
+        bnode = nt.nodes.new("ShaderNodeTexImage")
+        bnode.name = f"_TMP_AO_NODE_{group_name}"
+        bnode.image = bake_img
+        bnode.select = True
+        nt.nodes.active = bnode
+        temp_nodes.append((nt, bnode))
+
+    cy = scene.cycles
+    cy.samples = int(ao_samples)
+    cy.use_adaptive_sampling = True
+    cy.adaptive_threshold = 0.03
+    cy.use_denoising = False
+    scene.render.engine = "CYCLES"
+    scene.render.bake.use_clear = True
+    scene.render.bake.margin = 16
+    scene.render.bake.margin_type = "EXTEND"
+
+    joined_obj.hide_render = False
+    joined_obj.hide_viewport = False
+    bpy.ops.object.select_all(action="DESELECT")
+    joined_obj.select_set(True)
+    bpy.context.view_layer.objects.active = joined_obj
+    try:
+        bpy.ops.object.bake(type="AO", use_clear=True, margin=16)
+    finally:
+        for obj, prev_h in saved_hide:
+            obj.hide_render = prev_h
+        joined_mesh = joined_obj.data
+        bpy.data.objects.remove(joined_obj, do_unlink=True)
+        if joined_mesh and joined_mesh.users == 0:
+            bpy.data.meshes.remove(joined_mesh)
+
+    px = np.empty(ao_size * ao_size * 4, dtype=np.float32)
+    bake_img.pixels.foreach_get(px)
+    px = px.reshape((ao_size, ao_size, 4))
+    dn_px = _denoise_float_image_via_compositor(px)
+    ao_gray = np.clip(np.nan_to_num(dn_px[:, :, 0], nan=1.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
+    out_rgba = np.ones((ao_size, ao_size, 4), dtype=np.float32)
+    out_rgba[:, :, 0] = ao_gray
+    out_rgba[:, :, 1] = ao_gray
+    out_rgba[:, :, 2] = ao_gray
+    ao_img = _make_packed_image(f"GLTF_AO_{group_name}", out_rgba, colorspace="Non-Color")
+
+    for nt, bnode in temp_nodes:
+        try:
+            nt.nodes.remove(bnode)
+        except Exception:
+            pass
+    bpy.data.images.remove(bake_img)
+    print(f"[export_hub_glb] AO baked '{group_name}' ({ao_size}px @ {ao_samples}s, mean={float(ao_gray.mean()):.3f}) in {time.time() - t0:.1f}s", flush=True)
+    return ao_img
+
+
+def _wire_arch_main_ao(ao_img):
+    """Attach baked UV1 AO to Static_ArchMain_Merged via official glTF Material Output node group."""
+    if ao_img is None:
+        return
+    arch_obj = bpy.data.objects.get("Static_ArchMain_Merged")
+    if arch_obj is None or arch_obj.type != "MESH":
+        return
+    other_mats = {
+        slot.material
+        for obj in bpy.data.objects
+        if obj.type == "MESH" and obj != arch_obj and not obj.hide_render
+        for slot in obj.material_slots
+        if slot.material is not None
+    }
+    gltf_out_ng = _get_or_create_gltf_output_group()
+    wired = 0
+    for slot in arch_obj.material_slots:
+        mat = slot.material
+        if mat is None or not mat.node_tree:
+            continue
+        if mat in other_mats:
+            mat = mat.copy()
+            mat.name = f"{slot.material.name}_ArchMain"
+            slot.material = mat
+        nt = mat.node_tree
+        if any(n.type == "GROUP" and n.node_tree == gltf_out_ng for n in nt.nodes):
+            continue
+        uvm = nt.nodes.new("ShaderNodeUVMap")
+        uvm.uv_map = "UVMap_LM"
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = ao_img
+        tex.extension = "CLIP"
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        sep.mode = "RGB"
+        grp = nt.nodes.new("ShaderNodeGroup")
+        grp.node_tree = gltf_out_ng
+        nt.links.new(uvm.outputs["UV"], tex.inputs["Vector"])
+        nt.links.new(tex.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs["Red"], grp.inputs["Occlusion"])
+        _prune_disconnected_nodes(nt)
+        wired += 1
+    print(f"[export_hub_glb] Wired official glTF Material Output AO (UV1) on {wired} arch_main materials", flush=True)
+
+
 def _is_foliage_material(mat_name):
     lower = (mat_name or "").lower()
     if any(tok in lower for tok in FOLIAGE_EXCLUDE_TOKENS):
         return False
+    if re.search(r"(?:^|[^a-z])pot(?:$|[^a-z])", lower):
+        return False
     return any(tok in lower for tok in FOLIAGE_INCLUDE_TOKENS)
 
 
+def _is_double_sided_material(mat_name, is_foliage):
+    if is_foliage:
+        return True
+    lower = (mat_name or "").lower()
+    return any(tok in lower for tok in ("curtain", "acrylic", "glass", "flame", "steam", "lens", "paper", "wartemarke", "kehrwoche", "bathrobe", "blanket", "knit"))
+
+
+def _attach_uv_mapping(nt, tex_node, uv_scale):
+    if uv_scale is None:
+        return
+    uvm = nt.nodes.new("ShaderNodeUVMap")
+    uvm.uv_map = "UV0"
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.vector_type = "POINT"
+    mp.inputs["Scale"].default_value = uv_scale
+    nt.links.new(uvm.outputs["UV"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], tex_node.inputs["Vector"])
+
+
+def _height_to_normal_rgba(height_gray, strength=1.6):
+    g = height_gray.astype(np.float32)
+    gx = (
+        np.roll(g, -1, axis=1) - np.roll(g, 1, axis=1)
+    ) * strength
+    gy = (
+        np.roll(g, 1, axis=0) - np.roll(g, -1, axis=0)
+    ) * strength
+    nx = -gx
+    ny = gy
+    nz = np.ones_like(g)
+    inv_len = 1.0 / np.sqrt(np.maximum(1e-8, nx * nx + ny * ny + nz * nz))
+    rgba = np.ones((g.shape[0], g.shape[1], 4), dtype=np.float32)
+    rgba[:, :, 0] = np.clip(nx * inv_len * 0.5 + 0.5, 0.0, 1.0)
+    rgba[:, :, 1] = np.clip(ny * inv_len * 0.5 + 0.5, 0.0, 1.0)
+    rgba[:, :, 2] = np.clip(nz * inv_len * 0.5 + 0.5, 0.0, 1.0)
+    return rgba
+
+
+def _prune_disconnected_nodes(nt):
+    roots = [
+        n for n in nt.nodes
+        if n.type == "OUTPUT_MATERIAL"
+        or (n.type == "GROUP" and n.node_tree is not None and n.node_tree.name == "glTF Material Output")
+    ]
+    if not roots:
+        return 0
+    keep = set()
+    stack = list(roots)
+    while stack:
+        node = stack.pop()
+        if node in keep:
+            continue
+        keep.add(node)
+        for inp in node.inputs:
+            for lk in inp.links:
+                if lk.from_node not in keep:
+                    stack.append(lk.from_node)
+    removed = 0
+    for node in list(nt.nodes):
+        if node not in keep:
+            nt.nodes.remove(node)
+            removed += 1
+    return removed
+
+
 def _simplify_materials_for_gltf(tex_max=512):
-    """Flatten Blender nodes to glTF-native Principled BSDF preserving roughness maps, clearcoat & foliage lift."""
+    """Build spec-compliant glTF 2.0 Principled BSDF materials per Blender 5.3 scene_gltf2 manual."""
     foliage_lift = np.array([1.72, 1.82, 1.48], dtype=np.float32)
     foliage_lifted = 0
+    orm_packed = 0
+    mask_fixed = 0
+    bump_converted = 0
+    pruned_nodes = 0
     resized_imgs = set()
+    pure_emissives = {
+        "Mat_ShelfLedWarm": ((1.0, 0.72, 0.34, 1.0), 1.65),
+        "Mat_LampGlow": ((1.0, 0.82, 0.52, 1.0), 1.45),
+        "Mat_OpalGlass": ((1.0, 0.82, 0.52, 1.0), 1.45),
+        "Mat_BriefcaseEmeraldGlow": ((0.02, 0.85, 0.32, 1.0), 1.35),
+    }
+    matte_hygiene_tokens = ("wallpaper", "wall", "curtain", "rug", "boucle", "knit", "sock", "runner")
     used_mats = {
         slot.material
         for obj in bpy.data.objects
@@ -1159,6 +1448,7 @@ def _simplify_materials_for_gltf(tex_max=512):
         if bsdf is None or out is None:
             continue
 
+        is_foliage = _is_foliage_material(mat.name)
         rough_val = float(bsdf.inputs["Roughness"].default_value) if "Roughness" in bsdf.inputs else 0.6
         metal_val = float(bsdf.inputs["Metallic"].default_value) if "Metallic" in bsdf.inputs else 0.0
         coat_w = float(bsdf.inputs["Coat Weight"].default_value) if "Coat Weight" in bsdf.inputs else 0.0
@@ -1171,25 +1461,55 @@ def _simplify_materials_for_gltf(tex_max=512):
 
         bc_sock = bsdf.inputs.get("Base Color")
         const_bc = tuple(float(x) for x in bc_sock.default_value[:4]) if bc_sock is not None else (0.7, 0.7, 0.7, 1.0)
-        alpha_val = float(bsdf.inputs["Alpha"].default_value) if "Alpha" in bsdf.inputs else 1.0
-        if mat.name == "Mat_ClearAcrylic":
-            alpha_val = 0.24
-        elif mat.name == "Mat_MagnifierGlass":
-            alpha_val = 0.34
-        elif mat.name == "Mat_MirrorGlass":
-            metal_val = 1.0
-            rough_val = 0.03
-            alpha_val = 1.0
+        alpha_sock = bsdf.inputs.get("Alpha")
+        alpha_val = float(alpha_sock.default_value) if alpha_sock is not None else 1.0
+        orig_bc_tex = _find_upstream_tex_image(bc_sock)
+        orig_bc_img_name = orig_bc_tex.image.name if (orig_bc_tex is not None and orig_bc_tex.image is not None) else None
 
         if out.inputs["Surface"].is_linked and out.inputs["Surface"].links[0].from_node != bsdf:
             for lk in list(out.inputs["Surface"].links):
                 nt.links.remove(lk)
             nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
-        is_foliage = _is_foliage_material(mat.name)
-        if bc_sock is not None and bc_sock.is_linked:
+        # 1) Base Color flattening (with foliage lift & explicit UVMap + Mapping POINT)
+        final_bc_tex_node = None
+        if mat.name in pure_emissives:
+            if bc_sock is not None:
+                for lk in list(bc_sock.links):
+                    nt.links.remove(lk)
+                bc_sock.default_value = (0.0, 0.0, 0.0, 1.0)
+            rough_val = 1.0
+            em_col, em_str = pure_emissives[mat.name]
+            em_linked = False
+        elif mat.name == "Mat_ClearAcrylic":
+            if bc_sock is not None:
+                for lk in list(bc_sock.links):
+                    nt.links.remove(lk)
+                bc_sock.default_value = (0.94, 0.97, 1.0, 1.0)
+            rough_val = 0.05
+            coat_w = 0.85
+            coat_r = 0.05
+            if "Transmission Weight" in bsdf.inputs:
+                bsdf.inputs["Transmission Weight"].default_value = 0.0
+            if "IOR" in bsdf.inputs:
+                bsdf.inputs["IOR"].default_value = 1.49
+            alpha_val = 0.22
+        elif mat.name == "Mat_MagnifierGlass":
+            if bc_sock is not None:
+                for lk in list(bc_sock.links):
+                    nt.links.remove(lk)
+                bc_sock.default_value = (0.92, 0.97, 1.0, 1.0)
+            rough_val = 0.04
+            coat_w = 0.80
+            coat_r = 0.05
+            if "Transmission Weight" in bsdf.inputs:
+                bsdf.inputs["Transmission Weight"].default_value = 0.0
+            if "IOR" in bsdf.inputs:
+                bsdf.inputs["IOR"].default_value = 1.52
+            alpha_val = 0.34
+        elif bc_sock is not None and bc_sock.is_linked:
             src_node = bc_sock.links[0].from_node
-            tex_node = _find_upstream_tex_image(bc_sock)
+            tex_node = orig_bc_tex
             if is_foliage and tex_node is not None and tex_node.image is not None:
                 img = tex_node.image
                 uv_scale = _extract_uv_scale(tex_node)
@@ -1207,15 +1527,11 @@ def _simplify_materials_for_gltf(tex_max=512):
                     new_tex = nt.nodes.new("ShaderNodeTexImage")
                     new_tex.image = flat_img
                     new_tex.extension = tex_node.extension
-                    if uv_scale is not None:
-                        tc = nt.nodes.new("ShaderNodeTexCoord")
-                        mp = nt.nodes.new("ShaderNodeMapping")
-                        mp.inputs["Scale"].default_value = uv_scale
-                        nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-                        nt.links.new(mp.outputs["Vector"], new_tex.inputs["Vector"])
+                    _attach_uv_mapping(nt, new_tex, uv_scale)
                     for lk in list(bc_sock.links):
                         nt.links.remove(lk)
                     nt.links.new(new_tex.outputs["Color"], bc_sock)
+                    final_bc_tex_node = new_tex
                     foliage_lifted += 1
             elif src_node.type == "TEX_IMAGE" and src_node.image is not None:
                 img = src_node.image
@@ -1223,6 +1539,7 @@ def _simplify_materials_for_gltf(tex_max=512):
                 if img.name not in resized_imgs:
                     _scale_image_inplace(img, target_max)
                     resized_imgs.add(img.name)
+                final_bc_tex_node = src_node
             elif tex_node is not None and tex_node.image is not None:
                 img = tex_node.image
                 uv_scale = _extract_uv_scale(tex_node)
@@ -1239,15 +1556,11 @@ def _simplify_materials_for_gltf(tex_max=512):
                     new_tex = nt.nodes.new("ShaderNodeTexImage")
                     new_tex.image = flat_img
                     new_tex.extension = tex_node.extension
-                    if uv_scale is not None:
-                        tc = nt.nodes.new("ShaderNodeTexCoord")
-                        mp = nt.nodes.new("ShaderNodeMapping")
-                        mp.inputs["Scale"].default_value = uv_scale
-                        nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-                        nt.links.new(mp.outputs["Vector"], new_tex.inputs["Vector"])
+                    _attach_uv_mapping(nt, new_tex, uv_scale)
                     for lk in list(bc_sock.links):
                         nt.links.remove(lk)
                     nt.links.new(new_tex.outputs["Color"], bc_sock)
+                    final_bc_tex_node = new_tex
                 else:
                     c_avg = _eval_color_socket_constant(bc_sock)
                     for lk in list(bc_sock.links):
@@ -1270,125 +1583,202 @@ def _simplify_materials_for_gltf(tex_max=512):
             else:
                 bc_sock.default_value = const_bc
 
-        alpha_sock = bsdf.inputs.get("Alpha")
-        if mat.name == "Mat_LeafCannabisAlpha" and bc_sock is not None and bc_sock.is_linked:
-            bc_tex = bc_sock.links[0].from_node
-            if bc_tex.type == "TEX_IMAGE" and alpha_sock is not None:
+        if mat.name == "Mat_MirrorGlass":
+            metal_val = 1.0
+            rough_val = 0.03
+            alpha_val = 1.0
+        elif mat.name == "Mat_BankerGreenGlass":
+            if bc_sock is not None:
+                for lk in list(bc_sock.links):
+                    nt.links.remove(lk)
+                bc_sock.default_value = (0.03, 0.28, 0.10, 1.0)
+            rough_val = 0.16
+            coat_w = 0.80
+            coat_r = 0.10
+            em_col = (0.04, 0.56, 0.20, 1.0)
+            em_str = 0.92
+            em_linked = False
+        elif mat.name == "Mat_BathrobeBurgundySolid":
+            if "Sheen Weight" in bsdf.inputs:
+                bsdf.inputs["Sheen Weight"].default_value = 0.20
+            if "Sheen Roughness" in bsdf.inputs:
+                bsdf.inputs["Sheen Roughness"].default_value = 0.78
+
+        # 2) Official glTF Alpha Modes: OPAQUE for mirror, fast clearcoat BLEND for glass/acrylic, Math(ROUND) MASK for foliage
+        if alpha_sock is not None:
+            if mat.name == "Mat_MirrorGlass":
                 for lk in list(alpha_sock.links):
                     nt.links.remove(lk)
-                nt.links.new(bc_tex.outputs["Alpha"], alpha_sock)
-                mat.use_backface_culling = False
-                if hasattr(mat, "blend_method"):
-                    try:
-                        mat.blend_method = "CLIP"
-                        mat.alpha_threshold = 0.45
-                    except Exception:
-                        pass
-                rough_val = 0.46
-        elif alpha_sock is not None and alpha_sock.is_linked:
-            a_tex = _find_upstream_tex_image(alpha_sock)
-            if a_tex is not None and a_tex.image is not None:
-                if a_tex.image.name not in resized_imgs:
-                    _scale_image_inplace(a_tex.image, tex_max)
-                    resized_imgs.add(a_tex.image.name)
-                mat.use_backface_culling = False
-                if hasattr(mat, "blend_method"):
-                    try:
-                        mat.blend_method = "CLIP"
-                        mat.alpha_threshold = 0.4
-                    except Exception:
-                        pass
-            else:
+                alpha_sock.default_value = 1.0
+            elif mat.name in ("Mat_ClearAcrylic", "Mat_MagnifierGlass"):
                 for lk in list(alpha_sock.links):
                     nt.links.remove(lk)
                 alpha_sock.default_value = alpha_val
-        elif alpha_sock is not None and alpha_val < 0.99:
-            alpha_sock.default_value = alpha_val
-            if hasattr(mat, "blend_method"):
-                try:
-                    mat.blend_method = "BLEND"
-                except Exception:
-                    pass
+            elif mat.name == "Mat_LeafCannabisAlpha" and final_bc_tex_node is not None:
+                for lk in list(alpha_sock.links):
+                    nt.links.remove(lk)
+                rnd = nt.nodes.new("ShaderNodeMath")
+                rnd.operation = "ROUND"
+                nt.links.new(final_bc_tex_node.outputs["Alpha"], rnd.inputs[0])
+                nt.links.new(rnd.outputs["Value"], alpha_sock)
+                rough_val = 0.46
+                mask_fixed += 1
+            elif is_foliage and alpha_sock.is_linked:
+                a_src = alpha_sock.links[0].from_node
+                a_tex = _find_upstream_tex_image(alpha_sock)
+                a_out_sock = None
+                if final_bc_tex_node is not None and a_tex is not None and a_tex.image is not None and a_tex.image.name == orig_bc_img_name:
+                    a_out_sock = final_bc_tex_node.outputs["Alpha"]
+                elif a_tex is not None and a_tex.image is not None:
+                    if a_tex.image.name not in resized_imgs:
+                        _scale_image_inplace(a_tex.image, tex_max)
+                        resized_imgs.add(a_tex.image.name)
+                    a_out_sock = a_tex.outputs["Alpha"] if (a_src.type == "TEX_IMAGE" and alpha_sock.links[0].from_socket.name == "Alpha") else a_tex.outputs["Color"]
+                for lk in list(alpha_sock.links):
+                    nt.links.remove(lk)
+                if a_out_sock is not None:
+                    rnd = nt.nodes.new("ShaderNodeMath")
+                    rnd.operation = "ROUND"
+                    nt.links.new(a_out_sock, rnd.inputs[0])
+                    nt.links.new(rnd.outputs["Value"], alpha_sock)
+                    mask_fixed += 1
+                else:
+                    alpha_sock.default_value = alpha_val
+            elif alpha_sock.is_linked:
+                # Soft-transparent alpha (e.g. brass_candleholders_flame) stays BLEND
+                a_tex = _find_upstream_tex_image(alpha_sock)
+                if a_tex is not None and a_tex.image is not None:
+                    if a_tex.image.name not in resized_imgs:
+                        _scale_image_inplace(a_tex.image, tex_max)
+                        resized_imgs.add(a_tex.image.name)
+                else:
+                    for lk in list(alpha_sock.links):
+                        nt.links.remove(lk)
+                    alpha_sock.default_value = alpha_val
+            elif alpha_val < 0.99:
+                alpha_sock.default_value = alpha_val
 
-        # Preserve PBR Roughness maps including MATH / MAP_RANGE modifiers!
+        # 3) Canonical glTF ORM packing (R=1.0, G=Roughness, B=Metallic) via SeparateColor(RGB)
         r_sock = bsdf.inputs.get("Roughness")
-        if r_sock is not None and r_sock.is_linked:
-            r_src = r_sock.links[0].from_node
-            if r_src.type in ("MATH", "MAP_RANGE"):
-                r_tex = _find_upstream_tex_image(r_sock)
-                if r_tex is not None and r_tex.image is not None:
-                    r_scale = _extract_uv_scale(r_tex)
-                    r_np = _read_image_np(r_tex.image, max_dim=min(tex_max, 512))
-                    if r_np is not None:
-                        gray = r_np[:, :, 0]
-                        if mat.name == "Mat_HerringboneOak":
-                            # Tuned oiled-oak sheen so indoor HDRI reflects like Cycles
-                            ev = np.clip(gray * 0.62, 0.14, 0.48)
-                        else:
-                            ev = _eval_scalar_chain_on_image(r_sock, gray)
-                        out_r = np.ones_like(r_np)
-                        out_r[:, :, 0] = out_r[:, :, 1] = out_r[:, :, 2] = ev
-                        r_img = _make_packed_image(f"GLTF_RG_{mat.name}", out_r, colorspace="Non-Color")
-                        resized_imgs.add(r_img.name)
-                        new_r = nt.nodes.new("ShaderNodeTexImage")
-                        new_r.image = r_img
-                        new_r.extension = r_tex.extension
-                        if r_scale is not None:
-                            tc = nt.nodes.new("ShaderNodeTexCoord")
-                            mp = nt.nodes.new("ShaderNodeMapping")
-                            mp.inputs["Scale"].default_value = r_scale
-                            nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-                            nt.links.new(mp.outputs["Vector"], new_r.inputs["Vector"])
-                        for lk in list(r_sock.links):
-                            nt.links.remove(lk)
-                        nt.links.new(new_r.outputs["Color"], r_sock)
-                    else:
-                        for lk in list(r_sock.links):
-                            nt.links.remove(lk)
+        m_sock = bsdf.inputs.get("Metallic")
+        r_tex = _find_upstream_tex_image(r_sock) if (r_sock is not None and r_sock.is_linked) else None
+        m_tex = _find_upstream_tex_image(m_sock) if (m_sock is not None and m_sock.is_linked) else None
+        if (r_tex is not None and r_tex.image is not None) or (m_tex is not None and m_tex.image is not None):
+            driver_tex = r_tex if (r_tex is not None and r_tex.image is not None) else m_tex
+            orm_scale = _extract_uv_scale(driver_tex)
+            orm_cap = 256 if "candle" in driver_tex.image.name.lower() else min(tex_max, 512)
+            r_np = _read_image_np(r_tex.image, max_dim=orm_cap) if (r_tex is not None and r_tex.image is not None) else None
+            m_np = _read_image_np(m_tex.image, max_dim=orm_cap) if (m_tex is not None and m_tex.image is not None) else None
+            if r_np is not None:
+                oh, ow = r_np.shape[0], r_np.shape[1]
+                gray_r = r_np[:, :, 0]
+                if mat.name == "Mat_HerringboneOak":
+                    ev_r = np.clip(gray_r * 0.62, 0.14, 0.48)
+                elif r_sock.links[0].from_node.type in ("MATH", "MAP_RANGE"):
+                    ev_r = _eval_scalar_chain_on_image(r_sock, gray_r)
                 else:
-                    for lk in list(r_sock.links):
-                        nt.links.remove(lk)
+                    ev_r = np.clip(gray_r, 0.02, 1.0)
             else:
-                r_tex = _find_upstream_tex_image(r_sock)
-                if r_tex is not None and r_tex.image is not None:
-                    if r_tex.image.name not in resized_imgs:
-                        cap = 256 if "candle" in r_tex.image.name.lower() else min(tex_max, 512)
-                        _scale_image_inplace(r_tex.image, cap)
-                        resized_imgs.add(r_tex.image.name)
+                oh, ow = m_np.shape[0], m_np.shape[1]
+                ev_r = np.full((oh, ow), rough_val, dtype=np.float32)
+            if m_np is not None:
+                if m_np.shape[0] != oh or m_np.shape[1] != ow:
+                    tmp_m = m_tex.image.copy()
+                    tmp_m.scale(ow, oh)
+                    m_px = np.empty(ow * oh * 4, dtype=np.float32)
+                    tmp_m.pixels.foreach_get(m_px)
+                    bpy.data.images.remove(tmp_m)
+                    ev_m = np.clip(m_px.reshape((oh, ow, 4))[:, :, 0], 0.0, 1.0)
                 else:
-                    for lk in list(r_sock.links):
-                        nt.links.remove(lk)
+                    ev_m = np.clip(m_np[:, :, 0], 0.0, 1.0)
+            else:
+                ev_m = np.full((oh, ow), metal_val, dtype=np.float32)
 
-        for sock_name in ("Normal", "Metallic"):
-            sock = bsdf.inputs.get(sock_name)
-            if sock is None or not sock.is_linked:
-                continue
-            src = sock.links[0].from_node
-            if sock_name == "Normal" and src.type == "BUMP":
-                for lk in list(sock.links):
+            orm_rgba = np.ones((oh, ow, 4), dtype=np.float32)
+            orm_rgba[:, :, 0] = 1.0
+            orm_rgba[:, :, 1] = ev_r
+            orm_rgba[:, :, 2] = ev_m
+            orm_img = _make_packed_image(f"GLTF_ORM_{mat.name}", orm_rgba, colorspace="Non-Color")
+            resized_imgs.add(orm_img.name)
+            orm_node = nt.nodes.new("ShaderNodeTexImage")
+            orm_node.image = orm_img
+            orm_node.extension = driver_tex.extension
+            _attach_uv_mapping(nt, orm_node, orm_scale)
+            sep_node = nt.nodes.new("ShaderNodeSeparateColor")
+            sep_node.mode = "RGB"
+            nt.links.new(orm_node.outputs["Color"], sep_node.inputs["Color"])
+            if r_sock is not None:
+                for lk in list(r_sock.links):
                     nt.links.remove(lk)
-                continue
-            tx = _find_upstream_tex_image(sock)
-            if tx is not None and tx.image is not None:
-                if tx.image.name not in resized_imgs:
-                    cap = 256 if "candle" in tx.image.name.lower() else min(tex_max, 512)
-                    _scale_image_inplace(tx.image, cap)
-                    resized_imgs.add(tx.image.name)
+                r_sock.default_value = 1.0
+                nt.links.new(sep_node.outputs["Green"], r_sock)
+            if m_sock is not None:
+                for lk in list(m_sock.links):
+                    nt.links.remove(lk)
+                m_sock.default_value = 1.0
+                nt.links.new(sep_node.outputs["Blue"], m_sock)
+            orm_packed += 1
+        else:
+            if r_sock is not None and r_sock.is_linked:
+                for lk in list(r_sock.links):
+                    nt.links.remove(lk)
+            if m_sock is not None and m_sock.is_linked:
+                for lk in list(m_sock.links):
+                    nt.links.remove(lk)
+
+        # 4) Normal map validation + TEX_IMAGE height bump -> tangent-space normal map conversion
+        n_sock = bsdf.inputs.get("Normal")
+        if n_sock is not None and n_sock.is_linked:
+            n_src = n_sock.links[0].from_node
+            if n_src.type == "BUMP":
+                h_tex = _find_upstream_tex_image(n_src.inputs.get("Height"))
+                b_str = float(n_src.inputs["Strength"].default_value) if "Strength" in n_src.inputs else 0.14
+                for lk in list(n_sock.links):
+                    nt.links.remove(lk)
+                if h_tex is not None and h_tex.image is not None:
+                    h_np = _read_image_np(h_tex.image, max_dim=min(tex_max, 512))
+                    if h_np is not None:
+                        nm_rgba = _height_to_normal_rgba(h_np[:, :, 0], strength=1.8)
+                        nm_img = _make_packed_image(f"GLTF_NM_{mat.name}", nm_rgba, colorspace="Non-Color")
+                        resized_imgs.add(nm_img.name)
+                        nm_tex = nt.nodes.new("ShaderNodeTexImage")
+                        nm_tex.image = nm_img
+                        nm_tex.extension = h_tex.extension
+                        _attach_uv_mapping(nt, nm_tex, _extract_uv_scale(h_tex))
+                        nm_node = nt.nodes.new("ShaderNodeNormalMap")
+                        nm_node.space = "TANGENT"
+                        nm_node.inputs["Strength"].default_value = min(0.45, b_str * 2.5)
+                        nt.links.new(nm_tex.outputs["Color"], nm_node.inputs["Color"])
+                        nt.links.new(nm_node.outputs["Normal"], n_sock)
+                        bump_converted += 1
             else:
-                for lk in list(sock.links):
-                    nt.links.remove(lk)
+                tx = _find_upstream_tex_image(n_sock)
+                if tx is not None and tx.image is not None:
+                    try:
+                        tx.image.colorspace_settings.name = "Non-Color"
+                    except Exception:
+                        pass
+                    if tx.image.name not in resized_imgs:
+                        cap = 256 if "candle" in tx.image.name.lower() else min(tex_max, 512)
+                        _scale_image_inplace(tx.image, cap)
+                        resized_imgs.add(tx.image.name)
+                    if n_src.type == "NORMAL_MAP":
+                        n_src.space = "TANGENT"
+                else:
+                    for lk in list(n_sock.links):
+                        nt.links.remove(lk)
 
         if mat.name == "Mat_HerringboneOak":
-            coat_w = 0.48
-            coat_r = 0.14
+            coat_w = 0.68
+            coat_r = 0.11
 
-        if is_foliage and "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
+        if is_foliage and r_sock is not None and not r_sock.is_linked:
             rough_val = 0.46
 
-        if "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
-            bsdf.inputs["Roughness"].default_value = rough_val
-        if "Metallic" in bsdf.inputs and not bsdf.inputs["Metallic"].is_linked:
-            bsdf.inputs["Metallic"].default_value = metal_val
+        if r_sock is not None and not r_sock.is_linked:
+            r_sock.default_value = rough_val
+        if m_sock is not None and not m_sock.is_linked:
+            m_sock.default_value = metal_val
         if "Coat Weight" in bsdf.inputs:
             bsdf.inputs["Coat Weight"].default_value = coat_w
         if "Coat Roughness" in bsdf.inputs:
@@ -1405,7 +1795,25 @@ def _simplify_materials_for_gltf(tex_max=512):
                 for lk in list(bsdf.inputs["Emission Color"].links):
                     nt.links.remove(lk)
 
-    print(f"[export_hub_glb] Simplified {len(used_mats)} materials for glTF ({len(resized_imgs)} textures processed, {foliage_lifted} foliage lifted)", flush=True)
+        # 5) Specular/IOR hygiene: omit unnecessary KHR_materials_specular / KHR_materials_ior on matte/foliage
+        if mat.name not in ("Mat_ClearAcrylic", "Mat_MagnifierGlass") and (is_foliage or any(t in mat.name.lower() for t in matte_hygiene_tokens)):
+            if "Specular IOR Level" in bsdf.inputs and not bsdf.inputs["Specular IOR Level"].is_linked:
+                bsdf.inputs["Specular IOR Level"].default_value = 0.5
+            if "IOR" in bsdf.inputs and not bsdf.inputs["IOR"].is_linked:
+                bsdf.inputs["IOR"].default_value = 1.5
+
+        # 6) Backface culling: closed solids -> doubleSided=false; thin/cutout/transmissive -> doubleSided=true
+        mat.use_backface_culling = not _is_double_sided_material(mat.name, is_foliage)
+
+        # 7) Prune unreachable/orphan shader nodes to eliminate duplicate glTF texture warnings
+        pruned_nodes += _prune_disconnected_nodes(nt)
+
+    print(
+        f"[export_hub_glb] Spec-compliant {len(used_mats)} mats "
+        f"(textures={len(resized_imgs)}, foliage_lifted={foliage_lifted}, orm={orm_packed}, "
+        f"mask={mask_fixed}, bump2nm={bump_converted}, pruned_nodes={pruned_nodes})",
+        flush=True,
+    )
 
 
 def _create_hub_anchors(scene):
@@ -1449,8 +1857,9 @@ def main():
     _enable_cycles_hip(scene)
     _reset_scene_to_frame1(scene)
 
-    # 1) Convert all 27 CURVEs -> MESH, apply all modifiers cleanly, then decimate
+    # 1) Convert all 27 CURVEs -> MESH, apply all modifiers, fix overlaps & decimate
     _convert_curves_and_apply_modifiers(scene)
+    _fix_export_geometry_overlaps()
     total_tris = _decimate_meshes()
 
     # 2) Render true 360° Cycles-HIP interior HDRI BEFORE flattening materials!
@@ -1481,9 +1890,11 @@ def main():
         ("furn_props", args.lm_size, trim_samples, "hub-lm-furn-props.webp"),
     ]
     lm_bytes_map = {}
+    arch_ao_img = None
     if not args.skip_bake:
         for gname, gsize, gsamples, gfile in lm_specs:
             lm_bytes_map[gname] = _bake_lightmap_group(scene, gname, lm_groups[gname], gsize, gsamples, os.path.join(out_dir, gfile))
+        arch_ao_img = _bake_ao_group(scene, "arch_main", lm_groups["arch_main"], ao_size=1024, ao_samples=32)
     else:
         print("[export_hub_glb] Skipping Cycles bake (--skip-bake)", flush=True)
 
@@ -1499,6 +1910,7 @@ def main():
         if obj.type == "MESH" and not obj.hide_render and _collection_name_of(obj) == "Plants" and obj.name not in dynamic_names
     ]
     _merge_static_group(scene, "Static_ArchMain_Merged", lm_groups["arch_main"], lightmap_group="arch_main")
+    _wire_arch_main_ao(arch_ao_img)
     _merge_static_group(scene, "Static_ArchTrim_Merged", lm_groups["arch_trim"], lightmap_group="arch_trim")
     _merge_static_group(scene, "Static_FurnHero_Merged", lm_groups["furn_hero"], lightmap_group="furn_hero")
     _merge_static_group(scene, "Static_FurnProps_Merged", lm_groups["furn_props"], lightmap_group="furn_props")
@@ -1530,8 +1942,12 @@ def main():
         export_image_format="WEBP",
         export_image_quality=int(args.webp_quality),
         export_draco_mesh_compression_enable=False,
+        export_meshopt_compression_enable=False,
         export_texcoords=True,
         export_normals=True,
+        export_tangents=True,
+        export_shared_accessors=True,
+        export_vertex_color="NONE",
         export_materials="EXPORT",
         export_extras=True,
         export_apply=False,

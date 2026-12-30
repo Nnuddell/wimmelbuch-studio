@@ -23,44 +23,40 @@ const LIGHTMAP_ONLY_MAPS_CHUNK = THREE.ShaderChunk.lights_fragment_maps.replace(
   '/* Cycles lightMap already contains 100% direct + indirect diffuse */'
 );
 
+const LIGHTMAP_SPECULAR_ONLY_AO_CHUNK = THREE.ShaderChunk.aomap_fragment
+  .replace(
+    'reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion( ambientOcclusion, material.diffuseContribution );',
+    '/* Cycles lightMap already contains diffuse occlusion */'
+  )
+  .replace(
+    'reflectedLight.indirectDiffuse *= ambientOcclusion;',
+    '/* Cycles lightMap already contains diffuse occlusion */'
+  );
+
 function applyLightmapOnlyIblPatch(mat) {
-  if (!mat || LIGHTMAP_ONLY_MAPS_CHUNK === THREE.ShaderChunk.lights_fragment_maps) return;
+  if (!mat) return;
+  const patchMaps = LIGHTMAP_ONLY_MAPS_CHUNK !== THREE.ShaderChunk.lights_fragment_maps;
+  const patchAo = LIGHTMAP_SPECULAR_ONLY_AO_CHUNK !== THREE.ShaderChunk.aomap_fragment;
+  if (!patchMaps && !patchAo) return;
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <lights_fragment_maps>',
-      LIGHTMAP_ONLY_MAPS_CHUNK
-    );
+    if (patchMaps) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <lights_fragment_maps>',
+        LIGHTMAP_ONLY_MAPS_CHUNK
+      );
+    }
+    if (patchAo) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <aomap_fragment>',
+        LIGHTMAP_SPECULAR_ONLY_AO_CHUNK
+      );
+    }
   };
-  mat.customProgramCacheKey = () => 'hub3d_lm_no_ibl_diff_v1';
+  mat.customProgramCacheKey = () => 'hub3d_lm_no_ibl_diff_spec_ao_v2';
 }
 
 const FOLIAGE_MAT_RE = /potted_plant|pachira|calathea|fern|anthurium|cannabis|leaf|leaves|foliage/i;
-const FOLIAGE_EXCL_RE = /pot|soil|dirt|bark|trunk|stem|wood|basket|pebble|vase/i;
-const SKIP_LM_MATS = new Set(['Mat_HallRunner', 'Mat_RunnerBand']);
-
-function tuneMaterialMood(mat) {
-  const name = String(mat?.name || '');
-  if (name === 'Mat_HerringboneOak') {
-    mat.clearcoat = 0.68;
-    mat.clearcoatRoughness = 0.11;
-  } else if (name === 'Mat_BankerGreenGlass') {
-    mat.color?.setRGB(0.03, 0.28, 0.10);
-    mat.emissive?.setRGB(0.04, 0.56, 0.20);
-    mat.emissiveIntensity = 0.92;
-  } else if (name === 'Mat_BriefcaseEmeraldGlow') {
-    mat.emissive?.setRGB(0.02, 0.85, 0.32);
-    mat.emissiveIntensity = 1.35;
-  } else if (name === 'Mat_ShelfLedWarm') {
-    mat.emissive?.setRGB(1.0, 0.72, 0.34);
-    mat.emissiveIntensity = 1.65;
-  } else if (name === 'Mat_LampGlow' || name === 'Mat_OpalGlass') {
-    mat.emissive?.setRGB(1.0, 0.82, 0.52);
-    mat.emissiveIntensity = 1.45;
-  } else if (name === 'Mat_BathrobeBurgundySolid') {
-    if ('sheen' in mat) mat.sheen = 0.20;
-    if ('sheenRoughness' in mat) mat.sheenRoughness = 0.78;
-  }
-}
+const FOLIAGE_EXCL_RE = /(?:^|[^a-z])pot(?:$|[^a-z])|soil|dirt|bark|trunk|stem|wood|basket|pebble|vase/i;
 
 export const HUB3D_STATIONS = Object.freeze([
   Object.freeze({
@@ -237,12 +233,54 @@ function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
   });
 }
 
+function computeTightIndexedBounds(geo) {
+  const idx = geo?.index;
+  const pos = geo?.attributes?.position;
+  if (!idx || !pos || idx.count === 0) return;
+  const arr = idx.array;
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < arr.length; i += 1) {
+    const vi = arr[i];
+    const x = pos.getX(vi);
+    const y = pos.getY(vi);
+    const z = pos.getZ(vi);
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (z < minZ) minZ = z;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+    if (z > maxZ) maxZ = z;
+  }
+  if (!Number.isFinite(minX)) return;
+  const box = new THREE.Box3(
+    new THREE.Vector3(minX, minY, minZ),
+    new THREE.Vector3(maxX, maxY, maxZ)
+  );
+  const center = box.getCenter(new THREE.Vector3());
+  let maxR2 = 0;
+  for (let i = 0; i < arr.length; i += 1) {
+    const vi = arr[i];
+    const dx = pos.getX(vi) - center.x;
+    const dy = pos.getY(vi) - center.y;
+    const dz = pos.getZ(vi) - center.z;
+    const r2 = dx * dx + dy * dy + dz * dz;
+    if (r2 > maxR2) maxR2 = r2;
+  }
+  geo.boundingBox = box;
+  geo.boundingSphere = new THREE.Sphere(center, Math.sqrt(maxR2));
+}
+
 function computeEnvMapIntensity(mat, variant) {
   const name = String(mat?.name || '');
-  if (name === 'Mat_MirrorGlass' || (Number(mat?.metalness) || 0) > 0.5) return 1.25;
-  if (name === 'Mat_HerringboneOak') return 2.45;
+  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.25;
+  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.65;
+  if (name.startsWith('Mat_HerringboneOak')) return 2.45;
   if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.45;
-  if (name === 'Mat_HallRunner' || name === 'Mat_RunnerBand') return 0.78;
   if (variant === 'dyn') return 0.95;
   if ((Number(mat?.clearcoat) || 0) > 0.05 || (Number(mat?.roughness) || 1) < 0.35) return 0.95;
   return 0.32;
@@ -843,6 +881,7 @@ export function createApartmentHub3D({
         else if (obj.name === 'Turntable_Vinyl') turntableVinyl = obj;
 
         if (!obj.isMesh) return;
+        computeTightIndexedBounds(obj.geometry);
         const lmGroup = obj.userData?.lightmapGroup || obj.parent?.userData?.lightmapGroup || '';
         const lmTex = lmMap[lmGroup] || null;
         const hasUv1 = Boolean(obj.geometry?.attributes?.uv1);
@@ -857,16 +896,12 @@ export function createApartmentHub3D({
               mat = origMat.clone();
             }
             mat.userData.hub3dAssigned = variant;
-            const skipLm = SKIP_LM_MATS.has(String(mat.name || ''));
-            if (variant !== 'dyn' && lmTex && !skipLm) {
+            if (variant !== 'dyn' && lmTex) {
               mat.lightMap = lmTex;
               mat.lightMapIntensity = HUB3D_LM_INTENSITY;
               applyLightmapOnlyIblPatch(mat);
-            } else {
-              mat.lightMap = null;
             }
-            tuneMaterialMood(mat);
-            mat.envMapIntensity = computeEnvMapIntensity(mat, skipLm ? 'dyn' : variant);
+            mat.envMapIntensity = computeEnvMapIntensity(mat, variant);
             mat.needsUpdate = true;
             matVariants.set(key, mat);
           }
