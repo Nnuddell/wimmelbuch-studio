@@ -103,6 +103,9 @@ const state = {
   studioMode: false,
   staticMode: false,
   staticMultiBook: false,
+  mediaVersions: typeof window !== 'undefined' && window.__WIMMEL_MEDIA_VERSIONS__
+    ? { ...window.__WIMMEL_MEDIA_VERSIONS__ }
+    : {},
   books: [],
   bookUnlockMap: {},
   freeplayAll: false,
@@ -748,6 +751,12 @@ function sceneAssetUrl(rel, scene) {
   return withAssetVersion(assetUrl(rel), scene?.contentHash);
 }
 
+function mediaAssetUrl(rel, fallbackVersion = '') {
+  const url = assetUrl(rel);
+  const version = state.mediaVersions?.[url] || fallbackVersion || '';
+  return withAssetVersion(url, version);
+}
+
 function readJsonStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -942,7 +951,7 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
   state.worldIntroHandle = showWorldIntroBriefing({
     scene,
     bookId: state.bookId,
-    resolveAsset: (p) => assetUrl(p),
+    resolveAsset: (p) => mediaAssetUrl(p),
     soundEnabled: state.soundEnabled,
     onToggleSound: () => {
       state.soundEnabled = !state.soundEnabled;
@@ -1562,6 +1571,7 @@ function ensureRoomTour() {
     videoStageEl: document.getElementById('room-tour-stage'),
     videoEl: document.getElementById('room-tour-video'),
     skipHintEl: document.getElementById('room-tour-skip-hint'),
+    getMediaVersions: () => state.mediaVersions,
     onUnlockMedia: () => {
       unlockStoryAudio();
       requestAppFullscreen();
@@ -2735,6 +2745,7 @@ async function init() {
   bossCtrl = createBossController({
     state,
     assetUrl,
+    mediaAssetUrl,
     getMainScenes,
     getColorForTarget,
     renderStars,
@@ -2903,6 +2914,9 @@ async function init() {
       let staticMeta = null;
       try {
         staticMeta = await fetch('./static-mode.json').then((r) => r.json());
+        if (staticMeta?.mediaVersions && typeof staticMeta.mediaVersions === 'object') {
+          state.mediaVersions = { ...state.mediaVersions, ...staticMeta.mediaVersions };
+        }
         if (staticMeta.multiBook && Array.isArray(staticMeta.books) && staticMeta.books.length > 0) {
           state.staticMultiBook = true;
           state.books = sortBooksInCampaignOrder(staticMeta.books);

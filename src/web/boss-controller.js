@@ -23,6 +23,7 @@ import { withAssetVersion } from './updates.js';
 export function createBossController({
   state,
   assetUrl,
+  mediaAssetUrl = assetUrl,
   getMainScenes,
   getColorForTarget,
   renderStars,
@@ -147,7 +148,7 @@ export function createBossController({
       bossArenaThumbUrl,
       revealEyes: state.bossScene.revealEyes || { left: [0.45, 0.36], right: [0.55, 0.36] },
       storyIntro: state.bossScene.storyIntro || null,
-      resolveAsset: (p) => (p?.includes('/tiles/') ? withAssetVersion(assetUrl(p), state.bossScene?.contentHash) : assetUrl(p)),
+      resolveAsset: (p) => mediaAssetUrl(p),
       soundEnabled: state.soundEnabled,
       onStartBoss: () => {
         state.bossIntroHandle = null;
@@ -289,7 +290,10 @@ export function createBossController({
     if (hasRealArt) {
       bossSrc = assetUrl(state.bossScene.thumb || state.bossScene.image);
       bossTiles = state.bossScene.tiles?.items?.length
-        ? { ...state.bossScene.tiles, items: state.bossScene.tiles.items.map((p) => assetUrl(p)) }
+        ? {
+            ...state.bossScene.tiles,
+            items: state.bossScene.tiles.items.map((p) => withAssetVersion(assetUrl(p), state.bossScene?.contentHash))
+          }
         : null;
     } else {
       if (!state.bossArenaUrl) {

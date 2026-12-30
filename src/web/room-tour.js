@@ -1,4 +1,5 @@
 import { createTwoTapSkipGuard } from './intro-comic.js';
+import { withAssetVersion } from './updates.js';
 
 export const ROOM_TOUR_DIRECT_SHELF_KEY = 'wimmelbuch_room_direct_shelf_v1';
 export const ROOM_TOUR_SIT_ANIM_KEY = 'wimmelbuch_room_sit_anim_v1';
@@ -35,8 +36,19 @@ export function pickRoomTourVariant({ width = 1280, height = 720 } = {}) {
   return Number(height) > Number(width) ? 'mobile' : 'desktop';
 }
 
-export function getRoomTourAssetUrls({ variant = 'desktop' } = {}) {
+export function getRoomTourAssetUrls({ variant = 'desktop', mediaVersions = null } = {}) {
   const isMobile = variant === 'mobile';
+  const versions = mediaVersions && typeof mediaVersions === 'object' ? mediaVersions : null;
+  const versioned = (rel) => (versions?.[rel] ? withAssetVersion(rel, versions[rel]) : rel);
+  const introRaw = isMobile
+    ? './assets/room-tour/room-tour-intro-mobile.mp4'
+    : './assets/room-tour/room-tour-intro-desktop.mp4';
+  const sitRaw = isMobile
+    ? './assets/room-tour/room-tour-sit-mobile.mp4'
+    : './assets/room-tour/room-tour-sit-desktop.mp4';
+  const standRaw = isMobile
+    ? './assets/room-tour/room-tour-stand-mobile.mp4'
+    : './assets/room-tour/room-tour-stand-desktop.mp4';
   return {
     doorPoster: isMobile
       ? './assets/room-tour/door-poster-mobile.webp'
@@ -47,15 +59,9 @@ export function getRoomTourAssetUrls({ variant = 'desktop' } = {}) {
     sitBg: isMobile
       ? './assets/room-tour/sit-bg-mobile.webp'
       : './assets/room-tour/sit-bg-desktop.webp',
-    introVideo: isMobile
-      ? './assets/room-tour/room-tour-intro-mobile.mp4'
-      : './assets/room-tour/room-tour-intro-desktop.mp4',
-    sitVideo: isMobile
-      ? './assets/room-tour/room-tour-sit-mobile.mp4'
-      : './assets/room-tour/room-tour-sit-desktop.mp4',
-    standVideo: isMobile
-      ? './assets/room-tour/room-tour-stand-mobile.mp4'
-      : './assets/room-tour/room-tour-stand-desktop.mp4'
+    introVideo: versioned(introRaw),
+    sitVideo: versioned(sitRaw),
+    standVideo: versioned(standRaw)
   };
 }
 
@@ -127,6 +133,7 @@ export function createRoomTourController({
   videoEl = null,
   skipHintEl = null,
   win = typeof window !== 'undefined' ? window : null,
+  getMediaVersions = null,
   onUnlockMedia = () => {},
   onEnterComplete = () => {},
   onDirectShelf = () => {}
@@ -162,7 +169,10 @@ export function createRoomTourController({
 
   function syncDoorPoster() {
     if (!doorPosterEl) return;
-    const assets = getRoomTourAssetUrls({ variant: currentVariant() });
+    const mediaVersions = typeof getMediaVersions === 'function'
+      ? getMediaVersions()
+      : (win?.__WIMMEL_MEDIA_VERSIONS__ || null);
+    const assets = getRoomTourAssetUrls({ variant: currentVariant(), mediaVersions });
     if (doorPosterEl.getAttribute('src') !== assets.doorPoster) {
       doorPosterEl.setAttribute('src', assets.doorPoster);
     }
@@ -364,7 +374,10 @@ export function createRoomTourController({
       return;
     }
 
-    const assets = getRoomTourAssetUrls({ variant: currentVariant() });
+    const mediaVersions = typeof getMediaVersions === 'function'
+      ? getMediaVersions()
+      : (win?.__WIMMEL_MEDIA_VERSIONS__ || null);
+    const assets = getRoomTourAssetUrls({ variant: currentVariant(), mediaVersions });
     const timing = getRoomTourClipTiming(kind);
     const src = kind === 'sit'
       ? assets.sitVideo

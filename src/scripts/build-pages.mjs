@@ -1,9 +1,24 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { computeSceneContentHash } from './scene-hash.mjs';
 import { discoverBooks } from './discover-books.mjs';
+
+export const ROOM_TOUR_VIDEO_FILES = [
+  'room-tour-intro-desktop.mp4',
+  'room-tour-intro-mobile.mp4',
+  'room-tour-sit-desktop.mp4',
+  'room-tour-sit-mobile.mp4',
+  'room-tour-stand-desktop.mp4',
+  'room-tour-stand-mobile.mp4'
+];
+
+export async function computeFileContentHash(filePath) {
+  const data = await fs.readFile(filePath);
+  return createHash('sha256').update(data).digest('hex').slice(0, 12);
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
@@ -345,6 +360,18 @@ async function buildPages() {
     }
   }
 
+  const mediaVersions = {};
+  const roomTourMediaVersions = {};
+  for (const videoFile of ROOM_TOUR_VIDEO_FILES) {
+    const rel = `./assets/room-tour/${videoFile}`;
+    const fullPath = path.join(OUT_DIR, 'assets', 'room-tour', videoFile);
+    if (await exists(fullPath)) {
+      const hash = await computeFileContentHash(fullPath);
+      mediaVersions[rel] = hash;
+      roomTourMediaVersions[rel] = hash;
+    }
+  }
+
   const discoveredBooks = (await discoverBooks(PROJECT_ROOT)).filter((b) => isDev || !b.config?.meta?.devOnly);
   const DEFAULT_BOOK = discoveredBooks[0]?.id || 'herr-niemand-tutorial';
 
@@ -371,11 +398,22 @@ async function buildPages() {
 
     await optimizeBookAvatars(bookSrc, bookDest, cfg);
 
+    const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     const scenesMeta = [];
     let totalMainTargets = 0;
     for (const sc of cfg.scenes || []) {
       const contentHash = await computeSceneContentHash(bookDest, sc);
       sc.contentHash = contentHash;
+      for (const line of sc.storyIntro?.lines || []) {
+        if (line?.audio) {
+          const audioPath = path.join(bookDest, line.audio);
+          if (await exists(audioPath)) {
+            const audioHash = await computeFileContentHash(audioPath);
+            line.audioHash = audioHash;
+            mediaVersions[`${basePrefix}/${line.audio}`] = audioHash;
+          }
+        }
+      }
       if (!sc.secretBonus) {
         scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
         totalMainTargets += Array.isArray(sc.targets) ? sc.targets.length : 0;
@@ -383,8 +421,6 @@ async function buildPages() {
     }
 
     await fs.writeFile(path.join(bookDest, 'book.config.json'), `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
-
-    const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     booksMeta.push({
       id: bookId,
       season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
@@ -454,7 +490,7 @@ async function buildPages() {
 
   const taggedIndexHtml = rawIndexHtml.replace(
     '</head>',
-    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n</head>`
+    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n  <script>window.__WIMMEL_MEDIA_VERSIONS__=${JSON.stringify(roomTourMediaVersions)};</script>\n</head>`
   );
   await fs.writeFile(path.join(OUT_DIR, 'index.html'), taggedIndexHtml, 'utf8');
 
@@ -466,6 +502,7 @@ async function buildPages() {
       multiBook: true,
       defaultBook: DEFAULT_BOOK,
       books: booksMeta,
+      mediaVersions,
       totalScenes,
       version: appVersion,
       builtAt
@@ -481,7 +518,8 @@ async function buildPages() {
       builtAt,
       defaultBook: DEFAULT_BOOK,
       totalScenes,
-      books: booksMeta
+      books: booksMeta,
+      mediaVersions
     }, null, 2),
     'utf8'
   );
@@ -725,6 +763,20 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
+function pruneStaleVersionedMedia(media, url) {
+  if (!url.searchParams.has('v')) return Promise.resolve();
+  return media.keys().then((keys) =>
+    Promise.all(
+      keys
+        .filter((k) => {
+          const ku = new URL(k.url);
+          return ku.origin === url.origin && ku.pathname === url.pathname && ku.search !== url.search;
+        })
+        .map((k) => media.delete(k))
+    )
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -771,10 +823,14 @@ self.addEventListener('fetch', (event) => {
             fetch(req.url)
               .then((fullRes) => {
                 if (fullRes && fullRes.status === 200) {
-                  return caches.open(MEDIA_CACHE).then((c) => c.put(req.url, fullRes));
+                  return caches.open(MEDIA_CACHE).then((c) =>
+                    c.put(req.url, fullRes).then(() => pruneStaleVersionedMedia(c, url))
+                  );
                 }
+                return undefined;
               })
-              .catch(() => {
+              .catch(() => {})
+              .finally(() => {
                 warmingUrls.delete(req.url);
               })
           );
@@ -796,19 +852,7 @@ self.addEventListener('fetch', (event) => {
             return fetch(req).then((res) => {
               if (res && res.status === 200) {
                 const copy = res.clone();
-                const store = media.put(req, copy).then(() => {
-                  if (!url.searchParams.has('v')) return;
-                  return media.keys().then((keys) =>
-                    Promise.all(
-                      keys
-                        .filter((k) => {
-                          const ku = new URL(k.url);
-                          return ku.origin === url.origin && ku.pathname === url.pathname && ku.search !== url.search;
-                        })
-                        .map((k) => media.delete(k))
-                    )
-                  );
-                });
+                const store = media.put(req, copy).then(() => pruneStaleVersionedMedia(media, url));
                 event.waitUntil(store);
               }
               return res;

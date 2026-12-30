@@ -776,7 +776,7 @@ export function runBlackHoleIntro({
     if (nameEl) nameEl.textContent = line.speakerName || '';
     if (textEl) textEl.textContent = line.text || '';
     if (bossVoiceLines[idx + 1]?.audio) {
-      bossVoicePlayer.preload(bossVoiceLines[idx + 1].audio);
+      bossVoicePlayer.preload(bossVoiceLines[idx + 1].audio, bossVoiceLines[idx + 1].audioHash || '');
     }
     const handle = bossVoicePlayer.playLine(line, { enabled: soundEnabled });
     handle.done.then((reason) => {
