@@ -1,0 +1,802 @@
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { createTwoTapSkipGuard } from './intro-comic.js';
+import { escapeHtml } from './utils/html.js';
+
+export const HUB3D_ASSETS = Object.freeze({
+  glb: './assets/room-hub/apartment-hub.glb',
+  lmArch: './assets/room-hub/hub-lm-arch.webp',
+  lmFurn: './assets/room-hub/hub-lm-furn.webp',
+  envSunset: './assets/room-hub/hub-env-sunset.webp'
+});
+
+export const HUB3D_LM_INTENSITY = 2.05;
+
+export const HUB3D_STATIONS = Object.freeze([
+  Object.freeze({
+    id: 'shelf',
+    label: 'Bücherregal',
+    icon: '📚',
+    anchor: 'Anchor_Cam_Shelf',
+    targetAnchor: 'Anchor_Cam_Shelf_Target',
+    hotspotAnchor: 'Anchor_Hotspot_Shelf',
+    durationMs: 1250
+  }),
+  Object.freeze({
+    id: 'desk',
+    label: 'Sammel-Ecke',
+    icon: '🏆',
+    anchor: 'Anchor_Cam_Desk',
+    targetAnchor: 'Anchor_Cam_Desk_Target',
+    hotspotAnchor: 'Anchor_Hotspot_Desk',
+    durationMs: 1300
+  }),
+  Object.freeze({
+    id: 'bar',
+    label: 'Optionen',
+    icon: '⚙️',
+    anchor: 'Anchor_Cam_Bar',
+    targetAnchor: 'Anchor_Cam_Bar_Target',
+    hotspotAnchor: 'Anchor_Hotspot_Bar',
+    durationMs: 1250
+  }),
+  Object.freeze({
+    id: 'chair',
+    label: 'Cloud-Sessel',
+    icon: '🛋️',
+    anchor: 'Anchor_Cam_Chair',
+    targetAnchor: 'Anchor_Cam_Chair_Target',
+    hotspotAnchor: null,
+    durationMs: 1450
+  })
+]);
+
+const STATION_MAP = new Map(HUB3D_STATIONS.map((s) => [s.id, s]));
+
+export function isWebGlAvailable() {
+  if (typeof document === 'undefined') return false;
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch {
+    return false;
+  }
+}
+
+export function isHub3dRequested(search = typeof window !== 'undefined' ? window.location.search : '') {
+  try {
+    return new URLSearchParams(search).get('hub3d') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+}
+
+function easeOutCubic(t) {
+  return 1 - ((1 - t) ** 3);
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function disposeSceneResources(scene, renderer, pmrem) {
+  const seenMats = new Set();
+  const seenGeos = new Set();
+  const seenTex = new Set();
+  scene.traverse((obj) => {
+    if (obj.geometry && !seenGeos.has(obj.geometry)) {
+      seenGeos.add(obj.geometry);
+      obj.geometry.dispose?.();
+    }
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const m of mats) {
+      if (seenMats.has(m)) continue;
+      seenMats.add(m);
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+        if (m[k] && !seenTex.has(m[k])) {
+          seenTex.add(m[k]);
+          m[k].dispose?.();
+        }
+      }
+      m.dispose?.();
+    }
+  });
+  pmrem?.dispose?.();
+  renderer?.dispose?.();
+}
+
+function getCameraFov(width, height) {
+  return height > width ? 68 : 52;
+}
+
+function makePose(pos, target) {
+  const m = new THREE.Matrix4().lookAt(pos, target, new THREE.Vector3(0, 1, 0));
+  const quat = new THREE.Quaternion().setFromRotationMatrix(m);
+  return { pos: pos.clone(), target: target.clone(), quat };
+}
+
+function loadTextureAsync(loader, url, { flipY = false, colorSpace = THREE.SRGBColorSpace, channel = 0, clampEdges = false } = {}) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      (tex) => {
+        tex.flipY = flipY;
+        tex.colorSpace = colorSpace;
+        tex.channel = channel;
+        if (clampEdges) {
+          tex.wrapS = THREE.ClampToEdgeWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+        }
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      (err) => reject(err)
+    );
+  });
+}
+
+function loadGlbAsync(loader, url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, resolve, undefined, reject);
+  });
+}
+
+export function createApartmentHub3D({
+  stageEl = null,
+  onExit = () => {},
+  onStationChange = () => {},
+  onReady = () => {},
+  onError = () => {}
+} = {}) {
+  if (!stageEl || !isWebGlAvailable()) {
+    onError(new Error('WebGL nicht verfügbar.'));
+    return null;
+  }
+
+  const canvasHost = stageEl.querySelector('#hub3d-canvas-host') || stageEl;
+  const doorEl = stageEl.querySelector('#hub3d-door-overlay');
+  const enterBtn = stageEl.querySelector('#btn-hub3d-enter');
+  const directBtn = stageEl.querySelector('#btn-hub3d-direct');
+  const backHubBtn = stageEl.querySelector('#btn-hub3d-back');
+  const chairDemoBtn = stageEl.querySelector('#btn-hub3d-chair');
+  const exitBtn = stageEl.querySelector('#btn-hub3d-exit');
+  const hotspotLayer = stageEl.querySelector('#hub3d-hotspots');
+  const dockEl = stageEl.querySelector('#hub3d-dock');
+  const statusEl = stageEl.querySelector('#hub3d-loading');
+  const perfEl = stageEl.querySelector('#hub3d-perf');
+  const skipHintEl = stageEl.querySelector('#hub3d-skip-hint');
+
+  let disposed = false;
+  let rafId = 0;
+  let mode = 'loading'; // 'loading' | 'door' | 'intro' | 'hub' | 'travel' | 'station'
+  let activeStation = 'hub';
+  let introStartAt = 0;
+  let skipHintTimer = 0;
+  const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
+
+  // Orbit look state for 360 hub (YXZ yaw/pitch)
+  let hubOrigin = new THREE.Vector3(0.12, 1.28, -1.98);
+  let targetYaw = 0;
+  let targetPitch = -0.02;
+  let curYaw = 0;
+  let curPitch = -0.02;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragMoved = 0;
+
+  // Transition state
+  let travelFromPos = new THREE.Vector3();
+  let travelFromQuat = new THREE.Quaternion();
+  let travelToPos = new THREE.Vector3();
+  let travelToQuat = new THREE.Quaternion();
+  let travelStartAt = 0;
+  let travelDurMs = 1200;
+  let travelTargetStation = 'hub';
+
+  // Performance counter
+  let fpsFrames = 0;
+  let fpsLastAt = performance.now();
+  let lastFps = 0;
+  let loadTimeMs = 0;
+  let lastFrameAt = performance.now();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.74;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.domElement.className = 'hub3d-canvas';
+  canvasHost.innerHTML = '';
+  canvasHost.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x201812);
+  const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.08, 60);
+  camera.rotation.order = 'YXZ';
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  // Named scene nodes filled after GLB load
+  const anchors = new Map();
+  let doorPivot = null;
+  let handlePivot = null;
+  let heroMug = null;
+  let heroMugBasePos = null;
+  let heroMugBaseRot = null;
+  let turntablePlatter = null;
+  let turntableVinyl = null;
+  let introSpline = null;
+  let introTargets = [];
+  const hotspotButtons = new Map();
+  const projVec = new THREE.Vector3();
+  const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  function setLoading(text, hidden = false) {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.classList.toggle('hidden', hidden);
+  }
+
+  function resize() {
+    if (disposed) return;
+    const rect = stageEl.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = getCameraFov(w, h);
+    camera.updateProjectionMatrix();
+  }
+
+  function getWorldPos(name, fallback) {
+    const obj = anchors.get(name);
+    if (!obj) return fallback.clone();
+    const v = new THREE.Vector3();
+    obj.getWorldPosition(v);
+    return v;
+  }
+
+  function updateUiChrome() {
+    const inHub = mode === 'hub';
+    const inStation = mode === 'station';
+    doorEl?.classList.toggle('hidden', mode !== 'door');
+    dockEl?.classList.toggle('hidden', !inHub && !inStation && mode !== 'travel');
+    backHubBtn?.classList.toggle('hidden', !inStation);
+    chairDemoBtn?.classList.toggle('hidden', !(inStation && activeStation === 'shelf'));
+    hotspotLayer?.classList.toggle('hidden', !inHub);
+    dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
+      const sid = btn.dataset.station;
+      btn.classList.toggle('is-active', (sid === 'hub' && activeStation === 'hub') || sid === activeStation);
+    });
+  }
+
+  function hideSkipHint() {
+    if (skipHintTimer) {
+      clearTimeout(skipHintTimer);
+      skipHintTimer = 0;
+    }
+    skipGuard.reset();
+    skipHintEl?.classList.add('hidden');
+  }
+
+  function setDoorPose(openDeg = 0, handleDeg = 0) {
+    if (doorPivot) doorPivot.rotation.y = THREE.MathUtils.degToRad(openDeg);
+    if (handlePivot) handlePivot.rotation.z = THREE.MathUtils.degToRad(handleDeg);
+  }
+
+  function resetHeroMug() {
+    if (!heroMug || !heroMugBasePos || !heroMugBaseRot) return;
+    heroMug.visible = true;
+    heroMug.position.copy(heroMugBasePos);
+    heroMug.rotation.copy(heroMugBaseRot);
+  }
+
+  function enterHubImmediate() {
+    mode = 'hub';
+    activeStation = 'hub';
+    hideSkipHint();
+    setDoorPose(98, 0);
+    if (heroMug) heroMug.visible = false;
+    hubOrigin = getWorldPos('Anchor_Cam_Hub', hubOrigin);
+    const lookTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+    const pose = makePose(hubOrigin, lookTgt);
+    tmpEuler.setFromQuaternion(pose.quat, 'YXZ');
+    curYaw = targetYaw = tmpEuler.y;
+    curPitch = targetPitch = clamp(tmpEuler.x, -0.45, 0.35);
+    camera.position.copy(hubOrigin);
+    camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    updateUiChrome();
+    onStationChange('hub');
+  }
+
+  function startIntro() {
+    mode = 'intro';
+    activeStation = 'intro';
+    introStartAt = performance.now();
+    hideSkipHint();
+    setDoorPose(0, 0);
+    resetHeroMug();
+    updateUiChrome();
+  }
+
+  function goToStation(stationId) {
+    if (disposed || mode === 'loading' || mode === 'door') return;
+    hideSkipHint();
+    if (stationId === 'hub') {
+      const hubPos = getWorldPos('Anchor_Cam_Hub', hubOrigin);
+      const hubTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+      const p = makePose(hubPos, hubTgt);
+      travelFromPos.copy(camera.position);
+      travelFromQuat.copy(camera.quaternion);
+      travelToPos.copy(p.pos);
+      travelToQuat.copy(p.quat);
+      travelDurMs = 1150;
+      travelStartAt = performance.now();
+      travelTargetStation = 'hub';
+      mode = 'travel';
+      updateUiChrome();
+      return;
+    }
+    const st = STATION_MAP.get(stationId);
+    if (!st) return;
+    const pos = getWorldPos(st.anchor, camera.position);
+    const tgt = getWorldPos(st.targetAnchor, new THREE.Vector3(0, 1.2, -4.97));
+    // Give portrait screens breathing room around both vertical steel posts of the bookshelf
+    if (st.id === 'shelf' && camera.aspect < 0.85) {
+      const dir = pos.clone().sub(tgt).normalize();
+      pos.addScaledVector(dir, 0.42);
+    }
+    const p = makePose(pos, tgt);
+    travelFromPos.copy(camera.position);
+    travelFromQuat.copy(camera.quaternion);
+    travelToPos.copy(p.pos);
+    travelToQuat.copy(p.quat);
+    travelDurMs = st.durationMs;
+    travelStartAt = performance.now();
+    travelTargetStation = st.id;
+    activeStation = st.id;
+    mode = 'travel';
+    if (heroMug) heroMug.visible = false;
+    setDoorPose(98, 0);
+    updateUiChrome();
+  }
+
+  function buildHotspots() {
+    if (!hotspotLayer) return;
+    hotspotLayer.innerHTML = '';
+    hotspotButtons.clear();
+    for (const st of HUB3D_STATIONS) {
+      if (!st.hotspotAnchor) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hub3d-hotspot';
+      btn.dataset.station = st.id;
+      btn.setAttribute('aria-label', st.label);
+      btn.innerHTML = `<span class="hub3d-hotspot-dot" aria-hidden="true">${escapeHtml(st.icon)}</span><span class="hub3d-hotspot-label">${escapeHtml(st.label)}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mode === 'hub') goToStation(st.id);
+      });
+      hotspotLayer.appendChild(btn);
+      hotspotButtons.set(st.id, { btn, anchorName: st.hotspotAnchor });
+    }
+  }
+
+  function updateHotspotPositions() {
+    if (mode !== 'hub' || !hotspotButtons.size) return;
+    const rect = stageEl.getBoundingClientRect();
+    const w = rect.width || window.innerWidth;
+    const h = rect.height || window.innerHeight;
+    for (const { btn, anchorName } of hotspotButtons.values()) {
+      const worldPos = getWorldPos(anchorName, new THREE.Vector3(0, 1.5, -4.5));
+      projVec.copy(worldPos).project(camera);
+      const visible = projVec.z >= -1 && projVec.z <= 1 && Math.abs(projVec.x) <= 1.08 && Math.abs(projVec.y) <= 1.08;
+      if (!visible) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        continue;
+      }
+      const x = (projVec.x * 0.5 + 0.5) * w;
+      const y = (-projVec.y * 0.5 + 0.5) * h;
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+      btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    }
+  }
+
+  function handleIntroTapSkip(e) {
+    if (mode !== 'intro') return;
+    e?.stopPropagation?.();
+    const res = skipGuard.tap();
+    if (res.confirmed) {
+      enterHubImmediate();
+    } else {
+      skipHintEl?.classList.remove('hidden');
+      if (skipHintTimer) clearTimeout(skipHintTimer);
+      skipHintTimer = setTimeout(() => hideSkipHint(), 2600);
+    }
+  }
+
+  function updateIntro(now) {
+    const tSec = (now - introStartAt) / 1000;
+    const totalSec = 10.6;
+    if (tSec >= totalSec) {
+      enterHubImmediate();
+      return;
+    }
+    // 1) Door handle press & swing open (0.0 -> 2.1s)
+    const hDeg = tSec < 0.35 ? 0 : tSec < 0.7 ? -28 * easeOutCubic((tSec - 0.35) / 0.35) : tSec < 1.15 ? -28 * (1 - (tSec - 0.7) / 0.45) : 0;
+    const dDeg = tSec < 0.55 ? 0 : tSec < 2.25 ? 98 * easeInOutCubic((tSec - 0.55) / 1.7) : 98;
+    setDoorPose(dDeg, hDeg);
+
+    // 2) Smooth Catmull-Rom walkthrough from door through hallway & coffee bar into hub center
+    const moveT = tSec < 1.0 ? 0 : easeInOutCubic(clamp((tSec - 1.0) / 8.8, 0, 1));
+    if (introSpline) {
+      const pos = introSpline.getPoint(moveT);
+      const tgt = sampleTargetSpline(introTargets, moveT);
+      camera.position.copy(pos);
+      camera.lookAt(tgt);
+    }
+
+    // 3) First-person coffee mug pickup near bar (5.8 -> 7.4s)
+    if (heroMug && heroMugBasePos) {
+      if (tSec < 5.8) {
+        resetHeroMug();
+      } else if (tSec < 7.5) {
+        const p = easeInOutCubic((tSec - 5.8) / 1.7);
+        heroMug.visible = true;
+        heroMug.position.set(
+          heroMugBasePos.x - p * 0.85,
+          heroMugBasePos.y + Math.sin(p * Math.PI) * 0.22 - p * 0.36,
+          heroMugBasePos.z + p * 0.14
+        );
+        heroMug.rotation.y = p * 0.42;
+      } else {
+        heroMug.visible = false;
+      }
+    }
+  }
+
+  function sampleTargetSpline(points, u) {
+    if (!points.length) return new THREE.Vector3(0, 1.2, -4.9);
+    const scaled = clamp(u, 0, 1) * (points.length - 1);
+    const i0 = Math.floor(scaled);
+    const i1 = Math.min(points.length - 1, i0 + 1);
+    return points[i0].clone().lerp(points[i1], easeInOutCubic(scaled - i0));
+  }
+
+  function onPointerDown(e) {
+    if (mode === 'intro') {
+      handleIntroTapSkip(e);
+      return;
+    }
+    if (mode !== 'hub') return;
+    if (e.target.closest?.('button')) return;
+    dragging = true;
+    dragMoved = 0;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    renderer.domElement.setPointerCapture?.(e.pointerId);
+  }
+
+  function onPointerMove(e) {
+    if (!dragging || mode !== 'hub') return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragMoved += Math.hypot(dx, dy);
+    const sens = camera.fov > 60 ? 0.0044 : 0.0036;
+    targetYaw += dx * sens;
+    targetPitch = clamp(targetPitch + dy * sens, -0.46, 0.36);
+  }
+
+  function onPointerUp(e) {
+    if (!dragging) return;
+    dragging = false;
+    try {
+      renderer.domElement.releasePointerCapture?.(e.pointerId);
+    } catch {
+      // Optional
+    }
+    if (dragMoved < 6) return;
+  }
+
+  function onKeyDown(e) {
+    if (disposed) return;
+    if (e.key === 'Escape') {
+      if (mode === 'intro') {
+        handleIntroTapSkip(e);
+      } else if (mode === 'station') {
+        goToStation('hub');
+      } else {
+        onExit();
+      }
+    }
+  }
+
+  function animate(now) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.08, Math.max(0.001, (now - lastFrameAt) / 1000));
+    lastFrameAt = now;
+
+    // Gentle living room motion: spinning vinyl platter
+    if (turntablePlatter) turntablePlatter.rotation.y += dt * 1.15;
+    if (turntableVinyl) turntableVinyl.rotation.y += dt * 1.15;
+
+    if (mode === 'intro') {
+      updateIntro(now);
+    } else if (mode === 'travel') {
+      const u = clamp((now - travelStartAt) / travelDurMs, 0, 1);
+      const e = easeInOutCubic(u);
+      camera.position.lerpVectors(travelFromPos, travelToPos, e);
+      camera.quaternion.slerpQuaternions(travelFromQuat, travelToQuat, e);
+      if (u >= 1) {
+        if (travelTargetStation === 'hub') {
+          enterHubImmediate();
+        } else {
+          mode = 'station';
+          activeStation = travelTargetStation;
+          updateUiChrome();
+          onStationChange(activeStation);
+        }
+      }
+    } else if (mode === 'hub') {
+      const k = 1 - Math.exp(-dt * 9.5);
+      curYaw += (targetYaw - curYaw) * k;
+      curPitch += (targetPitch - curPitch) * k;
+      camera.position.copy(hubOrigin);
+      camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+      updateHotspotPositions();
+    }
+
+    renderer.render(scene, camera);
+
+    fpsFrames += 1;
+    if (now - fpsLastAt >= 650) {
+      lastFps = Math.round((fpsFrames * 1000) / (now - fpsLastAt));
+      fpsFrames = 0;
+      fpsLastAt = now;
+      if (perfEl) {
+        const info = renderer.info.render;
+        perfEl.textContent = `${lastFps} FPS · ${info.calls} calls · ${Math.round(info.triangles / 1000)}k tris · ${loadTimeMs} ms`;
+      }
+    }
+  }
+
+  function setupLights() {
+    // Minimal warm lift strictly for non-lightmapped dynamic objects & plants without washing out Cycles lightmaps
+    scene.add(new THREE.HemisphereLight(0xffcf9e, 0x2b190d, 0.09));
+    const sun = new THREE.DirectionalLight(0xff9a42, 0.52);
+    sun.position.set(-5.0, 2.8, -2.4);
+    scene.add(sun);
+
+    const hallLight = new THREE.PointLight(0xffb662, 0.38, 5.2, 2);
+    hallLight.position.set(0.0, 2.25, 1.15);
+    scene.add(hallLight);
+
+    const briefcaseGlow = new THREE.PointLight(0x28ff86, 0.85, 2.2, 2);
+    briefcaseGlow.position.set(-1.02, 0.28, 0.36);
+    scene.add(briefcaseGlow);
+
+    const shelfGlow = new THREE.PointLight(0xffb454, 0.65, 4.0, 2);
+    shelfGlow.position.set(0.0, 1.85, -4.45);
+    scene.add(shelfGlow);
+  }
+
+  function bindUi() {
+    enterBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startIntro();
+    });
+    directBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      enterHubImmediate();
+    });
+    backHubBtn?.addEventListener('click', () => goToStation('hub'));
+    chairDemoBtn?.addEventListener('click', () => goToStation('chair'));
+    exitBtn?.addEventListener('click', () => onExit());
+    dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.station;
+        if (sid) goToStation(sid);
+      });
+    });
+    stageEl.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('keydown', onKeyDown, true);
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    hideSkipHint();
+    stageEl.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('keydown', onKeyDown, true);
+    disposeSceneResources(scene, renderer, pmrem);
+    canvasHost.innerHTML = '';
+  }
+
+  stageEl.classList.remove('hidden');
+  resize();
+  setLoading('3D-Wohnzimmer wird geladen …', false);
+  setupLights();
+  buildHotspots();
+  bindUi();
+  updateUiChrome();
+
+  const t0 = performance.now();
+  const gltfLoader = new GLTFLoader();
+  const texLoader = new THREE.TextureLoader();
+
+  Promise.all([
+    loadGlbAsync(gltfLoader, HUB3D_ASSETS.glb),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmArch, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurn, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
+    loadTextureAsync(texLoader, HUB3D_ASSETS.envSunset, { flipY: true, colorSpace: THREE.SRGBColorSpace })
+  ])
+    .then(([gltf, lmArch, lmFurn, envTex]) => {
+      if (disposed) return;
+      loadTimeMs = Math.round(performance.now() - t0);
+
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      const envMap = pmrem.fromEquirectangular(envTex).texture;
+      scene.environment = envMap;
+      scene.background = envTex;
+      scene.backgroundIntensity = 0.88;
+      if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(-129);
+      if (scene.environmentRotation) scene.environmentRotation.y = THREE.MathUtils.degToRad(-129);
+
+      const root = gltf.scene;
+      scene.add(root);
+
+      const matVariants = new Map();
+      root.traverse((obj) => {
+        if (obj.name.startsWith('Anchor_')) anchors.set(obj.name, obj);
+        if (obj.name === 'Door_Pivot') doorPivot = obj;
+        else if (obj.name === 'Door_Handle_Pivot') handlePivot = obj;
+        else if (obj.name === 'Coffee_Mug_Hero_Root') {
+          heroMug = obj;
+          heroMugBasePos = obj.position.clone();
+          heroMugBaseRot = obj.rotation.clone();
+        } else if (obj.name === 'Turntable_Platter') turntablePlatter = obj;
+        else if (obj.name === 'Turntable_Vinyl') turntableVinyl = obj;
+
+        if (!obj.isMesh) return;
+        const lmGroup = obj.userData?.lightmapGroup || obj.parent?.userData?.lightmapGroup || '';
+        const lmTex = lmGroup === 'arch' ? lmArch : lmGroup === 'furn' ? lmFurn : null;
+        const hasUv1 = Boolean(obj.geometry?.attributes?.uv1);
+        const variant = lmTex && hasUv1 ? lmGroup : 'dyn';
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const nextMats = mats.map((origMat) => {
+          if (!origMat) return origMat;
+          const key = `${origMat.uuid}:${variant}`;
+          if (!matVariants.has(key)) {
+            let mat = origMat;
+            if (origMat.userData?.hub3dAssigned && origMat.userData.hub3dAssigned !== variant) {
+              mat = origMat.clone();
+            }
+            mat.userData.hub3dAssigned = variant;
+            if (variant !== 'dyn' && lmTex) {
+              mat.lightMap = lmTex;
+              mat.lightMapIntensity = HUB3D_LM_INTENSITY;
+              // Keep matte surfaces richly grounded in Cycles lightmap; metals still gleam via envMap
+              const metalness = Number(mat.metalness) || 0;
+              mat.envMapIntensity = metalness > 0.5 ? 0.85 : 0.14;
+            } else {
+              mat.envMapIntensity = 0.55;
+            }
+            mat.needsUpdate = true;
+            matVariants.set(key, mat);
+          }
+          return matVariants.get(key);
+        });
+        obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+      });
+
+      const wpNames = ['Anchor_Cam_Door', 'Anchor_Cam_Hall1', 'Anchor_Cam_Hall2', 'Anchor_Cam_BarApproach', 'Anchor_Cam_Hub'];
+      const wpPoints = wpNames.map((n) => getWorldPos(n, new THREE.Vector3(0, 1.24, 0)));
+      introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
+      introTargets = wpNames.map((n) => getWorldPos(`${n}_Target`, new THREE.Vector3(0, 1.2, -4.9)));
+
+      // Pose camera right outside closed apartment door
+      const startPose = makePose(wpPoints[0], introTargets[0]);
+      camera.position.copy(startPose.pos);
+      camera.quaternion.copy(startPose.quat);
+
+      mode = 'door';
+      setLoading('', true);
+      updateUiChrome();
+      onReady({ loadTimeMs });
+      lastFrameAt = performance.now();
+      rafId = requestAnimationFrame(animate);
+    })
+    .catch((err) => {
+      if (disposed) return;
+      setLoading(`Fehler beim Laden: ${err?.message || err}`, false);
+      onError(err);
+    });
+
+  function snapToAnchor(anchorName, { openDoor = null, showMug = null, showHotspots = false } = {}) {
+    if (disposed) return false;
+    const posObj = anchors.get(anchorName);
+    if (!posObj) return false;
+    const pos = getWorldPos(anchorName, camera.position);
+    const tgt = getWorldPos(`${anchorName}_Target`, new THREE.Vector3(0, 1.2, -4.9));
+    hideSkipHint();
+    if (anchorName === 'Anchor_Cam_Door') {
+      setDoorPose(openDoor === true ? 98 : 0, 0);
+      if (heroMug) heroMug.visible = showMug !== false;
+      mode = 'door';
+      activeStation = 'door';
+    } else if (anchorName === 'Anchor_Cam_Hub') {
+      setDoorPose(openDoor === false ? 0 : 98, 0);
+      if (heroMug) heroMug.visible = Boolean(showMug);
+      enterHubImmediate();
+      return true;
+    } else {
+      setDoorPose(openDoor === false ? 0 : 98, 0);
+      if (heroMug) heroMug.visible = Boolean(showMug);
+      mode = 'station';
+      activeStation = anchorName.replace('Anchor_Cam_', '').toLowerCase();
+    }
+    if (anchorName === 'Anchor_Cam_Shelf' && camera.aspect < 0.85) {
+      const dir = pos.clone().sub(tgt).normalize();
+      pos.addScaledVector(dir, 0.42);
+    }
+    const pose = makePose(pos, tgt);
+    camera.position.copy(pose.pos);
+    camera.quaternion.copy(pose.quat);
+    updateUiChrome();
+    if (showHotspots && hotspotLayer) hotspotLayer.classList.remove('hidden');
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function setHubLookDeg(yawDeg = 0, pitchDeg = -2) {
+    if (disposed) return false;
+    enterHubImmediate();
+    curYaw = targetYaw = THREE.MathUtils.degToRad(yawDeg);
+    curPitch = targetPitch = clamp(THREE.MathUtils.degToRad(pitchDeg), -0.46, 0.36);
+    camera.position.copy(hubOrigin);
+    camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    updateHotspotPositions();
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  return {
+    startIntro,
+    enterHubImmediate,
+    goToStation,
+    snapToAnchor,
+    setHubLookDeg,
+    getPerfStats: () => ({
+      fps: lastFps,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      loadTimeMs,
+      mode,
+      activeStation
+    }),
+    getState: () => ({ mode, activeStation, lastFps, loadTimeMs }),
+    dispose
+  };
+}

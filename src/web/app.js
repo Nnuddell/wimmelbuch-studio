@@ -42,6 +42,50 @@ import {
   createRoomTourController
 } from './room-tour.js';
 let qaMod = null;
+let hub3dHandle = null;
+
+async function openApartmentHub3D({ autoCloseDoor = false } = {}) {
+  if (!isQaAllowed() || hub3dHandle) return;
+  const stageEl = document.getElementById('hub3d-stage');
+  if (!stageEl) return;
+  setSettingsOpen(false);
+  try {
+    const mod = await import('./apartment-3d.js');
+    if (!mod.isWebGlAvailable()) {
+      showToast('WebGL wird auf diesem Gerät nicht unterstützt.', 'error');
+      return;
+    }
+    document.documentElement.classList.remove('room-door-boot');
+    hub3dHandle = mod.createApartmentHub3D({
+      stageEl,
+      onExit: () => closeApartmentHub3D(),
+      onReady: () => {
+        if (autoCloseDoor) hub3dHandle?.enterHubImmediate?.();
+      },
+      onError: (err) => {
+        showToast(`3D-Wohnzimmer Fehler: ${err?.message || err}`, 'error');
+        closeApartmentHub3D();
+      }
+    });
+    if (hub3dHandle && isQaAllowed()) {
+      window.__HUB3D__ = hub3dHandle;
+    }
+  } catch (err) {
+    showToast(`3D-Wohnzimmer nicht verfügbar: ${err?.message || err}`, 'error');
+  }
+}
+
+function closeApartmentHub3D() {
+  const stageEl = document.getElementById('hub3d-stage');
+  if (hub3dHandle) {
+    hub3dHandle.dispose();
+    hub3dHandle = null;
+  }
+  if (typeof window !== 'undefined' && window.__HUB3D__) {
+    delete window.__HUB3D__;
+  }
+  stageEl?.classList.add('hidden');
+}
 
 function getAppChannel() {
   if (state.studioMode) return 'studio';
@@ -3454,6 +3498,10 @@ async function init() {
       switchView('overview');
     }
   });
+  document.getElementById('btn-open-hub3d')?.addEventListener('click', () => openApartmentHub3D());
+  if (isQaAllowed() && new URLSearchParams(window.location.search).get('hub3d') === '1') {
+    window.setTimeout(() => openApartmentHub3D(), 80);
+  }
 }
 
 init().catch((err) => {

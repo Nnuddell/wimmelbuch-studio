@@ -290,13 +290,16 @@ async function buildPages() {
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
       continue;
-    } else if ((entry.name === 'qa-mode.js' || entry.name === 'viewer-3d.js') && !isDev) {
-      // Prüf-Modus & 3D-Viewer werden im PROD-Kanal strikt nicht ausgeliefert
+    } else if ((entry.name === 'qa-mode.js' || entry.name === 'viewer-3d.js' || entry.name === 'apartment-3d.js') && !isDev) {
+      // Prüf-Modus, 3D-Viewer & 3D-Wohnzimmer-Beta werden im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
       await fs.copyFile(s, d);
       if (entry.name.endsWith('.js')) copiedWebJs.push(entry.name);
     }
+  }
+  if (!isDev) {
+    await fs.rm(path.join(OUT_DIR, 'assets', 'room-hub'), { recursive: true, force: true });
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
@@ -318,7 +321,7 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    ...(isDev ? ['./qa-mode.js', './viewer-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
+    ...(isDev ? ['./qa-mode.js', './viewer-3d.js', './apartment-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
     './bookshelf-ui.js',
     './book-reader-ui.js',

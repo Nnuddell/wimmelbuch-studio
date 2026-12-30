@@ -164,6 +164,10 @@
                       <span class="settings-row-label">Prüf-Modus</span>
                       <span class="settings-row-state" id="btn-qa-state">Aus</span>
                     </button>
+                    <button class="settings-row" id="btn-open-hub3d" type="button" role="menuitem">
+                      <span class="settings-row-icon" aria-hidden="true">🏡</span>
+                      <span class="settings-row-label">3D-Wohnzimmer (Beta)</span>
+                    </button>
                     <!-- DEV-ONLY:END:qa-settings -->
                     <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
                       <span class="settings-row-icon" aria-hidden="true">🗑️</span>
@@ -536,6 +540,38 @@
       <div class="loot-inventory-grid" id="loot-inventory-list"></div>
     </div>
   </div>
+
+  <!-- DEV-ONLY:START:hub3d-stage -->
+  <div class="hub3d-stage hidden" id="hub3d-stage" role="dialog" aria-modal="true" aria-label="3D-Wohnzimmer (Beta)">
+    <div class="hub3d-canvas-host" id="hub3d-canvas-host"></div>
+    <div class="hub3d-hotspots hidden" id="hub3d-hotspots"></div>
+    <div class="hub3d-topbar">
+      <div class="hub3d-topbar-left">
+        <button type="button" class="hub3d-pill-btn hidden" id="btn-hub3d-back">← Ins Zimmer</button>
+        <button type="button" class="hub3d-pill-btn is-accent hidden" id="btn-hub3d-chair">🛋️ Auf den Sessel</button>
+      </div>
+      <div class="hub3d-topbar-right">
+        <span class="hub3d-perf-pill" id="hub3d-perf" aria-live="off">…</span>
+        <button type="button" class="hub3d-pill-btn" id="btn-hub3d-exit" aria-label="Beta verlassen">✕ Beta</button>
+      </div>
+    </div>
+    <nav class="hub3d-dock hidden" id="hub3d-dock" aria-label="Wohnzimmer-Stationen">
+      <button type="button" class="hub3d-dock-btn is-active" data-station="hub">🏡 Zimmer</button>
+      <button type="button" class="hub3d-dock-btn" data-station="shelf">📚 Regal</button>
+      <button type="button" class="hub3d-dock-btn" data-station="desk">🏆 Sammlung</button>
+      <button type="button" class="hub3d-dock-btn" data-station="bar">⚙️ Optionen</button>
+    </nav>
+    <div class="hub3d-door-overlay hidden" id="hub3d-door-overlay">
+      <div class="room-door-dock">
+        <span class="room-door-badge">🏡 3D-Wohnzimmer · Beta</span>
+        <button type="button" class="room-door-enter-btn" id="btn-hub3d-enter">🚪 Eintreten</button>
+        <button type="button" class="room-door-direct-btn" id="btn-hub3d-direct">Direkt ins Wohnzimmer ›</button>
+      </div>
+    </div>
+    <div class="hub3d-loading" id="hub3d-loading">3D-Wohnzimmer wird geladen …</div>
+    <div class="boot-skip-hint hidden" id="hub3d-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
+  </div>
+  <!-- DEV-ONLY:END:hub3d-stage -->
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
