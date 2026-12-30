@@ -7,8 +7,8 @@ Outputs into --out-dir:
   - hub-lm-arch-trim.webp (1024x1024 sRGB, OIDN-denoised irradiance for trims/frames/radiator/switches)
   - hub-lm-furn-hero.webp (2048x2048 sRGB, OIDN-denoised irradiance for hero furniture & bathrobe)
   - hub-lm-furn-props.webp (2048x2048 sRGB, OIDN-denoised irradiance for props/lamps/chairs/frames)
-  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=16.0)
-  - hub-env-sunset.webp   (512x256 sRGB warm sunset sky background outside the window)
+  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=24.0)
+  - hub-env-sunset.webp   (1024x512 HDR-encoded sunset sky background outside the window, SKY_HDR_MAX=8.0)
 """
 
 import argparse
@@ -25,8 +25,34 @@ import bmesh
 import bpy
 import numpy as np
 
-LM_SCALE = 2.5
-ROOM_HDR_MAX = 16.0
+LM_SCALE = 6.0
+ROOM_HDR_MAX = 24.0
+SKY_HDR_MAX = 8.0
+
+FOLIAGE_INCLUDE_TOKENS = (
+    "potted_plant",
+    "pachira",
+    "calathea",
+    "fern",
+    "anthurium",
+    "cannabis",
+    "leaf",
+    "leaves",
+    "foliage",
+)
+
+FOLIAGE_EXCLUDE_TOKENS = (
+    "pot",
+    "soil",
+    "dirt",
+    "bark",
+    "trunk",
+    "stem",
+    "wood",
+    "basket",
+    "pebble",
+    "vase",
+)
 
 HERO_TEX_KEYWORDS = (
     "wallpaper_sage_botanical",
@@ -355,7 +381,7 @@ def _decimate_meshes():
         elif "curtain_" in lower:
             ratio = min(1.0, 1400.0 / cur_tris)
         elif col_name == "Plants" or any(k in lower for k in ("potted_plant_", "pachira_aquatica_", "calathea_", "anthurium_", "fern_")):
-            target = 1000.0 if ("leaves" in lower and cur_tris > 12000) else 750.0
+            target = 2400.0 if (("leaves" in lower or "pachira" in lower) and cur_tris > 10000) else 1400.0
             ratio = min(1.0, target / cur_tris)
         elif any(lower.startswith(p) for p in ("chair_", "ottoman_", "bathrobe_")):
             if cur_tris > 2200:
@@ -652,8 +678,8 @@ def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=
             os.remove(out_exr)
 
 
-def _export_sunset_env(scene, out_path, width=512, height=256):
-    """Export warm, non-blown-out sunset sky equirectangular map strictly for scene.background outside the window."""
+def _export_sunset_env(scene, out_path, width=1024, height=512):
+    """Export linear HDR-encoded sunset sky equirectangular map strictly for scene.background outside the window."""
     env_img = None
     if scene.world and scene.world.node_tree:
         for n in scene.world.node_tree.nodes:
@@ -662,13 +688,14 @@ def _export_sunset_env(scene, out_path, width=512, height=256):
                 break
     if env_img is None:
         yy = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
-        top = np.array([0.24, 0.30, 0.50], dtype=np.float32)
-        hor = np.array([0.96, 0.58, 0.28], dtype=np.float32)
-        bot = np.array([0.14, 0.10, 0.08], dtype=np.float32)
-        rgb = np.where(yy[:, :, None] > 0.48, hor + (top - hor) * np.clip((yy[:, :, None] - 0.48) / 0.52, 0.0, 1.0), bot + (hor - bot) * np.clip(yy[:, :, None] / 0.48, 0.0, 1.0))
-        rgb = np.repeat(rgb, width, axis=1)
+        top = np.array([0.22, 0.28, 0.62], dtype=np.float32)
+        hor = np.array([2.80, 1.15, 0.36], dtype=np.float32)
+        bot = np.array([0.12, 0.08, 0.06], dtype=np.float32)
+        rgb_lin = np.where(yy[:, :, None] > 0.48, hor + (top - hor) * np.clip((yy[:, :, None] - 0.48) / 0.52, 0.0, 1.0), bot + (hor - bot) * np.clip(yy[:, :, None] / 0.48, 0.0, 1.0))
+        rgb_lin = np.repeat(rgb_lin, width, axis=1)
+        enc = np.power(np.clip(np.maximum(rgb_lin, 0.0) / SKY_HDR_MAX, 0.0, 1.0), 1.0 / 2.4)
         rgba = np.ones((height, width, 4), dtype=np.float32)
-        rgba[:, :, :3] = rgb
+        rgba[:, :, :3] = enc
     else:
         sw, sh = env_img.size[0], env_img.size[1]
         tmp_copy = env_img.copy()
@@ -677,18 +704,13 @@ def _export_sunset_env(scene, out_path, width=512, height=256):
         tmp_copy.pixels.foreach_get(px)
         bpy.data.images.remove(tmp_copy)
         px = px.reshape((height, width, 4))
-        rgb_lin = np.nan_to_num(px[:, :, :3], nan=0.0, posinf=4.0, neginf=0.0)
-        # Warmer, richer golden-hour sky tone-map so the window view never blows out white
-        rgb_exp = np.maximum(rgb_lin, 0.0) * 0.52
-        rgb_tm = rgb_exp / (1.0 + rgb_exp * 0.85)
-        rgb_tm[:, :, 0] *= 1.08
-        rgb_tm[:, :, 2] *= 0.88
-        rgb_srgb = _linear_to_srgb(rgb_tm)
+        rgb_lin = np.nan_to_num(px[:, :, :3], nan=0.0, posinf=SKY_HDR_MAX, neginf=0.0)
+        enc = np.power(np.clip(np.maximum(rgb_lin, 0.0) / SKY_HDR_MAX, 0.0, 1.0), 1.0 / 2.4)
         rgba = np.ones((height, width, 4), dtype=np.float32)
-        rgba[:, :, :3] = np.clip(rgb_srgb, 0.0, 1.0)
-        print(f"[export_hub_glb] Sunset sky from '{env_img.name}' ({sw}x{sh} -> {width}x{height})", flush=True)
+        rgba[:, :, :3] = enc
+        print(f"[export_hub_glb] Sunset HDR sky from '{env_img.name}' ({sw}x{sh} -> {width}x{height}, p50={float(np.percentile(rgb_lin, 50)):.3f} p99={float(np.percentile(rgb_lin, 99)):.3f} max={float(rgb_lin.max()):.2f})", flush=True)
 
-    return _save_srgb_array_webp(rgba, out_path, quality=84)
+    return _save_srgb_array_webp(rgba, out_path, quality=90)
 
 
 def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path):
@@ -845,7 +867,7 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     rgb_scaled = np.clip(np.nan_to_num(dn_px[:, :, :3], nan=0.0, posinf=LM_SCALE, neginf=0.0) / LM_SCALE, 0.0, 1.0)
     rgba_srgb = np.ones((lm_size, lm_size, 4), dtype=np.float32)
     rgba_srgb[:, :, :3] = _linear_to_srgb(rgb_scaled)
-    fsize = _save_srgb_array_webp(rgba_srgb, out_path, quality=88)
+    fsize = _save_srgb_array_webp(rgba_srgb, out_path, quality=90)
 
     for nt, bnode in temp_nodes:
         try:
@@ -1108,8 +1130,17 @@ def _merge_static_group(scene, group_name, objs, lightmap_group=None):
     return [merged]
 
 
+def _is_foliage_material(mat_name):
+    lower = (mat_name or "").lower()
+    if any(tok in lower for tok in FOLIAGE_EXCLUDE_TOKENS):
+        return False
+    return any(tok in lower for tok in FOLIAGE_INCLUDE_TOKENS)
+
+
 def _simplify_materials_for_gltf(tex_max=512):
-    """Flatten Blender nodes to glTF-native Principled BSDF preserving roughness maps & clearcoat."""
+    """Flatten Blender nodes to glTF-native Principled BSDF preserving roughness maps, clearcoat & foliage lift."""
+    foliage_lift = np.array([1.72, 1.82, 1.48], dtype=np.float32)
+    foliage_lifted = 0
     resized_imgs = set()
     used_mats = {
         slot.material
@@ -1155,10 +1186,38 @@ def _simplify_materials_for_gltf(tex_max=512):
                 nt.links.remove(lk)
             nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
+        is_foliage = _is_foliage_material(mat.name)
         if bc_sock is not None and bc_sock.is_linked:
             src_node = bc_sock.links[0].from_node
             tex_node = _find_upstream_tex_image(bc_sock)
-            if src_node.type == "TEX_IMAGE" and src_node.image is not None:
+            if is_foliage and tex_node is not None and tex_node.image is not None:
+                img = tex_node.image
+                uv_scale = _extract_uv_scale(tex_node)
+                target_max = 1024 if _is_hero_image(img.name) else tex_max
+                raw_rgba = _read_image_np(img, max_dim=target_max)
+                if raw_rgba is not None:
+                    lin_rgb = _srgb_to_linear(raw_rgba[:, :, :3]) if img.colorspace_settings.name == "sRGB" else raw_rgba[:, :, :3]
+                    baked_lin = lin_rgb if src_node.type == "TEX_IMAGE" else _eval_color_chain_on_image(bc_sock, lin_rgb)
+                    baked_lin = np.clip(baked_lin * foliage_lift[None, None, :], 0.0, 1.0)
+                    out_rgba = np.ones_like(raw_rgba)
+                    out_rgba[:, :, :3] = _linear_to_srgb(baked_lin)
+                    out_rgba[:, :, 3] = raw_rgba[:, :, 3]
+                    flat_img = _make_packed_image(f"GLTF_BC_{mat.name}", out_rgba, colorspace="sRGB")
+                    resized_imgs.add(flat_img.name)
+                    new_tex = nt.nodes.new("ShaderNodeTexImage")
+                    new_tex.image = flat_img
+                    new_tex.extension = tex_node.extension
+                    if uv_scale is not None:
+                        tc = nt.nodes.new("ShaderNodeTexCoord")
+                        mp = nt.nodes.new("ShaderNodeMapping")
+                        mp.inputs["Scale"].default_value = uv_scale
+                        nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+                        nt.links.new(mp.outputs["Vector"], new_tex.inputs["Vector"])
+                    for lk in list(bc_sock.links):
+                        nt.links.remove(lk)
+                    nt.links.new(new_tex.outputs["Color"], bc_sock)
+                    foliage_lifted += 1
+            elif src_node.type == "TEX_IMAGE" and src_node.image is not None:
                 img = src_node.image
                 target_max = 1024 if _is_hero_image(img.name) else tex_max
                 if img.name not in resized_imgs:
@@ -1200,7 +1259,16 @@ def _simplify_materials_for_gltf(tex_max=512):
                     nt.links.remove(lk)
                 bc_sock.default_value = c_avg
         elif bc_sock is not None:
-            bc_sock.default_value = const_bc
+            if is_foliage:
+                bc_sock.default_value = (
+                    min(1.0, const_bc[0] * float(foliage_lift[0])),
+                    min(1.0, const_bc[1] * float(foliage_lift[1])),
+                    min(1.0, const_bc[2] * float(foliage_lift[2])),
+                    const_bc[3],
+                )
+                foliage_lifted += 1
+            else:
+                bc_sock.default_value = const_bc
 
         alpha_sock = bsdf.inputs.get("Alpha")
         if mat.name == "Mat_LeafCannabisAlpha" and bc_sock is not None and bc_sock.is_linked:
@@ -1255,7 +1323,7 @@ def _simplify_materials_for_gltf(tex_max=512):
                         gray = r_np[:, :, 0]
                         if mat.name == "Mat_HerringboneOak":
                             # Tuned oiled-oak sheen so indoor HDRI reflects like Cycles
-                            ev = np.clip(gray * 0.95, 0.16, 0.85)
+                            ev = np.clip(gray * 0.62, 0.14, 0.48)
                         else:
                             ev = _eval_scalar_chain_on_image(r_sock, gray)
                         out_r = np.ones_like(r_np)
@@ -1311,8 +1379,11 @@ def _simplify_materials_for_gltf(tex_max=512):
                     nt.links.remove(lk)
 
         if mat.name == "Mat_HerringboneOak":
-            coat_w = 0.24
-            coat_r = 0.22
+            coat_w = 0.48
+            coat_r = 0.14
+
+        if is_foliage and "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
+            rough_val = 0.46
 
         if "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
             bsdf.inputs["Roughness"].default_value = rough_val
@@ -1323,7 +1394,7 @@ def _simplify_materials_for_gltf(tex_max=512):
         if "Coat Roughness" in bsdf.inputs:
             bsdf.inputs["Coat Roughness"].default_value = coat_r
         if "Emission Strength" in bsdf.inputs:
-            bsdf.inputs["Emission Strength"].default_value = min(em_str, 4.0)
+            bsdf.inputs["Emission Strength"].default_value = min(em_str, 5.5)
         if "Emission Color" in bsdf.inputs and not em_linked and em_str > 0.0:
             bsdf.inputs["Emission Color"].default_value = em_col
 
@@ -1334,7 +1405,7 @@ def _simplify_materials_for_gltf(tex_max=512):
                 for lk in list(bsdf.inputs["Emission Color"].links):
                     nt.links.remove(lk)
 
-    print(f"[export_hub_glb] Simplified {len(used_mats)} materials for glTF ({len(resized_imgs)} textures processed)", flush=True)
+    print(f"[export_hub_glb] Simplified {len(used_mats)} materials for glTF ({len(resized_imgs)} textures processed, {foliage_lifted} foliage lifted)", flush=True)
 
 
 def _create_hub_anchors(scene):
@@ -1384,7 +1455,7 @@ def main():
 
     # 2) Render true 360° Cycles-HIP interior HDRI BEFORE flattening materials!
     room_hdr_path = os.path.join(out_dir, "hub-env-room-hdr.webp")
-    room_hdr_bytes = _render_room_interior_hdri(scene, room_hdr_path, width=1024, height=512, samples=64) if not args.skip_bake else 0
+    room_hdr_bytes = _render_room_interior_hdri(scene, room_hdr_path, width=1024, height=512, samples=96) if not args.skip_bake else 0
 
     # 3) Partition static meshes into 4 high-density lightmap groups
     dynamic_names = _collect_subtree_names(DYNAMIC_ROOT_NAMES)
@@ -1418,7 +1489,7 @@ def main():
 
     # 4) Export warm window sunset sky background map
     env_sky_path = os.path.join(out_dir, "hub-env-sunset.webp")
-    env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=512, height=256)
+    env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=1024, height=512)
 
     # 5) Dedup images, flatten materials preserving roughness & clearcoat, merge static groups & add anchors
     _deduplicate_identical_images()

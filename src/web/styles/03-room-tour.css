@@ -212,6 +212,15 @@ html.room-door-boot #view-overview .library-room-stage {
   display: none !important;
 }
 
+.hub3d-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(14, 9, 5, 0.32) 100%);
+}
+
 .hub3d-canvas-host,
 .hub3d-canvas {
   position: absolute;
@@ -219,6 +228,10 @@ html.room-door-boot #view-overview .library-room-stage {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.hub3d-canvas {
+  filter: contrast(1.14) saturate(1.22) sepia(0.05);
 }
 
 .hub3d-hotspots {

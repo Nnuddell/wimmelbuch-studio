@@ -13,8 +13,54 @@ export const HUB3D_ASSETS = Object.freeze({
   envSunset: './assets/room-hub/hub-env-sunset.webp'
 });
 
-export const HUB3D_LM_INTENSITY = 2.05;
-export const HUB3D_ROOM_HDR_MAX = 16.0;
+export const HUB3D_LM_SCALE = 6.0;
+export const HUB3D_LM_INTENSITY = HUB3D_LM_SCALE * Math.PI;
+export const HUB3D_ROOM_HDR_MAX = 24.0;
+export const HUB3D_SKY_HDR_MAX = 8.0;
+
+const LIGHTMAP_ONLY_MAPS_CHUNK = THREE.ShaderChunk.lights_fragment_maps.replace(
+  'irradiance += getIBLIrradiance( geometryNormal );',
+  '/* Cycles lightMap already contains 100% direct + indirect diffuse */'
+);
+
+function applyLightmapOnlyIblPatch(mat) {
+  if (!mat || LIGHTMAP_ONLY_MAPS_CHUNK === THREE.ShaderChunk.lights_fragment_maps) return;
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_maps>',
+      LIGHTMAP_ONLY_MAPS_CHUNK
+    );
+  };
+  mat.customProgramCacheKey = () => 'hub3d_lm_no_ibl_diff_v1';
+}
+
+const FOLIAGE_MAT_RE = /potted_plant|pachira|calathea|fern|anthurium|cannabis|leaf|leaves|foliage/i;
+const FOLIAGE_EXCL_RE = /pot|soil|dirt|bark|trunk|stem|wood|basket|pebble|vase/i;
+const SKIP_LM_MATS = new Set(['Mat_HallRunner', 'Mat_RunnerBand']);
+
+function tuneMaterialMood(mat) {
+  const name = String(mat?.name || '');
+  if (name === 'Mat_HerringboneOak') {
+    mat.clearcoat = 0.68;
+    mat.clearcoatRoughness = 0.11;
+  } else if (name === 'Mat_BankerGreenGlass') {
+    mat.color?.setRGB(0.03, 0.28, 0.10);
+    mat.emissive?.setRGB(0.04, 0.56, 0.20);
+    mat.emissiveIntensity = 0.92;
+  } else if (name === 'Mat_BriefcaseEmeraldGlow') {
+    mat.emissive?.setRGB(0.02, 0.85, 0.32);
+    mat.emissiveIntensity = 1.35;
+  } else if (name === 'Mat_ShelfLedWarm') {
+    mat.emissive?.setRGB(1.0, 0.72, 0.34);
+    mat.emissiveIntensity = 1.65;
+  } else if (name === 'Mat_LampGlow' || name === 'Mat_OpalGlass') {
+    mat.emissive?.setRGB(1.0, 0.82, 0.52);
+    mat.emissiveIntensity = 1.45;
+  } else if (name === 'Mat_BathrobeBurgundySolid') {
+    if ('sheen' in mat) mat.sheen = 0.20;
+    if ('sheenRoughness' in mat) mat.sheenRoughness = 0.78;
+  }
+}
 
 export const HUB3D_STATIONS = Object.freeze([
   Object.freeze({
@@ -193,12 +239,65 @@ function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
 
 function computeEnvMapIntensity(mat, variant) {
   const name = String(mat?.name || '');
-  if (name === 'Mat_MirrorGlass' || (Number(mat?.metalness) || 0) > 0.5) return 1.05;
-  if (name === 'Mat_HerringboneOak') return 0.95;
-  if (variant === 'dyn') return 0.72;
-  if ((Number(mat?.clearcoat) || 0) > 0.05 || (Number(mat?.roughness) || 1) < 0.35) return 0.65;
-  if (/Wall|Wallpaper|Boucle|Rug|Curtain|Runner|Knit|Sock|Bathrobe/i.test(name)) return 0.16;
-  return 0.28;
+  if (name === 'Mat_MirrorGlass' || (Number(mat?.metalness) || 0) > 0.5) return 1.25;
+  if (name === 'Mat_HerringboneOak') return 2.45;
+  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.45;
+  if (name === 'Mat_HallRunner' || name === 'Mat_RunnerBand') return 0.78;
+  if (variant === 'dyn') return 0.95;
+  if ((Number(mat?.clearcoat) || 0) > 0.05 || (Number(mat?.roughness) || 1) < 0.35) return 0.95;
+  return 0.32;
+}
+
+function createSunDustMotes(scene) {
+  const count = 55;
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const baseX = new Float32Array(count);
+  const baseY = new Float32Array(count);
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < count; i += 1) {
+    const x = -2.3 + rand() * 2.1;
+    const y = 0.55 + rand() * 1.8;
+    const z = -3.7 + rand() * 2.8;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    baseX[i] = x;
+    baseY[i] = y;
+    phases[i] = rand() * Math.PI * 2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255, 224, 152, 1)');
+  grad.addColorStop(0.45, 'rgba(255, 198, 112, 0.55)');
+  grad.addColorStop(1, 'rgba(255, 180, 88, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.PointsMaterial({
+    map: tex,
+    size: 0.015,
+    transparent: true,
+    opacity: 0.20,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'GoldenHour_DustMotes';
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, geo, phases, baseX, baseY, count };
 }
 
 export function createApartmentHub3D({
@@ -263,15 +362,17 @@ export function createApartmentHub3D({
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.74;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 0.84;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.domElement.className = 'hub3d-canvas';
   canvasHost.innerHTML = '';
   canvasHost.appendChild(renderer.domElement);
 
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x201812);
+  const dustMotes = createSunDustMotes(scene);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.08, 60);
   camera.rotation.order = 'YXZ';
 
@@ -583,9 +684,19 @@ export function createApartmentHub3D({
     const dt = Math.min(0.08, Math.max(0.001, (now - lastFrameAt) / 1000));
     lastFrameAt = now;
 
-    // Gentle living room motion: spinning vinyl platter
+    // Gentle living room motion: spinning vinyl platter & golden-hour dust motes
     if (turntablePlatter) turntablePlatter.rotation.y += dt * 1.15;
     if (turntableVinyl) turntableVinyl.rotation.y += dt * 1.15;
+    if (dustMotes && !reducedMotion) {
+      const t = now * 0.00045;
+      const arr = dustMotes.geo.attributes.position.array;
+      for (let i = 0; i < dustMotes.count; i += 1) {
+        const ph = dustMotes.phases[i];
+        arr[i * 3] = dustMotes.baseX[i] + Math.sin(t + ph) * 0.045;
+        arr[i * 3 + 1] = dustMotes.baseY[i] + Math.sin(t * 0.72 + ph * 1.3) * 0.06;
+      }
+      dustMotes.geo.attributes.position.needsUpdate = true;
+    }
 
     if (mode === 'intro') {
       updateIntro(now);
@@ -628,23 +739,11 @@ export function createApartmentHub3D({
   }
 
   function setupLights() {
-    // Minimal warm lift strictly for non-lightmapped dynamic objects & plants without washing out Cycles lightmaps
-    scene.add(new THREE.HemisphereLight(0xffcf9e, 0x2b190d, 0.09));
-    const sun = new THREE.DirectionalLight(0xff9a42, 0.52);
-    sun.position.set(-5.0, 2.8, -2.4);
-    scene.add(sun);
-
-    const hallLight = new THREE.PointLight(0xffb662, 0.38, 5.2, 2);
-    hallLight.position.set(0.0, 2.25, 1.15);
-    scene.add(hallLight);
-
-    const briefcaseGlow = new THREE.PointLight(0x28ff86, 0.85, 2.2, 2);
-    briefcaseGlow.position.set(-1.02, 0.28, 0.36);
-    scene.add(briefcaseGlow);
-
-    const shelfGlow = new THREE.PointLight(0xffb454, 0.65, 4.0, 2);
-    shelfGlow.position.set(0.0, 1.85, -4.45);
-    scene.add(shelfGlow);
+    // Living room & hallway are 100% Cycles-lightmapped + 360° Interior HDRI (zero unshadowed lights).
+    // Only a tiny localized stairwell bulb outside the closed front door illuminates the dynamic door exterior.
+    const stairwellFill = new THREE.PointLight(0xffbe74, 0.65, 2.2, 2);
+    stairwellFill.position.set(0.0, 2.02, 3.28);
+    scene.add(stairwellFill);
   }
 
   function bindUi() {
@@ -705,7 +804,7 @@ export function createApartmentHub3D({
     loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnHero, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
     loadTextureAsync(texLoader, HUB3D_ASSETS.lmFurnProps, { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
     loadHdrWebpEnvTexture(HUB3D_ASSETS.envRoomHdr, HUB3D_ROOM_HDR_MAX),
-    loadTextureAsync(texLoader, HUB3D_ASSETS.envSunset, { flipY: true, colorSpace: THREE.SRGBColorSpace })
+    loadHdrWebpEnvTexture(HUB3D_ASSETS.envSunset, HUB3D_SKY_HDR_MAX)
   ])
     .then(([gltf, lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]) => {
       if (disposed) return;
@@ -716,11 +815,11 @@ export function createApartmentHub3D({
       scene.environment = envMap;
       if (scene.environmentRotation) scene.environmentRotation.y = 0;
 
-      // Rich sunset sky stays strictly as window backdrop outside
+      // Rich HDR sunset sky stays strictly as window backdrop outside (twilight blue-violet clouds + golden horizon crack)
       envSkyTex.mapping = THREE.EquirectangularReflectionMapping;
       scene.background = envSkyTex;
-      scene.backgroundIntensity = 0.56;
-      if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(-129);
+      scene.backgroundIntensity = 0.26;
+      if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(129);
 
       const lmMap = {
         arch_main: lmArchMain,
@@ -758,11 +857,16 @@ export function createApartmentHub3D({
               mat = origMat.clone();
             }
             mat.userData.hub3dAssigned = variant;
-            if (variant !== 'dyn' && lmTex) {
+            const skipLm = SKIP_LM_MATS.has(String(mat.name || ''));
+            if (variant !== 'dyn' && lmTex && !skipLm) {
               mat.lightMap = lmTex;
               mat.lightMapIntensity = HUB3D_LM_INTENSITY;
+              applyLightmapOnlyIblPatch(mat);
+            } else {
+              mat.lightMap = null;
             }
-            mat.envMapIntensity = computeEnvMapIntensity(mat, variant);
+            tuneMaterialMood(mat);
+            mat.envMapIntensity = computeEnvMapIntensity(mat, skipLm ? 'dyn' : variant);
             mat.needsUpdate = true;
             matVariants.set(key, mat);
           }
