@@ -529,7 +529,7 @@ export function createApartmentHub3D({
     activeStation = 'hub';
     hideSkipHint();
     setDoorPose(98, 0);
-    if (heroMug) heroMug.visible = false;
+    resetHeroMug();
     hubOrigin = getWorldPos('Anchor_Cam_Hub', hubOrigin);
     const lookTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
     const pose = makePose(hubOrigin, lookTgt);
@@ -595,7 +595,7 @@ export function createApartmentHub3D({
     travelTargetStation = st.id;
     activeStation = st.id;
     mode = 'travel';
-    if (heroMug) heroMug.visible = false;
+    resetHeroMug();
     setDoorPose(98, 0);
     updateUiChrome();
   }
@@ -658,41 +658,23 @@ export function createApartmentHub3D({
 
   function updateIntro(now) {
     const tSec = (now - introStartAt) / 1000;
-    const totalSec = 15.0;
+    const totalSec = 11.4;
     if (tSec >= totalSec) {
       enterHubImmediate();
       return;
     }
-    // 1) Door handle press & swing open (0.0 -> 2.65s)
-    const hDeg = tSec < 0.35 ? 0 : tSec < 0.8 ? -28 * easeOutCubic((tSec - 0.35) / 0.45) : tSec < 1.3 ? -28 * (1 - (tSec - 0.8) / 0.5) : 0;
-    const dDeg = tSec < 0.55 ? 0 : tSec < 2.65 ? 98 * easeInOutCubic((tSec - 0.55) / 2.1) : 98;
+    // 1) Door handle press & smooth swing open (0.30 -> 2.45s)
+    const hDeg = tSec < 0.3 ? 0 : tSec < 0.7 ? -28 * easeOutCubic((tSec - 0.3) / 0.4) : tSec < 1.15 ? -28 * (1 - (tSec - 0.7) / 0.45) : 0;
+    const dDeg = tSec < 0.5 ? 0 : tSec < 2.45 ? 98 * easeInOutCubic((tSec - 0.5) / 1.95) : 98;
     setDoorPose(dDeg, hDeg);
 
-    // 2) Slow, continuous Catmull-Rom walkthrough from door through hallway & coffee bar into hub center
-    const moveT = tSec < 1.2 ? 0 : easeInOutCubic(clamp((tSec - 1.2) / 12.8, 0, 1));
+    // 2) Calm straight walk through the hallway and slightly into the living room (no coffee detour)
+    const moveT = tSec < 1.1 ? 0 : easeInOutCubic(clamp((tSec - 1.1) / 9.8, 0, 1));
     if (introSpline && introTargetSpline) {
       const pos = introSpline.getPoint(moveT);
       const tgt = introTargetSpline.getPoint(moveT);
       camera.position.copy(pos);
       camera.lookAt(tgt);
-    }
-
-    // 3) First-person coffee mug pickup near bar (8.4 -> 10.6s)
-    if (heroMug && heroMugBasePos) {
-      if (tSec < 8.4) {
-        resetHeroMug();
-      } else if (tSec < 10.6) {
-        const p = easeInOutCubic((tSec - 8.4) / 2.2);
-        heroMug.visible = true;
-        heroMug.position.set(
-          heroMugBasePos.x - p * 0.85,
-          heroMugBasePos.y + Math.sin(p * Math.PI) * 0.22 - p * 0.36,
-          heroMugBasePos.z + p * 0.14
-        );
-        heroMug.rotation.y = p * 0.42;
-      } else {
-        heroMug.visible = false;
-      }
     }
   }
 
@@ -940,10 +922,23 @@ export function createApartmentHub3D({
         obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
       });
 
-      const wpNames = ['Anchor_Cam_Door', 'Anchor_Cam_Hall1', 'Anchor_Cam_Hall2', 'Anchor_Cam_BarApproach', 'Anchor_Cam_Hub'];
-      const wpPoints = wpNames.map((n) => getWorldPos(n, new THREE.Vector3(0, 1.24, 0)));
+      const doorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
+      const doorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
+      const hubPos = getWorldPos('Anchor_Cam_Hub', new THREE.Vector3(0.12, 1.28, -1.98));
+      const hubTgt = getWorldPos('Anchor_Cam_Hub_Target', new THREE.Vector3(0, 1.22, -4.97));
+      const wpPoints = [
+        doorPos,
+        new THREE.Vector3(0.10, 1.25, 1.80),
+        new THREE.Vector3(0.02, 1.26, 0.15),
+        hubPos
+      ];
+      introTargets = [
+        doorTgt,
+        new THREE.Vector3(-0.14, 1.16, 0.10),
+        new THREE.Vector3(0.16, 1.20, -2.20),
+        hubTgt
+      ];
       introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
-      introTargets = wpNames.map((n) => getWorldPos(`${n}_Target`, new THREE.Vector3(0, 1.2, -4.9)));
       introTargetSpline = new THREE.CatmullRomCurve3(introTargets, false, 'centripetal', 0.45);
 
       // Pose camera right outside closed apartment door
