@@ -338,7 +338,7 @@
       "variantTag": "Ödland-Bürokratie-Look",
       "difficulty": 3,
       "difficultyLabel": "★★★☆☆ Bunker-Bürokratie",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt vor eine bei 99 % klemmende Bunker-Zahnradtür gespuckt: Im aufgeschnittenen Schaltertrakt 404 pennt der Stempel-Beamte mitten im Aufruhr, draußen liefern sich Stachel-Raider, eine Riesen-Maulwurfsratte und ein Skorpion Dauer-Chaos, an der Tankstelle steht eine stromlose Powerrüstung ohne Fusionskern, am Grillplatz hacken zwei olivgrüne Metzger-Riesen drauf los, im Chrom-Diner eskaliert die Kneipenschlägerei, und am Kronkorken-Basar zerfetzt eine gehörnte Bestie die Markise.",
+      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt vor eine bei 99 % klemmende Bunker-Zahnradtür gespuckt: Im aufgeschnittenen Schaltertrakt 404 pennt der Stempel-Beamte mitten im bewaffneten Aufruhr, draußen liefern sich Stachel-Raider mit Schrotflinten, Rohrgewehren und Laserwaffen, eine blutrünstige Riesen-Maulwurfsratte und ein Skorpion Dauer-Chaos, an der Tankstelle steht eine stromlose Powerrüstung samt abgelegter Minigun, am Grillplatz hacken zwei olivgrüne Metzger-Riesen unter vollen Fleischhaken drauf los, im Chrom-Diner eskaliert die blutige Kneipenschlägerei, und am Kronkorken-Basar zerfetzt eine gehörnte Bestie mit blutigen Klauen die Markise.",
       "image": "assets/scenes/02-atom-oedland-bunker-buerokratie/scene.png",
       "thumb": "assets/scenes/02-atom-oedland-bunker-buerokratie/thumb.webp",
       "tiles": {
@@ -437,7 +437,7 @@
           "radius": 0.038,
           "rx": 0.038,
           "ry": 0.038,
-          "hint": "Unten rechts-Mitte am Kronkorken-Basar brüllt eine riesige gehörnte Krallen-Bestie und zerfetzt die rot-weiß gestreifte Markise — direkt über dem völlig schmerzfreien Straßenmusiker."
+          "hint": "Unten rechts-Mitte am Kronkorken-Basar brüllt eine riesige gehörnte Krallen-Bestie und zerfetzt mit blutigen Klauen die rot-weiß gestreifte Markise — direkt über dem völlig schmerzfreien Straßenmusiker."
         },
         {
           "id": "nord-krieger",
@@ -511,7 +511,7 @@
           "radius": 0.04,
           "rx": 0.04,
           "ry": 0.032,
-          "hint": "Unten links im offenen Grillunterstand schwingen zwei grimmige olivgrüne Riesen in rot bespritzten Metzgerschürzen Hackbeil & Zange über einem lodernden Motorblock-Grill."
+          "hint": "Unten links im offenen Grillunterstand schwingen zwei grimmige olivgrüne Riesen in blutgetränkten Metzgerschürzen Hackbeil & Zange unter vollen Fleischhaken und neben einer angelehnten Stahl-Minigun über einem lodernden Motorblock-Grill."
         },
         {
           "id": "zweikoepfige-kuh",
@@ -535,7 +535,7 @@
           "radius": 0.026,
           "rx": 0.026,
           "ry": 0.026,
-          "hint": "Hinter der Außentheke des verchromten Diners unten rechts mixt ein cooler, vernarbter Barkeeper mit roter Fliege & Sonnenbrille — bewaffnet mit Alu-Schläger — mitten in der Schlägerei."
+          "hint": "Hinter der Außentheke des verchromten Diners unten rechts mixt ein cooler, vernarbter Barkeeper mit roter Fliege & Sonnenbrille — bewaffnet mit abgesägter Schrotflinte und blutigem Bowie-Messer im Tresen — mitten in einer blutigen Kneipenschlägerei."
         },
         {
           "id": "riesenkakerlake-kronkorken",
@@ -880,7 +880,7 @@
       "variantTag": "Monster-Trainer & Fabrik-Inspektor-Look",
       "difficulty": 4,
       "difficultyLabel": "★★★★☆ Stufe 3 · Eskalation",
-      "story": "Oben strahlt die perfekte Arena-Fassade mit Heilzentrum, VIP-Loge und 99-%-Anzeigetafel — doch unterhalb der Stadtmauer brennt endgültig die Sicherung durch: Im roten Samt-Whirlpool herrscht verschämtes Herzchen-Chaos, ein aufgepumptes Mini-Monster zerlegt per Mega-Bonbons einen fünfmal größeren Drachen, am Fließband brüllt der Vorarbeiter müde Plüsch-Arbeiter zusammen, im Metzger-Schuppen spritzt der tiefrote Beerensaft, ein wütender Bär jagt seinen Trainer mit einem Farb-Blaster — und ein Wildwest-Outlaw versucht tatsächlich, ein Elektro-Monster per Lasso einzufangen.",
+      "story": "Oben strahlt die perfekte Arena-Fassade mit Heilzentrum, VIP-Loge und 99-%-Anzeigetafel — doch unterhalb der Stadtmauer brennt endgültig die Sicherung durch: Im roten Samt-Whirlpool herrscht verschämtes Herzchen-Chaos, ein aufgepumptes Mini-Monster zerlegt per Mega-Bonbons einen fünfmal größeren Drachen, am Fließband montieren übermüdete Plüsch-Arbeiter echte Sturmgewehre, im Metzger-Schuppen spritzt echtes tiefrotes Blut über Hackblock und Fleischerbeil, ein wütender Bär jagt seinen Trainer mit einer feuernden Stahl-Minigun — und ein Wildwest-Outlaw versucht tatsächlich, ein Elektro-Monster per Lasso einzufangen.",
       "image": "assets/scenes/04-taschenmonster-arena-zucht-skandal/scene.png",
       "thumb": "assets/scenes/04-taschenmonster-arena-zucht-skandal/thumb.webp",
       "tiles": {
@@ -1003,7 +1003,7 @@
           "radius": 0.040,
           "rx": 0.040,
           "ry": 0.036,
-          "hint": "Mitten auf dem Sand-Kampffeld des Stadions schickt ein absurd muskelbepackter kleiner rosa Plüsch-Kämpfer einen fünfmal größeren orangenen Drachen mit fliegenden Zähnen auf die Bretter!"
+          "hint": "Mitten auf dem Sand-Kampffeld des Stadions schickt ein absurd muskelbepackter kleiner rosa Plüsch-Kämpfer einen fünfmal größeren orangenen Drachen mit blutigen Bandagen, fliegenden Zähnen und Blutspritzern im Sand auf die Bretter!"
         },
         {
           "id": "doping-dealer",
@@ -1029,11 +1029,11 @@
           "radius": 0.040,
           "rx": 0.040,
           "ry": 0.040,
-          "hint": "In der offenen Werkhalle unten Mitte brüllt ein hochroter Vorarbeiter per rotem Megafon völlig übermüdete Plüsch-Arbeiter an den beiden Fang-Kapsel-Förderbändern an."
+          "hint": "In der offenen Werkhalle unten Mitte brüllt ein hochroter Vorarbeiter per rotem Megafon völlig übermüdete Plüsch-Arbeiter an, die am Förderband Fang-Kapseln, Sturmgewehre, Granaten und Munition zusammenschrauben."
         },
         {
           "id": "metzger-schuppen",
-          "label": "Beerensaft-Metzger-Schuppen",
+          "label": "Blutiger Metzger-Schuppen",
           "markerColor": "#991B1B",
           "tier": "gag",
           "x": 0.868,
@@ -1041,7 +1041,7 @@
           "radius": 0.040,
           "rx": 0.040,
           "ry": 0.040,
-          "hint": "Im offenen Wellblech-Schuppen rechts hackt ein grimmiger Koch mit Riesen-Beil neben Spritzern tiefroten Beerensafts, einem Wurstkessel und einem zitternden Schäfchen!"
+          "hint": "Im offenen Wellblech-Schuppen rechts hackt ein grimmiger Metzger mit blutigem Fleischerbeil rohe Fleischstücke neben tiefroten Blutlachen, vollen Bluteimern, Fleischerhaken, Schädel, Wurstkessel und einem panisch zitternden Schäfchen!"
         },
         {
           "id": "heilzentrum-chaos",
@@ -1053,7 +1053,7 @@
           "radius": 0.040,
           "rx": 0.040,
           "ry": 0.040,
-          "hint": "Im aufgeschnittenen Heilzentrum links stapeln sich bandagierte Plüsch-Patienten auf dem Behandlungstisch — direkt über der qualmenden 99-%-Heilmaschine!"
+          "hint": "Im aufgeschnittenen Heilzentrum links stapeln sich Plüsch-Patienten mit blutdurchtränkten Bandagen über großen Blutlachen auf den weißen Fliesen — direkt hinter der qualmenden 99-%-Heilmaschine!"
         },
         {
           "id": "wettbuero-skandal",
@@ -1069,7 +1069,7 @@
         },
         {
           "id": "monster-aufstand",
-          "label": "Monster-Aufstand mit Farb-Blaster",
+          "label": "Monster-Aufstand mit Minigun",
           "markerColor": "#F97316",
           "tier": "gag",
           "x": 0.656,
@@ -1077,7 +1077,7 @@
           "radius": 0.040,
           "rx": 0.040,
           "ry": 0.038,
-          "hint": "Im Beton-Fabrikhof unten rechts jagt ein wütender orangefarbener Plüsch-Bär seinen flüchtenden Trainer mit einem riesigen bunten Spielzeug-Farb-Blaster!"
+          "hint": "Im Beton-Fabrikhof unten rechts jagt ein stockwütender orangefarbener Plüsch-Bär seinen flüchtenden Trainer mit einer riesigen, feuernden 6-läufigen Stahl-Minigun samt Patronengurt, Hülsen und Blutlachen!"
         },
         {
           "id": "fangball-schwarzmarkt",
