@@ -1413,6 +1413,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "06-wildwest-saloon-zugueberfall",
+      "chapter": 6,
+      "title": "Wildwest-Saloon & Zugüberfall",
+      "world": "Western-Mainstreet & Canyon-Trestle",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Outlaw-Bademantel & Messing-Dampflok-Look",
+      "difficulty": 4,
+      "difficultyLabel": "★★★★☆ Stufe 3 · Canyon-Express",
+      "story": "Im staubigen Western-Städtchen am roten Monument-Canyon fliegt alles gleichzeitig in die Luft: Im riesigen aufgeschnittenen Saloon eskaliert eine Schießerei neben einem stoisch Karten spielenden Hexer, oben genießt ein Outlaw das Deluxe-Bad für 50¢ und nebenan flüchtet ein Liebhaber im roten Po-Klappen-Einteiler vorm Ehemann mit Schrotflinte. Draußen wird der Falschspieler geteert und gefedert auf dem Esel durch die Mainstreet gejagt, ein Pferd stolpert über einen Kieselstein, ein blutbespritzter Zahnarzt zieht mit Eisenzange, im Canyon-Fluss steckt schon wieder die geklaute Poolleiter — und auf der hohen Holz-Trestle-Brücke sprengen Banditen den Gold-Tresorwagen samt 1.-Klasse-Speisewagen.",
+      "image": "assets/scenes/06-wildwest-saloon-zugueberfall/scene.png",
+      "thumb": "assets/scenes/06-wildwest-saloon-zugueberfall/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-0-0.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-0-1.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-0-2.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-0-3.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-1-0.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-1-1.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-1-2.webp",
+          "assets/scenes/06-wildwest-saloon-zugueberfall/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-niemand.png",
+          "variantNote": "Burgunderroter Bademantel mit Schachbrett-Ärmeln, staubiger brauner Leder-Cowboyhut, rotes Bandana & schiefer goldener Sheriff-Stern",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.518,
+          "y": 0.149,
+          "radius": 0.032,
+          "rx": 0.018,
+          "ry": 0.032,
+          "hint": "Oben am hölzernen Bahnsteig des Western-Bahnhofs wartet er tiefenentspannt mit Kaffee, Sonnenbrille, Cowboyhut, rotem Bandana und schiefem Sheriff-Stern halb hinter den Postkisten."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-thermos.png",
+          "variantNote": "Gelbe !-Kanne mit lila-cyan Pixel-Glitch-Riss, braunem Leder-Holster-Gürtel & winzigem Cowboyhut-Deckel",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.082,
+          "y": 0.360,
+          "radius": 0.022,
+          "rx": 0.015,
+          "ry": 0.022,
+          "hint": "Auf der Holzveranda des Sheriff-Büros oben links steht die kleine gelbe Kanne mit Mini-Cowboyhut und Leder-Holster halb hinter dem linken Pfosten unter dem 1500$-Steckbrief."
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-lootbox.png",
+          "variantNote": "Goldene Messing-Tresortruhe mit Nieten, zwei weißen ?-Symbolen, leuchtenden Goldbarren & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.891,
+          "y": 0.827,
+          "radius": 0.027,
+          "rx": 0.026,
+          "ry": 0.027,
+          "hint": "Ganz unten rechts am Eingang der offenen Goldmine glitzert die goldene ?-Truhe voller Goldbarren mit gestochen scharfem 99,99-€-Preisschild direkt hinter dem linken Stützbalken neben den Loren-Schienen!",
+          "lootTrophy": {
+            "id": "ehren-bohnen",
+            "name": "Dose Ehren-Bohnen (+500 % Ehre)",
+            "rarity": "Legendär (blähend)",
+            "emoji": "🥫",
+            "flavor": "Einmal laut ‚Howdy!‘ rufen gleicht damit sofort drei Zugüberfälle aus."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-navibot.png",
+          "variantNote": "Polierte Messing-Telegrafen-Drohne mit zwinkerndem 404-Visier, braunem Sheriff-Cowboyhut & grauer Lok-Dampfwolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.875,
+          "y": 0.103,
+          "radius": 0.029,
+          "rx": 0.023,
+          "ry": 0.029,
+          "hint": "Ganz oben rechts schwebt die Messing-Drohne mit 404-Visier und Cowboyhut auf einer kleinen Lok-Dampfwolke direkt über dem steinernen Canyon-Tunnelportal."
+        },
+        {
+          "id": "deluxe-bad",
+          "label": "Zimmer 1: Deluxe-Bad (50¢)",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.147,
+          "y": 0.491,
+          "radius": 0.039,
+          "rx": 0.039,
+          "ry": 0.035,
+          "hint": "Im oberen linken Zimmer des Saloons genießt ein erröteter Outlaw mit Cowboyhut samt kichernder Saloon-Dame und Quietscheente das schaumige Kupfer-Deluxe-Bad für 50¢!"
+        },
+        {
+          "id": "hexer-kartenspiel",
+          "label": "Hexer-Kartenspiel (Crossover)",
+          "markerColor": "#0891B2",
+          "tier": "micro",
+          "x": 0.384,
+          "y": 0.675,
+          "radius": 0.026,
+          "rx": 0.022,
+          "ry": 0.026,
+          "hint": "Such auf der kleinen überdachten Seiten-Veranda rechts vom Saloon: Ein stoisch genervter weißhaariger Monsterjäger mit zwei Schwertern auf dem Rücken spielt seelenruhig Karten mitten im Kugelhagel!"
+        },
+        {
+          "id": "poker-falschspieler",
+          "label": "Poker: 5 Pik-Asse (Bonus 1)",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.256,
+          "y": 0.689,
+          "radius": 0.039,
+          "rx": 0.039,
+          "ry": 0.037,
+          "hint": "Im rechten Erdgeschoss des Saloons springen vier schießwütige Cowboys am runden grünen Filztisch auf und starren entsetzt auf fünf identische Pik-Asse — die Kartenspur führt nach draußen!"
+        },
+        {
+          "id": "teer-und-federn",
+          "requiresTargetId": "poker-falschspieler",
+          "lockedLabel": "🔗 Bonus-Kette: Flucht des Falschspielers",
+          "label": "Geteert & gefedert auf Esel",
+          "markerColor": "#9333EA",
+          "tier": "gag",
+          "x": 0.285,
+          "y": 0.884,
+          "radius": 0.038,
+          "rx": 0.032,
+          "ry": 0.038,
+          "hint": "Auf der staubigen Mainstreet vor dem Saloon flieht der erwischte Falschspieler pechschwarz geteert, weiß gefedert und mit aufgeklebten Pik-Assen auf einem bockenden grauen Esel!"
+        },
+        {
+          "id": "po-klappen-flucht",
+          "label": "Zimmer 2: Po-Klappen-Flucht",
+          "markerColor": "#F97316",
+          "tier": "gag",
+          "x": 0.363,
+          "y": 0.547,
+          "radius": 0.033,
+          "rx": 0.033,
+          "ry": 0.029,
+          "hint": "Am oberen rechten Balkon des Saloons klettert ein panischer Liebhaber im roten Einteiler mit aufgeknöpfter Po-Klappe, Herzchen-Boxershorts und Stiefel zwischen den Zähnen vor der Schrotflinte davon!"
+        },
+        {
+          "id": "saloon-schiesserei",
+          "label": "Saloon-Schießerei & Wirt",
+          "markerColor": "#991B1B",
+          "tier": "gag",
+          "x": 0.127,
+          "y": 0.711,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.039,
+          "hint": "Im linken Erdgeschoss des Saloons fliegen Stühle, Funken und satte Blutspritzer über die Bar, während der Wirt mit Schrotflinte hinter der Theke lauert und ein Cowboy direkt neben dem Schnarch-Gast ballert."
+        },
+        {
+          "id": "pferd-kieselstein",
+          "label": "Pferd-Kieselstein-Salto",
+          "markerColor": "#92400E",
+          "tier": "gag",
+          "x": 0.746,
+          "y": 0.594,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.032,
+          "hint": "Rechts neben der hölzernen Fluss-Kutschenbrücke stolpert ein stolzes braunes Pferd dramatisch über einen winzigen Kieselstein (!) und schleudert seinen Reiter im hohen Salto auf den Saguaro-Kaktus zu!"
+        },
+        {
+          "id": "klon-rausch",
+          "label": "Whisky-Klon-Rausch (5×)",
+          "markerColor": "#D97706",
+          "tier": "gag",
+          "x": 0.105,
+          "y": 0.899,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.033,
+          "hint": "Unten links vor der Saloon-Veranda torkeln fünf völlig betrunkene Gäste — inklusive Wirtin und Opa — und tragen alle denselben schiefen weißen Cowboyhut samt riesigem schwarzem Zwirbel-Schnauzbart!"
+        },
+        {
+          "id": "outlaw-plan-camp",
+          "label": "Outlaw-Plan & Grizzly-Camp",
+          "markerColor": "#15803D",
+          "tier": "gag",
+          "x": 0.880,
+          "y": 0.492,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.033,
+          "hint": "Auf dem roten Canyon-Plateau rechts neben dem Prunk-Samtzelt zeigt der Banden-Boss im Zylinder stolz auf seine Palmen-Insel-Karte — während drei Banditen genervt die Augen verdrehen!"
+        },
+        {
+          "id": "zahnarzt-barbier",
+          "label": "Blut-Zahnarzt & 99,99-€-Öl",
+          "markerColor": "#E11D48",
+          "tier": "gag",
+          "x": 0.424,
+          "y": 0.409,
+          "radius": 0.036,
+          "rx": 0.036,
+          "ry": 0.035,
+          "hint": "Auf der offenen Barbier-Veranda oben Mitte zieht ein blutbespritzter Zahnarzt mit riesiger Eisenzange einem strampelnden Outlaw den Zahn — direkt neben dem rot-weißen Pfosten und dem 99,99-€-Schlangenöl!"
+        },
+        {
+          "id": "waschbaer-bandit",
+          "label": "Waschbär-Bandit (Micro)",
+          "markerColor": "#B45309",
+          "tier": "micro",
+          "x": 0.777,
+          "y": 0.888,
+          "radius": 0.022,
+          "rx": 0.020,
+          "ry": 0.022,
+          "hint": "Such ganz unten rechts am trockenen Holz-Verladesteg der Goldmine: Ein winziger Waschbär-Bandit mit schwarzer Augenmaske und Mini-Cowboyhut drückt frech einen geklauten Goldbarren an sich!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "saloon-schiesserei",
+            "speakerName": "Genervter Saloon-Wirt",
+            "role": "Saloon-Krise",
+            "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/speaker-bartender.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "exasperated, booming, comically desperate German Wild West saloon bartender throwing his hands up in disbelief",
+            "text": "Bei tausend verrosteten Hufeisen! Drinnen fliegen fünf Pik-Asse durch die Kugel-Löcher, draußen haben sie den Falschspieler geteert und gefedert — und auf der Brücke sprengen die Banditen schon wieder meinen Whisky-Zug!",
+            "ttsText": "Bei tausend verrosteten Hufeisen! <short pause> Drinnen fliegen fünf Pik-Asse durch die Kugel-Löcher, draußen haben sie den Falschspieler geteert und gefedert — und auf der Brücke sprengen die Banditen schon wieder meinen Whisky-Zug!"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HOWDY! HÖR ZU! Willkommen im hundertprozentig friedlichen Wilden Westen! Tipp: Einmal höflich grüßen bringt sofort Plus-Fünfhundert-Prozent Ehre — und für schnuckelige 99,99 € gibt’s an der Goldmine unsere streng limitierte Tresor-Lootbox!",
+            "ttsText": "HOWDY! HÖR ZU! <short pause> Willkommen im hundertprozentig friedlichen Wilden Westen! <short pause> Tipp: Einmal höflich grüßen bringt sofort Plus-Fünfhundert-Prozent Ehre — und für schnuckelige neunundneunzig Euro neunundneunzig gibt es an der Goldmine unsere streng limitierte Tresor-Lootbox!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Ein Pferd stolpert über einen Kieselstein, ein weißhaariger Schwertkämpfer spielt mitten im Kugelhagel Karten, und im Canyon-Fluss steckt schon wieder diese verfluchte Poolleiter. Ich warte einfach hier mit meinem Kaffee auf den nächsten Zug.",
+            "ttsText": "Ein Pferd stolpert über einen Kieselstein, ein weißhaariger Schwertkämpfer spielt mitten im Kugelhagel Karten, und im Canyon-Fluss steckt schon wieder diese verfluchte Poolleiter. <short pause> Ich warte einfach hier mit meinem Kaffee auf den nächsten Zug."
+          }
+        ]
+      }
     }
   ]
 }
