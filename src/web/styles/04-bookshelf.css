@@ -367,7 +367,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
   align-items: flex-end;
   justify-content: flex-start;
   gap: 0;
-  padding: 12px clamp(8px, 1.2vw, 14px) 0;
+  padding: 14px clamp(8px, 1.2vw, 14px) 0;
   background: linear-gradient(180deg, rgba(255, 204, 120, 0.14) 0%, rgba(255, 198, 110, 0.04) 44%, rgba(16, 9, 4, 0.24) 100%);
   overflow-x: auto;
   overflow-y: visible;
@@ -377,7 +377,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
 #view-overview.is-cover-locked .shelf-bay {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 11px clamp(8px, 1.1vw, 14px) 0;
+  padding: 13px clamp(8px, 1.1vw, 14px) 0;
 }
 
 .shelf-bay.is-empty-bay {
@@ -459,7 +459,11 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
     0 0 0 1.5px var(--apt-brass-bright, #ecd08e),
     0 0 18px rgba(236, 208, 142, 0.48);
   z-index: 8;
-  outline: none;
+}
+
+.book-spine:focus-visible {
+  outline: 2px solid var(--apt-brass-bright, #ecd08e);
+  outline-offset: 2px;
 }
 
 .book-spine.is-active {
@@ -742,7 +746,7 @@ body.is-dev-channel #view-overview:not(.is-cover-locked) .library-wrap {
 
 .book-spine-ribbon {
   position: absolute;
-  top: -10px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 4px;

@@ -345,11 +345,17 @@
 
   .shelf-bay {
     min-height: 0;
-    padding: 12px 6px 0;
+    padding: 15px 6px 0;
   }
 
   #view-overview.is-cover-locked .shelf-bay {
-    padding: 11px 6px 0;
+    padding: 14px 6px 0;
+  }
+
+  .book-spine-ribbon {
+    top: -7px;
+    font-size: 0.37rem;
+    padding: 1px 4.5px;
   }
 
   .shelf-tier.has-mural .book-spine {
@@ -392,9 +398,10 @@
 
   .book-spine-title,
   .book-spine.has-mural .book-spine-title {
-    font-size: 0.35rem;
-    line-height: 1.0;
-    padding: 2px 1px;
+    font-size: 0.45rem;
+    line-height: 1.05;
+    letter-spacing: 0.015em;
+    padding: 2.5px 1.5px;
   }
 
   .book-spine-lock-svg {
@@ -451,6 +458,21 @@
    Issue #9: Mobile Landscape (844x390), Settings-Scroll & Touch-Targets
    ============================================================================ */
 @media (max-height: 500px) {
+  .toast-container,
+  body.in-search-view .toast-container {
+    top: max(10px, calc(env(safe-area-inset-top, 0px) + 8px));
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(460px, calc(100vw - 24px));
+    align-items: center;
+  }
+
+  body.is-dev-channel .toast-container,
+  body.is-dev-channel.in-search-view .toast-container {
+    top: calc(env(safe-area-inset-top, 0px) + 34px);
+  }
+
   .bookshelf-crown .settings-popover,
   .settings-popover {
     position: fixed;
@@ -646,13 +668,11 @@
   }
 }
 
-@media (pointer: coarse) {
-  .book-nav-arrow {
-    display: none;
-  }
-
+@media (pointer: coarse), (max-width: 920px) {
   .book-back-btn,
   #btn-book-play-scene,
+  #btn-book-start-resume,
+  #btn-book-browse-worlds,
   #btn-close-settings,
   .intro-comic-skip,
   .intro-comic-mini-btn,
@@ -665,12 +685,33 @@
   }
 
   .book-page-dot {
-    min-width: 30px;
-    min-height: 32px;
+    min-width: 40px;
+    min-height: 40px;
+    height: 40px;
   }
 
   .ctrl-btn {
     min-width: 42px;
     min-height: 42px;
+  }
+}
+
+@media (pointer: coarse) {
+  .book-nav-arrow {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .book-page-dot {
+    min-width: 40px;
+    min-height: 28px;
+    height: 28px;
+  }
+
+  .book-page-dot::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
   }
 }
