@@ -185,11 +185,12 @@
           "label": "Verstopfte Warp-Röhre",
           "markerColor": "#16A34A",
           "tier": "gag",
-          "x": 0.268,
-          "y": 0.701,
-          "radius": 0.034,
-          "rx": 0.032,
-          "ry": 0.034,
+          "x": 0.266,
+          "y": 0.723,
+          "radius": 0.048,
+          "rx": 0.048,
+          "ry": 0.041,
+          "rot": 22,
           "hint": "Links neben dem Dorf-Schwarzmarkt klemmt ein orangefarbenes Kart kopfüber rauchend in einer grünen Warp-Röhre — zwei Mechaniker ziehen verzweifelt!"
         },
         {
