@@ -71,6 +71,8 @@ DYNAMIC_ROOT_NAMES = (
     "Door_Pivot",
     "Door_Handle_Pivot",
     "Coffee_Mug_Hero_Root",
+    "Vitrine_DoorL_Pivot",
+    "Vitrine_DoorR_Pivot",
 )
 
 DYNAMIC_LEAF_NAMES = {
@@ -97,6 +99,7 @@ SKIP_LM_NAME_TOKENS = (
 ARCH_MAIN_PREFIXES = ("Wall_", "Floor_", "Ceiling_", "Curtain_Near", "Curtain_Far")
 FURN_HERO_PREFIXES = (
     "Shelf_",
+    "Vitrine_",
     "Chair_",
     "Ottoman_",
     "Lounge_Rug",
@@ -119,6 +122,7 @@ HUB_CAMERA_ANCHORS = [
     ("Anchor_Cam_BarApproach", (1.05, 0.52, 1.22), (2.32, 1.05, 1.02)),
     ("Anchor_Cam_Hub", (0.00, 0.50, 1.28), (0.00, 4.97, 1.22)),
     ("Anchor_Cam_Shelf", (0.00, 2.42, 1.22), (0.00, 4.97, 1.15)),
+    ("Anchor_Cam_Vitrine", (-1.44, 1.92, 1.18), (-1.52, 0.255, 1.14)),
     ("Anchor_Cam_Chair", (-1.28, 2.86, 0.85), (0.20, 1.20, 0.42)),
     ("Anchor_Cam_Desk", (1.18, 3.68, 1.26), (2.55, 3.88, 1.18)),
     ("Anchor_Cam_Bar", (0.92, 1.38, 1.24), (2.50, 1.36, 1.12)),
@@ -126,12 +130,17 @@ HUB_CAMERA_ANCHORS = [
 
 HUB_POINT_ANCHORS = [
     ("Anchor_Hotspot_Shelf", (0.00, 4.78, 1.72)),
+    ("Anchor_Hotspot_Vitrine", (-1.52, 0.50, 1.56)),
     ("Anchor_Hotspot_Desk", (2.35, 3.88, 1.46)),
     ("Anchor_Hotspot_Bar", (2.24, 1.36, 1.30)),
     ("Anchor_Hotspot_Door", (0.00, -2.26, 1.32)),
     ("Anchor_Shelf_Tier0", (-0.74, 4.97, 1.502)),
     ("Anchor_Shelf_Tier1", (-0.74, 4.97, 0.882)),
     ("Anchor_Shelf_Tier2", (-0.74, 4.97, 0.262)),
+    ("Anchor_Vitrine_Tier0", (-1.52, 0.255, 1.695)),
+    ("Anchor_Vitrine_Tier1", (-1.52, 0.255, 1.275)),
+    ("Anchor_Vitrine_Tier2", (-1.52, 0.255, 0.855)),
+    ("Anchor_Vitrine_Tier3", (-1.52, 0.255, 0.435)),
     ("Anchor_Pinboard_Center", (2.81, 3.92, 1.44)),
     ("Anchor_TrophyBoard_Left", (2.74, 3.58, 1.954)),
 ]
@@ -1979,8 +1988,13 @@ def main():
         obj for obj in list(bpy.data.objects)
         if obj.type == "MESH" and not obj.hide_render and obj.name.startswith("Win_Glass_") and obj.name not in dynamic_names
     ]
+    vitrine_glass_objs = [
+        obj for obj in list(bpy.data.objects)
+        if obj.type == "MESH" and not obj.hide_render and obj.name.startswith("Vitrine_Glass_") and obj.name not in dynamic_names
+    ]
     _merge_static_group(scene, "Static_Exterior_Merged", ext_objs, lightmap_group=None)
     _merge_static_group(scene, "Static_WindowGlass_Merged", win_glass_objs, lightmap_group=None)
+    _merge_static_group(scene, "Static_VitrineGlass_Merged", vitrine_glass_objs, lightmap_group=None)
     _create_hub_anchors(scene)
 
     bpy.ops.object.select_all(action="DESELECT")

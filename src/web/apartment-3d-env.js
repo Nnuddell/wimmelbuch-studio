@@ -1,0 +1,485 @@
+import * as THREE from 'three';
+import { withAssetVersion } from './updates.js';
+
+export const HUB3D_ASSETS = Object.freeze({
+  glb: './assets/room-hub/apartment-hub.glb',
+  lmArchMain: './assets/room-hub/hub-lm-arch-main.webp',
+  lmArchTrim: './assets/room-hub/hub-lm-arch-trim.webp',
+  lmFurnHero: './assets/room-hub/hub-lm-furn-hero.webp',
+  lmFurnProps: './assets/room-hub/hub-lm-furn-props.webp',
+  envRoomHdr: './assets/room-hub/hub-env-room-hdr.webp',
+  envSunset: './assets/room-hub/hub-env-sunset.webp'
+});
+
+export const HUB3D_LM_SCALE = 6.0;
+export const HUB3D_LM_INTENSITY = HUB3D_LM_SCALE * Math.PI;
+export const HUB3D_ROOM_HDR_MAX = 32.0;
+export const HUB3D_SKY_HDR_MAX = 8.0;
+
+export function resolveHub3dAssetUrl(rel) {
+  const versions = typeof window !== 'undefined' ? window.__WIMMEL_MEDIA_VERSIONS__ : null;
+  return versions?.[rel] ? withAssetVersion(rel, versions[rel]) : rel;
+}
+
+const LIGHTMAP_ONLY_MAPS_CHUNK = THREE.ShaderChunk.lights_fragment_maps.replace(
+  'irradiance += getIBLIrradiance( geometryNormal );',
+  '/* Cycles lightMap already contains 100% direct + indirect diffuse */'
+);
+
+const LIGHTMAP_SPECULAR_ONLY_AO_CHUNK = THREE.ShaderChunk.aomap_fragment
+  .replace(
+    'reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion( ambientOcclusion, material.diffuseContribution );',
+    '/* Cycles lightMap already contains diffuse occlusion */'
+  )
+  .replace(
+    'reflectedLight.indirectDiffuse *= ambientOcclusion;',
+    '/* Cycles lightMap already contains diffuse occlusion */'
+  );
+
+export function applyLightmapOnlyIblPatch(mat) {
+  if (!mat) return;
+  const patchMaps = LIGHTMAP_ONLY_MAPS_CHUNK !== THREE.ShaderChunk.lights_fragment_maps;
+  const patchAo = LIGHTMAP_SPECULAR_ONLY_AO_CHUNK !== THREE.ShaderChunk.aomap_fragment;
+  if (!patchMaps && !patchAo) return;
+  mat.onBeforeCompile = (shader) => {
+    if (patchMaps) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <lights_fragment_maps>',
+        LIGHTMAP_ONLY_MAPS_CHUNK
+      );
+    }
+    if (patchAo) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <aomap_fragment>',
+        LIGHTMAP_SPECULAR_ONLY_AO_CHUNK
+      );
+    }
+  };
+  mat.customProgramCacheKey = () => 'hub3d_lm_no_ibl_diff_spec_ao_v2';
+}
+
+const FOLIAGE_MAT_RE = /potted_plant|pachira|calathea|fern|anthurium|cannabis|leaf|leaves|foliage/i;
+const FOLIAGE_EXCL_RE = /(?:^|[^a-z])pot(?:$|[^a-z])|soil|dirt|bark|trunk|stem|wood|basket|pebble|vase/i;
+
+export function disposeSceneResources(scene, renderer, pmrem) {
+  const seenMats = new Set();
+  const seenGeos = new Set();
+  const seenTex = new Set();
+  scene.traverse((obj) => {
+    if (obj.geometry && !seenGeos.has(obj.geometry)) {
+      seenGeos.add(obj.geometry);
+      obj.geometry.dispose?.();
+    }
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const m of mats) {
+      if (seenMats.has(m)) continue;
+      seenMats.add(m);
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+        if (m[k] && !seenTex.has(m[k])) {
+          seenTex.add(m[k]);
+          m[k].dispose?.();
+        }
+      }
+      m.dispose?.();
+    }
+  });
+  pmrem?.dispose?.();
+  renderer?.dispose?.();
+}
+
+export function loadTextureAsync(loader, url, { flipY = false, colorSpace = THREE.SRGBColorSpace, channel = 0, clampEdges = false } = {}) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      (tex) => {
+        tex.flipY = flipY;
+        tex.colorSpace = colorSpace;
+        tex.channel = channel;
+        if (clampEdges) {
+          tex.wrapS = THREE.ClampToEdgeWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+        }
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      (err) => reject(err)
+    );
+  });
+}
+
+export function loadGlbAsync(loader, url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, resolve, undefined, reject);
+  });
+}
+
+const _f32 = new Float32Array(1);
+const _u32 = new Uint32Array(_f32.buffer);
+
+function floatToHalf(val) {
+  _f32[0] = val;
+  const x = _u32[0];
+  let bits = (x >> 16) & 0x8000;
+  let m = (x >> 12) & 0x07ff;
+  const e = (x >> 23) & 0xff;
+  if (e < 103) return bits;
+  if (e > 142) {
+    bits |= 0x7c00;
+    bits |= ((e === 255 ? 0 : 1) && (x & 0x007fffff)) ? 1 : 0;
+    return bits;
+  }
+  if (e < 113) {
+    m |= 0x0800;
+    bits |= (m >> (114 - e)) + ((m >> (113 - e)) & 1);
+    return bits;
+  }
+  bits |= ((e - 112) << 10) | (m >> 1);
+  bits += m & 1;
+  return bits;
+}
+
+export function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const bytes = ctx.getImageData(0, 0, w, h).data;
+        const halfs = new Uint16Array(w * h * 4);
+        for (let i = 0; i < w * h * 4; i += 4) {
+          halfs[i] = floatToHalf(((bytes[i] / 255) ** 2.4) * hdrMax);
+          halfs[i + 1] = floatToHalf(((bytes[i + 1] / 255) ** 2.4) * hdrMax);
+          halfs[i + 2] = floatToHalf(((bytes[i + 2] / 255) ** 2.4) * hdrMax);
+          halfs[i + 3] = 0x3c00;
+        }
+        const tex = new THREE.DataTexture(halfs, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+        tex.colorSpace = THREE.LinearSRGBColorSpace;
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.flipY = true;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        resolve(tex);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = (err) => reject(err);
+    img.src = url;
+  });
+}
+
+export function computeTightIndexedBounds(geo) {
+  const idx = geo?.index;
+  const pos = geo?.attributes?.position;
+  if (!idx || !pos || idx.count === 0) return;
+  const arr = idx.array;
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < arr.length; i += 1) {
+    const vi = arr[i];
+    const x = pos.getX(vi);
+    const y = pos.getY(vi);
+    const z = pos.getZ(vi);
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (z < minZ) minZ = z;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+    if (z > maxZ) maxZ = z;
+  }
+  if (!Number.isFinite(minX)) return;
+  const box = new THREE.Box3(
+    new THREE.Vector3(minX, minY, minZ),
+    new THREE.Vector3(maxX, maxY, maxZ)
+  );
+  const center = box.getCenter(new THREE.Vector3());
+  let maxR2 = 0;
+  for (let i = 0; i < arr.length; i += 1) {
+    const vi = arr[i];
+    const dx = pos.getX(vi) - center.x;
+    const dy = pos.getY(vi) - center.y;
+    const dz = pos.getZ(vi) - center.z;
+    const r2 = dx * dx + dy * dy + dz * dz;
+    if (r2 > maxR2) maxR2 = r2;
+  }
+  geo.boundingBox = box;
+  geo.boundingSphere = new THREE.Sphere(center, Math.sqrt(maxR2));
+}
+
+export function computeEnvMapIntensity(mat, variant) {
+  const name = String(mat?.name || '');
+  if (name.startsWith('Mat_WindowGlass')) return 2.4;
+  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.45;
+  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.85;
+  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.35;
+  if (variant === 'dyn') return 0.90;
+  if (name.startsWith('Mat_HerringboneOak')) return 2.6;
+  if (/^Mat_(CognacLeather|WarmOak|DarkWalnut)/.test(name)) return 2.2;
+  if (/^Mat_(DoorWhite|TrimWhite|Ceramic|Typewriter|BankerGreenGlass|Vinyl|CoffeeLiquid|Sunglasses|Easter|Thermos)/.test(name)) return 1.75;
+  if ((Number(mat?.clearcoat) || 0) > 0.05 || ((Number(mat?.roughness) || 1) < 0.45 && !mat?.roughnessMap)) return 1.40;
+  return 0.32;
+}
+
+export function createCoffeeSteam(scene, anchors) {
+  const origins = [];
+  for (const a of anchors) {
+    if (a) origins.push(a.clone());
+  }
+  if (!origins.length) return null;
+  const perMug = 9;
+  const count = origins.length * perMug;
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const mugIdx = new Uint8Array(count);
+  for (let m = 0; m < origins.length; m += 1) {
+    for (let k = 0; k < perMug; k += 1) {
+      const i = m * perMug + k;
+      mugIdx[i] = m;
+      phases[i] = k / perMug;
+      positions[i * 3] = origins[m].x;
+      positions[i * 3 + 1] = origins[m].y + phases[i] * 0.16;
+      positions[i * 3 + 2] = origins[m].z;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 48;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+  grad.addColorStop(0, 'rgba(255, 248, 236, 0.72)');
+  grad.addColorStop(0.45, 'rgba(255, 244, 226, 0.28)');
+  grad.addColorStop(1, 'rgba(255, 244, 226, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 48, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.PointsMaterial({
+    map: tex,
+    size: 0.085,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    sizeAttenuation: true
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'Coffee_Steam_Points';
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, geo, mat, tex, origins, phases, mugIdx, count };
+}
+
+export function createPlanarMirror(mirrorMesh) {
+  const mirrorRT = new THREE.WebGLRenderTarget(512, 512, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter
+  });
+  const textureMatrix = new THREE.Matrix4();
+  const mirrorMat = new THREE.ShaderMaterial({
+    name: 'Mat_PlanarHallMirror',
+    uniforms: {
+      tDiffuse: { value: mirrorRT.texture },
+      textureMatrix: { value: textureMatrix },
+      tint: { value: new THREE.Color(0.92, 0.91, 0.89) }
+    },
+    vertexShader: `
+      uniform mat4 textureMatrix;
+      varying vec4 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vUv = textureMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform vec3 tint;
+      varying vec4 vUv;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 proj = texture2DProj(tDiffuse, vUv);
+        vec3 vDir = normalize(cameraPosition - vWorldPos);
+        float ndotv = clamp(abs(dot(normalize(vWorldNormal), vDir)), 0.0, 1.0);
+        float fresnel = 0.08 + 0.92 * pow(1.0 - ndotv, 4.0);
+        vec3 col = proj.rgb * mix(tint, vec3(1.0), fresnel * 0.25);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  });
+  mirrorMesh.material = mirrorMat;
+  mirrorMesh.updateWorldMatrix(true, false);
+  const box = new THREE.Box3().setFromObject(mirrorMesh);
+  const mirrorPos = box.getCenter(new THREE.Vector3());
+  const normal = new THREE.Vector3(-1, 0, 0);
+  const virtualCamera = new THREE.PerspectiveCamera();
+  const mirrorPlane = new THREE.Plane();
+  const reflectorWorldPosition = new THREE.Vector3();
+  const cameraWorldPosition = new THREE.Vector3();
+  const rotationMatrix = new THREE.Matrix4();
+  const lookAtPosition = new THREE.Vector3(0, 0, -1);
+  const clipPlane = new THREE.Vector4();
+  const view = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  const q = new THREE.Vector4();
+  const frustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+
+  function update(renderer, scene, camera) {
+    mirrorMesh.updateWorldMatrix(true, false);
+    camera.updateMatrixWorld();
+    reflectorWorldPosition.copy(mirrorPos);
+    cameraWorldPosition.setFromMatrixPosition(camera.matrixWorld);
+    if (cameraWorldPosition.z > 2.38) return false;
+    if (cameraWorldPosition.x >= reflectorWorldPosition.x - 0.04) return false;
+    if (cameraWorldPosition.distanceTo(reflectorWorldPosition) > 6.5) return false;
+    projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projScreenMatrix);
+    if (!frustum.intersectsBox(box)) return false;
+
+    view.subVectors(reflectorWorldPosition, cameraWorldPosition);
+    if (view.dot(normal) > 0) return false;
+    view.reflect(normal).negate();
+    view.add(reflectorWorldPosition);
+
+    rotationMatrix.extractRotation(camera.matrixWorld);
+    lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
+    target.subVectors(reflectorWorldPosition, lookAtPosition);
+    target.reflect(normal).negate().add(reflectorWorldPosition);
+
+    virtualCamera.position.copy(view);
+    virtualCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+    virtualCamera.lookAt(target);
+    virtualCamera.far = camera.far;
+    virtualCamera.near = camera.near;
+    virtualCamera.fov = camera.fov;
+    virtualCamera.aspect = camera.aspect;
+    virtualCamera.updateMatrixWorld();
+    virtualCamera.projectionMatrix.copy(camera.projectionMatrix);
+
+    textureMatrix.set(
+      0.5, 0.0, 0.0, 0.5,
+      0.0, 0.5, 0.0, 0.5,
+      0.0, 0.0, 0.5, 0.5,
+      0.0, 0.0, 0.0, 1.0
+    );
+    textureMatrix.multiply(virtualCamera.projectionMatrix);
+    textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+    textureMatrix.multiply(mirrorMesh.matrixWorld);
+
+    mirrorPlane.setFromNormalAndCoplanarPoint(normal, reflectorWorldPosition);
+    mirrorPlane.applyMatrix4(virtualCamera.matrixWorldInverse);
+    clipPlane.set(mirrorPlane.normal.x, mirrorPlane.normal.y, mirrorPlane.normal.z, mirrorPlane.constant);
+    const projectionMatrix = virtualCamera.projectionMatrix;
+    q.x = (Math.sign(clipPlane.x) + projectionMatrix.elements[8]) / projectionMatrix.elements[0];
+    q.y = (Math.sign(clipPlane.y) + projectionMatrix.elements[9]) / projectionMatrix.elements[5];
+    q.z = -1.0;
+    q.w = (1.0 + projectionMatrix.elements[10]) / projectionMatrix.elements[14];
+    clipPlane.multiplyScalar(2.0 / clipPlane.dot(q));
+    projectionMatrix.elements[2] = clipPlane.x;
+    projectionMatrix.elements[6] = clipPlane.y;
+    projectionMatrix.elements[10] = clipPlane.z + 1.0 - 0.004;
+    projectionMatrix.elements[14] = clipPlane.w;
+
+    const prevRT = renderer.getRenderTarget();
+    const prevXr = renderer.xr.enabled;
+    const prevShadowAuto = renderer.shadowMap.autoUpdate;
+    mirrorMesh.visible = false;
+    renderer.xr.enabled = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(mirrorRT);
+    renderer.state.buffers.depth.setMask(true);
+    renderer.clear();
+    renderer.render(scene, virtualCamera);
+    renderer.xr.enabled = prevXr;
+    renderer.shadowMap.autoUpdate = prevShadowAuto;
+    renderer.setRenderTarget(prevRT);
+    mirrorMesh.visible = true;
+    return true;
+  }
+
+  return {
+    update,
+    dispose: () => {
+      mirrorRT.dispose();
+      mirrorMat.dispose();
+    }
+  };
+}
+
+export function createSunDustMotes(scene) {
+  const count = 55;
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const baseX = new Float32Array(count);
+  const baseY = new Float32Array(count);
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < count; i += 1) {
+    const x = -2.3 + rand() * 2.1;
+    const y = 0.55 + rand() * 1.8;
+    const z = -3.7 + rand() * 2.8;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    baseX[i] = x;
+    baseY[i] = y;
+    phases[i] = rand() * Math.PI * 2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255, 224, 152, 1)');
+  grad.addColorStop(0.45, 'rgba(255, 198, 112, 0.55)');
+  grad.addColorStop(1, 'rgba(255, 180, 88, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.PointsMaterial({
+    map: tex,
+    size: 0.015,
+    transparent: true,
+    opacity: 0.20,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'GoldenHour_DustMotes';
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, geo, phases, baseX, baseY, count };
+}

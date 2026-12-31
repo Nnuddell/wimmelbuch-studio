@@ -548,19 +548,23 @@
     <div class="hub3d-topbar">
       <div class="hub3d-topbar-left">
         <button type="button" class="hub3d-pill-btn hidden" id="btn-hub3d-back">← Ins Zimmer</button>
-        <button type="button" class="hub3d-pill-btn is-accent hidden" id="btn-hub3d-chair">🛋️ Auf den Sessel</button>
+        <button type="button" class="hub3d-pill-btn is-accent hidden" id="btn-hub3d-archive">🏆 Sammel-Archiv</button>
       </div>
       <div class="hub3d-topbar-right">
         <span class="hub3d-perf-pill" id="hub3d-perf" aria-live="off">…</span>
         <button type="button" class="hub3d-pill-btn" id="btn-hub3d-exit" aria-label="Beta verlassen">✕ Beta</button>
       </div>
     </div>
+    <div class="hub3d-book-card hidden" id="hub3d-book-card" aria-live="polite"></div>
+    <div class="hub3d-collectible-card hidden" id="hub3d-collectible-card" aria-live="polite"></div>
+    <aside class="hub3d-options-panel hidden" id="hub3d-options-panel" aria-label="Optionen"></aside>
     <nav class="hub3d-dock hidden" id="hub3d-dock" aria-label="Wohnzimmer-Stationen">
-      <button type="button" class="hub3d-dock-btn is-active" data-station="hub">🏡 Zimmer</button>
-      <button type="button" class="hub3d-dock-btn" data-station="shelf">📚 Regal</button>
-      <button type="button" class="hub3d-dock-btn" data-station="desk">🏆 Sammlung</button>
-      <button type="button" class="hub3d-dock-btn" data-station="bar">⚙️ Optionen</button>
-      <button type="button" class="hub3d-dock-btn" data-station="door">🚪 Flur</button>
+      <button type="button" class="hub3d-dock-btn is-active" data-station="hub"><span class="hub3d-dock-icon" aria-hidden="true">🏡</span><span class="hub3d-dock-label">Zimmer</span></button>
+      <button type="button" class="hub3d-dock-btn" data-station="shelf"><span class="hub3d-dock-icon" aria-hidden="true">📚</span><span class="hub3d-dock-label">Regal</span></button>
+      <button type="button" class="hub3d-dock-btn" data-station="vitrine"><span class="hub3d-dock-icon" aria-hidden="true">🏆</span><span class="hub3d-dock-label">Vitrine</span></button>
+      <button type="button" class="hub3d-dock-btn" data-station="desk"><span class="hub3d-dock-icon" aria-hidden="true">📌</span><span class="hub3d-dock-label">Pinnwand</span></button>
+      <button type="button" class="hub3d-dock-btn" data-station="bar"><span class="hub3d-dock-icon" aria-hidden="true">⚙️</span><span class="hub3d-dock-label">Optionen</span></button>
+      <button type="button" class="hub3d-dock-btn" data-station="door"><span class="hub3d-dock-icon" aria-hidden="true">🚪</span><span class="hub3d-dock-label">Flur</span></button>
     </nav>
     <div class="hub3d-door-overlay hidden" id="hub3d-door-overlay">
       <div class="room-door-dock">
@@ -573,6 +577,26 @@
     <div class="boot-skip-hint hidden" id="hub3d-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
   </div>
   <!-- DEV-ONLY:END:hub3d-stage -->
+
+  <!-- DEV-ONLY:START:hub3d-modals -->
+  <div class="modal-backdrop hidden" id="hub3d-collectibles-modal" role="dialog" aria-modal="true" aria-labelledby="hub3d-collectibles-title">
+    <div class="modal-card hub3d-collectibles-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">🏆 Glas-Vitrine &amp; Pinnwand</span>
+          <h2 id="hub3d-collectibles-title">Sammel-Archiv</h2>
+        </div>
+        <button class="btn-ghost btn-xs" id="btn-close-hub3d-collectibles" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <p class="modal-intro" id="hub3d-collectibles-summary">Alle Trophäen, Sammelbilder &amp; Urkunden im Überblick.</p>
+      <div class="hub3d-archive-tabs" role="tablist" aria-label="Sammel-Kategorien">
+        <button type="button" class="hub3d-archive-tab is-active" data-collectibles-tab="trophies" role="tab" aria-selected="true">🏆 Trophäen</button>
+        <button type="button" class="hub3d-archive-tab" data-collectibles-tab="pinboard" role="tab" aria-selected="false">📌 Urkunden &amp; Sammelbilder</button>
+      </div>
+      <div class="hub3d-archive-list" id="hub3d-collectibles-list"></div>
+    </div>
+  </div>
+  <!-- DEV-ONLY:END:hub3d-modals -->
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 

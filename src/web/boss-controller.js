@@ -41,7 +41,8 @@ export function createBossController({
   wakeSearchHud,
   activateViewerMode,
   enterSearchFullscreen,
-  showToast
+  showToast,
+  onEnterSearch = null
 }) {
   function readBossStorage(prefix) {
     try {
@@ -244,6 +245,7 @@ export function createBossController({
 
     state.currentView = 'search';
     document.body.classList.add('in-search-view');
+    onEnterSearch?.();
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-search')?.classList.add('active');
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === 'search'));

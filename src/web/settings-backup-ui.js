@@ -363,6 +363,12 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
   window.addEventListener('online', () => {
     checkForAppUpdate({ manual: false });
   });
+
+  return {
+    toggleNotifications,
+    checkForAppUpdate,
+    isNotifyOptedIn
+  };
 }
 
 export function applyProgressBackupToStorage(storage, entries, { replaceExisting = false } = {}) {

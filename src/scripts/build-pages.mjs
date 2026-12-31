@@ -43,6 +43,17 @@ function parseBuildArgs(argv) {
 const BUILD_OPTS = parseBuildArgs(process.argv.slice(2));
 const OUT_DIR = BUILD_OPTS.outDir;
 
+export const DEV_ONLY_WEB_FILES = new Set([
+  'qa-mode.js',
+  'viewer-3d.js',
+  'apartment-3d.js',
+  'apartment-3d-env.js',
+  'apartment-bookshelf-3d.js',
+  'apartment-collectibles-3d.js',
+  'collectibles-ui.js',
+  'hub3d-options-ui.js'
+]);
+
 async function writePwaIcon(iconSrc, destPath, size, isDev) {
   const base = sharp(iconSrc).resize(size, size, { fit: 'cover' });
   if (!isDev) {
@@ -227,9 +238,10 @@ export function rewriteCssPartialUrls(cssText, partialDir, entryDir) {
   });
 }
 
-export async function bundleCssImports(cssEntryPath) {
+export async function bundleCssImports(cssEntryPath, { exclude = [] } = {}) {
   const dir = path.dirname(cssEntryPath);
   const raw = await fs.readFile(cssEntryPath, 'utf8');
+  const excludeSet = new Set(Array.isArray(exclude) ? exclude : []);
   const importRe = /^[ \t]*@import\s+['"](\.\/[^'"]+\.css)['"]\s*;\s*$/gm;
   const chunks = [];
   let lastIndex = 0;
@@ -237,6 +249,10 @@ export async function bundleCssImports(cssEntryPath) {
     const before = raw.slice(lastIndex, match.index);
     if (before.trim()) chunks.push(before.trimEnd());
     const relImport = match[1];
+    if (excludeSet.has(relImport)) {
+      lastIndex = match.index + match[0].length;
+      continue;
+    }
     const targetPath = path.resolve(dir, relImport);
     const relCheck = path.relative(dir, targetPath);
     if (relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
@@ -285,12 +301,12 @@ async function buildPages() {
     } else if (entry.name === 'index.html') {
       rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'styles.css') {
-      const bundledCss = await bundleCssImports(s);
+      const bundledCss = await bundleCssImports(s, { exclude: isDev ? [] : ['./styles/11-hub3d.css'] });
       await fs.writeFile(d, bundledCss, 'utf8');
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
       continue;
-    } else if ((entry.name === 'qa-mode.js' || entry.name === 'viewer-3d.js' || entry.name === 'apartment-3d.js') && !isDev) {
+    } else if (DEV_ONLY_WEB_FILES.has(entry.name) && !isDev) {
       // Prüf-Modus, 3D-Viewer & 3D-Wohnzimmer-Beta werden im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
@@ -321,7 +337,7 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    ...(isDev ? ['./qa-mode.js', './viewer-3d.js', './apartment-3d.js', ...copiedVendorJs.map((p) => `./${p}`)] : []),
+    ...(isDev ? [...[...DEV_ONLY_WEB_FILES].map((f) => `./${f}`), ...copiedVendorJs.map((p) => `./${p}`)] : []),
     './nav-history.js',
     './bookshelf-ui.js',
     './book-reader-ui.js',
@@ -414,6 +430,7 @@ async function buildPages() {
 
     const basePrefix = `./books/${encodeURIComponent(bookId)}`;
     const scenesMeta = [];
+    const lootTrophies = [];
     let totalMainTargets = 0;
     for (const sc of cfg.scenes || []) {
       const contentHash = await computeSceneContentHash(bookDest, sc);
@@ -430,7 +447,21 @@ async function buildPages() {
       }
       if (!sc.secretBonus) {
         scenesMeta.push({ id: sc.id, title: sc.title || sc.id, contentHash });
-        totalMainTargets += Array.isArray(sc.targets) ? sc.targets.length : 0;
+        const targets = Array.isArray(sc.targets) ? sc.targets : [];
+        totalMainTargets += targets.length;
+        for (const t of targets) {
+          if (t?.lootTrophy?.id && t?.lootTrophy?.name) {
+            lootTrophies.push({
+              sceneId: sc.id,
+              worldTitle: sc.title || sc.id,
+              id: String(t.lootTrophy.id),
+              name: String(t.lootTrophy.name),
+              rarity: String(t.lootTrophy.rarity || 'Legendär (wertlos)'),
+              emoji: String(t.lootTrophy.emoji || '🎁'),
+              flavor: String(t.lootTrophy.flavor || '')
+            });
+          }
+        }
       }
     }
 
@@ -456,7 +487,8 @@ async function buildPages() {
       devOnly: Boolean(cfg.meta?.devOnly),
       sceneCount: scenesMeta.length,
       totalTargets: totalMainTargets,
-      scenes: scenesMeta
+      scenes: scenesMeta,
+      ...(lootTrophies.length > 0 ? { lootTrophies } : {})
     });
     totalScenes += scenesMeta.length;
 

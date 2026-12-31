@@ -21,6 +21,7 @@ from room_tour.furniture import (
     build_coffee_vinyl_bar,
     build_desk_corner,
     build_bookshelf_and_portrait,
+    build_trophy_vitrine,
     build_hallway_furniture,
     build_passage_wall_decor,
 )
@@ -156,6 +157,7 @@ def main():
     build_coffee_vinyl_bar(mats, col_furn, polyhaven_cache=ph_cache)
     build_desk_corner(mats, col_furn, polyhaven_cache=ph_cache)
     build_bookshelf_and_portrait(mats, col_furn, polyhaven_cache=ph_cache)
+    build_trophy_vitrine(mats, col_furn)
     build_passage_wall_decor(mats, col_furn, polyhaven_cache=ph_cache)
     build_hallway_furniture(mats, col_furn, polyhaven_cache=ph_cache)
     build_all_plants(mats, col_plants, polyhaven_cache=ph_cache)

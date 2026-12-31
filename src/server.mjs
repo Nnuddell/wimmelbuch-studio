@@ -154,6 +154,22 @@ async function listBooks() {
       const cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8'));
       const mainScenes = (Array.isArray(cfg.scenes) ? cfg.scenes : []).filter((s) => !s?.secretBonus);
       const totalTargets = mainScenes.reduce((sum, s) => sum + (Array.isArray(s.targets) ? s.targets.length : 0), 0);
+      const lootTrophies = [];
+      for (const sc of mainScenes) {
+        for (const t of Array.isArray(sc.targets) ? sc.targets : []) {
+          if (t?.lootTrophy?.id && t?.lootTrophy?.name) {
+            lootTrophies.push({
+              sceneId: sc.id,
+              worldTitle: sc.title || sc.id,
+              id: String(t.lootTrophy.id),
+              name: String(t.lootTrophy.name),
+              rarity: String(t.lootTrophy.rarity || 'Legendär (wertlos)'),
+              emoji: String(t.lootTrophy.emoji || '🎁'),
+              flavor: String(t.lootTrophy.flavor || '')
+            });
+          }
+        }
+      }
       books.push({
         id: entry.name,
         season: Number.isFinite(Number(cfg.meta?.season)) ? Number(cfg.meta.season) : 1,
@@ -175,7 +191,8 @@ async function listBooks() {
         sceneCount: mainScenes.length,
         totalTargets,
         scenes: mainScenes.map((s) => ({ id: s.id })),
-        cover: cfg.cover?.image ? `/books/${encodeURIComponent(entry.name)}/${cfg.cover.image}` : ''
+        cover: cfg.cover?.image ? `/books/${encodeURIComponent(entry.name)}/${cfg.cover.image}` : '',
+        ...(lootTrophies.length > 0 ? { lootTrophies } : {})
       });
     } catch {
       // Unvollständige Ordner überspringen

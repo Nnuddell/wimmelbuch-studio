@@ -1345,40 +1345,15 @@ def build_desk_corner(mats, col, polyhaven_cache=None):
     b_ball.parent = root
     link_obj(b_ball, col)
 
-    # Cork pinboard on right wall above desk: pushpins, Polaroid cards & red twine (right/bottom open for Etappe-2!)
+    # Cork pinboard on right wall above desk: Wartemarke Easter Egg top-left, rest open for runtime Etappe-2 cards!
     make_box("Cork_Frame", (0.028, 0.88, 0.58), (2.835, 3.92, 1.44), mats["oak"], col, bevel=0.004)
     make_box("Cork_Panel", (0.016, 0.82, 0.52), (2.826, 3.92, 1.44), mats["cork_board"], col, bevel=0.0)
-    _make_uv_quad("Pin_Wartemarke", 0.19, 0.135, mats["wartemarke"], col, location=(2.813, 3.74, 1.50), rotation=(0.0, 0.0, math.radians(-90.0)))
-    _make_uv_quad("Pin_Card_A", 0.15, 0.115, mats["vinyl_cover_1"], col, location=(2.812, 4.02, 1.52), rotation=(math.radians(6.0), 0.0, math.radians(-90.0)))
-    _make_uv_quad("Pin_Card_B", 0.14, 0.105, mats["paper_matte"], col, location=(2.812, 3.92, 1.32), rotation=(math.radians(-4.0), 0.0, math.radians(-90.0)))
-    # 5 miniature 3D brass & red pushpins
-    for pi, (py, pz, pmat) in enumerate([
-        (3.74, 1.555, "mario_red"),
-        (4.02, 1.568, "brass"),
-        (3.92, 1.365, "mario_red"),
-        (3.64, 1.295, "brass"),
-        (4.20, 1.425, "brass"),
-    ]):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.0085, location=(2.808, py, pz))
-        tack = bpy.context.active_object
-        tack.name = f"Pin_Tack_{pi}"
-        tack.data.materials.append(mats[pmat])
-        link_obj(tack, col)
-    # Thin curved red detective twine linking Wartemarke to Card A
-    rc = bpy.data.curves.new("Pin_RedString", type="CURVE")
-    rc.dimensions = "3D"
-    rc.bevel_depth = 0.0022
-    rc.bevel_resolution = 3
-    rsp = rc.splines.new("BEZIER")
-    for idx, pt in enumerate([(2.809, 3.74, 1.555), (2.806, 3.88, 1.515), (2.809, 4.02, 1.568)]):
-        if idx > 0:
-            rsp.bezier_points.add(1)
-        rsp.bezier_points[idx].co = pt
-        rsp.bezier_points[idx].handle_left_type = "AUTO"
-        rsp.bezier_points[idx].handle_right_type = "AUTO"
-    rstr = bpy.data.objects.new("Pin_RedString", rc)
-    rstr.data.materials.append(mats["red_string"])
-    link_obj(rstr, col)
+    _make_uv_quad("Pin_Wartemarke", 0.17, 0.12, mats["wartemarke"], col, location=(2.813, 3.64, 1.56), rotation=(0.0, 0.0, math.radians(-90.0)))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.0085, location=(2.808, 3.64, 1.612))
+    tack = bpy.context.active_object
+    tack.name = "Pin_Tack_0"
+    tack.data.materials.append(mats["mario_red"])
+    link_obj(tack, col)
 
     # Small oak wall shelf above pinboard (left half open for Etappe-2 trophies, right holds vintage camera w/o stray strap!)
     make_box("DeskShelf_Top", (0.20, 0.78, 0.028), (2.74, 3.92, 1.94), mats["oak"], col, bevel=0.004)
@@ -1444,6 +1419,86 @@ def build_bookshelf_and_portrait(mats, col, polyhaven_cache=None):
     link_obj(bl_lo, col)
 
 
+def build_trophy_vitrine(mats, col):
+    """Matching steel/oak/walnut glass trophy vitrine against Wall_Passage_Left with 4 lit glass shelves & double hinged glass doors."""
+    root = bpy.data.objects.new("Vitrine_Root", None)
+    root.location = (-1.52, 0.255, 0.0)
+    link_obj(root, col)
+
+    w, d, h = 1.04, 0.36, 2.14
+    for ix, sx in enumerate((-0.506, 0.506)):
+        for iy, sy in enumerate((-0.166, 0.166)):
+            make_box(f"Vitrine_Post_{ix}_{iy}", (0.028, 0.028, h), (sx, sy, h * 0.5), mats["steel_black"], col, bevel=0.003, parent=root)
+
+    # Oak plinth resting flush at z = 0.000 & oak crown cap
+    make_box("Vitrine_Plinth", (w - 0.02, d - 0.02, 0.08), (0.0, 0.0, 0.04), mats["oak"], col, bevel=0.005, parent=root)
+    make_box("Vitrine_Crown", (w - 0.02, d - 0.02, 0.044), (0.0, 0.0, 2.118), mats["oak"], col, bevel=0.005, parent=root)
+
+    # Walnut back panel & 12 vertical fluted slats (facing +Y into living room)
+    make_box("Vitrine_BackSolid", (w - 0.03, 0.016, h - 0.14), (0.0, -d * 0.5 + 0.012, 1.09), mats["walnut"], col, bevel=0.002, parent=root)
+    for i in range(12):
+        sx = -0.44 + i * (0.88 / 11.0)
+        make_box(f"Vitrine_BackSlat_{i}", (0.034, 0.016, h - 0.16), (sx, -d * 0.5 + 0.026, 1.09), mats["walnut"], col, bevel=0.003, parent=root)
+
+    # Clear side glass panels (no transmission shader — fast clearcoat BLEND)
+    make_box("Vitrine_Glass_SideL", (0.005, d - 0.056, 2.008), (-0.506, 0.0, 1.088), mats["window_glass"], col, bevel=0.0, parent=root)
+    make_box("Vitrine_Glass_SideR", (0.005, d - 0.056, 2.008), (0.506, 0.0, 1.088), mats["window_glass"], col, bevel=0.0, parent=root)
+
+    # 4 glass shelves (top surfaces at exact z = 1.695, 1.275, 0.855, 0.435) + slim side steel brackets
+    for idx, sz in enumerate((1.688, 1.268, 0.848, 0.428)):
+        make_box(f"Vitrine_Glass_Shelf_{idx}", (0.98, 0.30, 0.014), (0.0, 0.01, sz), mats["window_glass"], col, bevel=0.0, parent=root)
+        for bx in (-0.484, 0.484):
+            make_box(f"Vitrine_Bracket_{idx}_{bx:.2f}", (0.018, 0.28, 0.010), (bx, 0.01, sz - 0.012), mats["steel_black"], col, bevel=0.001, parent=root)
+
+    # 4 warm LED strips & subtle Cycles area lights illuminating the 4 display shelves
+    for idx, lz in enumerate((2.092, 1.677, 1.257, 0.837)):
+        make_box(f"Vitrine_LEDStrip_{idx}", (0.92, 0.014, 0.007), (0.0, 0.115, lz), mats["led_warm"], col, bevel=0.001, parent=root)
+        _add_area_light(
+            f"Light_VitrineTier_{idx}",
+            (-1.52, 0.31, lz - 0.022),
+            (math.radians(6.0), 0.0, 0.0),
+            6.0,
+            (1.0, 0.78, 0.45),
+            0.86,
+            0.09,
+            col,
+            spread_deg=115.0,
+        )
+
+    # Double hinged glass doors with slim steel frames & vertical brass handles (animated in Three.js)
+    door_h = 2.004
+    cz = 1.088
+    leaf_w = 0.494
+    bar_t = 0.020
+    bar_d = 0.018
+
+    door_l = bpy.data.objects.new("Vitrine_DoorL_Pivot", None)
+    door_l.location = (-0.50, 0.175, 0.0)
+    door_l.parent = root
+    link_obj(door_l, col)
+    make_box("Vitrine_DoorL_Top", (leaf_w, bar_d, bar_t), (0.250, 0.0, cz + door_h * 0.5 - bar_t * 0.5), mats["steel_black"], col, bevel=0.002, parent=door_l)
+    make_box("Vitrine_DoorL_Bot", (leaf_w, bar_d, bar_t), (0.250, 0.0, cz - door_h * 0.5 + bar_t * 0.5), mats["steel_black"], col, bevel=0.002, parent=door_l)
+    make_box("Vitrine_DoorL_Outer", (bar_t, bar_d, door_h - bar_t * 2.0), (0.003 + bar_t * 0.5, 0.0, cz), mats["steel_black"], col, bevel=0.002, parent=door_l)
+    make_box("Vitrine_DoorL_Inner", (bar_t, bar_d, door_h - bar_t * 2.0), (0.497 - bar_t * 0.5, 0.0, cz), mats["steel_black"], col, bevel=0.002, parent=door_l)
+    make_box("Vitrine_DoorL_Glass", (leaf_w - bar_t * 2.0, 0.005, door_h - bar_t * 2.0), (0.250, 0.0, cz), mats["window_glass"], col, bevel=0.0, parent=door_l)
+    _make_cylinder("Vitrine_DoorL_Handle", 0.007, 0.24, (0.464, 0.022, 1.08), mats["brass"], col, vertices=14, parent=door_l)
+    for hy in (0.985, 1.175):
+        _make_cylinder(f"Vitrine_DoorL_Stand_{hy:.2f}", 0.005, 0.020, (0.464, 0.012, hy), mats["brass"], col, vertices=10, rotation=(math.pi * 0.5, 0.0, 0.0), parent=door_l)
+
+    door_r = bpy.data.objects.new("Vitrine_DoorR_Pivot", None)
+    door_r.location = (0.50, 0.175, 0.0)
+    door_r.parent = root
+    link_obj(door_r, col)
+    make_box("Vitrine_DoorR_Top", (leaf_w, bar_d, bar_t), (-0.250, 0.0, cz + door_h * 0.5 - bar_t * 0.5), mats["steel_black"], col, bevel=0.002, parent=door_r)
+    make_box("Vitrine_DoorR_Bot", (leaf_w, bar_d, bar_t), (-0.250, 0.0, cz - door_h * 0.5 + bar_t * 0.5), mats["steel_black"], col, bevel=0.002, parent=door_r)
+    make_box("Vitrine_DoorR_Outer", (bar_t, bar_d, door_h - bar_t * 2.0), (-0.003 - bar_t * 0.5, 0.0, cz), mats["steel_black"], col, bevel=0.002, parent=door_r)
+    make_box("Vitrine_DoorR_Inner", (bar_t, bar_d, door_h - bar_t * 2.0), (-0.497 + bar_t * 0.5, 0.0, cz), mats["steel_black"], col, bevel=0.002, parent=door_r)
+    make_box("Vitrine_DoorR_Glass", (leaf_w - bar_t * 2.0, 0.005, door_h - bar_t * 2.0), (-0.250, 0.0, cz), mats["window_glass"], col, bevel=0.0, parent=door_r)
+    _make_cylinder("Vitrine_DoorR_Handle", 0.007, 0.24, (-0.464, 0.022, 1.08), mats["brass"], col, vertices=14, parent=door_r)
+    for hy in (0.985, 1.175):
+        _make_cylinder(f"Vitrine_DoorR_Stand_{hy:.2f}", 0.005, 0.020, (-0.464, 0.012, hy), mats["brass"], col, vertices=10, rotation=(math.pi * 0.5, 0.0, 0.0), parent=door_r)
+
+
 def build_passage_wall_decor(mats, col, polyhaven_cache=None):
     """Decorate the bare beige Wall_Passage_Right facing the living room (+Y): brass wall clock, print & ceramic vase ledge."""
     wall_y = 0.072
@@ -1454,11 +1509,11 @@ def build_passage_wall_decor(mats, col, polyhaven_cache=None):
     link_obj(cr, col)
     _make_cylinder("PassageWall_ClockBody", 0.19, 0.036, (0.0, 0.0, 0.0), mats["brass"], col, vertices=44, parent=cr)
     _make_cylinder("PassageWall_ClockRim", 0.196, 0.016, (0.0, 0.0, 0.016), mats["brass"], col, vertices=44, parent=cr)
-    _make_uv_quad("PassageWall_ClockDial", 0.35, 0.35, mats["clock_face"], col, location=(0.0, 0.0, 0.019), rotation=(-math.pi * 0.5, 0.0, 0.0), parent=cr)
+    _make_uv_quad("PassageWall_ClockDial", 0.35, 0.35, mats["clock_face"], col, location=(0.0, 0.0, 0.0248), rotation=(-math.pi * 0.5, 0.0, 0.0), parent=cr)
     # Clock hands set to cozy 18:10 Golden Hour!
-    make_box("PassageWall_ClockHour", (0.014, 0.095, 0.005), (-0.036, 0.012, 0.025), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(72.0)), parent=cr)
-    make_box("PassageWall_ClockMin", (0.010, 0.135, 0.005), (0.046, 0.034, 0.028), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(-58.0)), parent=cr)
-    _make_cylinder("PassageWall_ClockPin", 0.010, 0.010, (0.0, 0.0, 0.027), mats["brass"], col, vertices=14, parent=cr)
+    make_box("PassageWall_ClockHour", (0.014, 0.095, 0.005), (-0.036, 0.012, 0.028), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(72.0)), parent=cr)
+    make_box("PassageWall_ClockMin", (0.010, 0.135, 0.005), (0.046, 0.034, 0.0305), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(-58.0)), parent=cr)
+    _make_cylinder("PassageWall_ClockPin", 0.010, 0.010, (0.0, 0.0, 0.0315), mats["brass"], col, vertices=14, parent=cr)
 
     # 2. Framed print left of clock facing +Y
     _make_framed_art("PassageWall_Print", 0.38, 0.28, (1.30, wall_y + 0.012, 1.66), mats["gallery_0"], mats, col, rotation=(0.0, 0.0, math.pi))

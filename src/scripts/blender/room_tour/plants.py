@@ -276,10 +276,10 @@ def build_all_plants(mats, col, polyhaven_cache=None):
     if pachira:
         import_polyhaven_model(pachira, "Plant_Pachira_FarCorner", col, target_height=1.70, location=(-1.98, 4.72, 0.30), rotation_euler=(0.0, 0.0, math.radians(22.0)))
 
-    # 4. Near-left living room corner: larger fluted cream ceramic pot + fuller Anthurium (~0.80m total!)
-    soil_m = _make_fluted_pot("Plant_Anthurium_Pot", 0.165, 0.215, 0.34, (-1.94, 0.56, 0.0), mats["ceramic_cream"], mats["soil"], col, fluted=True)
+    # 4. Near-left living room corner: fluted cream ceramic pot + Anthurium (clear of Curtain_Near, Wall_Passage_Left & Vitrine!)
+    soil_m = _make_fluted_pot("Plant_Anthurium_Pot", 0.150, 0.195, 0.34, (-2.38, 0.52, 0.0), mats["ceramic_cream"], mats["soil"], col, fluted=True)
     if anthurium:
-        import_polyhaven_model(anthurium, "Plant_Anthurium_NearCorner", col, target_height=0.48, location=(-1.94, 0.56, soil_m - 0.015), rotation_euler=(0.0, 0.0, math.radians(-38.0)))
+        import_polyhaven_model(anthurium, "Plant_Anthurium_NearCorner", col, target_height=0.38, location=(-2.38, 0.52, soil_m - 0.015), rotation_euler=(0.0, 0.0, math.radians(15.0)))
 
     # 5. Mid-left lounge floor ON TOP of Lounge_Rug (z=0.012): larger sage ceramic pot + Calathea (~0.86m total!)
     soil_c = _make_fluted_pot("Plant_Calathea_Pot", 0.135, 0.175, 0.27, (-2.02, 1.58, 0.012), mats["ceramic_sage"], mats["soil"], col, fluted=False)

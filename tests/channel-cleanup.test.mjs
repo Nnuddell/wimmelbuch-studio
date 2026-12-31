@@ -16,6 +16,10 @@ test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player setti
     'btn-toggle-qa',
     'btn-open-hub3d',
     'hub3d-stage',
+    'hub3d-collectibles-modal',
+    'hub3d-book-card',
+    'hub3d-collectible-card',
+    'hub3d-options-panel',
     'btn-toggle-freeplay',
     'btn-toggle-solutions',
     'btn-replay-tutorial',
@@ -52,6 +56,10 @@ test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev',
     'btn-toggle-qa',
     'btn-open-hub3d',
     'hub3d-stage',
+    'hub3d-collectibles-modal',
+    'hub3d-book-card',
+    'hub3d-collectible-card',
+    'hub3d-options-panel',
     'btn-toggle-freeplay',
     'btn-toggle-solutions',
     'qa-toolbar',
@@ -74,10 +82,20 @@ test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev',
   }
 });
 
-test('app.js does not statically import qa-mode.js or apartment-3d.js so prod builds stay isolated', async () => {
+test('app.js does not statically import qa-mode.js or any hub3d Etappe-2 module so prod builds stay isolated', async () => {
   const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
   assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/qa-mode\.js['"]/m);
   assert.match(appCode, /import\(['"]\.\/qa-mode\.js['"]\)/);
-  assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/apartment-3d\.js['"]/m);
+  for (const modName of [
+    'apartment-3d.js',
+    'apartment-3d-env.js',
+    'apartment-bookshelf-3d.js',
+    'apartment-collectibles-3d.js',
+    'collectibles-ui.js',
+    'hub3d-options-ui.js'
+  ]) {
+    const re = new RegExp(`^\\s*import\\s+[\\s\\S]*?\\bfrom\\s+['"]\\./${modName.replace('.', '\\.')}['"]`, 'm');
+    assert.doesNotMatch(appCode, re, `app.js must not statically import ${modName}`);
+  }
   assert.match(appCode, /import\(['"]\.\/apartment-3d\.js['"]\)/);
 });
