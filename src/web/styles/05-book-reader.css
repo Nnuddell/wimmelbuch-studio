@@ -70,27 +70,16 @@
   animation: bookPullOut 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.book-reader-stage.is-closing,
-.book-reader-stage.is-closing-to-stand {
+.book-reader-stage.is-closing {
   pointer-events: none;
 }
 
-.book-reader-stage.is-closing .book-reader-shell,
-.book-reader-stage.is-closing-to-stand .book-reader-shell {
+.book-reader-stage.is-closing .book-reader-shell {
   animation: bookPutAway 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .book-reader-stage.is-closing .book-reader-backdrop {
   animation: bookBackdropOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.book-reader-stage.is-closing-to-stand .book-reader-backdrop::before {
-  filter: none;
-  transform: scale(1);
-}
-
-.book-reader-stage.is-closing-to-stand .book-reader-backdrop::after {
-  opacity: 0;
 }
 
 @keyframes bookBackdropIn {

@@ -1,5 +1,5 @@
 /* ============================================================================
-   Three.js 3D-Wohnzimmer-Hub (Etappe 2 · NUR dev-Kanal, 0 Prod-Leaks)
+   Three.js 3D-Wohnzimmer-Hub (Etappe 3 · prod & dev, 2D-Regal als Fallback)
    ============================================================================ */
 .hub3d-stage {
   position: fixed;
@@ -704,11 +704,20 @@
 }
 
 .hub3d-opt-footer {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
   text-align: center;
   font-size: 0.68rem;
   font-weight: 700;
   color: #6e5941;
   padding: 2px 6px 0;
+}
+
+.hub3d-opt-footer.is-dev-tappable {
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -945,6 +954,16 @@ body.in-hub3d-mode .boss-intro-overlay {
   z-index: 255;
 }
 
+body.in-hub3d-mode .update-banner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  z-index: 260;
+  border-radius: 14px;
+}
+
 body.in-hub3d-mode .toast-container {
   z-index: 270;
   bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 78px));
@@ -957,9 +976,13 @@ body.in-hub3d-mode .toast-container {
   }
 
   .hub3d-topbar {
-    top: max(28px, calc(env(safe-area-inset-top, 0px) + 22px));
+    top: max(12px, env(safe-area-inset-top, 0px));
     left: max(10px, env(safe-area-inset-left, 0px));
     right: max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  body.is-dev-channel .hub3d-topbar {
+    top: max(28px, calc(env(safe-area-inset-top, 0px) + 22px));
   }
 
   .hub3d-topbar-left,

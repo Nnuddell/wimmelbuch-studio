@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { parseByteRangeHeader } from '../src/web/room-tour.js';
+import { HUB3D_REQUIRED_OFFLINE_ASSETS } from '../src/web/room-tour.js';
 import { server as studioServer } from '../src/server.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -97,29 +97,9 @@ async function startStaticServer(rootDir) {
       const data = await fs.readFile(target);
       const ext = path.extname(target).toLowerCase();
       const contentType = MIME[ext] || 'application/octet-stream';
-      const rangeHeader = req.headers.range;
-      if (rangeHeader) {
-        const range = parseByteRangeHeader(rangeHeader, data.length);
-        if (!range) {
-          res.writeHead(416, { 'Content-Range': `bytes */${data.length}` });
-          res.end();
-          return;
-        }
-        const chunk = data.subarray(range.start, range.end + 1);
-        res.writeHead(206, {
-          'Content-Type': contentType,
-          'Content-Range': `bytes ${range.start}-${range.end}/${data.length}`,
-          'Content-Length': String(chunk.length),
-          'Accept-Ranges': 'bytes',
-          'Cache-Control': 'no-cache'
-        });
-        res.end(chunk);
-        return;
-      }
       res.writeHead(200, {
         'Content-Type': contentType,
         'Content-Length': String(data.length),
-        'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-cache'
       });
       res.end(data);
@@ -171,7 +151,7 @@ async function collectHealth(page) {
   });
 }
 
-test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & true-offline PWA smoke suite', { timeout: 120000 }, async (t) => {
+test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback, Studio & true-offline PWA smoke suite', { timeout: 240000 }, async (t) => {
   try {
     await fs.access(path.join(DIST_DIR, 'index.html'));
   } catch {
@@ -191,7 +171,15 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
     browser = await puppeteer.launch({
       executablePath,
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--enable-webgl',
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader'
+      ]
     });
 
     const attachErrorCollectors = (page) => {
@@ -208,12 +196,12 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       return { consoleErrors, pageErrors, httpErrors };
     };
 
-    // 1) Startup flash check + Desktop (1280x720) & Mobile Portrait (390x844) health
+    // 1) Seamless door-poster boot -> Live 3D door crossfade -> 360° Hub (Desktop 1280x720 & Mobile Portrait 390x844)
     for (const vp of [
       { name: 'Desktop 1280x720', width: 1280, height: 720, isMobile: false, hasTouch: false },
       { name: 'Mobile Portrait 390x844', width: 390, height: 844, isMobile: true, hasTouch: true }
     ]) {
-      await t.test(`${vp.name}: zero startup bookshelf flash, zero errors, zero overflow`, async () => {
+      await t.test(`${vp.name}: seamless door-poster boot to 3D hub, zero bookshelf flash, zero errors, zero overflow`, async () => {
         const ctx = await browser.createBrowserContext();
         const page = await ctx.newPage();
         try {
@@ -247,7 +235,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
             document.addEventListener('DOMContentLoaded', inspect);
           });
 
-          await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+          await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
           await page.waitForSelector('#room-door-screen:not(.hidden)', { timeout: 8000 });
 
           if (vp.isMobile) {
@@ -263,16 +251,35 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
             );
           }
 
-          const flashCheck = await page.evaluate(() => ({
-            flashed: Boolean(window.__shelfFlashedBeforeDoor),
-            doorVisible: !document.getElementById('room-door-screen')?.classList.contains('hidden')
-          }));
-          assert.equal(flashCheck.doorVisible, true);
-          assert.equal(flashCheck.flashed, false, 'Bookshelf flashed before #room-door-screen');
+          const bootCheck = await page.evaluate((requiredAssets) => {
+            const media = window.__WIMMEL_MEDIA_VERSIONS__ || {};
+            return {
+              flashed: Boolean(window.__shelfFlashedBeforeDoor),
+              doorVisible: !document.getElementById('room-door-screen')?.classList.contains('hidden'),
+              hasAllBootHashes: [...requiredAssets, './assets/room-hub/trophies-s1.glb'].every((rel) => /^[0-9a-f]{12}$/.test(media[rel] || '')),
+              hasS2Hash: Boolean(media['./assets/room-hub/trophies-s2.glb']),
+              hasBetaExit: Boolean(document.getElementById('btn-hub3d-exit')),
+              hasPerfPill: Boolean(document.getElementById('hub3d-perf'))
+            };
+          }, HUB3D_REQUIRED_OFFLINE_ASSETS);
 
-          await page.click('#btn-room-enter-direct');
-          await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
-          await new Promise((r) => setTimeout(r, 200));
+          assert.equal(bootCheck.doorVisible, true);
+          assert.equal(bootCheck.flashed, false, 'Bookshelf flashed before #room-door-screen');
+          assert.equal(bootCheck.hasAllBootHashes, true, 'Missing synchronous bootMediaVersions hash for room-hub or trophies-s1.glb');
+          assert.equal(bootCheck.hasBetaExit, false, 'Beta exit button must be removed');
+          if (!distIsDev) {
+            assert.equal(bootCheck.hasS2Hash, false, 'PROD must never expose trophies-s2.glb hash');
+            assert.equal(bootCheck.hasPerfPill, false, 'PROD must never include #hub3d-perf');
+          }
+
+          // Wait for background 3D load + seamless crossfade onto live 3D door
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
+          await page.waitForSelector('#room-door-screen.hidden', { timeout: 8000 });
+
+          // Enter 360° hub directly
+          await page.click('#btn-hub3d-direct');
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]', { timeout: 8000 });
+          await new Promise((r) => setTimeout(r, 250));
 
           const health = await collectHealth(page);
           assert.deepEqual(errs.pageErrors, [], `Page errors on ${vp.name}`);
@@ -298,6 +305,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
           if (req.url().includes('door-poster-')) posterRequests.push(req.url());
         });
         await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
         });
@@ -374,6 +382,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         await page.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true });
         const errs = attachErrorCollectors(page);
         await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
         });
@@ -477,6 +486,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       try {
         await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
         await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
         });
@@ -510,10 +520,16 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       const page = await ctx.newPage();
       try {
         await page.setViewport({ width: 1280, height: 720 });
+        await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
+          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
+        });
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
 
         await page.evaluate(() => {
           localStorage.clear();
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_trilogy_v2_migrated', '1');
           localStorage.setItem('wimmelbuch-progress:herr-niemand', JSON.stringify({ '01-flohmarkt': ['niemand', 'taube'] }));
@@ -554,6 +570,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         await page.setViewport({ width: 1280, height: 720 });
         const errs = attachErrorCollectors(page);
         await page.evaluateOnNewDocument(() => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
         });
@@ -606,92 +623,132 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
       }
     });
 
-    // 7) Room-Tour (0a4288b): Range/206 playback, hash-versioned MP4s (?v=...) incl. stand-up mapping, zero flash
-    await t.test('Room-Tour: Range/206 playback and hash-versioned MP4s (?v=...) incl. stand-up mapping', async () => {
-      const ctx = await browser.createBrowserContext();
-      const page = await ctx.newPage();
-      try {
-        await page.setViewport({ width: 1280, height: 720 });
-        const errs = attachErrorCollectors(page);
-        const mp4Responses = [];
-        page.on('response', (res) => {
-          if (res.url().includes('.mp4')) {
-            mp4Responses.push({
-              url: res.url(),
-              status: res.status(),
-              contentRange: res.headers()['content-range'] || ''
-            });
-          }
-        });
+    // 7) 3D-Hub End-to-End, 3D<->2D switch & automatic 2D fallbacks
+    await t.test('3D-Hub E2E: intro skip, Escape stays in hub, 3D<->2D toggle, and automatic 2D fallbacks', async () => {
+      // (a) Intro -> 2x Escape -> hub -> Escape keeps hub -> options toggle -> 2D -> toggle back to 3D
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          const errs = attachErrorCollectors(page);
+          await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
+          await page.waitForSelector('#room-door-screen.hidden', { timeout: 8000 });
 
-        await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
-        await page.waitForSelector('#room-door-screen:not(.hidden)', { timeout: 8000 });
+          await page.click('#btn-hub3d-enter');
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="intro"]', { timeout: 8000 });
+          await page.keyboard.press('Escape');
+          await new Promise((r) => setTimeout(r, 80));
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]', { timeout: 8000 });
 
-        const mediaMap = await page.evaluate(() => window.__WIMMEL_MEDIA_VERSIONS__ || {});
-        for (const f of [
-          './assets/room-tour/room-tour-intro-desktop.mp4',
-          './assets/room-tour/room-tour-intro-mobile.mp4',
-          './assets/room-tour/room-tour-sit-desktop.mp4',
-          './assets/room-tour/room-tour-sit-mobile.mp4',
-          './assets/room-tour/room-tour-stand-desktop.mp4',
-          './assets/room-tour/room-tour-stand-mobile.mp4'
-        ]) {
-          assert.match(mediaMap[f] || '', /^[0-9a-f]{12}$/, `Missing 12-char media hash for ${f}`);
+          // Escape in hub must NOT close 3D hub
+          await page.keyboard.press('Escape');
+          await new Promise((r) => setTimeout(r, 150));
+          const modeAfterEsc = await page.$eval('#hub3d-stage', (el) => el.dataset.hub3dMode);
+          assert.equal(modeAfterEsc, 'hub', 'Escape in hub must keep 3D hub open');
+
+          // Switch to bar (options) and toggle off to 2D shelf
+          await page.click('.hub3d-dock-btn[data-station="bar"]');
+          await page.waitForSelector('#hub3d-options-panel:not(.hidden) [data-opt-action="toggle-hub3d"]', { timeout: 10000 });
+          await page.click('[data-opt-action="toggle-hub3d"]');
+          await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
+          const offState = await page.evaluate(() => ({
+            pref: localStorage.getItem('wimmelbuch_hub3d_enabled_v1'),
+            hubHidden: document.getElementById('hub3d-stage')?.classList.contains('hidden')
+          }));
+          assert.equal(offState.pref, '0');
+          assert.equal(offState.hubHidden, true);
+
+          // Toggle back on to 3D from 2D settings popover
+          await page.click('#btn-settings-menu');
+          await page.waitForSelector('#settings-popover:not(.hidden) #btn-toggle-hub3d', { timeout: 5000 });
+          await page.click('#btn-toggle-hub3d');
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+          const onPref = await page.evaluate(() => localStorage.getItem('wimmelbuch_hub3d_enabled_v1'));
+          assert.equal(onPref, '1');
+
+          assert.deepEqual(errs.pageErrors, []);
+          assert.deepEqual(errs.consoleErrors, []);
+          assert.deepEqual(errs.httpErrors, []);
+        } finally {
+          await ctx.close();
         }
+      }
 
-        // Click "Eintreten" -> verify intro MP4 starts with ?v=<hash> and Range/206
-        await page.click('#btn-room-enter');
-        await page.waitForFunction(
-          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-intro-desktop.mp4?v='),
-          { timeout: 5000 }
-        );
-        await new Promise((r) => setTimeout(r, 350));
+      // (b) prefers-reduced-motion: reduce -> automatic 2D fallback
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+          const errs = attachErrorCollectors(page);
+          await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+          await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
+          const hubHidden = await page.$eval('#hub3d-stage', (el) => el.classList.contains('hidden'));
+          assert.equal(hubHidden, true, 'reduced-motion must fall back to 2D shelf');
+          assert.deepEqual(errs.pageErrors, []);
+          assert.deepEqual(errs.consoleErrors, []);
+          assert.deepEqual(errs.httpErrors, []);
+        } finally {
+          await ctx.close();
+        }
+      }
 
-        // 2-tap skip intro -> settle bookshelf
-        await page.keyboard.press('Escape');
-        await new Promise((r) => setTimeout(r, 80));
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-tutorial"]', { timeout: 6000 });
+      // (c) No WebGL -> automatic 2D fallback
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          const errs = attachErrorCollectors(page);
+          await page.evaluateOnNewDocument(() => {
+            const orig = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+              if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+              return orig.call(this, type, ...args);
+            };
+          });
+          await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+          await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
+          const hubHidden = await page.$eval('#hub3d-stage', (el) => el.classList.contains('hidden'));
+          assert.equal(hubHidden, true, 'no-WebGL must fall back to 2D shelf');
+          assert.deepEqual(errs.pageErrors, []);
+          assert.deepEqual(errs.httpErrors, []);
+        } finally {
+          await ctx.close();
+        }
+      }
 
-        // Open book (triggers sit video with ?v=...) -> skip -> close book (triggers stand video with ?v=...)
-        await page.click('.book-spine[data-book-id="herr-niemand-tutorial"]');
-        await page.waitForFunction(
-          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-sit-desktop.mp4?v='),
-          { timeout: 5000 }
-        );
-        await new Promise((r) => setTimeout(r, 200));
-        await page.keyboard.press('Escape');
-        await new Promise((r) => setTimeout(r, 80));
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 5000 });
-
-        await page.click('#btn-close-book-reader');
-        await page.waitForFunction(
-          () => (document.getElementById('room-tour-video')?.getAttribute('src') || '').includes('room-tour-stand-desktop.mp4?v='),
-          { timeout: 5000 }
-        );
-        await new Promise((r) => setTimeout(r, 250));
-        await page.keyboard.press('Escape');
-        await new Promise((r) => setTimeout(r, 80));
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
-
-        const has206 = mp4Responses.some((r) => r.status === 206 && r.contentRange.startsWith('bytes '));
-        assert.equal(has206, true, `Expected Range/206 response for room-tour MP4s, saw: ${JSON.stringify(mp4Responses)}`);
-        assert.equal(
-          mp4Responses.every((r) => /\?v=[0-9a-f]{12}/.test(r.url)),
-          true,
-          `Every room-tour MP4 request must carry ?v=<hash>: ${JSON.stringify(mp4Responses)}`
-        );
-        assert.deepEqual(errs.pageErrors, []);
-        assert.deepEqual(errs.httpErrors, []);
-      } finally {
-        await ctx.close();
+      // (d) Offline without GLB cache -> automatic 2D fallback with info toast
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          const errs = attachErrorCollectors(page);
+          await page.evaluateOnNewDocument(() => {
+            Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+          });
+          await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
+          await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
+          await page.waitForFunction(
+            () => /offline/i.test(document.getElementById('toast-container')?.textContent || ''),
+            { timeout: 5000 }
+          );
+          const hubHidden = await page.$eval('#hub3d-stage', (el) => el.classList.contains('hidden'));
+          assert.equal(hubHidden, true, 'offline uncached must fall back to 2D shelf');
+          assert.deepEqual(errs.pageErrors, []);
+        } finally {
+          await ctx.close();
+        }
       }
     });
 
-    // 8) True-Offline (MEDIA_CACHE v2): stale v1 cache deleted, visited ?v=<hash> world loads 8/8 tiles offline (server stopped!), unvisited shows thumb + offline toast, version.json not cached
-    await t.test('True-Offline MEDIA_CACHE v2: deletes v1 cache, serves 8/8 tiles with server stopped, shows thumb + toast for unvisited, never caches version.json', async () => {
+    // 8) True-Offline (MEDIA_CACHE v2): deletes v1 cache, caches room-hub + trophies-s1 + 8/8 tiles, boots 3D & 2D offline with server stopped, never caches version.json
+    await t.test('True-Offline MEDIA_CACHE v2: deletes v1 cache, runs 3D-Hub & 8/8 tiles offline with server stopped, shows thumb + toast for unvisited, never caches version.json', async () => {
       const offlineSrv = await startStaticServer(DIST_DIR);
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage();
@@ -719,7 +776,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         }, staleV1Name);
 
         // Step B: Navigate to app -> SW installs & activates -> deletes stale v1 cache
-        await page.goto(offlineSrv.baseUrl, { waitUntil: 'networkidle0' });
+        await page.goto(offlineSrv.baseUrl, { waitUntil: 'domcontentloaded' });
         await page.evaluate(async () => {
           const reg = await navigator.serviceWorker.ready;
           if (!reg.active) throw new Error('SW not active');
@@ -727,8 +784,29 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         const cachesAfterActivate = await page.evaluate(() => caches.keys());
         assert.equal(cachesAfterActivate.includes(staleV1Name), false, `Stale ${staleV1Name} cache must be deleted on SW activate`);
 
-        // Step C: Reload once online so SW controls the page, open Band 1 Welt 1 (01-flohmarkt) and wait for 8/8 versioned tiles in MEDIA_CACHE v2
-        await page.reload({ waitUntil: 'networkidle0' });
+        // Step C: Reload once online so SW controls the page -> 3D Hub caches room-hub + trophies-s1.glb in MEDIA_CACHE v2
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForFunction(
+          async (cacheName, requiredAssets) => {
+            const c = await caches.open(cacheName);
+            const keys = await c.keys();
+            const urls = keys.map((k) => k.url);
+            const needed = [...requiredAssets, './assets/room-hub/trophies-s1.glb'];
+            return needed.every((rel) => {
+              const name = rel.split('/').pop();
+              return urls.some((u) => u.includes(`/assets/room-hub/${name}`) && /\?v=[0-9a-f]{12}/.test(u));
+            });
+          },
+          { timeout: 15000 },
+          v2MediaName,
+          HUB3D_REQUIRED_OFFLINE_ASSETS
+        );
+
+        // Switch to 2D -> open Band 1 Welt 1 (01-flohmarkt) and wait for 8/8 versioned tiles in MEDIA_CACHE v2
+        await page.click('.hub3d-dock-btn[data-station="bar"]');
+        await page.waitForSelector('#hub3d-options-panel:not(.hidden) [data-opt-action="toggle-hub3d"]', { timeout: 10000 });
+        await page.click('[data-opt-action="toggle-hub3d"]');
         await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand"]', { timeout: 8000 });
         await page.click('.book-spine[data-book-id="herr-niemand"]');
         await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
@@ -760,6 +838,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         assert.equal(versionJsonCached, '', `version.json must never be cached (found in ${versionJsonCached})`);
 
         // Step D: TRUE OFFLINE — shut down HTTP server completely AND enable offline mode!
+        await page.evaluate(() => localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '1'));
         await offlineSrv.close();
         offlineSrvClosed = true;
         await page.setOfflineMode(true);
@@ -775,8 +854,16 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
           }
         });
 
-        // Reload app completely offline -> open visited world 01-flohmarkt -> 8/8 versioned tiles load from MEDIA_CACHE v2!
+        // 1) Reload app completely offline -> 3D-Wohnzimmer-Hub boots 100% offline!
         await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+        const toastAfter3d = await page.evaluate(() => document.getElementById('toast-container')?.textContent || '');
+        assert.equal(toastAfter3d.toLowerCase().includes('offline'), false, `Cached 3D hub must not show offline fallback toast: ${toastAfter3d}`);
+
+        // 2) Switch to 2D offline -> open visited world 01-flohmarkt -> 8/8 versioned tiles load from MEDIA_CACHE v2!
+        await page.click('.hub3d-dock-btn[data-station="bar"]');
+        await page.waitForSelector('#hub3d-options-panel:not(.hidden) [data-opt-action="toggle-hub3d"]', { timeout: 10000 });
+        await page.click('[data-opt-action="toggle-hub3d"]');
         await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand"]', { timeout: 8000 });
         await page.click('.book-spine[data-book-id="herr-niemand"]');
         await page.waitForSelector('#book-reader-stage:not(.hidden) #btn-book-open-cover', { timeout: 5000 });
@@ -837,6 +924,7 @@ test('Headless browser responsive, UX, migration, contrast, room-tour, Studio & 
         await page.setViewport({ width: 1280, height: 720 });
         const errs = attachErrorCollectors(page);
         await page.evaluateOnNewDocument((introIds) => {
+          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
           localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
           localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
           localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');

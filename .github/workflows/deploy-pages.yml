@@ -79,26 +79,42 @@ jobs:
             test -f "$DIR/static-mode.json"
             test -f "$DIR/sw.js"
             test -f "$DIR/book-reader-ui.js"
+            test -f "$DIR/apartment-3d.js"
+            test -f "$DIR/apartment-3d-env.js"
+            test -f "$DIR/apartment-bookshelf-3d.js"
+            test -f "$DIR/apartment-collectibles-3d.js"
+            test -f "$DIR/trophy-inspector-3d.js"
+            test -f "$DIR/collectibles-ui.js"
+            test -f "$DIR/hub3d-options-ui.js"
+            test -f "$DIR/vendor/three/three.core.js"
+            test -f "$DIR/vendor/three/three.module.js"
+            test -f "$DIR/vendor/three/addons/loaders/GLTFLoader.js"
+            test -f "$DIR/vendor/three/addons/utils/BufferGeometryUtils.js"
+            test -f "$DIR/vendor/three/addons/utils/SkeletonUtils.js"
+            test -f "$DIR/assets/room-hub/apartment-hub.glb"
+            test -f "$DIR/assets/room-hub/trophies-s1.glb"
+            test -f "$DIR/assets/trophies/s1/mecha-taube.webp"
+            test -f "$DIR/assets/room-tour/door-poster-desktop.webp"
+            test -f "$DIR/assets/room-tour/door-poster-mobile.webp"
             test ! -e "$DIR/editor.js"
             test ! -e "$DIR/qa-mode.js"
             test ! -e "$DIR/viewer-3d.js"
-            test ! -e "$DIR/apartment-3d.js"
-            test ! -e "$DIR/apartment-3d-env.js"
-            test ! -e "$DIR/apartment-bookshelf-3d.js"
-            test ! -e "$DIR/apartment-collectibles-3d.js"
-            test ! -e "$DIR/trophy-inspector-3d.js"
-            test ! -e "$DIR/collectibles-ui.js"
-            test ! -e "$DIR/hub3d-options-ui.js"
-            test ! -e "$DIR/vendor"
-            test ! -e "$DIR/assets/room-hub"
-            test ! -e "$DIR/assets/trophies"
+            test ! -e "$DIR/vendor/three/addons/controls"
+            test ! -e "$DIR/vendor/three/addons/environments"
+            test ! -e "$DIR/assets/room-hub/trophies-s2.glb"
+            test ! -e "$DIR/assets/trophies/s2"
             test ! -e "$DIR/assets/shelf/season2-spines.webp"
             test ! -d "$DIR/books/herr-niemand-gaming-1"
             test ! -d "$DIR/books/herr-niemand-3d-prototyp"
-            ! grep -qE 'three-importmap|type="importmap"|hub3d-stage|hub3d-collectibles-modal|hub3d-inspect-backdrop' "$DIR/index.html"
-            ! grep -qE '\.hub3d-stage|\.hub3d-options-panel|\.hub3d-inspect-backdrop' "$DIR/styles.css"
-            ! grep -q 'lootTrophies' "$DIR/static-mode.json"
+            test -z "$(find "$DIR" -name '*.mp4')"
+            grep -qE 'type="importmap"' "$DIR/index.html"
+            grep -qE 'id="hub3d-stage"' "$DIR/index.html"
+            grep -qE 'id="btn-toggle-hub3d"' "$DIR/index.html"
+            ! grep -qE 'hub3d-perf|btn-hub3d-exit|btn-open-hub3d|room-tour-video|DEV-ONLY:|STUDIO-ONLY:' "$DIR/index.html"
+            grep -qE '\.hub3d-stage' "$DIR/styles.css"
+            ! grep -qE 'lootTrophies|trophies-s2|assets/trophies/s2|\.mp4' "$DIR/static-mode.json"
             grep -q 'MEDIA_CACHE' "$DIR/sw.js"
+            ! grep -qE 'apartment-hub\.glb|trophies-s1\.glb|trophies-s2' "$DIR/sw.js"
           }
 
           if [ "$PWA_CHANNEL" = "prod" ]; then
@@ -111,6 +127,9 @@ jobs:
             test -f ./dist/pages/qa-mode.js
             test -f ./dist/pages/viewer-3d.js
             test -f ./dist/pages/trophy-inspector-3d.js
+            test -f ./dist/pages/vendor/three/addons/controls/OrbitControls.js
+            test -f ./dist/pages/vendor/three/addons/environments/RoomEnvironment.js
+            test -f ./dist/pages/assets/room-hub/apartment-hub.glb
             test -f ./dist/pages/assets/room-hub/trophies-s1.glb
             test -f ./dist/pages/assets/room-hub/trophies-s2.glb
             test -f ./dist/pages/assets/trophies/s1/mecha-taube.webp
@@ -118,6 +137,8 @@ jobs:
             test -f ./dist/pages/vendor/three/three.core.js
             test -f ./dist/pages/assets/shelf/season2-spines.webp
             test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb
+            test -z "$(find ./dist/pages -name '*.mp4')"
+            grep -qE 'id="hub3d-perf"' ./dist/pages/index.html
             node -e "
               const fs = require('node:fs');
               const path = require('node:path');

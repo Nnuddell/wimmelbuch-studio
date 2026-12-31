@@ -6,15 +6,6 @@ import sharp from 'sharp';
 import { computeSceneContentHash } from './scene-hash.mjs';
 import { discoverBooks } from './discover-books.mjs';
 
-export const ROOM_TOUR_VIDEO_FILES = [
-  'room-tour-intro-desktop.mp4',
-  'room-tour-intro-mobile.mp4',
-  'room-tour-sit-desktop.mp4',
-  'room-tour-sit-mobile.mp4',
-  'room-tour-stand-desktop.mp4',
-  'room-tour-stand-mobile.mp4'
-];
-
 export async function computeFileContentHash(filePath) {
   const data = await fs.readFile(filePath);
   return createHash('sha256').update(data).digest('hex').slice(0, 12);
@@ -45,7 +36,10 @@ const OUT_DIR = BUILD_OPTS.outDir;
 
 export const DEV_ONLY_WEB_FILES = new Set([
   'qa-mode.js',
-  'viewer-3d.js',
+  'viewer-3d.js'
+]);
+
+export const HUB3D_WEB_FILES = new Set([
   'apartment-3d.js',
   'apartment-3d-env.js',
   'apartment-bookshelf-3d.js',
@@ -53,6 +47,18 @@ export const DEV_ONLY_WEB_FILES = new Set([
   'trophy-inspector-3d.js',
   'collectibles-ui.js',
   'hub3d-options-ui.js'
+]);
+
+export const PROD_VENDOR_THREE_FILES = new Set([
+  'vendor/three/three.core.js',
+  'vendor/three/three.module.js',
+  'vendor/three/addons/loaders/GLTFLoader.js',
+  'vendor/three/addons/utils/BufferGeometryUtils.js',
+  'vendor/three/addons/utils/SkeletonUtils.js'
+]);
+
+export const DEV_ONLY_ROOM_HUB_FILES = new Set([
+  'trophies-s2.glb'
 ]);
 
 async function writePwaIcon(iconSrc, destPath, size, isDev) {
@@ -288,10 +294,19 @@ async function buildPages() {
     if (entry.isDirectory()) {
       if (entry.name === 'preview' || entry.name === 'previews' || entry.name === 'styles') continue;
       if (entry.name === 'vendor') {
-        if (!isDev) continue;
-        const copied = await copyDirFiltered(s, d, entry.name);
-        for (const rel of copied) {
-          if (rel.endsWith('.js')) copiedVendorJs.push(rel);
+        if (isDev) {
+          const copied = await copyDirFiltered(s, d, entry.name);
+          for (const rel of copied) {
+            if (rel.endsWith('.js')) copiedVendorJs.push(rel);
+          }
+        } else {
+          for (const relPosix of PROD_VENDOR_THREE_FILES) {
+            const srcFile = path.join(webSrc, ...relPosix.split('/'));
+            const destFile = path.join(OUT_DIR, ...relPosix.split('/'));
+            await fs.mkdir(path.dirname(destFile), { recursive: true });
+            await fs.copyFile(srcFile, destFile);
+            copiedVendorJs.push(relPosix);
+          }
         }
         continue;
       }
@@ -302,13 +317,13 @@ async function buildPages() {
     } else if (entry.name === 'index.html') {
       rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'styles.css') {
-      const bundledCss = await bundleCssImports(s, { exclude: isDev ? [] : ['./styles/11-hub3d.css'] });
+      const bundledCss = await bundleCssImports(s);
       await fs.writeFile(d, bundledCss, 'utf8');
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
       continue;
     } else if (DEV_ONLY_WEB_FILES.has(entry.name) && !isDev) {
-      // Prüf-Modus, 3D-Viewer & 3D-Wohnzimmer-Beta werden im PROD-Kanal strikt nicht ausgeliefert
+      // Prüf-Modus & eingefrorener 3D-Archiv-Viewer werden im PROD-Kanal strikt nicht ausgeliefert
       continue;
     } else {
       await fs.copyFile(s, d);
@@ -316,8 +331,10 @@ async function buildPages() {
     }
   }
   if (!isDev) {
-    await fs.rm(path.join(OUT_DIR, 'assets', 'room-hub'), { recursive: true, force: true });
-    await fs.rm(path.join(OUT_DIR, 'assets', 'trophies'), { recursive: true, force: true });
+    for (const devHubFile of DEV_ONLY_ROOM_HUB_FILES) {
+      await fs.rm(path.join(OUT_DIR, 'assets', 'room-hub', devHubFile), { force: true });
+    }
+    await fs.rm(path.join(OUT_DIR, 'assets', 'trophies', 's2'), { recursive: true, force: true });
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
@@ -339,7 +356,9 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    ...(isDev ? [...[...DEV_ONLY_WEB_FILES].map((f) => `./${f}`), ...copiedVendorJs.map((p) => `./${p}`)] : []),
+    ...[...HUB3D_WEB_FILES].map((f) => `./${f}`),
+    ...copiedVendorJs.map((p) => `./${p}`),
+    ...(isDev ? [...DEV_ONLY_WEB_FILES].map((f) => `./${f}`) : []),
     './nav-history.js',
     './bookshelf-ui.js',
     './book-reader-ui.js',
@@ -382,36 +401,29 @@ async function buildPages() {
   }
 
   const mediaVersions = {};
-  const roomTourMediaVersions = {};
-  for (const videoFile of ROOM_TOUR_VIDEO_FILES) {
-    const rel = `./assets/room-tour/${videoFile}`;
-    const fullPath = path.join(OUT_DIR, 'assets', 'room-tour', videoFile);
-    if (await exists(fullPath)) {
-      const hash = await computeFileContentHash(fullPath);
+  const bootMediaVersions = {};
+  const hubDir = path.join(OUT_DIR, 'assets', 'room-hub');
+  if (await exists(hubDir)) {
+    const hubEntries = await fs.readdir(hubDir, { withFileTypes: true });
+    for (const entry of hubEntries) {
+      if (!entry.isFile()) continue;
+      const rel = `./assets/room-hub/${entry.name}`;
+      const hash = await computeFileContentHash(path.join(hubDir, entry.name));
       mediaVersions[rel] = hash;
-      roomTourMediaVersions[rel] = hash;
+      bootMediaVersions[rel] = hash;
     }
   }
-  if (isDev) {
-    const hubDir = path.join(OUT_DIR, 'assets', 'room-hub');
-    if (await exists(hubDir)) {
-      const hubEntries = await fs.readdir(hubDir, { withFileTypes: true });
-      for (const entry of hubEntries) {
-        if (!entry.isFile()) continue;
-        const rel = `./assets/room-hub/${entry.name}`;
-        mediaVersions[rel] = await computeFileContentHash(path.join(hubDir, entry.name));
-      }
-    }
-    for (const seasonSub of ['s1', 's2']) {
-      const trophyDir = path.join(OUT_DIR, 'assets', 'trophies', seasonSub);
-      if (!(await exists(trophyDir))) continue;
-      const entries = await fs.readdir(trophyDir, { withFileTypes: true });
-      for (const entry of entries) {
-        if (!entry.isFile() || !entry.name.endsWith('.webp')) continue;
-        const rel = `./assets/trophies/${seasonSub}/${entry.name}`;
-        mediaVersions[rel] = await computeFileContentHash(path.join(trophyDir, entry.name));
-        precacheUrls.add(rel);
-      }
+  for (const seasonSub of isDev ? ['s1', 's2'] : ['s1']) {
+    const trophyDir = path.join(OUT_DIR, 'assets', 'trophies', seasonSub);
+    if (!(await exists(trophyDir))) continue;
+    const entries = await fs.readdir(trophyDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.webp')) continue;
+      const rel = `./assets/trophies/${seasonSub}/${entry.name}`;
+      const hash = await computeFileContentHash(path.join(trophyDir, entry.name));
+      mediaVersions[rel] = hash;
+      bootMediaVersions[rel] = hash;
+      precacheUrls.add(rel);
     }
   }
 
@@ -549,7 +561,7 @@ async function buildPages() {
 
   const taggedIndexHtml = rawIndexHtml.replace(
     '</head>',
-    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n  <script>window.__WIMMEL_MEDIA_VERSIONS__=${JSON.stringify(roomTourMediaVersions)};</script>\n</head>`
+    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n  <script>window.__WIMMEL_MEDIA_VERSIONS__=${JSON.stringify(bootMediaVersions)};</script>\n</head>`
   );
   await fs.writeFile(path.join(OUT_DIR, 'index.html'), taggedIndexHtml, 'utf8');
 
@@ -653,56 +665,6 @@ const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
 const INSTALL_BATCH_SIZE = 8;
-const warmingUrls = new Set();
-
-function parseByteRangeHeader(rangeHeader, totalLength) {
-  const total = Number(totalLength);
-  if (!Number.isFinite(total) || total <= 0) return null;
-  const match = /^bytes=(\\d*)-(\\d*)$/i.exec(String(rangeHeader || '').trim());
-  if (!match) return null;
-  const startStr = match[1];
-  const endStr = match[2];
-  if (!startStr && !endStr) return null;
-  let start = 0;
-  let end = total - 1;
-  if (!startStr && endStr) {
-    const suffix = Number(endStr);
-    if (!Number.isFinite(suffix) || suffix <= 0) return null;
-    start = Math.max(0, total - suffix);
-  } else {
-    start = Number(startStr);
-    if (!Number.isFinite(start) || start < 0 || start >= total) return null;
-    if (endStr) {
-      end = Number(endStr);
-      if (!Number.isFinite(end) || end < start) return null;
-      end = Math.min(end, total - 1);
-    }
-  }
-  return { start, end };
-}
-
-async function buildRangeResponse(cachedRes, rangeHeader) {
-  const buf = await cachedRes.arrayBuffer();
-  const total = buf.byteLength;
-  const range = parseByteRangeHeader(rangeHeader, total);
-  if (!range) {
-    return new Response(null, {
-      status: 416,
-      headers: { 'Content-Range': 'bytes */' + total }
-    });
-  }
-  const slice = buf.slice(range.start, range.end + 1);
-  return new Response(slice, {
-    status: 206,
-    statusText: 'Partial Content',
-    headers: {
-      'Content-Type': cachedRes.headers.get('Content-Type') || 'video/mp4',
-      'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + total,
-      'Content-Length': String(slice.byteLength),
-      'Accept-Ranges': 'bytes'
-    }
-  });
-}
 
 function isNetworkFirstRequest(req, url) {
   if (req.mode === 'navigate') return true;
@@ -862,40 +824,6 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches.open(SHELL_CACHE).then((c) => c.match(req)).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
         )
-    );
-    return;
-  }
-
-  const rangeHeader = req.headers.get('range');
-  if (rangeHeader) {
-    event.respondWith(
-      (async () => {
-        const mediaCache = await caches.open(MEDIA_CACHE);
-        const cached = (await mediaCache.match(req.url)) || (await caches.match(req.url));
-        if (cached && cached.status === 200) {
-          return buildRangeResponse(cached, rangeHeader);
-        }
-        const netRes = await fetch(req);
-        if (url.pathname.toLowerCase().endsWith('.mp4') && !warmingUrls.has(req.url)) {
-          warmingUrls.add(req.url);
-          event.waitUntil(
-            fetch(req.url)
-              .then((fullRes) => {
-                if (fullRes && fullRes.status === 200) {
-                  return caches.open(MEDIA_CACHE).then((c) =>
-                    c.put(req.url, fullRes).then(() => pruneStaleVersionedMedia(c, url))
-                  );
-                }
-                return undefined;
-              })
-              .catch(() => {})
-              .finally(() => {
-                warmingUrls.delete(req.url);
-              })
-          );
-        }
-        return netRes;
-      })()
     );
     return;
   }

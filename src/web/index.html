@@ -16,18 +16,22 @@
       try {
         var params = new URLSearchParams(window.location.search);
         var hasDeepLink = Boolean(params.get('book') || params.get('scene') || params.get('qa') === '1');
+        var qHub = params.get('hub3d');
+        var hubPref = localStorage.getItem('wimmelbuch_hub3d_enabled_v1');
         var direct = localStorage.getItem('wimmelbuch_room_direct_shelf_v1') === '1';
         var played = sessionStorage.getItem('wimmelbuch_room_intro_played_v1') === '1';
         var reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        if (!window.__OFFLINE_BUNDLE__ && !hasDeepLink && !direct && !played && !reduced) {
+        var want3d = !window.__OFFLINE_BUNDLE__ && qHub !== '0' && hubPref !== '0' && (!reduced || hubPref === '1' || qHub === '1');
+        if (want3d && !hasDeepLink && !direct && !played && !reduced) {
           document.documentElement.classList.add('room-door-boot');
+        } else if (want3d && !hasDeepLink) {
+          document.documentElement.classList.add('hub3d-direct-boot');
         }
       } catch (e) {
         // Ignore storage errors
       }
     })();
   </script>
-  <!-- DEV-ONLY:START:three-importmap -->
   <script type="importmap">
   {
     "imports": {
@@ -35,7 +39,6 @@
     }
   }
   </script>
-  <!-- DEV-ONLY:END:three-importmap -->
 </head>
 <body>
   <header class="topbar">
@@ -115,6 +118,11 @@
                       <span class="settings-row-label">Vollbildmodus</span>
                       <span class="settings-row-state" id="btn-fullscreen-state">Aus</span>
                     </button>
+                    <button class="settings-row" id="btn-toggle-hub3d" type="button" role="menuitem" aria-pressed="true">
+                      <span class="settings-row-icon" aria-hidden="true">🏡</span>
+                      <span class="settings-row-label">3D-Wohnzimmer</span>
+                      <span class="settings-row-state" id="btn-hub3d-state">An</span>
+                    </button>
                     <button class="settings-row hidden" id="btn-notifications" type="button" role="menuitem" title="Update-Benachrichtigungen an/aus" aria-label="Update-Benachrichtigungen umschalten" aria-pressed="false">
                       <span class="settings-row-icon" id="btn-notifications-icon" aria-hidden="true">🔕</span>
                       <span class="settings-row-label">Update-Hinweise</span>
@@ -128,13 +136,9 @@
                       <span class="settings-row-icon" aria-hidden="true">🎬</span>
                       <span class="settings-row-label">Story-Intro abspielen</span>
                     </button>
-                    <button class="settings-row" id="btn-replay-room-tour" type="button" role="menuitem">
-                      <span class="settings-row-icon" aria-hidden="true">🎥</span>
-                      <span class="settings-row-label">Kamerafahrt nochmal ansehen</span>
-                    </button>
                     <button class="settings-row" id="btn-toggle-direct-shelf" type="button" role="menuitem" aria-pressed="false">
                       <span class="settings-row-icon" aria-hidden="true">🚪</span>
-                      <span class="settings-row-label">Direkt ins Regal</span>
+                      <span class="settings-row-label">Direkt ins Zimmer</span>
                       <span class="settings-row-state" id="btn-direct-shelf-state">Aus</span>
                     </button>
                     <button class="settings-row" id="btn-toggle-sit-anim" type="button" role="menuitem" aria-pressed="true">
@@ -163,10 +167,6 @@
                       <span class="settings-row-icon" aria-hidden="true">🛠️</span>
                       <span class="settings-row-label">Prüf-Modus</span>
                       <span class="settings-row-state" id="btn-qa-state">Aus</span>
-                    </button>
-                    <button class="settings-row" id="btn-open-hub3d" type="button" role="menuitem">
-                      <span class="settings-row-icon" aria-hidden="true">🏡</span>
-                      <span class="settings-row-label">3D-Wohnzimmer (Beta)</span>
                     </button>
                     <!-- DEV-ONLY:END:qa-settings -->
                     <button class="settings-row is-danger" id="btn-reset-progress" type="button" role="menuitem">
@@ -222,7 +222,7 @@
         <div class="room-door-dock">
           <span class="room-door-badge">🏠 Wohnung von Herr Niemand</span>
           <button type="button" class="room-door-enter-btn" id="btn-room-enter">🚪 Eintreten</button>
-          <button type="button" class="room-door-direct-btn" id="btn-room-enter-direct">Direkt ins Regal ›</button>
+          <button type="button" class="room-door-direct-btn" id="btn-room-enter-direct">Direkt ins Zimmer ›</button>
         </div>
       </div>
       <script>
@@ -237,11 +237,6 @@
           );
         })();
       </script>
-
-      <div class="room-tour-stage hidden" id="room-tour-stage" aria-label="3D-Kamerafahrt">
-        <video class="room-tour-video" id="room-tour-video" muted playsinline preload="metadata"></video>
-        <div class="boot-skip-hint hidden" id="room-tour-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
-      </div>
     </section>
 
     <!-- INTERAKTIVE SUCHE -->
@@ -541,8 +536,7 @@
     </div>
   </div>
 
-  <!-- DEV-ONLY:START:hub3d-stage -->
-  <div class="hub3d-stage hidden" id="hub3d-stage" role="dialog" aria-modal="true" aria-label="3D-Wohnzimmer (Beta)">
+  <div class="hub3d-stage hidden" id="hub3d-stage" role="dialog" aria-modal="true" aria-label="3D-Wohnzimmer">
     <div class="hub3d-canvas-host" id="hub3d-canvas-host"></div>
     <div class="hub3d-hotspots hidden" id="hub3d-hotspots"></div>
     <div class="hub3d-topbar">
@@ -551,8 +545,9 @@
         <button type="button" class="hub3d-pill-btn is-accent hidden" id="btn-hub3d-archive">🏆 Sammel-Archiv</button>
       </div>
       <div class="hub3d-topbar-right">
+        <!-- DEV-ONLY:START:hub3d-perf -->
         <span class="hub3d-perf-pill" id="hub3d-perf" aria-live="off">…</span>
-        <button type="button" class="hub3d-pill-btn" id="btn-hub3d-exit" aria-label="Beta verlassen">✕ Beta</button>
+        <!-- DEV-ONLY:END:hub3d-perf -->
       </div>
     </div>
     <div class="hub3d-book-card hidden" id="hub3d-book-card" aria-live="polite"></div>
@@ -570,17 +565,15 @@
     </nav>
     <div class="hub3d-door-overlay hidden" id="hub3d-door-overlay">
       <div class="room-door-dock">
-        <span class="room-door-badge">🏡 3D-Wohnzimmer · Beta</span>
+        <span class="room-door-badge">🏠 Wohnung von Herr Niemand</span>
         <button type="button" class="room-door-enter-btn" id="btn-hub3d-enter">🚪 Eintreten</button>
-        <button type="button" class="room-door-direct-btn" id="btn-hub3d-direct">Direkt ins Wohnzimmer ›</button>
+        <button type="button" class="room-door-direct-btn" id="btn-hub3d-direct">Direkt ins Zimmer ›</button>
       </div>
     </div>
-    <div class="hub3d-loading" id="hub3d-loading">3D-Wohnzimmer wird geladen …</div>
+    <div class="hub3d-loading" id="hub3d-loading">Wohnzimmer wird geladen …</div>
     <div class="boot-skip-hint hidden" id="hub3d-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
   </div>
-  <!-- DEV-ONLY:END:hub3d-stage -->
 
-  <!-- DEV-ONLY:START:hub3d-modals -->
   <div class="modal-backdrop hidden" id="hub3d-collectibles-modal" role="dialog" aria-modal="true" aria-labelledby="hub3d-collectibles-title">
     <div class="modal-card hub3d-collectibles-card">
       <div class="modal-head">
@@ -598,7 +591,6 @@
       <div class="hub3d-archive-list" id="hub3d-collectibles-list"></div>
     </div>
   </div>
-  <!-- DEV-ONLY:END:hub3d-modals -->
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 

@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCollectiblesModel, getTrophyThumbPath, TROPHY_THUMB_MAP } from '../src/web/collectibles-ui.js';
-import { bundleCssImports, DEV_ONLY_WEB_FILES } from '../src/scripts/build-pages.mjs';
+import {
+  bundleCssImports,
+  DEV_ONLY_WEB_FILES,
+  HUB3D_WEB_FILES,
+  PROD_VENDOR_THREE_FILES,
+  DEV_ONLY_ROOM_HUB_FILES
+} from '../src/scripts/build-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -165,21 +171,16 @@ test('buildCollectiblesModel works cleanly for prod book list (no season 2)', ()
   assert.equal(m.pinboard.statusCard.isAllComplete, false);
 });
 
-test('bundleCssImports excludes 11-hub3d.css on prod and DEV_ONLY_WEB_FILES covers all Etappe-2 modules', async () => {
+test('bundleCssImports includes 11-hub3d.css and build channel sets isolate dev-only modules & Three.js addons', async () => {
   const cssEntry = path.join(PROJECT_ROOT, 'src', 'web', 'styles.css');
-  const prodCss = await bundleCssImports(cssEntry, { exclude: ['./styles/11-hub3d.css'] });
-  const devCss = await bundleCssImports(cssEntry);
+  const bundledCss = await bundleCssImports(cssEntry);
 
-  assert.equal(prodCss.includes('.hub3d-stage'), false);
-  assert.equal(prodCss.includes('.hub3d-options-panel'), false);
-  assert.equal(prodCss.includes('.hub3d-inspect-backdrop'), false);
-  assert.equal(devCss.includes('.hub3d-stage'), true);
-  assert.equal(devCss.includes('.hub3d-options-panel'), true);
-  assert.equal(devCss.includes('.hub3d-inspect-backdrop'), true);
+  assert.equal(bundledCss.includes('.hub3d-stage'), true);
+  assert.equal(bundledCss.includes('.hub3d-options-panel'), true);
+  assert.equal(bundledCss.includes('.hub3d-inspect-backdrop'), true);
 
+  assert.deepEqual([...DEV_ONLY_WEB_FILES].sort(), ['qa-mode.js', 'viewer-3d.js']);
   for (const fname of [
-    'qa-mode.js',
-    'viewer-3d.js',
     'apartment-3d.js',
     'apartment-3d-env.js',
     'apartment-bookshelf-3d.js',
@@ -188,8 +189,24 @@ test('bundleCssImports excludes 11-hub3d.css on prod and DEV_ONLY_WEB_FILES cove
     'collectibles-ui.js',
     'hub3d-options-ui.js'
   ]) {
-    assert.equal(DEV_ONLY_WEB_FILES.has(fname), true, `DEV_ONLY_WEB_FILES missing ${fname}`);
+    assert.equal(HUB3D_WEB_FILES.has(fname), true, `HUB3D_WEB_FILES missing ${fname}`);
+    assert.equal(DEV_ONLY_WEB_FILES.has(fname), false, `${fname} must no longer be dev-only`);
   }
+
+  assert.deepEqual(
+    [...PROD_VENDOR_THREE_FILES].sort(),
+    [
+      'vendor/three/addons/loaders/GLTFLoader.js',
+      'vendor/three/addons/utils/BufferGeometryUtils.js',
+      'vendor/three/addons/utils/SkeletonUtils.js',
+      'vendor/three/three.core.js',
+      'vendor/three/three.module.js'
+    ]
+  );
+  assert.equal(PROD_VENDOR_THREE_FILES.has('vendor/three/addons/controls/OrbitControls.js'), false);
+  assert.equal(PROD_VENDOR_THREE_FILES.has('vendor/three/addons/environments/RoomEnvironment.js'), false);
+  assert.equal(DEV_ONLY_ROOM_HUB_FILES.has('trophies-s2.glb'), true);
+  assert.equal(DEV_ONLY_ROOM_HUB_FILES.has('trophies-s1.glb'), false);
 });
 
 test('getTrophyThumbPath strictly hides locked/boss thumbs and maps all 4 S1 + 6 S2 WebP assets with emoji fallback', () => {

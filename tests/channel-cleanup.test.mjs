@@ -8,20 +8,15 @@ import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
-test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player settings on prod', async () => {
+test('stripChannelOnlyHtml keeps Hub3D core & player settings on prod and removes DEV/QA/Studio/perf/beta', async () => {
   const raw = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
   const prod = stripChannelOnlyHtml(raw, { isDev: false, includeStudio: false });
 
   for (const forbidden of [
-    'btn-toggle-qa',
+    'hub3d-perf',
+    'btn-hub3d-exit',
     'btn-open-hub3d',
-    'hub3d-stage',
-    'hub3d-collectibles-modal',
-    'hub3d-book-card',
-    'hub3d-inspect-backdrop',
-    'hub3d-inspect-hint',
-    'hub3d-collectible-card',
-    'hub3d-options-panel',
+    'btn-toggle-qa',
     'btn-toggle-freeplay',
     'btn-toggle-solutions',
     'btn-replay-tutorial',
@@ -29,6 +24,7 @@ test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player setti
     'qa-toolbar',
     'qa-pin-modal',
     'qa-report-modal',
+    'room-tour-video',
     'view-editor',
     'nav-editor',
     'btn-quick-pdf',
@@ -39,6 +35,11 @@ test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player setti
   }
 
   for (const required of [
+    'type="importmap"',
+    'hub3d-stage',
+    'hub3d-collectibles-modal',
+    'hub3d-inspect-backdrop',
+    'btn-toggle-hub3d',
     'btn-sound',
     'btn-notifications',
     'btn-check-update',
@@ -50,13 +51,13 @@ test('stripChannelOnlyHtml removes DEV/QA/Studio blocks and keeps 6 player setti
   }
 });
 
-test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev', async () => {
+test('stripChannelOnlyHtml keeps DEV/QA tools & hub3d-perf on dev and removes Studio/Beta/video blocks', async () => {
   const raw = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
   const dev = stripChannelOnlyHtml(raw, { isDev: true, includeStudio: false });
 
   for (const required of [
+    'hub3d-perf',
     'btn-toggle-qa',
-    'btn-open-hub3d',
     'hub3d-stage',
     'hub3d-collectibles-modal',
     'hub3d-book-card',
@@ -64,6 +65,7 @@ test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev',
     'hub3d-inspect-hint',
     'hub3d-collectible-card',
     'hub3d-options-panel',
+    'btn-toggle-hub3d',
     'btn-toggle-freeplay',
     'btn-toggle-solutions',
     'qa-toolbar',
@@ -74,6 +76,9 @@ test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev',
   }
 
   for (const forbidden of [
+    'btn-hub3d-exit',
+    'btn-open-hub3d',
+    'room-tour-video',
     'view-editor',
     'nav-editor',
     'btn-quick-pdf',
@@ -86,7 +91,7 @@ test('stripChannelOnlyHtml keeps DEV/QA tools and removes Studio blocks on dev',
   }
 });
 
-test('app.js does not statically import qa-mode.js or any hub3d Etappe-2 module so prod builds stay isolated', async () => {
+test('app.js dynamically imports qa-mode.js and apartment-3d.js so 2D fallback never parses Three.js', async () => {
   const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
   assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/qa-mode\.js['"]/m);
   assert.match(appCode, /import\(['"]\.\/qa-mode\.js['"]\)/);

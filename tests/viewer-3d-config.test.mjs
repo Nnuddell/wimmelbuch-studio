@@ -183,7 +183,7 @@ test('archived world.glb is valid WebP-compressed GLB under 15 MB with all 14 TA
   }
 });
 
-test('3D viewer and Three.js vendor stay strictly isolated to dev channel', async () => {
+test('3D prototype viewer and extra addons stay dev-only while minimal Three.js importmap powers prod Hub3D', async () => {
   const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
   assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/viewer-3d\.js['"]/m);
   assert.match(appCode, /import\(['"]\.\/viewer-3d\.js['"]\)/);
@@ -191,9 +191,9 @@ test('3D viewer and Three.js vendor stay strictly isolated to dev channel', asyn
   const rawHtml = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
   const prodHtml = stripChannelOnlyHtml(rawHtml, { isDev: false, includeStudio: false });
   const devHtml = stripChannelOnlyHtml(rawHtml, { isDev: true, includeStudio: false });
-  assert.equal(prodHtml.includes('three-importmap'), false);
-  assert.equal(prodHtml.includes('type="importmap"'), false);
+  assert.equal(prodHtml.includes('type="importmap"'), true);
   assert.equal(devHtml.includes('type="importmap"'), true);
+  assert.equal(prodHtml.includes('viewer-3d.js'), false);
 
   const books = await discoverBooks(PROJECT_ROOT);
   assert.equal(books[0]?.id, 'herr-niemand-tutorial');

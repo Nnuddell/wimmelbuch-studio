@@ -26,7 +26,8 @@ import {
 } from './progression.js';
 import {
   ROOM_TOUR_DIRECT_SHELF_KEY,
-  ROOM_TOUR_SIT_ANIM_KEY
+  ROOM_TOUR_SIT_ANIM_KEY,
+  HUB3D_ENABLED_KEY
 } from './room-tour.js';
 
 export function formatBuiltAt(iso) {
@@ -455,9 +456,13 @@ export function createSettingsBackupController({
       state.directToShelf = localStorage.getItem(ROOM_TOUR_DIRECT_SHELF_KEY) === '1';
       const rawSit = localStorage.getItem(ROOM_TOUR_SIT_ANIM_KEY);
       state.sitAnimEnabled = rawSit === null ? true : rawSit !== '0';
+      state.hub3dPrefRaw = localStorage.getItem(HUB3D_ENABLED_KEY);
+      state.hub3dUserEnabled = state.hub3dPrefRaw !== '0';
     } catch {
       state.directToShelf = false;
       state.sitAnimEnabled = true;
+      state.hub3dPrefRaw = null;
+      state.hub3dUserEnabled = true;
     }
   }
 
@@ -471,6 +476,15 @@ export function createSettingsBackupController({
     const sitState = document.getElementById('btn-sit-anim-state');
     if (sitBtn) sitBtn.setAttribute('aria-pressed', state.sitAnimEnabled ? 'true' : 'false');
     if (sitState) sitState.textContent = state.sitAnimEnabled ? 'An' : 'Aus';
+
+    const hub3dBtn = document.getElementById('btn-toggle-hub3d');
+    const hub3dState = document.getElementById('btn-hub3d-state');
+    const active3d = Boolean(state.hub3dActive);
+    if (hub3dBtn) {
+      hub3dBtn.classList.toggle('is-active', active3d);
+      hub3dBtn.setAttribute('aria-pressed', active3d ? 'true' : 'false');
+    }
+    if (hub3dState) hub3dState.textContent = active3d ? 'An' : 'Aus';
   }
 
   function readFreeplayAll() {
@@ -766,7 +780,7 @@ export function createSettingsBackupController({
 
   function bindSettingsEvents({
     onReplayIntro,
-    onReplayRoomTour,
+    onToggleHub3d,
     onOpenLoot,
     onResetProgress
   }) {
@@ -787,12 +801,12 @@ export function createSettingsBackupController({
       showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
     });
 
-    document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
-      onReplayIntro?.();
+    document.getElementById('btn-toggle-hub3d')?.addEventListener('click', () => {
+      onToggleHub3d?.();
     });
 
-    document.getElementById('btn-replay-room-tour')?.addEventListener('click', () => {
-      onReplayRoomTour?.();
+    document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
+      onReplayIntro?.();
     });
 
     document.getElementById('btn-toggle-direct-shelf')?.addEventListener('click', () => {
@@ -805,7 +819,7 @@ export function createSettingsBackupController({
       updateRoomTourSettingsUi();
       showToast(
         state.directToShelf
-          ? '🚪 Beim Start geht es direkt ans Bücherregal.'
+          ? '🚪 Beim Start geht es direkt ins Wohnzimmer.'
           : '🚪 Beim Start erscheint wieder die Wohnungstür.',
         'info'
       );

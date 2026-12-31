@@ -118,6 +118,24 @@ function getCameraFov(width, height) {
   return height > width ? 68 : 52;
 }
 
+function getDoorCameraFov(width, height) {
+  const w = Math.max(1, Number(width) || 1280);
+  const h = Math.max(1, Number(height) || 720);
+  const aspect = w / h;
+  if (h > w) {
+    // door-poster-mobile.webp: 9:16, lens=21mm, sensor_fit=AUTO (vertical 36mm -> vFov=81.20°)
+    const posterAspect = 9 / 16;
+    const baseHalfTanV = 18 / 21;
+    const halfTanV = aspect > posterAspect ? (baseHalfTanV * posterAspect) / aspect : baseHalfTanV;
+    return THREE.MathUtils.radToDeg(2 * Math.atan(halfTanV));
+  }
+  // door-poster-desktop.webp: 16:9, lens=17.5mm, sensor_fit=HORIZONTAL (36mm -> vFov=60.10° @ 16:9)
+  const posterAspect = 16 / 9;
+  const baseHalfTanH = 18 / 17.5;
+  const halfTanV = aspect >= posterAspect ? baseHalfTanH / aspect : baseHalfTanH / posterAspect;
+  return THREE.MathUtils.radToDeg(2 * Math.atan(halfTanV));
+}
+
 function makePose(pos, target) {
   const m = new THREE.Matrix4().lookAt(pos, target, new THREE.Vector3(0, 1, 0));
   const quat = new THREE.Quaternion().setFromRotationMatrix(m);
@@ -127,9 +145,13 @@ function makePose(pos, target) {
 export function createApartmentHub3D({
   stageEl = null,
   overlays = null,
+  startMode = 'door',
+  behindPoster = false,
   getSnapshot = () => ({}),
   isExternalOverlayOpen = () => false,
   onExit = () => {},
+  onDoorEnter = null,
+  onDoorDirect = null,
   onStationChange = () => {},
   onOpenBook = () => {},
   onLockedBookTap = () => {},
@@ -150,7 +172,6 @@ export function createApartmentHub3D({
   const directBtn = stageEl.querySelector('#btn-hub3d-direct');
   const backHubBtn = stageEl.querySelector('#btn-hub3d-back');
   const archiveBtn = stageEl.querySelector('#btn-hub3d-archive');
-  const exitBtn = stageEl.querySelector('#btn-hub3d-exit');
   const hotspotLayer = stageEl.querySelector('#hub3d-hotspots');
   const dockEl = stageEl.querySelector('#hub3d-dock');
   const statusEl = stageEl.querySelector('#hub3d-loading');
@@ -242,12 +263,15 @@ export function createApartmentHub3D({
   let coffeeSteam = null;
   let introSpline = null;
   let introTargetSpline = null;
-  let introTargets = [];
+  let introStartFov = 52;
+  let introEndFov = 52;
   let outroSpline = null;
   let outroStartPos = new THREE.Vector3();
-  let outroDoorPos = new THREE.Vector3(0, 1.24, 4.16);
+  let outroDoorPos = new THREE.Vector3(0, 1.24, 4.36);
   let outroDoorTgt = new THREE.Vector3(0, 1.18, 2.40);
   let outroEndQuat = new THREE.Quaternion();
+  let outroStartFov = 52;
+  let outroEndFov = 60.1;
   const candleFlames = [];
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -304,14 +328,76 @@ export function createApartmentHub3D({
     statusEl.classList.toggle('hidden', hidden);
   }
 
+  function getStageSize() {
+    const rect = stageEl.getBoundingClientRect();
+    return {
+      w: Math.max(1, Math.round(rect.width || window.innerWidth)),
+      h: Math.max(1, Math.round(rect.height || window.innerHeight))
+    };
+  }
+
+  function applyFov(nextFov) {
+    if (!Number.isFinite(nextFov)) return;
+    if (Math.abs(camera.fov - nextFov) > 0.01) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function resolveDoorPose() {
+    const { w, h } = getStageSize();
+    if (h > w) {
+      return {
+        pos: new THREE.Vector3(0, 1.24, 4.16),
+        tgt: new THREE.Vector3(0, 1.24 - Math.tan(THREE.MathUtils.degToRad(2.0)) * 1.76, 2.40),
+        fov: getDoorCameraFov(w, h)
+      };
+    }
+    return {
+      pos: new THREE.Vector3(0, 1.24, 4.36),
+      tgt: new THREE.Vector3(0, 1.24 - Math.tan(THREE.MathUtils.degToRad(1.8)) * 1.96, 2.40),
+      fov: getDoorCameraFov(w, h)
+    };
+  }
+
+  function rebuildIntroSplines() {
+    const { w, h } = getStageSize();
+    const doorPose = resolveDoorPose();
+    const hubPos = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
+    const hubTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
+    const wpPoints = [
+      doorPose.pos.clone(),
+      new THREE.Vector3(0.0, 1.25, 2.10),
+      new THREE.Vector3(0.0, 1.26, 0.45),
+      hubPos
+    ];
+    const tgtPoints = [
+      doorPose.tgt.clone(),
+      new THREE.Vector3(0.0, 1.20, -0.50),
+      new THREE.Vector3(0.0, 1.22, -3.20),
+      hubTgt
+    ];
+    introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
+    introTargetSpline = new THREE.CatmullRomCurve3(tgtPoints, false, 'centripetal', 0.45);
+    introStartFov = doorPose.fov;
+    introEndFov = getCameraFov(w, h);
+    return doorPose;
+  }
+
   function resize() {
     if (disposed) return;
-    const rect = stageEl.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width || window.innerWidth));
-    const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+    const { w, h } = getStageSize();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = getCameraFov(w, h);
+    if (mode === 'door') {
+      const doorPose = resolveDoorPose();
+      const pose = makePose(doorPose.pos, doorPose.tgt);
+      camera.position.copy(pose.pos);
+      camera.quaternion.copy(pose.quat);
+      camera.fov = doorPose.fov;
+    } else {
+      camera.fov = getCameraFov(w, h);
+    }
     camera.updateProjectionMatrix();
   }
 
@@ -324,6 +410,8 @@ export function createApartmentHub3D({
   }
 
   function updateUiChrome() {
+    stageEl.dataset.hub3dMode = mode;
+    stageEl.dataset.hub3dStation = activeStation;
     const inHub = mode === 'hub';
     const inStation = mode === 'station';
     const showArchive = inHub || (inStation && (activeStation === 'vitrine' || activeStation === 'desk'));
@@ -451,11 +539,11 @@ export function createApartmentHub3D({
     setDoorPose(0, 0);
     setVitrineDoorPose(0);
     resetHeroMug();
-    const doorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
-    const doorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
-    const pose = makePose(doorPos, doorTgt);
+    const doorPose = resolveDoorPose();
+    const pose = makePose(doorPose.pos, doorPose.tgt);
     camera.position.copy(pose.pos);
     camera.quaternion.copy(pose.quat);
+    applyFov(doorPose.fov);
     updateUiChrome();
     onStationChange('door');
   }
@@ -468,6 +556,8 @@ export function createApartmentHub3D({
     hideSkipHint();
     setDoorPose(0, 0);
     resetHeroMug();
+    const { w, h } = getStageSize();
+    applyFov(getCameraFov(w, h));
     hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
     const lookTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
     const pose = makePose(hubOrigin, lookTgt);
@@ -481,6 +571,11 @@ export function createApartmentHub3D({
     activeStation = 'intro';
     vitrineDoorTargetDeg = 0;
     travelOnArrive = null;
+    const doorPose = rebuildIntroSplines();
+    const startPose = makePose(doorPose.pos, doorPose.tgt);
+    camera.position.copy(startPose.pos);
+    camera.quaternion.copy(startPose.quat);
+    applyFov(introStartFov);
     introStartAt = performance.now();
     hideSkipHint();
     setDoorPose(0, 0);
@@ -502,10 +597,14 @@ export function createApartmentHub3D({
     travelOnArrive = null;
     setDoorPose(0, 0);
     resetHeroMug();
+    const { w, h } = getStageSize();
+    const doorPose = resolveDoorPose();
     outroStartPos.copy(camera.position);
-    outroDoorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
-    outroDoorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
+    outroDoorPos.copy(doorPose.pos);
+    outroDoorTgt.copy(doorPose.tgt);
     outroEndQuat.copy(makePose(outroDoorPos, outroDoorTgt).quat);
+    outroStartFov = getCameraFov(w, h);
+    outroEndFov = doorPose.fov;
     outroSpline = new THREE.CatmullRomCurve3(
       [
         outroStartPos.clone(),
@@ -531,6 +630,8 @@ export function createApartmentHub3D({
       startExitToStairwell();
       return;
     }
+    const { w, h } = getStageSize();
+    applyFov(getCameraFov(w, h));
     hideSkipHint();
     trophyInspector?.close({ immediate: true });
     bookshelf3d?.clearSelection();
@@ -687,6 +788,7 @@ export function createApartmentHub3D({
     if (introSpline && introTargetSpline) {
       camera.position.copy(introSpline.getPoint(moveT));
       camera.lookAt(introTargetSpline.getPoint(moveT));
+      applyFov(introStartFov + (introEndFov - introStartFov) * moveT);
     }
   }
 
@@ -718,7 +820,9 @@ export function createApartmentHub3D({
       if (tSec < 6.5) {
         camera.quaternion.copy(walkPoseQuat);
       } else {
-        camera.quaternion.slerpQuaternions(walkPoseQuat, outroEndQuat, easeInOutQuart(clamp((tSec - 6.5) / 2.05, 0, 1)));
+        const blend = easeInOutQuart(clamp((tSec - 6.5) / 2.05, 0, 1));
+        camera.quaternion.slerpQuaternions(walkPoseQuat, outroEndQuat, blend);
+        applyFov(outroStartFov + (outroEndFov - outroStartFov) * blend);
       }
     }
   }
@@ -851,8 +955,6 @@ export function createApartmentHub3D({
       bookshelf3d.clearSelection();
     } else if (mode === 'station') {
       goToStation('hub');
-    } else {
-      onExit();
     }
   }
 
@@ -990,17 +1092,25 @@ export function createApartmentHub3D({
     scene.add(stairwellFill);
   }
 
+  function onContextLost(e) {
+    e?.preventDefault?.();
+    if (!disposed) {
+      onError(new Error('WebGL-Kontext verloren.'));
+    }
+  }
+
   function bindUi() {
     enterBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
+      onDoorEnter?.();
       startIntro();
     });
     directBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
+      onDoorDirect?.();
       enterHubImmediate();
     });
     backHubBtn?.addEventListener('click', () => goToStation('hub'));
-    exitBtn?.addEventListener('click', () => onExit());
     dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sid = btn.dataset.station;
@@ -1013,6 +1123,7 @@ export function createApartmentHub3D({
       });
     });
     stageEl.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('resize', resize, { passive: true });
@@ -1026,6 +1137,7 @@ export function createApartmentHub3D({
     if (rafId) cancelAnimationFrame(rafId);
     hideSkipHint();
     stageEl.removeEventListener('pointerdown', onPointerDown);
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('resize', resize);
@@ -1050,7 +1162,7 @@ export function createApartmentHub3D({
 
   stageEl.classList.remove('hidden');
   resize();
-  setLoading('3D-Wohnzimmer wird geladen …', false);
+  setLoading(behindPoster ? '' : 'Wohnzimmer wird geladen …', Boolean(behindPoster));
   setupLights();
   buildHotspots();
   bindUi();
@@ -1165,28 +1277,11 @@ export function createApartmentHub3D({
         obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
       });
 
-      const doorPos = getWorldPos('Anchor_Cam_Door', new THREE.Vector3(0, 1.24, 4.16));
-      const doorTgt = getWorldPos('Anchor_Cam_Door_Target', new THREE.Vector3(0, 1.18, 2.40));
-      const hubPos = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
-      const hubTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
-      const wpPoints = [
-        doorPos,
-        new THREE.Vector3(0.0, 1.25, 2.10),
-        new THREE.Vector3(0.0, 1.26, 0.45),
-        hubPos
-      ];
-      introTargets = [
-        doorTgt,
-        new THREE.Vector3(0.0, 1.20, -0.50),
-        new THREE.Vector3(0.0, 1.22, -3.20),
-        hubTgt
-      ];
-      introSpline = new THREE.CatmullRomCurve3(wpPoints, false, 'centripetal', 0.45);
-      introTargetSpline = new THREE.CatmullRomCurve3(introTargets, false, 'centripetal', 0.45);
-
-      const startPose = makePose(wpPoints[0], introTargets[0]);
+      const doorPose = rebuildIntroSplines();
+      const startPose = makePose(doorPose.pos, doorPose.tgt);
       camera.position.copy(startPose.pos);
       camera.quaternion.copy(startPose.quat);
+      applyFov(doorPose.fov);
 
       if (!reducedMotion) {
         const steamOrigins = [];
@@ -1228,9 +1323,15 @@ export function createApartmentHub3D({
       });
       syncState();
 
-      mode = 'door';
+      if (startMode === 'hub') {
+        enterHubImmediate();
+      } else {
+        enterDoorImmediate();
+      }
       setLoading('', true);
-      updateUiChrome();
+      // Synchronous initial frame prevents any dark flash during poster crossfade
+      if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
+      renderer.render(scene, camera);
       onReady({ loadTimeMs });
       lastFrameAt = performance.now();
       if (!paused) rafId = requestAnimationFrame(animate);
@@ -1254,6 +1355,10 @@ export function createApartmentHub3D({
       if (heroMug) heroMug.visible = showMug !== false;
       mode = 'door';
       activeStation = 'door';
+      const doorPose = resolveDoorPose();
+      pos.copy(doorPose.pos);
+      tgt.copy(doorPose.tgt);
+      applyFov(doorPose.fov);
     } else if (anchorName === 'Anchor_Cam_Hub') {
       setDoorPose(openDoor === true ? 98 : 0, 0);
       setVitrineDoorPose(0);
@@ -1262,6 +1367,8 @@ export function createApartmentHub3D({
       enterHubImmediate();
       return true;
     } else {
+      const { w, h } = getStageSize();
+      applyFov(getCameraFov(w, h));
       setDoorPose(openDoor === true ? 98 : 0, 0);
       if (heroMug) heroMug.visible = Boolean(showMug);
       mode = 'station';

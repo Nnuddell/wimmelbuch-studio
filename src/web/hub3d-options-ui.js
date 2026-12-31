@@ -105,6 +105,7 @@ export function createHub3dOptionsUi({
         <section class="hub3d-opt-group">
           <h3 class="hub3d-opt-group-title">Wohnung &amp; Geschichte</h3>
           <div class="hub3d-opt-card">
+            ${rowHtml({ id: 'toggle-hub3d', icon: '🏡', label: '3D-Wohnzimmer', sub: 'Echtzeit-3D · Aus für 2D-Regal', checked: true })}
             ${rowHtml({ id: 'story-intro', icon: '🎬', label: 'Story-Intro abspielen', sub: '4-Tafel-Comic von Staffel I' })}
             ${rowHtml({ id: 'replay-intro', icon: '🎥', label: 'Flur-Intro nochmal', sub: 'Durch die Wohnungstür eintreten' })}
           </div>
@@ -126,12 +127,13 @@ export function createHub3dOptionsUi({
             <div class="hub3d-opt-card is-dev-card">
               ${rowHtml({ id: 'freeplay', icon: freeplayOn ? '🔓' : '🔒', label: 'Alle Bücher freischalten', sub: freeplayOn ? 'Freispiel aktiv' : 'Kampagnen-Reihenfolge', checked: freeplayOn })}
               ${qaUnlocked ? rowHtml({ id: 'qa', icon: '🛠️', label: 'Prüf-Modus', sub: qaOn ? 'QA-Overlay sichtbar' : 'Ausgeblendet', checked: qaOn }) : ''}
-              ${rowHtml({ id: 'exit-beta', icon: '↩️', label: 'Zurück zum 2D-Regal', sub: '3D-Vorschau verlassen' })}
             </div>
           </section>
         ` : ''}
 
-        ${versionLabel ? `<div class="hub3d-opt-footer">${esc(versionLabel)}</div>` : ''}
+        ${versionLabel ? (devAllowed
+          ? `<button type="button" class="hub3d-opt-footer is-dev-tappable" data-opt-action="version-tap">${esc(versionLabel)}</button>`
+          : `<div class="hub3d-opt-footer">${esc(versionLabel)}</div>`) : ''}
       </div>
     `;
 
@@ -146,6 +148,7 @@ export function createHub3dOptionsUi({
         const map = {
           sound: actions.onToggleSound,
           fullscreen: actions.onToggleFullscreen,
+          'toggle-hub3d': actions.onToggleHub3d,
           'story-intro': actions.onPlayStoryIntro,
           'replay-intro': actions.onReplayRoomIntro,
           'direct-shelf': actions.onToggleDirectShelf,
@@ -156,7 +159,7 @@ export function createHub3dOptionsUi({
           reset: actions.onResetProgress,
           freeplay: actions.onToggleFreeplay,
           qa: actions.onToggleQa,
-          'exit-beta': actions.onExitBeta
+          'version-tap': actions.onVersionTap
         };
         map[act]?.();
       });

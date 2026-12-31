@@ -8,17 +8,17 @@ import {
   ROOM_TOUR_DIRECT_SHELF_KEY,
   ROOM_TOUR_SIT_ANIM_KEY,
   ROOM_TOUR_PLAYED_SESSION_KEY,
-  ROOM_TOUR_FADE_IN_MS,
-  ROOM_TOUR_SKIP_FADE_OUT_MS,
-  getRoomTourClipTiming,
-  shouldTriggerEarlyHandoff,
+  HUB3D_ENABLED_KEY,
+  ROOM_DOOR_CROSSFADE_MS,
+  HUB3D_REQUIRED_OFFLINE_ASSETS,
   pickRoomTourVariant,
   getRoomTourAssetUrls,
+  parseHub3dQueryOverride,
+  resolveHub3dMode,
   shouldShowDoorStartscreen,
   shouldPlaySitAnimation,
-  shouldPlayStandAnimation,
-  parseByteRangeHeader,
-  createRoomTourController
+  isHub3dCachedOffline,
+  createRoomDoorController
 } from '../src/web/room-tour.js';
 import {
   computeBookshelfCoverLayout,
@@ -29,71 +29,101 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
-test('room-tour variant & asset selection matches portrait vs landscape viewports', () => {
+test('room-tour variant & asset selection returns WebP stills only (no MP4s)', async () => {
   assert.equal(pickRoomTourVariant({ width: 390, height: 844 }), 'mobile');
   assert.equal(pickRoomTourVariant({ width: 1280, height: 720 }), 'desktop');
   assert.equal(pickRoomTourVariant({ width: 800, height: 800 }), 'desktop');
 
   const mobile = getRoomTourAssetUrls({ variant: 'mobile' });
-  assert.equal(mobile.doorPoster, './assets/room-tour/door-poster-mobile.webp');
-  assert.equal(mobile.apartmentBg, './assets/shelf/apartment-bg-mobile.webp');
-  assert.equal(mobile.sitBg, './assets/room-tour/sit-bg-mobile.webp');
-  assert.equal(mobile.introVideo, './assets/room-tour/room-tour-intro-mobile.mp4');
-  assert.equal(mobile.sitVideo, './assets/room-tour/room-tour-sit-mobile.mp4');
-  assert.equal(mobile.standVideo, './assets/room-tour/room-tour-stand-mobile.mp4');
+  assert.deepEqual(mobile, {
+    doorPoster: './assets/room-tour/door-poster-mobile.webp',
+    apartmentBg: './assets/shelf/apartment-bg-mobile.webp',
+    sitBg: './assets/room-tour/sit-bg-mobile.webp'
+  });
 
   const desktop = getRoomTourAssetUrls({ variant: 'desktop' });
-  assert.equal(desktop.doorPoster, './assets/room-tour/door-poster-desktop.webp');
-  assert.equal(desktop.apartmentBg, './assets/shelf/apartment-bg.webp');
-  assert.equal(desktop.sitBg, './assets/room-tour/sit-bg-desktop.webp');
-  assert.equal(desktop.introVideo, './assets/room-tour/room-tour-intro-desktop.mp4');
-  assert.equal(desktop.sitVideo, './assets/room-tour/room-tour-sit-desktop.mp4');
-  assert.equal(desktop.standVideo, './assets/room-tour/room-tour-stand-desktop.mp4');
+  assert.deepEqual(desktop, {
+    doorPoster: './assets/room-tour/door-poster-desktop.webp',
+    apartmentBg: './assets/shelf/apartment-bg.webp',
+    sitBg: './assets/room-tour/sit-bg-desktop.webp'
+  });
 
-  assert.ok(ROOM_TOUR_DIRECT_SHELF_KEY && ROOM_TOUR_SIT_ANIM_KEY && ROOM_TOUR_PLAYED_SESSION_KEY);
-});
+  assert.ok(ROOM_TOUR_DIRECT_SHELF_KEY && ROOM_TOUR_SIT_ANIM_KEY && ROOM_TOUR_PLAYED_SESSION_KEY && HUB3D_ENABLED_KEY);
+  assert.ok(ROOM_DOOR_CROSSFADE_MS > 0);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 7);
 
-test('room-tour stand-up MP4 files exist on disk with valid sizes', async () => {
-  for (const name of ['room-tour-stand-desktop.mp4', 'room-tour-stand-mobile.mp4']) {
-    const stat = await fs.stat(path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour', name));
-    assert.ok(stat.size > 500_000, `${name} should be > 500 KB, got ${stat.size}`);
+  const files = await fs.readdir(path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour'));
+  assert.equal(files.some((f) => f.toLowerCase().endsWith('.mp4')), false, `Unexpected MP4 files left behind: ${files.join(', ')}`);
+  for (const required of ['door-poster-desktop.webp', 'door-poster-mobile.webp', 'sit-bg-desktop.webp', 'sit-bg-mobile.webp']) {
+    assert.equal(files.includes(required), true, `Missing required WebP still: ${required}`);
   }
 });
 
-test('shouldShowDoorStartscreen, shouldPlaySitAnimation and shouldPlayStandAnimation honor settings & deep links', () => {
+test('parseHub3dQueryOverride and resolveHub3dMode cover all 9 fallback & override paths', () => {
+  assert.equal(parseHub3dQueryOverride('?hub3d=1'), '1');
+  assert.equal(parseHub3dQueryOverride('?hub3d=0'), '0');
+  assert.equal(parseHub3dQueryOverride('?hub3d=yes'), '');
+  assert.equal(parseHub3dQueryOverride(''), '');
+
+  assert.deepEqual(resolveHub3dMode({ offlineBundle: true }), { enabled: false, reason: 'offline-bundle' });
+  assert.deepEqual(resolveHub3dMode({ webgl: false }), { enabled: false, reason: 'no-webgl' });
+  assert.deepEqual(resolveHub3dMode({ queryMode: '0' }), { enabled: false, reason: 'query-2d' });
+  assert.deepEqual(resolveHub3dMode({ isOffline: true, glbCachedOffline: false }), { enabled: false, reason: 'offline-uncached' });
+  assert.deepEqual(resolveHub3dMode({ queryMode: '1', prefRaw: '0', reducedMotion: true, studioMode: true }), { enabled: true, reason: 'query-3d' });
+  assert.deepEqual(resolveHub3dMode({ prefRaw: '0' }), { enabled: false, reason: 'user-disabled' });
+  assert.deepEqual(resolveHub3dMode({ studioMode: true, prefRaw: null }), { enabled: false, reason: 'studio-default-2d' });
+  assert.deepEqual(resolveHub3dMode({ studioMode: true, prefRaw: '1' }), { enabled: true, reason: 'default-3d' });
+  assert.deepEqual(resolveHub3dMode({ reducedMotion: true, prefRaw: null }), { enabled: false, reason: 'reduced-motion' });
+  assert.deepEqual(resolveHub3dMode({ reducedMotion: true, prefRaw: '1' }), { enabled: true, reason: 'default-3d' });
+  assert.deepEqual(resolveHub3dMode({ isOffline: true, glbCachedOffline: true }), { enabled: true, reason: 'default-3d' });
+  assert.deepEqual(resolveHub3dMode({}), { enabled: true, reason: 'default-3d' });
+});
+
+test('shouldShowDoorStartscreen and shouldPlaySitAnimation honor hub3dEnabled, settings & deep links', () => {
   assert.equal(shouldShowDoorStartscreen({}), true);
+  assert.equal(shouldShowDoorStartscreen({ hub3dEnabled: false }), false);
   assert.equal(shouldShowDoorStartscreen({ directToShelf: true }), false);
   assert.equal(shouldShowDoorStartscreen({ alreadyPlayedThisSession: true }), false);
   assert.equal(shouldShowDoorStartscreen({ reducedMotion: true }), false);
   assert.equal(shouldShowDoorStartscreen({ offlineBundle: true }), false);
   assert.equal(shouldShowDoorStartscreen({ hasDeepLink: true }), false);
 
-  for (const fn of [shouldPlaySitAnimation, shouldPlayStandAnimation]) {
-    assert.equal(fn({}), true);
-    assert.equal(fn({ sitEnabled: false }), false);
-    assert.equal(fn({ reducedMotion: true }), false);
-    assert.equal(fn({ offlineBundle: true }), false);
-    assert.equal(fn({ fromHistory: true }), false);
-  }
+  assert.equal(shouldPlaySitAnimation({}), true);
+  assert.equal(shouldPlaySitAnimation({ sitEnabled: false }), false);
+  assert.equal(shouldPlaySitAnimation({ reducedMotion: true }), false);
+  assert.equal(shouldPlaySitAnimation({ offlineBundle: true }), false);
+  assert.equal(shouldPlaySitAnimation({ fromHistory: true }), false);
 });
 
-test('room-tour clip timings and early handoff guard behave deterministically', () => {
-  assert.deepEqual(getRoomTourClipTiming('intro'), { leadSec: 0.65, fadeOutMs: 680 });
-  assert.deepEqual(getRoomTourClipTiming('sit'), { leadSec: 0.45, fadeOutMs: 580 });
-  assert.deepEqual(getRoomTourClipTiming('stand'), { leadSec: 0.55, fadeOutMs: 620 });
-  assert.deepEqual(getRoomTourClipTiming('unknown'), { leadSec: 0.65, fadeOutMs: 680 });
-  assert.ok(ROOM_TOUR_FADE_IN_MS > 0 && ROOM_TOUR_SKIP_FADE_OUT_MS > 0);
+test('isHub3dCachedOffline verifies all 7 versioned room-hub assets in Cache API', async () => {
+  const baseHref = 'https://example.com/app/';
+  const mediaVersions = Object.fromEntries(
+    HUB3D_REQUIRED_OFFLINE_ASSETS.map((rel, idx) => [rel, `hash0000000${idx}`])
+  );
+  const fullUrls = HUB3D_REQUIRED_OFFLINE_ASSETS.map(
+    (rel) => new URL(`${rel}?v=${mediaVersions[rel]}`, baseHref).href
+  );
 
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 4.6, duration: 5.0, leadSec: 0.45, alreadyTriggered: true }), false);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 0, duration: 5.0, leadSec: 0.45 }), false);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 1.0, duration: 0, leadSec: 0.45 }), false);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 0.4, duration: 0.55, leadSec: 0.45 }), false);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 4.4, duration: 5.0, leadSec: 0.45 }), false);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 4.56, duration: 5.0, leadSec: 0.45 }), true);
-  assert.equal(shouldTriggerEarlyHandoff({ currentTime: 4.45, duration: 5.0, leadSec: 0.55 }), true);
+  const fullCache = {
+    match: async (url) => (fullUrls.includes(url) ? { status: 200 } : undefined)
+  };
+  assert.equal(await isHub3dCachedOffline({ cachesApi: fullCache, mediaVersions, baseHref }), true);
+
+  const missingOneCache = {
+    match: async (url) => (url === fullUrls[3] ? undefined : { status: 200 })
+  };
+  assert.equal(await isHub3dCachedOffline({ cachesApi: missingOneCache, mediaVersions, baseHref }), false);
+
+  const throwingCache = {
+    match: async () => {
+      throw new Error('blocked');
+    }
+  };
+  assert.equal(await isHub3dCachedOffline({ cachesApi: throwingCache, mediaVersions, baseHref }), false);
+  assert.equal(await isHub3dCachedOffline({ cachesApi: null, mediaVersions, baseHref }), false);
 });
 
-test('createRoomTourController handles zero-flash fade-in, early overlap handoff, takeover, and 2-tap skip', async () => {
+test('createRoomDoorController handles showDoor, waiting state queue, crossfadeOut, and hideImmediate', async () => {
   const makeClassList = (initial = []) => {
     const set = new Set(initial);
     return {
@@ -107,6 +137,8 @@ test('createRoomTourController handles zero-flash fade-in, early overlap handoff
     const styles = new Map();
     const listeners = new Map();
     return {
+      disabled: false,
+      textContent: '',
       classList: makeClassList(initialClasses),
       style: {
         setProperty: (k, v) => styles.set(k, v),
@@ -115,162 +147,101 @@ test('createRoomTourController handles zero-flash fade-in, early overlap handoff
       },
       setAttribute: (k, v) => attrs.set(k, String(v)),
       getAttribute: (k) => attrs.get(k) ?? null,
-      removeAttribute: (k) => attrs.delete(k),
       addEventListener: (ev, fn) => {
         const list = listeners.get(ev) || [];
         list.push(fn);
         listeners.set(ev, list);
       },
-      dispatch: (ev, payload = {}) => {
-        for (const fn of listeners.get(ev) || []) fn(payload);
+      dispatch: (ev) => {
+        for (const fn of listeners.get(ev) || []) fn({ stopPropagation() {} });
       }
     };
   };
 
-  const makeMockVideo = () => {
-    let pauseCount = 0;
-    let loadCount = 0;
-    const el = makeEl();
-    Object.assign(el, {
-      src: '',
-      currentTime: 0,
-      duration: 5.0,
-      muted: false,
-      defaultMuted: false,
-      playsInline: false,
-      playbackRate: 1,
-      defaultPlaybackRate: 1,
-      onended: null,
-      onerror: null,
-      onplaying: null,
-      ontimeupdate: null,
-      play: () => Promise.resolve(),
-      pause: () => { pauseCount += 1; },
-      load: () => { loadCount += 1; },
-      getStats: () => ({ pauseCount, loadCount })
-    });
-    return el;
-  };
+  const doorScreen = makeEl(['hidden']);
+  const doorPoster = makeEl();
+  const enterBtn = makeEl();
+  const directBtn = makeEl();
+  let unlocked = 0;
+  let entered = 0;
+  let directed = 0;
 
-  const mockWin = {
-    innerWidth: 1280,
-    innerHeight: 720,
-    requestAnimationFrame: (fn) => { fn(); return 1; },
-    addEventListener: () => {},
-    removeEventListener: () => {}
-  };
-
-  const stage = makeEl(['hidden']);
-  const video = makeMockVideo();
-  const skipHint = makeEl(['hidden']);
-  const door = makeEl(['hidden']);
-  const ctrl = createRoomTourController({
-    doorScreenEl: door,
-    videoStageEl: stage,
-    videoEl: video,
-    skipHintEl: skipHint,
-    win: mockWin
+  const ctrl = createRoomDoorController({
+    doorScreenEl: doorScreen,
+    doorPosterEl: doorPoster,
+    enterBtnEl: enterBtn,
+    directBtnEl: directBtn,
+    win: { innerWidth: 390, innerHeight: 844, addEventListener() {} },
+    onUnlockMedia: () => { unlocked += 1; },
+    onEnterRequest: () => { entered += 1; },
+    onDirectRequest: () => { directed += 1; }
   });
 
-  // 1) sit clip: apartmentBg poster, is-entering cleared on playing, early handoff keeps video playing during fade
-  const finishedEvents = [];
-  ctrl.playClip('sit', { onFinished: (meta) => finishedEvents.push(meta) });
-  assert.equal(ctrl.isActive(), true);
-  assert.equal(ctrl.getActiveKind(), 'sit');
-  assert.equal(video.getAttribute('poster'), './assets/shelf/apartment-bg.webp');
-  assert.equal(video.src, './assets/room-tour/room-tour-sit-desktop.mp4');
-  assert.equal(stage.classList.contains('is-entering'), true);
-  assert.equal(stage.classList.contains('hidden'), false);
+  ctrl.showDoor();
+  assert.equal(ctrl.isDoorOpen(), true);
+  assert.equal(doorScreen.classList.contains('hidden'), false);
+  assert.equal(doorPoster.getAttribute('src'), './assets/room-tour/door-poster-mobile.webp');
+  assert.equal(enterBtn.disabled, false);
 
-  video.onplaying();
-  assert.equal(stage.classList.contains('is-entering'), false);
+  enterBtn.dispatch('click');
+  assert.equal(unlocked, 1);
+  assert.equal(entered, 1);
 
-  video.currentTime = 4.56;
-  video.ontimeupdate();
-  assert.equal(finishedEvents.length, 1);
-  assert.deepEqual(finishedEvents[0], { kind: 'sit', skipped: false, fallback: false });
-  assert.equal(stage.style.getPropertyValue('--room-tour-fade-out-ms'), '580ms');
-  assert.equal(stage.classList.contains('is-fading-out'), true);
-  assert.equal(video.getStats().pauseCount, 0, 'video must keep rolling during overlap crossfade');
+  ctrl.setWaitingState('enter');
+  assert.equal(ctrl.getPendingAction(), 'enter');
+  assert.equal(enterBtn.disabled, true);
+  assert.equal(directBtn.disabled, true);
+  assert.match(enterBtn.textContent, /aufgeschlossen/i);
+  assert.equal(doorScreen.classList.contains('is-waiting-3d'), true);
 
-  // Calling ontimeupdate again must NOT fire a duplicate handoff
-  video.currentTime = 4.8;
-  video.ontimeupdate?.();
-  assert.equal(finishedEvents.length, 1);
-  await new Promise((r) => setTimeout(r, 660));
-  assert.equal(stage.classList.contains('hidden'), true);
-  assert.equal(video.getStats().pauseCount, 1);
+  // Duplicate clicks while waiting must be ignored
+  directBtn.dispatch('click');
+  assert.equal(directed, 0);
 
-  // 2) stand clip: sitBg poster, takeover callback fires after fade-in, 2-tap skip finishes cleanly
-  let takeovers = 0;
-  const standFinished = [];
-  ctrl.playClip('stand', {
-    onVisualTakeover: () => { takeovers += 1; },
-    onFinished: (meta) => standFinished.push(meta)
-  });
-  assert.equal(ctrl.getActiveKind(), 'stand');
-  assert.equal(video.getAttribute('poster'), './assets/room-tour/sit-bg-desktop.webp');
-  assert.equal(video.src, './assets/room-tour/room-tour-stand-desktop.mp4');
-  video.onplaying();
-  await new Promise((r) => setTimeout(r, ROOM_TOUR_FADE_IN_MS + 60));
-  assert.equal(takeovers, 1);
+  ctrl.clearPendingAction();
+  assert.equal(ctrl.getPendingAction(), '');
+  ctrl.crossfadeOut({ durationMs: 60 });
+  assert.equal(ctrl.isDoorOpen(), false);
+  assert.equal(doorScreen.style.getPropertyValue('--room-door-fade-ms'), '60ms');
+  assert.equal(doorScreen.classList.contains('is-fading-out'), true);
 
-  // 1st tap arms hint, 2nd tap skips
-  stage.dispatch('pointerdown');
-  assert.equal(skipHint.classList.contains('hidden'), false);
-  assert.equal(standFinished.length, 0);
-  stage.dispatch('pointerdown');
-  assert.equal(standFinished.length, 1);
-  assert.deepEqual(standFinished[0], { kind: 'stand', skipped: true, fallback: false, skippedByPointer: true });
-  assert.equal(stage.style.getPropertyValue('--room-tour-fade-out-ms'), `${ROOM_TOUR_SKIP_FADE_OUT_MS}ms`);
-  await new Promise((r) => setTimeout(r, ROOM_TOUR_SKIP_FADE_OUT_MS + 80));
-  assert.equal(stage.classList.contains('hidden'), true);
-  ctrl.cancel();
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(doorScreen.classList.contains('hidden'), true);
+  assert.equal(doorScreen.classList.contains('is-fading-out'), false);
+  assert.equal(doorScreen.classList.contains('is-waiting-3d'), false);
+  assert.equal(enterBtn.disabled, false);
+  assert.equal(enterBtn.textContent, '🚪 Eintreten');
+
+  // Re-open and hideImmediate
+  ctrl.showDoor();
+  ctrl.setWaitingState('direct');
+  assert.match(directBtn.textContent, /öffnet/i);
+  ctrl.hideImmediate();
+  assert.equal(ctrl.isDoorOpen(), false);
+  assert.equal(ctrl.getPendingAction(), '');
+  assert.equal(doorScreen.classList.contains('hidden'), true);
+  assert.equal(directBtn.textContent, 'Direkt ins Zimmer ›');
 });
 
-test('parseByteRangeHeader parses standard, open-ended, suffix, and invalid ranges', () => {
-  assert.deepEqual(parseByteRangeHeader('bytes=0-99', 1000), { start: 0, end: 99 });
-  assert.deepEqual(parseByteRangeHeader('bytes=500-', 1000), { start: 500, end: 999 });
-  assert.deepEqual(parseByteRangeHeader('bytes=-200', 1000), { start: 800, end: 999 });
-  assert.deepEqual(parseByteRangeHeader('bytes=900-5000', 1000), { start: 900, end: 999 });
-  assert.equal(parseByteRangeHeader('bytes=1000-1200', 1000), null);
-  assert.equal(parseByteRangeHeader('bytes=400-300', 1000), null);
-  assert.equal(parseByteRangeHeader('items=0-10', 1000), null);
-  assert.equal(parseByteRangeHeader('bytes=-', 1000), null);
-  assert.equal(parseByteRangeHeader('bytes=0-10', 0), null);
-});
-
-test('build-pages.mjs precaches room-tour.js, door posters & UI backdrops (not mp4s) and handles Range/206', async () => {
-  const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
-  assert.match(code, /'\.\/room-tour\.js'/);
-  assert.match(code, /apartment-bg-mobile\.webp/);
-  assert.match(code, /door-poster-mobile\.webp/);
-  assert.match(code, /door-poster-desktop\.webp/);
-  assert.match(code, /sit-bg-desktop\.webp/);
-  assert.match(code, /sit-bg-mobile\.webp/);
-  assert.match(code, /Content-Range/);
-  assert.match(code, /status:\s*206/);
-  assert.match(code, /status\s*===\s*200/);
-  assert.doesNotMatch(code, /precacheUrls\.add\([^)]*\.mp4/);
-});
-
-test('index.html wires door startscreen, lazy viewport-matched door-poster, room-tour video stage, and 3 room-tour settings rows', async () => {
+test('index.html wires lazy door-poster boot, hub3d-direct-boot, importmap, and #btn-toggle-hub3d without <video>', async () => {
   const html = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
   assert.doesNotMatch(html, /<img[^>]*id="room-door-poster"[^>]*\ssrc=/i, 'room-door-poster must not eagerly load desktop poster');
+  assert.doesNotMatch(html, /room-tour-video|room-tour-stage|btn-replay-room-tour|btn-open-hub3d|btn-hub3d-exit/i);
   assert.match(html, /classList\.contains\('room-door-boot'\)/);
+  assert.match(html, /hub3d-direct-boot/);
   assert.match(html, /door-poster-mobile\.webp/);
   assert.match(html, /door-poster-desktop\.webp/);
+  assert.match(html, /type="importmap"/);
   for (const id of [
     'room-door-screen',
     'room-door-poster',
     'btn-room-enter',
     'btn-room-enter-direct',
-    'room-tour-stage',
-    'room-tour-video',
-    'room-tour-skip-hint',
-    'btn-replay-room-tour',
+    'btn-toggle-hub3d',
     'btn-toggle-direct-shelf',
-    'btn-toggle-sit-anim'
+    'btn-toggle-sit-anim',
+    'hub3d-stage',
+    'hub3d-collectibles-modal'
   ]) {
     assert.equal(html.includes(`id="${id}"`), true, `index.html must include #${id}`);
   }
@@ -316,7 +287,7 @@ test('buildShelfTierSlots always pads to 3 illuminated compartments without leak
   assert.equal(devSlots.every((s) => !s.isEmpty), true);
 });
 
-test('createBookshelfBootController supports video-handoff mode and settles cleanly', () => {
+test('createBookshelfBootController supports settle & skip cleanly', () => {
   const makeCls = () => {
     const set = new Set();
     return {
@@ -328,12 +299,10 @@ test('createBookshelfBootController supports video-handoff mode and settles clea
   const overviewEl = { classList: makeCls() };
   const cabinetEl = { classList: makeCls() };
   const ctrl = createBookshelfBootController({ durationMs: 1200, reducedMotion: false, instant: false });
-  ctrl.start({ overviewEl, cabinetEl, mode: 'video-handoff' });
-  assert.equal(cabinetEl.classList.has('is-video-handoff'), true);
-  assert.equal(cabinetEl.classList.has('is-booting'), false);
-  assert.equal(overviewEl.classList.has('is-camera-settled'), true);
+  ctrl.start({ overviewEl, cabinetEl, mode: 'boot' });
+  assert.equal(cabinetEl.classList.has('is-booting'), true);
 
   ctrl.skip({ overviewEl, cabinetEl });
-  assert.equal(cabinetEl.classList.has('is-video-handoff'), false);
+  assert.equal(cabinetEl.classList.has('is-booting'), false);
   assert.equal(cabinetEl.classList.has('is-ready'), true);
 });

@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ROOM_TOUR_VIDEO_FILES, computeFileContentHash } from '../src/scripts/build-pages.mjs';
-import { createRoomTourController, getRoomTourAssetUrls } from '../src/web/room-tour.js';
+import { computeFileContentHash } from '../src/scripts/build-pages.mjs';
+import { HUB3D_REQUIRED_OFFLINE_ASSETS } from '../src/web/room-tour.js';
 import { withAssetVersion } from '../src/web/updates.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,7 @@ test('withAssetVersion appends version query safely, is idempotent, and skips da
   assert.equal(withAssetVersion('', 'abc'), '');
 });
 
-test('build-pages.mjs bumps MEDIA_CACHE to v2, checks SHELL_CACHE first, isolates cleanup, prunes stale ?v= entries, and frees warmingUrls on non-200', async () => {
+test('build-pages.mjs uses MEDIA_CACHE v2 without MP4 Range/206 code and embeds bootMediaVersions', async () => {
   const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'scripts', 'build-pages.mjs'), 'utf8');
   assert.match(code, /'wimmelbuch-media-dev-v2'/);
   assert.match(code, /'wimmelbuch-media-v2'/);
@@ -27,13 +27,15 @@ test('build-pages.mjs bumps MEDIA_CACHE to v2, checks SHELL_CACHE first, isolate
   assert.match(code, /k\.startsWith\('wimmelbuch-media-'\) && !k\.startsWith\('wimmelbuch-media-dev-'\) && k !== MEDIA_CACHE/);
   assert.match(code, /caches\.open\(SHELL_CACHE\)\s*\.then\(\(shell\) => shell\.match\(req\)\)/);
   assert.match(code, /ku\.pathname === url\.pathname && ku\.search !== url\.search/);
-  assert.match(code, /pruneStaleVersionedMedia\(c, url\)/);
   assert.match(code, /pruneStaleVersionedMedia\(media, url\)/);
   assert.match(code, /event\.waitUntil\(store\)/);
-  assert.match(code, /const mediaCache = await caches\.open\(MEDIA_CACHE\);/);
-  assert.match(code, /\.finally\(\(\) => \{\s*warmingUrls\.delete\(req\.url\);\s*\}\)/);
-  assert.match(code, /window\.__WIMMEL_MEDIA_VERSIONS__/);
+  assert.match(code, /window\.__WIMMEL_MEDIA_VERSIONS__=\$\{JSON\.stringify\(bootMediaVersions\)\}/);
   assert.match(code, /line\.audioHash = audioHash/);
+
+  // MP4 & dead Range/206 warming code must be completely gone
+  assert.doesNotMatch(code, /ROOM_TOUR_VIDEO_FILES|\.mp4|warmingUrls|buildRangeResponse|parseByteRangeHeader/);
+  assert.doesNotMatch(code, /precacheUrls\.add\([^)]*room-hub/);
+  assert.doesNotMatch(code, /precacheUrls\.add\([^)]*\.glb/);
 });
 
 test('settings-backup-ui.js forceClear deletes channel-scoped media caches only', async () => {
@@ -61,63 +63,11 @@ test('app.js and boss-controller.js version scene tiles, boss tiles, glb, and TT
   assert.match(storyCode, /player\.preload\(lines\[curIdx \+ 1\]\.audio, lines\[curIdx \+ 1\]\.audioHash \|\| ''\)/);
 });
 
-test('all 6 room-tour MP4s are tracked for content-hash versioning and wired into room-tour playback', async () => {
-  assert.deepEqual(ROOM_TOUR_VIDEO_FILES, [
-    'room-tour-intro-desktop.mp4',
-    'room-tour-intro-mobile.mp4',
-    'room-tour-sit-desktop.mp4',
-    'room-tour-sit-mobile.mp4',
-    'room-tour-stand-desktop.mp4',
-    'room-tour-stand-mobile.mp4'
-  ]);
-
-  const versions = {};
-  for (const file of ROOM_TOUR_VIDEO_FILES) {
-    const full = path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour', file);
+test('all required room-hub assets and trophies-s1.glb exist with valid 12-char content hashes', async () => {
+  const allAssets = [...HUB3D_REQUIRED_OFFLINE_ASSETS, './assets/room-hub/trophies-s1.glb'];
+  for (const rel of allAssets) {
+    const full = path.join(PROJECT_ROOT, 'src', 'web', ...rel.replace(/^\.\//, '').split('/'));
     const hash = await computeFileContentHash(full);
-    assert.match(hash, /^[0-9a-f]{12}$/);
-    versions[`./assets/room-tour/${file}`] = hash;
+    assert.match(hash, /^[0-9a-f]{12}$/, `Invalid hash for ${rel}`);
   }
-
-  const desktop = getRoomTourAssetUrls({ variant: 'desktop', mediaVersions: versions });
-  assert.equal(desktop.introVideo, `./assets/room-tour/room-tour-intro-desktop.mp4?v=${versions['./assets/room-tour/room-tour-intro-desktop.mp4']}`);
-  assert.equal(desktop.sitVideo, `./assets/room-tour/room-tour-sit-desktop.mp4?v=${versions['./assets/room-tour/room-tour-sit-desktop.mp4']}`);
-  assert.equal(desktop.standVideo, `./assets/room-tour/room-tour-stand-desktop.mp4?v=${versions['./assets/room-tour/room-tour-stand-desktop.mp4']}`);
-
-  const mobile = getRoomTourAssetUrls({ variant: 'mobile', mediaVersions: versions });
-  assert.equal(mobile.introVideo, `./assets/room-tour/room-tour-intro-mobile.mp4?v=${versions['./assets/room-tour/room-tour-intro-mobile.mp4']}`);
-  assert.equal(mobile.sitVideo, `./assets/room-tour/room-tour-sit-mobile.mp4?v=${versions['./assets/room-tour/room-tour-sit-mobile.mp4']}`);
-  assert.equal(mobile.standVideo, `./assets/room-tour/room-tour-stand-mobile.mp4?v=${versions['./assets/room-tour/room-tour-stand-mobile.mp4']}`);
-
-  // Verify controller applies getMediaVersions to stand clip src
-  const makeClassList = () => ({
-    add() {},
-    remove() {},
-    contains: () => false
-  });
-  const videoEl = {
-    src: '',
-    setAttribute() {},
-    removeAttribute() {},
-    pause() {},
-    load() {},
-    play() {
-      this.onended?.();
-      return Promise.resolve();
-    }
-  };
-  const ctrl = createRoomTourController({
-    videoStageEl: { classList: makeClassList(), style: { setProperty() {}, removeProperty() {} }, addEventListener() {} },
-    videoEl,
-    win: { innerWidth: 390, innerHeight: 844, addEventListener() {}, removeEventListener() {} },
-    getMediaVersions: () => versions
-  });
-  let seenSrc = '';
-  const origPlay = videoEl.play;
-  videoEl.play = function () {
-    seenSrc = this.src;
-    return origPlay.call(this);
-  };
-  ctrl.playClip('stand');
-  assert.equal(seenSrc, mobile.standVideo);
 });
