@@ -4,6 +4,11 @@ import math
 import bpy
 from .architecture import link_obj
 
+CLIP1_START = 1
+CLIP1_END = 300   # 10.0s @ 30fps (calm straight hallway walk)
+CLIP2_START = 401
+CLIP2_END = 550   # 5.0s @ 30fps (bookshelf -> Cloud armchair)
+
 
 def _remove_obj_if_exists(name):
     obj = bpy.data.objects.get(name)
@@ -163,11 +168,11 @@ def _set_obj_tree_hide_render(root_obj, frame, hidden):
 
 
 def _ensure_door_and_mug_animation():
-    """Keyframes for entry door opening, handle press, and calm first-person hero coffee mug pickup."""
+    """Keyframes for entry door open/close cycle, downward handle press & grounded hero coffee mug."""
     door_pivot = bpy.data.objects.get("Door_Pivot")
     if door_pivot is not None:
         _clear_animation(door_pivot)
-        for frame, deg_z in [(1, 0.0), (22, 0.0), (76, 98.0), (375, 98.0), (580, 98.0)]:
+        for frame, deg_z in [(1, 0.0), (18, 0.0), (74, 98.0), (180, 98.0), (255, 0.0), (300, 0.0), (580, 0.0)]:
             door_pivot.rotation_euler = (0.0, 0.0, math.radians(deg_z))
             door_pivot.keyframe_insert(data_path="rotation_euler", frame=frame)
         _set_bezier_handles(door_pivot)
@@ -175,7 +180,8 @@ def _ensure_door_and_mug_animation():
     handle_pivot = bpy.data.objects.get("Door_Handle_Pivot")
     if handle_pivot is not None:
         _clear_animation(handle_pivot)
-        for frame, deg_y in [(1, 0.0), (14, 0.0), (26, -30.0), (44, 0.0), (580, 0.0)]:
+        # Lever extends along -X: negative Y rotation pushes lever downward in Blender right-handed space.
+        for frame, deg_y in [(1, 0.0), (10, 0.0), (22, -32.0), (36, 0.0), (250, 0.0), (256, -8.0), (262, 0.0), (580, 0.0)]:
             handle_pivot.rotation_euler = (0.0, math.radians(deg_y), 0.0)
             handle_pivot.keyframe_insert(data_path="rotation_euler", frame=frame)
         _set_bezier_handles(handle_pivot)
@@ -183,52 +189,29 @@ def _ensure_door_and_mug_animation():
     mug = bpy.data.objects.get("Coffee_Mug_Hero_Root")
     if mug is not None:
         _clear_animation(mug)
+        mug.location = (2.25, 0.62, 0.852)
+        mug.rotation_euler = (0.0, 0.0, 0.0)
+        mug.hide_render = False
         for child in mug.children_recursive:
             _clear_animation(child)
-        mug_keys = [
-            (1,   (2.26, 0.72, 0.852), (0.0, 0.0, 0.0)),
-            (214, (2.26, 0.72, 0.852), (0.0, 0.0, 0.0)),
-            (228, (2.04, 0.74, 1.00),  (math.radians(4.0), math.radians(-6.0), math.radians(12.0))),
-            (240, (1.58, 0.68, 0.84),  (math.radians(6.0), math.radians(-10.0), math.radians(22.0))),
-            (248, (1.24, 0.62, 0.48),  (math.radians(6.0), math.radians(-10.0), math.radians(24.0))),
-        ]
-        for frame, loc, rot in mug_keys:
-            mug.location = loc
-            mug.rotation_euler = rot
-            mug.keyframe_insert(data_path="location", frame=frame)
-            mug.keyframe_insert(data_path="rotation_euler", frame=frame)
-        _set_bezier_handles(mug)
-        # Hide mug AND ALL children after frame 248 so it never floats in mid-air in Clip 2!
-        _set_obj_tree_hide_render(mug, 1, False)
-        _set_obj_tree_hide_render(mug, 248, False)
-        _set_obj_tree_hide_render(mug, 249, True)
-        _set_obj_tree_hide_render(mug, 580, True)
-        for node in [mug] + list(mug.children_recursive):
-            for fc in _iter_fcurves(node):
-                if fc.data_path == "hide_render":
-                    for kp in fc.keyframe_points:
-                        kp.interpolation = "CONSTANT"
+            child.hide_render = False
 
 
 def setup_clip1_mobile(scene, col):
-    """Clip 1 (Frames 1..375, 12.5s @ 30fps): Silky Steadicam direct-Euler walk (<=100 deg/s, zero floor dip!)."""
+    """Clip 1 (Frames 1..300, 10.0s @ 30fps): Calm straight hallway Steadicam walk (zero detour!)."""
     _ensure_door_and_mug_animation()
     cam = _create_direct_camera("Cam_Tour1_Mobile", "Cam_Tour1_Target", col, lens_mm=21.0)
 
     keys = [
-        (1,   (0.00, -4.16, 1.24),  -2.0,   0.0, 21.0),
-        (30,  (0.00, -4.02, 1.24),  -2.0,   0.0, 21.0),
-        (64,  (0.10, -3.18, 1.25),  -4.0,  10.0, 21.0),
-        (96,  (0.28, -2.06, 1.25),  -6.5,  32.0, 21.0),
-        (154, (-0.18, -1.42, 1.24), -8.0, -58.0, 21.0),
-        (186, (0.14, -0.22, 1.24),  -7.0, -36.0, 21.0),
-        (218, (1.02,  0.36, 1.22), -10.5, -65.0, 21.0),
-        (242, (1.08,  0.66, 1.22),  -9.5, -54.0, 21.0),
-        (278, (0.72,  1.48, 1.23),  -7.5,   4.0, 21.0),
-        (312, (0.34,  1.98, 1.24),  -9.0,  62.0, 21.0),
-        (340, (0.04,  2.28, 1.23),  -5.0,  24.0, 21.0),
-        (362, (0.00,  2.42, 1.22),  -1.5,   0.0, 21.0),
-        (375, (0.00,  2.42, 1.22),  -1.5,   0.0, 21.0),
+        (1,   (0.00, -4.16, 1.24), -2.0, 0.0, 21.0),
+        (34,  (0.00, -4.16, 1.24), -2.0, 0.0, 21.0),
+        (80,  (0.00, -3.15, 1.24), -2.2, 0.0, 21.0),
+        (130, (0.00, -1.60, 1.25), -2.8, 0.0, 21.0),
+        (180, (0.00,  0.00, 1.25), -2.5, 0.0, 21.0),
+        (235, (0.00,  1.50, 1.24), -2.0, 0.0, 21.0),
+        (280, (0.00,  2.38, 1.22), -1.5, 0.0, 21.0),
+        (292, (0.00,  2.42, 1.22), -1.5, 0.0, 21.0),
+        (300, (0.00,  2.42, 1.22), -1.5, 0.0, 21.0),
     ]
     for frame, loc, pitch_deg, yaw_deg, lens in keys:
         cam.location = loc
@@ -270,25 +253,21 @@ def setup_clip2_mobile(scene, col):
 
 
 def setup_clip1_desktop(scene, col, lens_mm=17.5):
-    """Desktop 16:9 Clip 1 (Frames 1..375, 12.5s @ 30fps): Same silky Steadicam walk framed wider for 16:9."""
+    """Desktop 16:9 Clip 1 (Frames 1..300, 10.0s @ 30fps): Calm straight hallway Steadicam walk framed for 16:9."""
     _ensure_door_and_mug_animation()
     cam = _create_direct_camera("Cam_Tour1_Desktop", "Cam_Tour1_Desktop_Target", col, lens_mm=lens_mm)
     cam.data.sensor_fit = "HORIZONTAL"
 
     keys = [
-        (1,   (0.00, -4.36, 1.24),  -1.8,   0.0, lens_mm),
-        (30,  (0.00, -4.24, 1.24),  -1.8,   0.0, lens_mm),
-        (64,  (0.10, -3.22, 1.25),  -4.0,  10.0, lens_mm),
-        (96,  (0.28, -2.06, 1.25),  -6.5,  32.0, lens_mm),
-        (154, (-0.18, -1.42, 1.24), -8.0, -58.0, lens_mm),
-        (186, (0.14, -0.22, 1.24),  -7.0, -36.0, lens_mm),
-        (218, (1.02,  0.36, 1.22), -10.5, -65.0, lens_mm),
-        (242, (1.08,  0.66, 1.22),  -9.5, -54.0, lens_mm),
-        (278, (0.72,  1.48, 1.23),  -7.5,   4.0, lens_mm),
-        (312, (0.34,  1.98, 1.24),  -9.0,  62.0, lens_mm),
-        (340, (0.04,  2.28, 1.23),  -5.0,  24.0, lens_mm),
-        (362, (0.00,  2.42, 1.22),  -1.5,   0.0, lens_mm),
-        (375, (0.00,  2.42, 1.22),  -1.5,   0.0, lens_mm),
+        (1,   (0.00, -4.36, 1.24), -1.8, 0.0, lens_mm),
+        (34,  (0.00, -4.36, 1.24), -1.8, 0.0, lens_mm),
+        (80,  (0.00, -3.22, 1.24), -2.0, 0.0, lens_mm),
+        (130, (0.00, -1.60, 1.25), -2.8, 0.0, lens_mm),
+        (180, (0.00,  0.00, 1.25), -2.5, 0.0, lens_mm),
+        (235, (0.00,  1.50, 1.24), -2.0, 0.0, lens_mm),
+        (280, (0.00,  2.38, 1.22), -1.5, 0.0, lens_mm),
+        (292, (0.00,  2.42, 1.22), -1.5, 0.0, lens_mm),
+        (300, (0.00,  2.42, 1.22), -1.5, 0.0, lens_mm),
     ]
     for frame, loc, pitch_deg, yaw_deg, lens in keys:
         cam.location = loc
@@ -356,6 +335,12 @@ def render_apartment_bg_without_bookshelf(
         "Shelf_Vase01",
         "Shelf_Vase",
         "Shelf_VaseLip",
+        "ShelfTop_Book_0",
+        "ShelfTop_Book_1",
+        "ShelfTop_Frame02",
+        "ShelfTop_CandleTray",
+        "ShelfTop_CandleA_Root",
+        "ShelfTop_CandleB_Root",
         "Prop_Magnifier_Root",
     ]
     saved_hide = []
@@ -379,7 +364,7 @@ def render_apartment_bg_without_bookshelf(
     try:
         setup_cycles_video_render(scene, width=width, height=height, samples=samples, fps=30)
         scene.camera = cam
-        scene.frame_set(375)
+        scene.frame_set(CLIP1_END)
         scene.render.filepath = out_path
         bpy.ops.render.render(write_still=True)
         print(f"[room_tour] Rendered bookshelf-free backdrop ({len(saved_hide)} nodes hidden): {out_path}", flush=True)

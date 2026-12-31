@@ -12,6 +12,10 @@ if _PARENT_DIR not in sys.path:
     sys.path.insert(0, _PARENT_DIR)
 
 from room_tour.cameras import (
+    CLIP1_END,
+    CLIP1_START,
+    CLIP2_END,
+    CLIP2_START,
     log_camera_smoothness,
     render_apartment_bg_without_bookshelf,
     render_sit_backdrop,
@@ -91,17 +95,17 @@ def main():
 
     setup_cycles_video_render(scene, width=args.width, height=args.height, samples=args.samples, fps=args.fps)
 
-    scene.frame_start = 1
-    scene.frame_end = 550
+    scene.frame_start = CLIP1_START
+    scene.frame_end = CLIP2_END
     if is_desktop_mode:
-        log_camera_smoothness(scene, cam1_d, 1, 375, fps=args.fps)
-        log_camera_smoothness(scene, cam2_d, 401, 550, fps=args.fps)
+        log_camera_smoothness(scene, cam1_d, CLIP1_START, CLIP1_END, fps=args.fps)
+        log_camera_smoothness(scene, cam2_d, CLIP2_START, CLIP2_END, fps=args.fps)
         scene.camera = cam1_d
     else:
-        log_camera_smoothness(scene, cam1, 1, 375, fps=args.fps)
-        log_camera_smoothness(scene, cam2, 401, 550, fps=args.fps)
+        log_camera_smoothness(scene, cam1, CLIP1_START, CLIP1_END, fps=args.fps)
+        log_camera_smoothness(scene, cam2, CLIP2_START, CLIP2_END, fps=args.fps)
         scene.camera = cam1
-    scene.frame_set(1)
+    scene.frame_set(CLIP1_START)
 
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
@@ -109,6 +113,19 @@ def main():
 
     if args.mode == "ui-backdrops":
         t0 = time.time()
+        render_sit_backdrop(scene, cam1_d, os.path.join(out_dir, "door-poster-desktop.png"), width=1280, height=720, samples=96, frame=CLIP1_START)
+        render_sit_backdrop(scene, cam1, os.path.join(out_dir, "door-poster-mobile.png"), width=720, height=1280, samples=96, frame=CLIP1_START)
+        render_apartment_bg_without_bookshelf(
+            scene,
+            col_cams,
+            os.path.join(out_dir, "apartment-bg.png"),
+            width=1920,
+            height=1080,
+            samples=96,
+            lens_mm=17.5,
+            sensor_fit="HORIZONTAL",
+            cam_name="Cam_ApartmentBg_Desktop",
+        )
         render_apartment_bg_without_bookshelf(
             scene,
             col_cams,
@@ -120,11 +137,11 @@ def main():
             sensor_fit="AUTO",
             cam_name="Cam_ApartmentBg_Mobile",
         )
-        render_sit_backdrop(scene, cam2_d, os.path.join(out_dir, "sit-bg-desktop.png"), width=1280, height=720, samples=96, frame=550)
-        render_sit_backdrop(scene, cam2, os.path.join(out_dir, "sit-bg-mobile.png"), width=720, height=1280, samples=96, frame=550)
+        render_sit_backdrop(scene, cam2_d, os.path.join(out_dir, "sit-bg-desktop.png"), width=1280, height=720, samples=96, frame=CLIP2_END)
+        render_sit_backdrop(scene, cam2, os.path.join(out_dir, "sit-bg-mobile.png"), width=720, height=1280, samples=96, frame=CLIP2_END)
         # Reference frames WITH bookshelf for pixel-exact shelf bounding box measurement
-        render_sit_backdrop(scene, cam1_d, os.path.join(out_dir, "ref_desktop_f375.png"), width=1280, height=720, samples=24, frame=375)
-        render_sit_backdrop(scene, cam1, os.path.join(out_dir, "ref_mobile_f375.png"), width=720, height=1280, samples=24, frame=375)
+        render_sit_backdrop(scene, cam1_d, os.path.join(out_dir, f"ref_desktop_f{CLIP1_END}.png"), width=1280, height=720, samples=24, frame=CLIP1_END)
+        render_sit_backdrop(scene, cam1, os.path.join(out_dir, f"ref_mobile_f{CLIP1_END}.png"), width=720, height=1280, samples=24, frame=CLIP1_END)
         print(f"[room_tour] ui-backdrops done in {time.time() - t0:.2f}s", flush=True)
         return
 
@@ -138,12 +155,17 @@ def main():
         kf_dir = os.path.join(out_dir, "desktop_keybeats")
         os.makedirs(kf_dir, exist_ok=True)
         beats = [
-            (cam1_d, 1,   "desktop_f001.png"),
-            (cam1_d, 96,  "desktop_f096.png"),
-            (cam1_d, 154, "desktop_f154.png"),
-            (cam1_d, 312, "desktop_f312.png"),
-            (cam1_d, 375, "desktop_f375.png"),
-            (cam2_d, 550, "desktop_f550.png"),
+            (cam1_d, 1,         "desktop_f001.png"),
+            (cam1_d, 22,        "desktop_f022.png"),
+            (cam1_d, 74,        "desktop_f074.png"),
+            (cam1_d, 130,       "desktop_f130.png"),
+            (cam1_d, 180,       "desktop_f180.png"),
+            (cam1_d, 235,       "desktop_f235.png"),
+            (cam1_d, CLIP1_END, f"desktop_f{CLIP1_END}.png"),
+            (cam2_d, 458,       "desktop_f458.png"),
+            (cam2_d, 484,       "desktop_f484.png"),
+            (cam2_d, 512,       "desktop_f512.png"),
+            (cam2_d, CLIP2_END, f"desktop_f{CLIP2_END}.png"),
         ]
         for cam, frame, fname in beats:
             scene.camera = cam
@@ -152,15 +174,12 @@ def main():
             t0 = time.time()
             bpy.ops.render.render(write_still=True)
             print(f"[room_tour] Desktop keybeat {fname} (f{frame}) in {time.time() - t0:.2f}s", flush=True)
-        t0 = time.time()
-        render_apartment_bg_without_bookshelf(scene, col_cams, os.path.join(out_dir, "apartment-bg.png"), width=1920, height=1080, samples=96)
-        print(f"[room_tour] apartment-bg done in {time.time() - t0:.2f}s", flush=True)
         return
 
     if args.mode == "desktop-both":
         setup_cycles_video_render(scene, width=1280, height=720, samples=args.samples, fps=args.fps)
-        _render_sequence(scene, cam1_d, 1, 375, os.path.join(out_dir, "desktop_clip1_frames"))
-        _render_sequence(scene, cam2_d, 401, 550, os.path.join(out_dir, "desktop_clip2_frames"))
+        _render_sequence(scene, cam1_d, CLIP1_START, CLIP1_END, os.path.join(out_dir, "desktop_clip1_frames"))
+        _render_sequence(scene, cam2_d, CLIP2_START, CLIP2_END, os.path.join(out_dir, "desktop_clip2_frames"))
         return
 
     if args.mode == "testclip":
@@ -196,18 +215,17 @@ def main():
         kf_dir = os.path.join(out_dir, "keybeats")
         os.makedirs(kf_dir, exist_ok=True)
         beats = [
-            (cam1, 96,  "clip1_f096.png"),
-            (cam1, 154, "clip1_f154.png"),
-            (cam1, 186, "clip1_f186.png"),
-            (cam1, 214, "clip1_f214.png"),
-            (cam1, 228, "clip1_f228.png"),
-            (cam1, 278, "clip1_f278.png"),
-            (cam1, 312, "clip1_f312.png"),
-            (cam1, 375, "clip1_f375.png"),
-            (cam2, 458, "clip2_f458.png"),
-            (cam2, 484, "clip2_f484.png"),
-            (cam2, 512, "clip2_f512.png"),
-            (cam2, 550, "clip2_f550.png"),
+            (cam1, 1,         "clip1_f001.png"),
+            (cam1, 22,        "clip1_f022.png"),
+            (cam1, 74,        "clip1_f074.png"),
+            (cam1, 130,       "clip1_f130.png"),
+            (cam1, 180,       "clip1_f180.png"),
+            (cam1, 235,       "clip1_f235.png"),
+            (cam1, CLIP1_END, f"clip1_f{CLIP1_END}.png"),
+            (cam2, 458,       "clip2_f458.png"),
+            (cam2, 484,       "clip2_f484.png"),
+            (cam2, 512,       "clip2_f512.png"),
+            (cam2, CLIP2_END, f"clip2_f{CLIP2_END}.png"),
         ]
         times = []
         for cam, frame, fname in beats:
@@ -224,9 +242,9 @@ def main():
             print(f"[room_tour] Avg warm frame time: {avg_warm:.2f}s/frame", flush=True)
     else:
         if args.mode in ("clip1", "both"):
-            _render_sequence(scene, cam1, 1, 375, os.path.join(out_dir, "clip1_frames"))
+            _render_sequence(scene, cam1, CLIP1_START, CLIP1_END, os.path.join(out_dir, "clip1_frames"))
         if args.mode in ("clip2", "both"):
-            _render_sequence(scene, cam2, 401, 550, os.path.join(out_dir, "clip2_frames"))
+            _render_sequence(scene, cam2, CLIP2_START, CLIP2_END, os.path.join(out_dir, "clip2_frames"))
 
 
 if __name__ == "__main__":
