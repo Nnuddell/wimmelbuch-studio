@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildCollectiblesModel } from '../src/web/collectibles-ui.js';
+import { buildCollectiblesModel, getTrophyThumbPath, TROPHY_THUMB_MAP } from '../src/web/collectibles-ui.js';
 import { bundleCssImports, DEV_ONLY_WEB_FILES } from '../src/scripts/build-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -172,8 +172,10 @@ test('bundleCssImports excludes 11-hub3d.css on prod and DEV_ONLY_WEB_FILES cove
 
   assert.equal(prodCss.includes('.hub3d-stage'), false);
   assert.equal(prodCss.includes('.hub3d-options-panel'), false);
+  assert.equal(prodCss.includes('.hub3d-inspect-backdrop'), false);
   assert.equal(devCss.includes('.hub3d-stage'), true);
   assert.equal(devCss.includes('.hub3d-options-panel'), true);
+  assert.equal(devCss.includes('.hub3d-inspect-backdrop'), true);
 
   for (const fname of [
     'qa-mode.js',
@@ -182,9 +184,51 @@ test('bundleCssImports excludes 11-hub3d.css on prod and DEV_ONLY_WEB_FILES cove
     'apartment-3d-env.js',
     'apartment-bookshelf-3d.js',
     'apartment-collectibles-3d.js',
+    'trophy-inspector-3d.js',
     'collectibles-ui.js',
     'hub3d-options-ui.js'
   ]) {
     assert.equal(DEV_ONLY_WEB_FILES.has(fname), true, `DEV_ONLY_WEB_FILES missing ${fname}`);
   }
+});
+
+test('getTrophyThumbPath strictly hides locked/boss thumbs and maps all 4 S1 + 6 S2 WebP assets with emoji fallback', () => {
+  // Locked boss & locked loot must never expose thumbnail path (spoiler-free)
+  assert.equal(getTrophyThumbPath({ id: 'boss-mecha-taube', isBoss: true, unlocked: false }), '');
+  assert.equal(getTrophyThumbPath({ id: 'book-trophy:herr-niemand-tutorial', unlocked: false }), '');
+  assert.equal(getTrophyThumbPath({ id: 'loot:b:s:sternen-tuev', trophyId: 'sternen-tuev', unlocked: false }), '');
+  assert.equal(getTrophyThumbPath(null), '');
+
+  // Unlocked S1 + S2 trophies map cleanly
+  assert.equal(Object.keys(TROPHY_THUMB_MAP).length, 10);
+  const expectedPairs = [
+    [{ id: 'book-trophy:herr-niemand-tutorial', unlocked: true }, './assets/trophies/s1/akte-00.webp'],
+    [{ id: 'book-trophy:herr-niemand', unlocked: true }, './assets/trophies/s1/akte-01.webp'],
+    [{ id: 'book-trophy:herr-niemand-weltreise', unlocked: true }, './assets/trophies/s1/akte-02.webp'],
+    [{ id: 'boss-mecha-taube', isBoss: true, unlocked: true }, './assets/trophies/s1/mecha-taube.webp'],
+    [{ id: 'loot:b:w1:sternen-tuev', trophyId: 'sternen-tuev', unlocked: true }, './assets/trophies/s2/sternen-tuev.webp'],
+    [{ id: 'loot:b:w2:kronkorken-quittung', trophyId: 'kronkorken-quittung', unlocked: true }, './assets/trophies/s2/kronkorken-quittung.webp'],
+    [{ id: 'loot:b:w3:dlc-staubsauger-pack', trophyId: 'dlc-staubsauger-pack', unlocked: true }, './assets/trophies/s2/dlc-staubsauger-pack.webp'],
+    [{ id: 'loot:b:w4:gacha-fangball-defekt', trophyId: 'gacha-fangball-defekt', unlocked: true }, './assets/trophies/s2/gacha-fangball-defekt.webp'],
+    [{ id: 'loot:b:w5:pfeil-fuers-knie', trophyId: 'pfeil-fuers-knie', unlocked: true }, './assets/trophies/s2/pfeil-fuers-knie.webp'],
+    [{ id: 'loot:b:w6:ehren-bohnen', trophyId: 'ehren-bohnen', unlocked: true }, './assets/trophies/s2/ehren-bohnen.webp']
+  ];
+  for (const [item, expected] of expectedPairs) {
+    assert.equal(getTrophyThumbPath(item), expected);
+  }
+
+  // Future unknown world 7 loot trophy falls back cleanly to empty string (emoji fallback)
+  assert.equal(getTrophyThumbPath({ id: 'loot:b:w7:future-item', trophyId: 'future-item', unlocked: true }), '');
+
+  // buildCollectiblesModel attaches thumbPath only when unlocked
+  const m = buildCollectiblesModel({
+    books: [
+      { id: 'herr-niemand-tutorial', season: 1, order: 1, totalTargets: 6, scenes: [{ id: 's0' }] },
+      { id: 'herr-niemand-weltreise', season: 1, order: 2, hasBoss: true, totalTargets: 6, scenes: [{ id: 's1' }] }
+    ],
+    progressByBook: { 'herr-niemand-tutorial': { s0: ['1', '2', '3', '4', '5', '6'] } },
+    bossVictoryByBook: { 'herr-niemand-weltreise': false }
+  });
+  assert.equal(m.trophies.find((t) => t.bookId === 'herr-niemand-tutorial').thumbPath, './assets/trophies/s1/akte-00.webp');
+  assert.equal(m.trophies.find((t) => t.isBoss).thumbPath, '');
 });

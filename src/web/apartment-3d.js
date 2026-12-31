@@ -21,6 +21,7 @@ import {
 } from './apartment-3d-env.js';
 import { createBookshelf3D } from './apartment-bookshelf-3d.js';
 import { createCollectibles3D } from './apartment-collectibles-3d.js';
+import { createTrophyInspector3D } from './trophy-inspector-3d.js';
 import { buildCollectiblesModel, createCollectiblesArchiveUi } from './collectibles-ui.js';
 import { createHub3dOptionsUi } from './hub3d-options-ui.js';
 
@@ -257,12 +258,35 @@ export function createApartmentHub3D({
   // Dynamic Etappe-2 subsystems
   let bookshelf3d = null;
   let collectibles3d = null;
+  let trophyInspector = null;
+  const closeTrophyInspector = ({ immediate = false } = {}) => {
+    trophyInspector?.close({ immediate });
+    collectiblesArchive.hideDetail();
+    collectibles3d?.clearSelection();
+  };
+  const inspectTrophyById = (trophyId) => {
+    if (!collectibles3d || !trophyInspector) return false;
+    const entry = collectibles3d.getTrophyEntry(trophyId);
+    if (!entry?.item?.unlocked || !entry?.group) return false;
+    collectiblesArchive.closeModal({ fromHistory: false });
+    const started = trophyInspector.open(entry.group, entry.item, {
+      onClose: () => {
+        collectibles3d?.clearSelection();
+      }
+    });
+    if (started) {
+      collectiblesArchive.showDetail(entry.item, { inspecting: true });
+    }
+    return started;
+  };
   const collectiblesArchive = createCollectiblesArchiveUi({
     detailCardEl,
     modalEl: collectiblesModalEl,
     archiveBtnEl: archiveBtn,
     overlays,
-    onOpenBossCert: onShowBossCert
+    onOpenBossCert: onShowBossCert,
+    onInspectTrophy3D: (id) => inspectTrophyById(id),
+    onCloseDetail: () => closeTrophyInspector()
   });
   const optionsUi = createHub3dOptionsUi({
     panelEl: optionsPanelEl,
@@ -313,6 +337,7 @@ export function createApartmentHub3D({
       bookshelf3d?.clearSelection();
     }
     if (!(inStation && (activeStation === 'vitrine' || activeStation === 'desk'))) {
+      trophyInspector?.close({ immediate: true });
       collectibles3d?.clearSelection();
       collectiblesArchive.hideDetail();
     }
@@ -404,8 +429,8 @@ export function createApartmentHub3D({
       pos.set(isPortrait ? 1.42 : 1.96, 1.44, -3.92);
       tgt.set(2.82, 1.44, -3.92);
     } else if (stationId === 'vitrine') {
-      pos.set(isPortrait ? -1.48 : -1.50, 1.15, isPortrait ? -2.26 : -2.02);
-      tgt.set(-1.52, 1.12, -0.255);
+      pos.set(isPortrait ? -1.48 : -1.50, 1.18, isPortrait ? -2.48 : -2.26);
+      tgt.set(-1.52, 1.14, -0.255);
     } else if (stationId === 'bar') {
       if (isPortrait) {
         pos.set(0.68, 1.32, -1.36);
@@ -472,6 +497,7 @@ export function createApartmentHub3D({
   function startExitToStairwell() {
     if (disposed || mode === 'loading' || mode === 'door' || mode === 'intro' || mode === 'outro') return false;
     hideSkipHint();
+    trophyInspector?.close({ immediate: true });
     vitrineDoorTargetDeg = 0;
     travelOnArrive = null;
     setDoorPose(0, 0);
@@ -506,6 +532,7 @@ export function createApartmentHub3D({
       return;
     }
     hideSkipHint();
+    trophyInspector?.close({ immediate: true });
     bookshelf3d?.clearSelection();
     collectibles3d?.clearSelection();
     collectiblesArchive.hideDetail();
@@ -722,6 +749,15 @@ export function createApartmentHub3D({
 
   function onPointerMove(e) {
     if (paused) return;
+    if (dragging && trophyInspector?.isActive()) {
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragMoved += Math.hypot(dx, dy);
+      trophyInspector.rotateByDelta(dx, dy);
+      return;
+    }
     if (dragging && (mode === 'hub' || mode === 'station')) {
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
@@ -753,6 +789,11 @@ export function createApartmentHub3D({
       // Optional
     }
     if (dragMoved >= 8 || e.target?.closest?.('button, .hub3d-book-card, .hub3d-collectible-card, .hub3d-options-panel, .modal-backdrop')) return;
+    if (trophyInspector?.isActive()) {
+      lastEmptyTapAt = 0;
+      closeTrophyInspector();
+      return;
+    }
     if (!setRaycasterFromEvent(e)) return;
 
     if (mode === 'station' && activeStation === 'shelf') {
@@ -801,6 +842,8 @@ export function createApartmentHub3D({
     if (collectiblesArchive.isModalOpen()) return;
     if (mode === 'intro' || mode === 'outro') {
       handleIntroTapSkip(e);
+    } else if (trophyInspector?.isActive()) {
+      closeTrophyInspector();
     } else if (collectiblesArchive.hasActiveDetail()) {
       collectiblesArchive.hideDetail();
       collectibles3d?.clearSelection();
@@ -839,7 +882,9 @@ export function createApartmentHub3D({
     }
 
     bookshelf3d?.update(dt);
+    collectibles3d?.setVitrineFocus((mode === 'station' && activeStation === 'vitrine') || vitrineDoorTargetDeg > 1);
     collectibles3d?.update(dt);
+    trophyInspector?.update(dt);
 
     if (dustMotes && !reducedMotion) {
       const t = now * 0.00045;
@@ -986,6 +1031,8 @@ export function createApartmentHub3D({
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKeyDown, false);
     bookshelf3d?.dispose();
+    trophyInspector?.dispose();
+    trophyInspector = null;
     collectibles3d?.dispose();
     collectiblesArchive.dispose();
     optionsUi.dispose();
@@ -1157,11 +1204,27 @@ export function createApartmentHub3D({
         onOpenBook,
         onLockedTap: onLockedBookTap
       });
+      trophyInspector = createTrophyInspector3D({
+        scene,
+        camera,
+        stageEl,
+        reducedMotion,
+        onSetHiddenTrophy: (id) => collectibles3d?.setHiddenTrophyId(id)
+      });
       collectibles3d = createCollectibles3D({
         scene,
         getAnchorPos: (name) => getWorldPos(name, new THREE.Vector3(-1.52, 1.2, -0.255)),
         maxAnisotropy,
-        onSelectItem: (item) => collectiblesArchive.showDetail(item)
+        onSelectItem: (item, group) => {
+          if (item?.category === 'trophy' && item.unlocked && group) {
+            const started = trophyInspector.open(group, item, {
+              onClose: () => collectibles3d?.clearSelection()
+            });
+            collectiblesArchive.showDetail(item, { inspecting: started });
+          } else {
+            collectiblesArchive.showDetail(item, { inspecting: false });
+          }
+        }
       });
       syncState();
 
@@ -1300,6 +1363,11 @@ export function createApartmentHub3D({
     triggerBookUnlockFx: (bookId) => bookshelf3d?.triggerUnlockFx(bookId),
     openCollectiblesArchive: (tab) => collectiblesArchive.openModal(tab),
     closeCollectiblesArchive: (opts) => collectiblesArchive.closeModal(opts),
+    inspectTrophyById,
+    closeTrophyInspector,
+    isInspectingTrophy: () => Boolean(trophyInspector?.isActive()),
+    getTrophyInspectorState: () => trophyInspector?.getState() || { active: false, phase: 'idle', itemId: '' },
+    getVitrineSummary: () => collectibles3d?.getVitrineSummary() || null,
     selectBookForTest,
     pause,
     resume,

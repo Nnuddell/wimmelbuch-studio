@@ -499,6 +499,20 @@
   filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.5));
 }
 
+.lootbox-reveal-media {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  margin: 10px 0 8px;
+}
+
+.lootbox-reveal-thumb {
+  width: 124px;
+  height: 124px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(245, 158, 11, 0.42)) drop-shadow(0 4px 12px rgba(168, 85, 247, 0.55));
+}
+
 .lootbox-rarity-pill {
   display: inline-block;
   padding: 3px 10px;
@@ -559,6 +573,15 @@
 
 .loot-trophy-emoji {
   font-size: 28px;
+}
+
+.loot-trophy-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  align-self: center;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45));
 }
 
 .loot-trophy-name {

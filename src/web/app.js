@@ -1737,6 +1737,16 @@ function updateLootInventoryUi() {
   if (countEl) countEl.textContent = String(trophies.length);
 }
 
+function resolveLootThumbUrl(trophyId) {
+  if (!isQaAllowed() || !trophyId) return '';
+  const rel = `./assets/trophies/s2/${encodeURIComponent(String(trophyId))}.webp`;
+  if (state.staticMultiBook) {
+    const hash = state.mediaVersions?.[rel];
+    return hash ? withAssetVersion(rel, hash) : '';
+  }
+  return rel;
+}
+
 function openLootInventoryModal() {
   const modal = document.getElementById('loot-inventory-modal');
   const list = document.getElementById('loot-inventory-list');
@@ -1751,15 +1761,27 @@ function openLootInventoryModal() {
   if (!trophies.length) {
     list.innerHTML = '<div class="loot-inventory-empty">Noch keine Lootbox geöffnet. Halt in Staffel 2 die Augen offen! 🎁</div>';
   } else {
-    list.innerHTML = trophies.map((t) => `
+    list.innerHTML = trophies.map((t) => {
+      const thumbUrl = resolveLootThumbUrl(t.id);
+      const mediaHtml = thumbUrl
+        ? `<img class="loot-trophy-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(t.name)}" loading="lazy" decoding="async" data-loot-fallback="1"><span class="loot-trophy-emoji is-thumb-fallback hidden" aria-hidden="true">${escapeHtml(t.emoji || '🎁')}</span>`
+        : `<span class="loot-trophy-emoji" aria-hidden="true">${escapeHtml(t.emoji || '🎁')}</span>`;
+      return `
       <div class="loot-trophy-card">
-        <span class="loot-trophy-emoji" aria-hidden="true">${escapeHtml(t.emoji || '🎁')}</span>
+        ${mediaHtml}
         <strong class="loot-trophy-name">${escapeHtml(t.name)}</strong>
         <span class="loot-trophy-rarity">${escapeHtml(t.rarity || 'Legendär (wertlos)')}</span>
         <p class="loot-trophy-flavor">${escapeHtml(t.flavor || '')}</p>
         ${t.worldTitle ? `<span class="loot-trophy-world">${escapeHtml(t.worldTitle)}</span>` : ''}
       </div>
-    `).join('');
+    `;
+    }).join('');
+    list.querySelectorAll('img[data-loot-fallback="1"]').forEach((img) => {
+      img.addEventListener('error', () => {
+        img.classList.add('hidden');
+        img.nextElementSibling?.classList.remove('hidden');
+      }, { once: true });
+    });
   }
   modal.classList.remove('hidden');
   state.lootModalOpen = true;
@@ -1802,6 +1824,7 @@ function openLootboxReveal(entry, { onAfterClose = null } = {}) {
   let closedByNav = false;
   let afterCalled = false;
   const handle = showLootboxRevealOverlay(entry, {
+    thumbUrl: resolveLootThumbUrl(entry.id),
     onClose: () => {
       if (state.lootRevealHandle === handle) state.lootRevealHandle = null;
       if (!closedByNav) state.nav?.popFromUi();
@@ -3277,6 +3300,12 @@ async function init() {
         staticMeta = await fetch('./static-mode.json').then((r) => r.json());
         if (staticMeta?.mediaVersions && typeof staticMeta.mediaVersions === 'object') {
           state.mediaVersions = { ...state.mediaVersions, ...staticMeta.mediaVersions };
+          if (typeof window !== 'undefined') {
+            window.__WIMMEL_MEDIA_VERSIONS__ = {
+              ...(window.__WIMMEL_MEDIA_VERSIONS__ || {}),
+              ...state.mediaVersions
+            };
+          }
         }
         if (staticMeta.multiBook && Array.isArray(staticMeta.books) && staticMeta.books.length > 0) {
           state.staticMultiBook = true;

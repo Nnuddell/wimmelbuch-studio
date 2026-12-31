@@ -86,15 +86,17 @@ jobs:
             test ! -e "$DIR/apartment-3d-env.js"
             test ! -e "$DIR/apartment-bookshelf-3d.js"
             test ! -e "$DIR/apartment-collectibles-3d.js"
+            test ! -e "$DIR/trophy-inspector-3d.js"
             test ! -e "$DIR/collectibles-ui.js"
             test ! -e "$DIR/hub3d-options-ui.js"
             test ! -e "$DIR/vendor"
             test ! -e "$DIR/assets/room-hub"
+            test ! -e "$DIR/assets/trophies"
             test ! -e "$DIR/assets/shelf/season2-spines.webp"
             test ! -d "$DIR/books/herr-niemand-gaming-1"
             test ! -d "$DIR/books/herr-niemand-3d-prototyp"
-            ! grep -qE 'three-importmap|type="importmap"|hub3d-stage|hub3d-collectibles-modal' "$DIR/index.html"
-            ! grep -qE '\.hub3d-stage|\.hub3d-options-panel' "$DIR/styles.css"
+            ! grep -qE 'three-importmap|type="importmap"|hub3d-stage|hub3d-collectibles-modal|hub3d-inspect-backdrop' "$DIR/index.html"
+            ! grep -qE '\.hub3d-stage|\.hub3d-options-panel|\.hub3d-inspect-backdrop' "$DIR/styles.css"
             ! grep -q 'lootTrophies' "$DIR/static-mode.json"
             grep -q 'MEDIA_CACHE' "$DIR/sw.js"
           }
@@ -108,6 +110,11 @@ jobs:
             test -f ./dist/pages/book-reader-ui.js
             test -f ./dist/pages/qa-mode.js
             test -f ./dist/pages/viewer-3d.js
+            test -f ./dist/pages/trophy-inspector-3d.js
+            test -f ./dist/pages/assets/room-hub/trophies-s1.glb
+            test -f ./dist/pages/assets/room-hub/trophies-s2.glb
+            test -f ./dist/pages/assets/trophies/s1/mecha-taube.webp
+            test -f ./dist/pages/assets/trophies/s2/ehren-bohnen.webp
             test -f ./dist/pages/vendor/three/three.core.js
             test -f ./dist/pages/assets/shelf/season2-spines.webp
             test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb

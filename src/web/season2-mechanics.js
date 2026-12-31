@@ -55,7 +55,7 @@ export function listCollectedLootTrophies(inventoryMap) {
     .sort((a, b) => String(b.collectedAt || '').localeCompare(String(a.collectedAt || '')));
 }
 
-export function showLootboxRevealOverlay(trophy, { onClose = null } = {}) {
+export function showLootboxRevealOverlay(trophy, { onClose = null, thumbUrl = '' } = {}) {
   if (!trophy || typeof document === 'undefined') return { close: () => {} };
   document.getElementById('lootbox-reveal-overlay')?.remove();
 
@@ -66,11 +66,15 @@ export function showLootboxRevealOverlay(trophy, { onClose = null } = {}) {
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', `Lootbox geöffnet: ${trophy.name}`);
 
+  const mediaHtml = thumbUrl
+    ? `<div class="lootbox-reveal-media"><img class="lootbox-reveal-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(trophy.name)}"><div class="lootbox-reveal-emoji is-thumb-fallback hidden" aria-hidden="true">${escapeHtml(trophy.emoji || '🎁')}</div></div>`
+    : `<div class="lootbox-reveal-emoji" aria-hidden="true">${escapeHtml(trophy.emoji || '🎁')}</div>`;
+
   overlay.innerHTML = `
     <div class="lootbox-reveal-card">
       <div class="lootbox-reveal-eyebrow">✨ LEGENDÄRE LOOTBOX GEÖFFNET!</div>
       <div class="lootbox-reveal-subvalue">Marktwert: 0,00 € · Sammlerwert: unbezahlbar</div>
-      <div class="lootbox-reveal-emoji" aria-hidden="true">${escapeHtml(trophy.emoji || '🎁')}</div>
+      ${mediaHtml}
       <span class="lootbox-rarity-pill">${escapeHtml(trophy.rarity || 'Legendär (wertlos)')}</span>
       <h2 class="lootbox-reveal-title">${escapeHtml(trophy.name)}</h2>
       <p class="lootbox-reveal-flavor">${escapeHtml(trophy.flavor || '')}</p>
@@ -78,6 +82,14 @@ export function showLootboxRevealOverlay(trophy, { onClose = null } = {}) {
       <button type="button" class="btn-primary btn-sm lootbox-reveal-btn" id="btn-lootbox-collect">🎒 Ins Loot-Inventar</button>
     </div>
   `;
+
+  if (thumbUrl) {
+    const img = overlay.querySelector('.lootbox-reveal-thumb');
+    img?.addEventListener('error', () => {
+      img.classList.add('hidden');
+      overlay.querySelector('.lootbox-reveal-emoji.is-thumb-fallback')?.classList.remove('hidden');
+    }, { once: true });
+  }
 
   let closed = false;
   const close = () => {

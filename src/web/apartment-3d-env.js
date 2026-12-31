@@ -3,6 +3,8 @@ import { withAssetVersion } from './updates.js';
 
 export const HUB3D_ASSETS = Object.freeze({
   glb: './assets/room-hub/apartment-hub.glb',
+  trophiesS1: './assets/room-hub/trophies-s1.glb',
+  trophiesS2: './assets/room-hub/trophies-s2.glb',
   lmArchMain: './assets/room-hub/hub-lm-arch-main.webp',
   lmArchTrim: './assets/room-hub/hub-lm-arch-trim.webp',
   lmFurnHero: './assets/room-hub/hub-lm-furn-hero.webp',

@@ -50,6 +50,7 @@ export const DEV_ONLY_WEB_FILES = new Set([
   'apartment-3d-env.js',
   'apartment-bookshelf-3d.js',
   'apartment-collectibles-3d.js',
+  'trophy-inspector-3d.js',
   'collectibles-ui.js',
   'hub3d-options-ui.js'
 ]);
@@ -316,6 +317,7 @@ async function buildPages() {
   }
   if (!isDev) {
     await fs.rm(path.join(OUT_DIR, 'assets', 'room-hub'), { recursive: true, force: true });
+    await fs.rm(path.join(OUT_DIR, 'assets', 'trophies'), { recursive: true, force: true });
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
@@ -398,6 +400,17 @@ async function buildPages() {
         if (!entry.isFile()) continue;
         const rel = `./assets/room-hub/${entry.name}`;
         mediaVersions[rel] = await computeFileContentHash(path.join(hubDir, entry.name));
+      }
+    }
+    for (const seasonSub of ['s1', 's2']) {
+      const trophyDir = path.join(OUT_DIR, 'assets', 'trophies', seasonSub);
+      if (!(await exists(trophyDir))) continue;
+      const entries = await fs.readdir(trophyDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.endsWith('.webp')) continue;
+        const rel = `./assets/trophies/${seasonSub}/${entry.name}`;
+        mediaVersions[rel] = await computeFileContentHash(path.join(trophyDir, entry.name));
+        precacheUrls.add(rel);
       }
     }
   }

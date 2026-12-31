@@ -1,6 +1,46 @@
 import { escapeHtml as esc } from './utils/html.js';
 import { getSeasonSpineMural, getShelfPlaqueTitle } from './bookshelf-ui.js';
 import { formatBossDuration } from './boss-logic.js';
+import { withAssetVersion } from './updates.js';
+
+export const TROPHY_THUMB_MAP = Object.freeze({
+  'book-trophy:herr-niemand-tutorial': './assets/trophies/s1/akte-00.webp',
+  'book-trophy:herr-niemand': './assets/trophies/s1/akte-01.webp',
+  'book-trophy:herr-niemand-weltreise': './assets/trophies/s1/akte-02.webp',
+  'boss-mecha-taube': './assets/trophies/s1/mecha-taube.webp',
+  'sternen-tuev': './assets/trophies/s2/sternen-tuev.webp',
+  'kronkorken-quittung': './assets/trophies/s2/kronkorken-quittung.webp',
+  'dlc-staubsauger-pack': './assets/trophies/s2/dlc-staubsauger-pack.webp',
+  'gacha-fangball-defekt': './assets/trophies/s2/gacha-fangball-defekt.webp',
+  'pfeil-fuers-knie': './assets/trophies/s2/pfeil-fuers-knie.webp',
+  'ehren-bohnen': './assets/trophies/s2/ehren-bohnen.webp'
+});
+
+export function getTrophyThumbPath(item) {
+  if (!item || !item.unlocked) return '';
+  if (TROPHY_THUMB_MAP[item.id]) return TROPHY_THUMB_MAP[item.id];
+  if (item.trophyId && TROPHY_THUMB_MAP[item.trophyId]) return TROPHY_THUMB_MAP[item.trophyId];
+  return '';
+}
+
+function resolveTrophyThumbUrl(relPath) {
+  if (!relPath) return '';
+  const versions = typeof window !== 'undefined' ? window.__WIMMEL_MEDIA_VERSIONS__ : null;
+  return versions?.[relPath] ? withAssetVersion(relPath, versions[relPath]) : relPath;
+}
+
+function attachThumbFallbackListeners(container) {
+  if (!container) return;
+  container.querySelectorAll('img[data-thumb-fallback="1"]').forEach((img) => {
+    img.addEventListener('error', () => {
+      img.classList.add('hidden');
+      const fallback = img.nextElementSibling;
+      if (fallback?.classList?.contains('is-thumb-fallback')) {
+        fallback.classList.remove('hidden');
+      }
+    }, { once: true });
+  });
+}
 
 function computeBookProgSafe(book, progressMap) {
   const scenes = Array.isArray(book?.scenes) ? book.scenes : [];
@@ -39,7 +79,7 @@ export function buildCollectiblesModel({
   // Tier 0 (oberstes Glasfach): Staffel-I Buch-Trophäen + geheimer Endboss-Ehrenplatz
   for (const b of s1Books) {
     const prog = computeBookProgSafe(b, progressByBook?.[b.id]);
-    trophies.push({
+    const entry = {
       id: `book-trophy:${b.id}`,
       category: 'trophy',
       kind: 'book-trophy',
@@ -58,14 +98,16 @@ export function buildCollectiblesModel({
       hint: `Schließe „${b.title || b.id}“ zu 100 % ab (${prog.found}/${prog.total}).`,
       accentColor: b.accentColor || '#d5ab59',
       primaryColor: b.primaryColor || '#7f1d1d'
-    });
+    };
+    entry.thumbPath = getTrophyThumbPath(entry);
+    trophies.push(entry);
   }
 
   if (bossBook) {
     const defeated = Boolean(bossVictoryByBook?.[bossBook.id]);
     const rawBest = Number(bossBestTimeByBook?.[bossBook.id] || 0);
     const bestText = defeated && Number.isFinite(rawBest) && rawBest > 0 ? formatBossDuration(rawBest) : '';
-    trophies.push({
+    const bossEntry = {
       id: 'boss-mecha-taube',
       category: 'trophy',
       kind: 'boss-trophy',
@@ -88,7 +130,9 @@ export function buildCollectiblesModel({
       canOpenFullCert: defeated,
       accentColor: '#f5c542',
       primaryColor: '#2a1d11'
-    });
+    };
+    bossEntry.thumbPath = getTrophyThumbPath(bossEntry);
+    trophies.push(bossEntry);
   }
 
   // Tier 1..3: Staffel-2-Lootbox-Trophäen nach Buch sortiert
@@ -100,8 +144,9 @@ export function buildCollectiblesModel({
       const invKey = `${b.id}:${item.sceneId}:${item.id}`;
       const collected = safeInv[invKey] || null;
       const isUnlocked = Boolean(collected);
-      trophies.push({
+      const lootEntry = {
         id: `loot:${invKey}`,
+        trophyId: String(item.id),
         category: 'trophy',
         kind: 'loot-trophy',
         tier,
@@ -121,7 +166,9 @@ export function buildCollectiblesModel({
         worldTitle: item.worldTitle || item.sceneId || '',
         accentColor: b.accentColor || '#d97706',
         primaryColor: b.primaryColor || '#3b2416'
-      });
+      };
+      lootEntry.thumbPath = getTrophyThumbPath(lootEntry);
+      trophies.push(lootEntry);
     }
   });
 
@@ -281,11 +328,14 @@ export function createCollectiblesArchiveUi({
   modalEl = null,
   archiveBtnEl = null,
   overlays = null,
-  onOpenBossCert = null
+  onOpenBossCert = null,
+  onInspectTrophy3D = null,
+  onCloseDetail = null
 } = {}) {
   let latestModel = buildCollectiblesModel();
   let activeTab = 'trophies';
   let activeItem = null;
+  let activeInspecting = false;
   let modalOpen = false;
 
   const listEl = modalEl?.querySelector('#hub3d-collectibles-list') || null;
@@ -325,15 +375,25 @@ export function createCollectiblesArchiveUi({
         const tierLabel = tierIdx === 0
           ? 'Fach 1 · Staffel I & Ehrenplatz'
           : `Fach ${tierIdx + 1} · Staffel II · Band ${tierIdx}`;
-        const cards = byTier.get(tierIdx).map((t) => `
+        const cards = byTier.get(tierIdx).map((t) => {
+          const thumbUrl = resolveTrophyThumbUrl(getTrophyThumbPath(t));
+          const mediaHtml = thumbUrl
+            ? `<div class="hub3d-archive-thumb-wrap"><img class="hub3d-archive-thumb" src="${esc(thumbUrl)}" alt="${esc(t.title)}" loading="lazy" decoding="async" data-thumb-fallback="1"><div class="hub3d-archive-emoji is-thumb-fallback hidden" aria-hidden="true">${esc(t.emoji || '?')}</div></div>`
+            : `<div class="hub3d-archive-emoji" aria-hidden="true">${esc(t.emoji || '?')}</div>`;
+          const actions = [
+            t.unlocked && onInspectTrophy3D ? `<button type="button" class="btn-primary btn-xs" data-inspect-trophy="${esc(t.id)}">🔍 3D ansehen</button>` : '',
+            t.canOpenFullCert ? '<button type="button" class="btn-secondary btn-xs" data-open-boss-cert="1">📜 Urkunde</button>' : ''
+          ].filter(Boolean).join('');
+          return `
           <div class="hub3d-archive-card${t.unlocked ? ' is-unlocked' : ' is-locked'}${t.isBoss ? ' is-boss' : ''}">
-            <div class="hub3d-archive-emoji" aria-hidden="true">${esc(t.emoji || '?')}</div>
+            ${mediaHtml}
             <strong class="hub3d-archive-title">${esc(t.title)}</strong>
             <span class="hub3d-archive-sub">${esc(t.subtitle || '')}</span>
             <p class="hub3d-archive-flavor">${esc(t.unlocked ? t.flavor : t.hint)}</p>
-            ${t.canOpenFullCert ? '<button type="button" class="btn-secondary btn-xs" data-open-boss-cert="1">📜 Urkunde</button>' : ''}
+            ${actions ? `<div class="hub3d-archive-card-actions">${actions}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
         return `
           <section class="hub3d-archive-tier">
             <h3 class="hub3d-archive-tier-title">${esc(tierLabel)}</h3>
@@ -382,6 +442,13 @@ export function createCollectiblesArchiveUi({
       `;
     }
 
+    attachThumbFallbackListeners(listEl);
+    listEl.querySelectorAll('[data-inspect-trophy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tid = btn.dataset.inspectTrophy || '';
+        if (tid) onInspectTrophy3D?.(tid);
+      });
+    });
     listEl.querySelectorAll('[data-open-boss-cert]').forEach((btn) => {
       btn.addEventListener('click', () => {
         closeModal({ fromHistory: false });
@@ -392,16 +459,23 @@ export function createCollectiblesArchiveUi({
 
   function hideDetail() {
     activeItem = null;
+    activeInspecting = false;
     if (detailCardEl) {
       detailCardEl.classList.add('hidden');
+      detailCardEl.classList.remove('is-inspecting');
       detailCardEl.innerHTML = '';
     }
   }
 
-  function showDetail(item) {
+  function showDetail(item, { inspecting = false } = {}) {
     if (!detailCardEl || !item) return;
     activeItem = item;
+    activeInspecting = Boolean(inspecting);
     const isMural = item.kind === 'mural';
+    const thumbUrl = !isMural ? resolveTrophyThumbUrl(getTrophyThumbPath(item)) : '';
+    const iconHtml = thumbUrl
+      ? `<div class="hub3d-detail-thumb-wrap"><img class="hub3d-detail-thumb" src="${esc(thumbUrl)}" alt="${esc(item.title)}" data-thumb-fallback="1"><span class="hub3d-detail-emoji is-thumb-fallback hidden" aria-hidden="true">${esc(item.emoji || '?')}</span></div>`
+      : `<span class="hub3d-detail-emoji" aria-hidden="true">${esc(item.emoji || '?')}</span>`;
     const previewHtml = isMural
       ? `<div class="hub3d-archive-mural-strip is-mini" style="grid-template-columns:repeat(${Math.max(1, item.totalSlots)},minmax(0,1fr))">${Array.from({ length: item.totalSlots }, (_, idx) => {
           const seg = item.segments?.[idx];
@@ -410,9 +484,10 @@ export function createCollectiblesArchiveUi({
         }).join('')}</div>`
       : '';
 
+    detailCardEl.classList.toggle('is-inspecting', activeInspecting);
     detailCardEl.innerHTML = `
       <div class="hub3d-detail-head">
-        <span class="hub3d-detail-emoji" aria-hidden="true">${esc(item.emoji || '?')}</span>
+        ${iconHtml}
         <div class="hub3d-detail-copy">
           <span class="hub3d-detail-tag">${esc(item.unlocked ? (item.rarity || 'Freigeschaltet') : 'Noch versteckt')}</span>
           <strong>${esc(item.title)}</strong>
@@ -424,21 +499,27 @@ export function createCollectiblesArchiveUi({
       <p class="hub3d-detail-flavor">${esc(item.unlocked ? (item.flavor || '') : (item.hint || ''))}</p>
       <div class="hub3d-detail-actions">
         ${item.canOpenFullCert ? '<button type="button" class="btn-primary btn-xs" data-detail-boss-cert="1">📜 Große Boss-Urkunde</button>' : ''}
-        <button type="button" class="btn-secondary btn-xs" data-detail-archive="1">🏆 Sammel-Archiv</button>
+        ${activeInspecting ? '<button type="button" class="btn-secondary btn-xs" data-close-detail="1">✕ Schließen</button>' : '<button type="button" class="btn-secondary btn-xs" data-detail-archive="1">🏆 Sammel-Archiv</button>'}
       </div>
     `;
     detailCardEl.classList.remove('hidden');
-    detailCardEl.querySelector('[data-close-detail]')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      hideDetail();
+    attachThumbFallbackListeners(detailCardEl);
+    detailCardEl.querySelectorAll('[data-close-detail]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (onCloseDetail) onCloseDetail();
+        else hideDetail();
+      });
     });
     detailCardEl.querySelector('[data-detail-boss-cert]')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      hideDetail();
+      if (onCloseDetail) onCloseDetail();
+      else hideDetail();
       onOpenBossCert?.();
     });
     detailCardEl.querySelector('[data-detail-archive]')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (onCloseDetail) onCloseDetail();
       openModal(item.category === 'pinboard' ? 'pinboard' : 'trophies');
     });
   }
@@ -507,7 +588,7 @@ export function createCollectiblesArchiveUi({
         ...(latestModel.pinboard.statusCard ? [latestModel.pinboard.statusCard] : [])
       ];
       const fresh = pool.find((x) => x.id === activeItem.id);
-      if (fresh) showDetail(fresh);
+      if (fresh) showDetail(fresh, { inspecting: activeInspecting });
     }
   }
 

@@ -19,6 +19,8 @@
 .hub3d-loading.hidden,
 .hub3d-pill-btn.hidden,
 .hub3d-book-card.hidden,
+.hub3d-inspect-backdrop.hidden,
+.hub3d-inspect-hint.hidden,
 .hub3d-collectible-card.hidden,
 .hub3d-options-panel.hidden {
   display: none !important;
@@ -328,6 +330,67 @@
   font-size: 2rem;
   line-height: 1;
   flex-shrink: 0;
+}
+
+.hub3d-detail-thumb-wrap {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 252, 240, 0.96), rgba(226, 212, 186, 0.78));
+  border: 1px solid rgba(196, 150, 68, 0.42);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.hub3d-detail-thumb {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(32, 20, 8, 0.25));
+}
+
+/* In-Scene 360°-Trophäen-Inspektor */
+.hub3d-inspect-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 44%, transparent 32%, rgba(12, 8, 5, 0.34) 76%, rgba(8, 5, 3, 0.52) 100%);
+}
+
+.hub3d-inspect-hint {
+  position: absolute;
+  top: max(62px, calc(env(safe-area-inset-top, 0px) + 52px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 208, 142, 0.65);
+  background: rgba(24, 18, 13, 0.82);
+  backdrop-filter: blur(8px);
+  color: #f8ecd0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.hub3d-stage.is-inspecting-trophy .hub3d-hotspots,
+.hub3d-stage.is-inspecting-trophy .hub3d-dock {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.hub3d-collectible-card.is-inspecting {
+  bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  width: min(410px, calc(100vw - 24px));
+  padding: 12px 15px;
+  z-index: 11;
 }
 
 .hub3d-detail-copy {
@@ -655,7 +718,9 @@
   .hub3d-opt-tile,
   .hub3d-switch,
   .hub3d-switch-thumb,
-  .hub3d-opt-row {
+  .hub3d-opt-row,
+  .hub3d-stage.is-inspecting-trophy .hub3d-hotspots,
+  .hub3d-stage.is-inspecting-trophy .hub3d-dock {
     transition: none;
   }
 }
@@ -735,6 +800,31 @@
 
 .hub3d-archive-emoji {
   font-size: 1.6rem;
+}
+
+.hub3d-archive-thumb-wrap {
+  height: 82px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 253, 245, 0.96), rgba(226, 212, 186, 0.56));
+  border: 1px solid rgba(196, 150, 68, 0.28);
+  margin-bottom: 2px;
+}
+
+.hub3d-archive-thumb {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(32, 20, 8, 0.26));
+}
+
+.hub3d-archive-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .hub3d-archive-title {
@@ -936,5 +1026,26 @@ body.in-hub3d-mode .toast-container {
   .hub3d-opt-tile {
     min-height: 76px;
     padding: 9px 10px;
+  }
+
+  .hub3d-inspect-hint {
+    top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px));
+    font-size: 0.68rem;
+    padding: 5px 11px;
+  }
+
+  .hub3d-collectible-card.is-inspecting {
+    bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    padding: 11px 13px;
+  }
+
+  .hub3d-detail-thumb-wrap {
+    width: 54px;
+    height: 54px;
+  }
+
+  .hub3d-detail-thumb {
+    width: 48px;
+    height: 48px;
   }
 }
