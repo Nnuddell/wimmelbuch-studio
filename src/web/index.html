@@ -216,10 +216,19 @@
       </div>
       <div class="boot-skip-hint hidden" id="boot-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
 
-      <div class="room-door-screen hidden" id="room-door-screen" role="dialog" aria-modal="true" aria-label="Wohnungstür von Herr Niemand">
+      <div class="room-door-screen is-loading-3d hidden" id="room-door-screen" role="dialog" aria-modal="true" aria-label="Wohnungstür von Herr Niemand">
         <img class="room-door-poster" id="room-door-poster" alt="Wohnungstür von Herr Niemand">
         <div class="room-door-scrim" aria-hidden="true"></div>
         <div class="room-door-dock">
+          <div class="room-door-loader" id="room-door-loader" aria-live="polite">
+            <div class="hub3d-progress-head">
+              <span class="hub3d-progress-label" id="room-door-loader-label">3D-Wohnzimmer wird vorbereitet …</span>
+              <span class="hub3d-progress-pct" id="room-door-loader-pct">0 %</span>
+            </div>
+            <div class="hub3d-progress-track" id="room-door-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="room-door-loader-label">
+              <div class="hub3d-progress-fill" id="room-door-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
           <span class="room-door-badge">🏠 Wohnung von Herr Niemand</span>
           <button type="button" class="room-door-enter-btn" id="btn-room-enter">🚪 Eintreten</button>
           <button type="button" class="room-door-direct-btn" id="btn-room-enter-direct">Direkt ins Zimmer ›</button>
@@ -570,7 +579,23 @@
         <button type="button" class="room-door-direct-btn" id="btn-hub3d-direct">Direkt ins Zimmer ›</button>
       </div>
     </div>
-    <div class="hub3d-loading" id="hub3d-loading">Wohnzimmer wird geladen …</div>
+    <div class="hub3d-loading" id="hub3d-loading" role="status" aria-live="polite">
+      <div class="hub3d-splash-card">
+        <div class="hub3d-splash-emblem" aria-hidden="true">🏡</div>
+        <span class="hub3d-splash-eyebrow">Wimmelbuch Studio · 3D-Wohnzimmer</span>
+        <h2 class="hub3d-splash-title">Wohnung von Herr Niemand</h2>
+        <div class="hub3d-splash-progress">
+          <div class="hub3d-progress-head">
+            <span class="hub3d-progress-label" id="hub3d-loading-label">3D-Wohnzimmer wird geladen …</span>
+            <span class="hub3d-progress-pct" id="hub3d-loading-pct">0 %</span>
+          </div>
+          <div class="hub3d-progress-track" id="hub3d-loading-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="hub3d-loading-label">
+            <div class="hub3d-progress-fill" id="hub3d-loading-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <p class="hub3d-splash-tip">☕ Kaffee ist warm · Regale &amp; Vitrine werden vorbereitet</p>
+      </div>
+    </div>
     <div class="boot-skip-hint hidden" id="hub3d-skip-hint" role="status" aria-live="polite">Nochmal tippen zum Überspringen</div>
   </div>
 

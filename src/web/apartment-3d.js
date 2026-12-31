@@ -3,6 +3,10 @@ import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { createTwoTapSkipGuard } from './intro-comic.js';
 import { escapeHtml } from './utils/html.js';
 import {
+  HUB3D_ASSET_FALLBACK_BYTES,
+  createHub3dProgressTracker
+} from './room-tour.js';
+import {
   HUB3D_ASSETS,
   HUB3D_LM_INTENSITY,
   HUB3D_ROOM_HDR_MAX,
@@ -158,6 +162,7 @@ export function createApartmentHub3D({
   onToggleSound = () => {},
   onShowBossCert = () => {},
   optionsActions = {},
+  onProgress = () => {},
   onReady = () => {},
   onError = () => {}
 } = {}) {
@@ -175,6 +180,10 @@ export function createApartmentHub3D({
   const hotspotLayer = stageEl.querySelector('#hub3d-hotspots');
   const dockEl = stageEl.querySelector('#hub3d-dock');
   const statusEl = stageEl.querySelector('#hub3d-loading');
+  const loadingLabelEl = statusEl?.querySelector('#hub3d-loading-label') || null;
+  const loadingPctEl = statusEl?.querySelector('#hub3d-loading-pct') || null;
+  const loadingTrackEl = statusEl?.querySelector('#hub3d-loading-track') || null;
+  const loadingFillEl = statusEl?.querySelector('#hub3d-loading-fill') || null;
   const perfEl = stageEl.querySelector('#hub3d-perf');
   const skipHintEl = stageEl.querySelector('#hub3d-skip-hint');
   const bookCardEl = stageEl.querySelector('#hub3d-book-card');
@@ -190,6 +199,7 @@ export function createApartmentHub3D({
   let introStartAt = 0;
   let outroStartAt = 0;
   let skipHintTimer = 0;
+  let loadingFadeTimer = 0;
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
 
   // Orbit look state for 360 hub & all stations (YXZ yaw/pitch)
@@ -322,10 +332,60 @@ export function createApartmentHub3D({
     }
   });
 
-  function setLoading(text, hidden = false) {
+  function clearLoadingFadeTimer() {
+    if (loadingFadeTimer) {
+      clearTimeout(loadingFadeTimer);
+      loadingFadeTimer = 0;
+    }
+  }
+
+  function updateLoadingUi({ percent = 0, label = '', phase = 'assets', errorText = '' } = {}) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    if (statusEl) {
+      if (errorText) {
+        statusEl.classList.add('is-error');
+        statusEl.classList.remove('hidden', 'is-fading-out');
+        if (loadingLabelEl) loadingLabelEl.textContent = errorText;
+        else statusEl.textContent = errorText;
+        if (loadingPctEl) loadingPctEl.textContent = '!';
+        return;
+      }
+      statusEl.classList.remove('is-error');
+      if (loadingFillEl?.style) loadingFillEl.style.width = `${pct}%`;
+      loadingTrackEl?.setAttribute('aria-valuenow', String(pct));
+      if (loadingPctEl) loadingPctEl.textContent = `${pct} %`;
+      if (label) {
+        if (loadingLabelEl) loadingLabelEl.textContent = label;
+        else statusEl.textContent = label;
+      }
+      if (!behindPoster) {
+        clearLoadingFadeTimer();
+        statusEl.classList.remove('hidden', 'is-fading-out');
+      } else {
+        statusEl.classList.add('hidden');
+        statusEl.classList.remove('is-fading-out');
+      }
+    }
+    if (!errorText) {
+      onProgress({ percent: pct, label, phase });
+    }
+  }
+
+  function hideLoadingSplash({ immediate = false } = {}) {
     if (!statusEl) return;
-    statusEl.textContent = text;
-    statusEl.classList.toggle('hidden', hidden);
+    clearLoadingFadeTimer();
+    if (behindPoster || immediate || reducedMotion) {
+      statusEl.classList.add('hidden');
+      statusEl.classList.remove('is-fading-out');
+      return;
+    }
+    statusEl.classList.add('is-fading-out');
+    loadingFadeTimer = setTimeout(() => {
+      loadingFadeTimer = 0;
+      if (disposed) return;
+      statusEl.classList.add('hidden');
+      statusEl.classList.remove('is-fading-out');
+    }, 340);
   }
 
   function getStageSize() {
@@ -1135,6 +1195,7 @@ export function createApartmentHub3D({
     disposed = true;
     paused = true;
     if (rafId) cancelAnimationFrame(rafId);
+    clearLoadingFadeTimer();
     hideSkipHint();
     stageEl.removeEventListener('pointerdown', onPointerDown);
     renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
@@ -1162,7 +1223,13 @@ export function createApartmentHub3D({
 
   stageEl.classList.remove('hidden');
   resize();
-  setLoading(behindPoster ? '' : 'Wohnzimmer wird geladen …', Boolean(behindPoster));
+  const progress = createHub3dProgressTracker({
+    weights: HUB3D_ASSET_FALLBACK_BYTES,
+    basePercent: 6,
+    downloadMaxPercent: 90,
+    onUpdate: updateLoadingUi
+  });
+  progress.setStage(6, 'assets');
   setupLights();
   buildHotspots();
   bindUi();
@@ -1173,17 +1240,29 @@ export function createApartmentHub3D({
   const texLoader = new THREE.TextureLoader();
 
   Promise.all([
-    loadGlbAsync(gltfLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.glb)),
-    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchMain), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchTrim), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnHero), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnProps), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true }),
-    loadHdrWebpEnvTexture(resolveHub3dAssetUrl(HUB3D_ASSETS.envRoomHdr), HUB3D_ROOM_HDR_MAX),
+    loadGlbAsync(gltfLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.glb), {
+      onProgress: (evt) => progress.reportByteProgress('glb', evt?.loaded || 0, evt?.lengthComputable ? evt.total : 0)
+    }).then((gltf) => {
+      progress.markAssetDone('glb');
+      return gltf;
+    }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchMain), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true })
+      .then((tex) => { progress.markAssetDone('lmArchMain'); return tex; }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmArchTrim), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true })
+      .then((tex) => { progress.markAssetDone('lmArchTrim'); return tex; }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnHero), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true })
+      .then((tex) => { progress.markAssetDone('lmFurnHero'); return tex; }),
+    loadTextureAsync(texLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.lmFurnProps), { flipY: false, colorSpace: THREE.SRGBColorSpace, channel: 1, clampEdges: true })
+      .then((tex) => { progress.markAssetDone('lmFurnProps'); return tex; }),
+    loadHdrWebpEnvTexture(resolveHub3dAssetUrl(HUB3D_ASSETS.envRoomHdr), HUB3D_ROOM_HDR_MAX)
+      .then((tex) => { progress.markAssetDone('envRoomHdr'); return tex; }),
     loadHdrWebpEnvTexture(resolveHub3dAssetUrl(HUB3D_ASSETS.envSunset), HUB3D_SKY_HDR_MAX)
+      .then((tex) => { progress.markAssetDone('envSunset'); return tex; })
   ])
     .then(([gltf, lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]) => {
       if (disposed) return;
       loadTimeMs = Math.round(performance.now() - t0);
+      progress.setStage(92, 'setup');
 
       const envMap = pmrem.fromEquirectangular(roomHdrTex).texture;
       scene.environment = envMap;
@@ -1321,6 +1400,7 @@ export function createApartmentHub3D({
           }
         }
       });
+      progress.setStage(97, 'finalize');
       syncState();
 
       if (startMode === 'hub') {
@@ -1328,17 +1408,18 @@ export function createApartmentHub3D({
       } else {
         enterDoorImmediate();
       }
-      setLoading('', true);
       // Synchronous initial frame prevents any dark flash during poster crossfade
       if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
       renderer.render(scene, camera);
+      progress.setStage(100, 'ready');
+      hideLoadingSplash({ immediate: Boolean(behindPoster) });
       onReady({ loadTimeMs });
       lastFrameAt = performance.now();
       if (!paused) rafId = requestAnimationFrame(animate);
     })
     .catch((err) => {
       if (disposed) return;
-      setLoading(`Fehler beim Laden: ${err?.message || err}`, false);
+      updateLoadingUi({ errorText: `Fehler beim Laden: ${err?.message || err}` });
       onError(err);
     });
 

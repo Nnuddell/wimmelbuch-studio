@@ -47,6 +47,110 @@ html.room-door-boot #room-door-screen.hidden {
   cursor: progress;
 }
 
+.room-door-screen.is-loading-3d .room-door-enter-btn {
+  filter: saturate(0.92) brightness(0.96);
+}
+
+.hub3d-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.hub3d-progress-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--apt-linen, #faf5ec);
+  font-size: 0.79rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.hub3d-progress-pct {
+  flex: 0 0 auto;
+  color: var(--apt-brass-bright, #ecd08e);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub3d-progress-track {
+  position: relative;
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(213, 171, 89, 0.34);
+  background: rgba(14, 10, 7, 0.72);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.52);
+}
+
+.hub3d-progress-fill {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    #b38435 0%,
+    var(--apt-brass, #d5ab59) 55%,
+    var(--apt-brass-bright, #ecd08e) 100%
+  );
+  box-shadow: 0 0 14px rgba(236, 208, 142, 0.42);
+  transition: width 180ms ease-out;
+  overflow: hidden;
+}
+
+.hub3d-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    rgba(255, 250, 232, 0.5) 50%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: hub3dProgressShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes hub3dProgressShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.room-door-loader {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(213, 171, 89, 0.48);
+  background: rgba(24, 18, 13, 0.84);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 245, 220, 0.1);
+  text-align: left;
+  transition: opacity 220ms ease, border-color 220ms ease;
+}
+
+.room-door-loader.is-ready {
+  border-color: rgba(236, 208, 142, 0.85);
+}
+
+.room-door-loader.is-ready .hub3d-progress-fill::after {
+  animation: none;
+  opacity: 0;
+}
+
 .room-door-poster {
   position: absolute;
   inset: 0;
@@ -141,11 +245,37 @@ html.room-door-boot #room-door-screen.hidden {
   color: #fffdf7;
 }
 
+@media (max-height: 460px) {
+  .room-door-dock {
+    gap: 8px;
+    margin-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+  }
+
+  .room-door-loader {
+    padding: 8px 12px;
+  }
+
+  .hub3d-progress-head {
+    margin-bottom: 5px;
+  }
+
+  .room-door-enter-btn {
+    padding: 11px 22px;
+    font-size: 0.98rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .room-door-screen,
   .room-door-dock,
+  .room-door-loader,
   .room-door-enter-btn,
-  .room-door-direct-btn {
+  .room-door-direct-btn,
+  .hub3d-progress-fill {
     transition: none !important;
+  }
+
+  .hub3d-progress-fill::after {
+    animation: none !important;
   }
 }

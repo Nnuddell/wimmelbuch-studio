@@ -16,8 +16,104 @@ export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
   './assets/room-hub/hub-env-sunset.webp'
 ]);
 
+export const HUB3D_ASSET_FALLBACK_BYTES = Object.freeze({
+  glb: 16318436,
+  lmArchMain: 140982,
+  lmArchTrim: 191422,
+  lmFurnHero: 571672,
+  lmFurnProps: 755086,
+  envRoomHdr: 29112,
+  envSunset: 38598
+});
+
+export function getHub3dLoadingPhaseLabel(percent, phase = 'assets') {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+  if (phase === 'init' || pct < 8) return '3D-Engine wird gestartet …';
+  if (phase === 'ready' || pct >= 100) return 'Wohnzimmer ist bereit!';
+  if (phase === 'finalize' || pct >= 97) return 'Bücherregal & Vitrine werden aufgebaut …';
+  if (phase === 'setup' || pct >= 90) return 'Lichtstimmung wird eingerichtet …';
+  if (pct >= 70) return 'Möbel & Details werden geladen …';
+  return '3D-Wohnzimmer wird geladen …';
+}
+
+export function createHub3dProgressTracker({
+  weights = HUB3D_ASSET_FALLBACK_BYTES,
+  basePercent = 6,
+  downloadMaxPercent = 90,
+  onUpdate = () => {}
+} = {}) {
+  const safeWeights = Object.entries(weights || {}).reduce((acc, [key, value]) => {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) acc[key] = n;
+    return acc;
+  }, {});
+  const keys = Object.keys(safeWeights);
+  const totalWeight = keys.reduce((sum, key) => sum + safeWeights[key], 0) || 1;
+  const ratios = Object.fromEntries(keys.map((key) => [key, 0]));
+  const span = Math.max(0, Number(downloadMaxPercent) - Number(basePercent));
+
+  let currentPercent = 0;
+  let currentPhase = 'init';
+  let currentLabel = getHub3dLoadingPhaseLabel(0, 'init');
+  let emittedPercent = -1;
+  let emittedLabel = '';
+
+  function emitIfChanged() {
+    if (currentPercent === emittedPercent && currentLabel === emittedLabel) return;
+    emittedPercent = currentPercent;
+    emittedLabel = currentLabel;
+    onUpdate({ percent: currentPercent, phase: currentPhase, label: currentLabel });
+  }
+
+  function recomputeDownload() {
+    let weighted = 0;
+    for (const key of keys) {
+      weighted += (ratios[key] || 0) * safeWeights[key];
+    }
+    const rawPct = Math.round(Number(basePercent) + (weighted / totalWeight) * span);
+    const clamped = Math.max(currentPercent, Math.min(Math.round(Number(downloadMaxPercent)), rawPct));
+    currentPercent = clamped;
+    currentPhase = 'assets';
+    currentLabel = getHub3dLoadingPhaseLabel(currentPercent, currentPhase);
+    emitIfChanged();
+  }
+
+  function reportByteProgress(key, loaded, total = 0) {
+    if (!(key in safeWeights)) return;
+    const loadedBytes = Math.max(0, Number(loaded) || 0);
+    const totalBytes = Number(total) || 0;
+    const nextRatio = totalBytes > 0
+      ? Math.min(1, loadedBytes / totalBytes)
+      : Math.min(0.98, loadedBytes / safeWeights[key]);
+    ratios[key] = Math.max(ratios[key] || 0, nextRatio);
+    recomputeDownload();
+  }
+
+  function markAssetDone(key) {
+    if (!(key in safeWeights)) return;
+    ratios[key] = 1;
+    recomputeDownload();
+  }
+
+  function setStage(percent, phase = 'assets', customLabel = '') {
+    const clamped = Math.max(currentPercent, Math.max(0, Math.min(100, Math.round(Number(percent) || 0))));
+    currentPercent = clamped;
+    currentPhase = String(phase || 'assets');
+    currentLabel = customLabel || getHub3dLoadingPhaseLabel(currentPercent, currentPhase);
+    emitIfChanged();
+  }
+
+  return {
+    reportByteProgress,
+    markAssetDone,
+    setStage,
+    getState: () => ({ percent: currentPercent, phase: currentPhase, label: currentLabel })
+  };
+}
+
 const DEFAULT_ENTER_LABEL = '🚪 Eintreten';
 const DEFAULT_DIRECT_LABEL = 'Direkt ins Zimmer ›';
+const DEFAULT_DOOR_LOADER_LABEL = '3D-Wohnzimmer wird vorbereitet …';
 const WAITING_ENTER_LABEL = '🚪 Tür wird aufgeschlossen …';
 const WAITING_DIRECT_LABEL = '🏡 Wohnzimmer öffnet …';
 
@@ -134,6 +230,11 @@ export function createRoomDoorController({
   doorPosterEl = null,
   enterBtnEl = null,
   directBtnEl = null,
+  loaderEl = null,
+  progressTrackEl = null,
+  progressFillEl = null,
+  progressLabelEl = null,
+  progressPctEl = null,
   win = typeof window !== 'undefined' ? window : null,
   onUnlockMedia = () => {},
   onEnterRequest = () => {},
@@ -165,6 +266,26 @@ export function createRoomDoorController({
       clearTimeout(fadeTimer);
       fadeTimer = 0;
     }
+  }
+
+  function applyProgress(percent, label = '') {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    if (progressFillEl?.style) {
+      progressFillEl.style.width = `${pct}%`;
+    }
+    progressTrackEl?.setAttribute?.('aria-valuenow', String(pct));
+    if (progressPctEl) {
+      progressPctEl.textContent = `${pct} %`;
+    }
+    if (label && progressLabelEl) {
+      progressLabelEl.textContent = label;
+    }
+    doorScreenEl?.classList?.toggle?.('is-loading-3d', pct < 100);
+    loaderEl?.classList?.toggle?.('is-ready', pct >= 100);
+  }
+
+  function resetProgress() {
+    applyProgress(0, DEFAULT_DOOR_LOADER_LABEL);
   }
 
   function resetButtons() {
@@ -199,8 +320,9 @@ export function createRoomDoorController({
     clearFadeTimer();
     doorOpen = false;
     pendingAction = '';
+    resetProgress();
     doorScreenEl?.classList.add('hidden');
-    doorScreenEl?.classList.remove('is-fading-out', 'is-waiting-3d');
+    doorScreenEl?.classList.remove('is-fading-out', 'is-waiting-3d', 'is-loading-3d');
     doorScreenEl?.style?.removeProperty?.('--room-door-fade-ms');
     resetButtons();
   }
@@ -221,8 +343,9 @@ export function createRoomDoorController({
     doorScreenEl.classList.add('is-fading-out');
     fadeTimer = setTimeout(() => {
       fadeTimer = 0;
+      resetProgress();
       doorScreenEl.classList.add('hidden');
-      doorScreenEl.classList.remove('is-fading-out', 'is-waiting-3d');
+      doorScreenEl.classList.remove('is-fading-out', 'is-waiting-3d', 'is-loading-3d');
       doorScreenEl.style?.removeProperty?.('--room-door-fade-ms');
       resetButtons();
     }, ms + 40);
@@ -260,6 +383,7 @@ export function createRoomDoorController({
     syncDoorPoster();
     pendingAction = '';
     resetButtons();
+    resetProgress();
     doorOpen = true;
     doorScreenEl?.classList.remove('is-fading-out', 'is-waiting-3d');
     doorScreenEl?.style?.removeProperty?.('--room-door-fade-ms');
@@ -268,6 +392,8 @@ export function createRoomDoorController({
 
   return {
     showDoor,
+    setProgress: applyProgress,
+    resetProgress,
     setWaitingState,
     crossfadeOut,
     hideImmediate,

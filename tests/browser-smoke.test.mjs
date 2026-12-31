@@ -253,9 +253,12 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
           const bootCheck = await page.evaluate((requiredAssets) => {
             const media = window.__WIMMEL_MEDIA_VERSIONS__ || {};
+            const loader = document.getElementById('room-door-loader');
+            const fill = document.getElementById('room-door-progress-fill');
             return {
               flashed: Boolean(window.__shelfFlashedBeforeDoor),
               doorVisible: !document.getElementById('room-door-screen')?.classList.contains('hidden'),
+              hasDoorLoader: Boolean(loader && fill),
               hasAllBootHashes: [...requiredAssets, './assets/room-hub/trophies-s1.glb'].every((rel) => /^[0-9a-f]{12}$/.test(media[rel] || '')),
               hasS2Hash: Boolean(media['./assets/room-hub/trophies-s2.glb']),
               hasBetaExit: Boolean(document.getElementById('btn-hub3d-exit')),
@@ -264,6 +267,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           }, HUB3D_REQUIRED_OFFLINE_ASSETS);
 
           assert.equal(bootCheck.doorVisible, true);
+          assert.equal(bootCheck.hasDoorLoader, true, 'Missing #room-door-loader / #room-door-progress-fill on door boot');
           assert.equal(bootCheck.flashed, false, 'Bookshelf flashed before #room-door-screen');
           assert.equal(bootCheck.hasAllBootHashes, true, 'Missing synchronous bootMediaVersions hash for room-hub or trophies-s1.glb');
           assert.equal(bootCheck.hasBetaExit, false, 'Beta exit button must be removed');
@@ -741,6 +745,44 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           const hubHidden = await page.$eval('#hub3d-stage', (el) => el.classList.contains('hidden'));
           assert.equal(hubHidden, true, 'offline uncached must fall back to 2D shelf');
           assert.deepEqual(errs.pageErrors, []);
+        } finally {
+          await ctx.close();
+        }
+      }
+
+      // (e) Direct-to-hub boot shows atmospheric #hub3d-loading splash without door-poster request, then fades out into hub
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          const errs = attachErrorCollectors(page);
+          const posterRequests = [];
+          page.on('request', (req) => {
+            if (req.url().includes('door-poster-')) posterRequests.push(req.url());
+          });
+          await page.evaluateOnNewDocument(() => {
+            localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
+          });
+          await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
+          const splashInfo = await page.evaluate(() => ({
+            hasCard: Boolean(document.querySelector('#hub3d-loading .hub3d-splash-card')),
+            hasTrack: Boolean(document.querySelector('#hub3d-loading .hub3d-progress-track')),
+            visibleInitially: Boolean(document.getElementById('hub3d-loading') && window.getComputedStyle(document.getElementById('hub3d-loading')).display !== 'none')
+          }));
+          assert.equal(splashInfo.hasCard, true, 'Direct boot must include .hub3d-splash-card');
+          assert.equal(splashInfo.hasTrack, true, 'Direct boot must include .hub3d-progress-track');
+          assert.equal(splashInfo.visibleInitially, true, 'Direct boot splash must be visible on first paint');
+
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+          await page.waitForSelector('#hub3d-loading.hidden', { timeout: 8000 });
+          assert.equal(posterRequests.length, 0, `Direct 3D boot must not request door posters (${posterRequests.join(', ')})`);
+
+          const health = await collectHealth(page);
+          assert.deepEqual(errs.pageErrors, []);
+          assert.deepEqual(errs.consoleErrors, []);
+          assert.deepEqual(errs.httpErrors, []);
+          assert.ok(health.overflowX <= 1, `Horizontal overflow on direct splash boot: ${health.overflowX}px`);
         } finally {
           await ctx.close();
         }

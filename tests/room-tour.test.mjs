@@ -11,6 +11,9 @@ import {
   HUB3D_ENABLED_KEY,
   ROOM_DOOR_CROSSFADE_MS,
   HUB3D_REQUIRED_OFFLINE_ASSETS,
+  HUB3D_ASSET_FALLBACK_BYTES,
+  getHub3dLoadingPhaseLabel,
+  createHub3dProgressTracker,
   pickRoomTourVariant,
   getRoomTourAssetUrls,
   parseHub3dQueryOverride,
@@ -129,7 +132,13 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
     return {
       add: (...xs) => xs.forEach((x) => set.add(x)),
       remove: (...xs) => xs.forEach((x) => set.delete(x)),
-      contains: (x) => set.has(x)
+      contains: (x) => set.has(x),
+      toggle: (x, force) => {
+        const next = force === undefined ? !set.has(x) : Boolean(force);
+        if (next) set.add(x);
+        else set.delete(x);
+        return next;
+      }
     };
   };
   const makeEl = (initialClasses = []) => {
@@ -162,6 +171,11 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
   const doorPoster = makeEl();
   const enterBtn = makeEl();
   const directBtn = makeEl();
+  const loaderEl = makeEl();
+  const progressTrackEl = makeEl();
+  const progressFillEl = makeEl();
+  const progressLabelEl = makeEl();
+  const progressPctEl = makeEl();
   let unlocked = 0;
   let entered = 0;
   let directed = 0;
@@ -171,6 +185,11 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
     doorPosterEl: doorPoster,
     enterBtnEl: enterBtn,
     directBtnEl: directBtn,
+    loaderEl,
+    progressTrackEl,
+    progressFillEl,
+    progressLabelEl,
+    progressPctEl,
     win: { innerWidth: 390, innerHeight: 844, addEventListener() {} },
     onUnlockMedia: () => { unlocked += 1; },
     onEnterRequest: () => { entered += 1; },
@@ -180,8 +199,34 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
   ctrl.showDoor();
   assert.equal(ctrl.isDoorOpen(), true);
   assert.equal(doorScreen.classList.contains('hidden'), false);
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), true);
   assert.equal(doorPoster.getAttribute('src'), './assets/room-tour/door-poster-mobile.webp');
   assert.equal(enterBtn.disabled, false);
+  assert.equal(progressFillEl.style.width, '0%');
+  assert.equal(progressTrackEl.getAttribute('aria-valuenow'), '0');
+  assert.equal(progressPctEl.textContent, '0 %');
+
+  ctrl.setProgress(42.4, 'Möbel werden geladen …');
+  assert.equal(progressFillEl.style.width, '42%');
+  assert.equal(progressTrackEl.getAttribute('aria-valuenow'), '42');
+  assert.equal(progressPctEl.textContent, '42 %');
+  assert.equal(progressLabelEl.textContent, 'Möbel werden geladen …');
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), true);
+  assert.equal(loaderEl.classList.contains('is-ready'), false);
+
+  ctrl.setProgress(-10);
+  assert.equal(progressPctEl.textContent, '0 %');
+  ctrl.setProgress(150, 'Wohnzimmer ist bereit!');
+  assert.equal(progressFillEl.style.width, '100%');
+  assert.equal(progressTrackEl.getAttribute('aria-valuenow'), '100');
+  assert.equal(progressPctEl.textContent, '100 %');
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), false);
+  assert.equal(loaderEl.classList.contains('is-ready'), true);
+
+  ctrl.resetProgress();
+  assert.equal(progressPctEl.textContent, '0 %');
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), true);
+  assert.equal(loaderEl.classList.contains('is-ready'), false);
 
   enterBtn.dispatch('click');
   assert.equal(unlocked, 1);
@@ -193,6 +238,7 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
   assert.equal(directBtn.disabled, true);
   assert.match(enterBtn.textContent, /aufgeschlossen/i);
   assert.equal(doorScreen.classList.contains('is-waiting-3d'), true);
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), true);
 
   // Duplicate clicks while waiting must be ignored
   directBtn.dispatch('click');
@@ -209,18 +255,72 @@ test('createRoomDoorController handles showDoor, waiting state queue, crossfadeO
   assert.equal(doorScreen.classList.contains('hidden'), true);
   assert.equal(doorScreen.classList.contains('is-fading-out'), false);
   assert.equal(doorScreen.classList.contains('is-waiting-3d'), false);
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), false);
   assert.equal(enterBtn.disabled, false);
   assert.equal(enterBtn.textContent, '🚪 Eintreten');
 
   // Re-open and hideImmediate
   ctrl.showDoor();
+  ctrl.setProgress(65, 'Lädt …');
   ctrl.setWaitingState('direct');
   assert.match(directBtn.textContent, /öffnet/i);
   ctrl.hideImmediate();
   assert.equal(ctrl.isDoorOpen(), false);
   assert.equal(ctrl.getPendingAction(), '');
   assert.equal(doorScreen.classList.contains('hidden'), true);
+  assert.equal(doorScreen.classList.contains('is-loading-3d'), false);
+  assert.equal(progressPctEl.textContent, '0 %');
   assert.equal(directBtn.textContent, 'Direkt ins Zimmer ›');
+});
+
+test('createHub3dProgressTracker & getHub3dLoadingPhaseLabel stay monotonic and hit 90/92/97/100', () => {
+  assert.match(getHub3dLoadingPhaseLabel(3, 'init'), /3D-Engine/i);
+  assert.match(getHub3dLoadingPhaseLabel(40, 'assets'), /Wohnzimmer wird geladen/i);
+  assert.match(getHub3dLoadingPhaseLabel(78, 'assets'), /Möbel & Details/i);
+  assert.match(getHub3dLoadingPhaseLabel(92, 'setup'), /Lichtstimmung/i);
+  assert.match(getHub3dLoadingPhaseLabel(97, 'finalize'), /Bücherregal & Vitrine/i);
+  assert.match(getHub3dLoadingPhaseLabel(100, 'ready'), /bereit/i);
+
+  const updates = [];
+  const tracker = createHub3dProgressTracker({
+    weights: HUB3D_ASSET_FALLBACK_BYTES,
+    basePercent: 6,
+    downloadMaxPercent: 90,
+    onUpdate: (ev) => updates.push(ev)
+  });
+
+  tracker.setStage(6, 'assets');
+  assert.equal(tracker.getState().percent, 6);
+
+  // lengthComputable=true
+  tracker.reportByteProgress('glb', 8159218, 16318436);
+  const midPct = tracker.getState().percent;
+  assert.ok(midPct > 40 && midPct < 55, `Expected ~44%, got ${midPct}`);
+
+  // Regression attempt must never lower progress
+  tracker.reportByteProgress('glb', 1000, 16318436);
+  assert.equal(tracker.getState().percent, midPct);
+
+  // Fallback bytes when total=0
+  tracker.reportByteProgress('glb', 16318436 * 2, 0);
+  assert.ok(tracker.getState().percent >= 78 && tracker.getState().percent < 90);
+
+  for (const key of Object.keys(HUB3D_ASSET_FALLBACK_BYTES)) {
+    tracker.markAssetDone(key);
+  }
+  assert.equal(tracker.getState().percent, 90);
+
+  tracker.setStage(92, 'setup');
+  assert.equal(tracker.getState().percent, 92);
+  tracker.setStage(97, 'finalize');
+  assert.equal(tracker.getState().percent, 97);
+  tracker.setStage(100, 'ready');
+  assert.equal(tracker.getState().percent, 100);
+  assert.match(tracker.getState().label, /bereit/i);
+
+  for (let i = 1; i < updates.length; i++) {
+    assert.ok(updates[i].percent >= updates[i - 1].percent, `Progress went backwards: ${updates[i - 1].percent} -> ${updates[i].percent}`);
+  }
 });
 
 test('index.html wires lazy door-poster boot, hub3d-direct-boot, importmap, and #btn-toggle-hub3d without <video>', async () => {
@@ -235,12 +335,17 @@ test('index.html wires lazy door-poster boot, hub3d-direct-boot, importmap, and 
   for (const id of [
     'room-door-screen',
     'room-door-poster',
+    'room-door-loader',
+    'room-door-progress-fill',
+    'room-door-loader-pct',
     'btn-room-enter',
     'btn-room-enter-direct',
     'btn-toggle-hub3d',
     'btn-toggle-direct-shelf',
     'btn-toggle-sit-anim',
     'hub3d-stage',
+    'hub3d-loading-fill',
+    'hub3d-loading-pct',
     'hub3d-collectibles-modal'
   ]) {
     assert.equal(html.includes(`id="${id}"`), true, `index.html must include #${id}`);

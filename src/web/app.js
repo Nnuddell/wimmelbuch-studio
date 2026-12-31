@@ -292,6 +292,34 @@ async function toggleHub3dFrom2dSettings() {
   await openApartmentHub3D({ startMode: 'hub', behindPoster: false });
 }
 
+function setHub3dDirectSplashProgress(percent, label = '') {
+  const loadingEl = document.getElementById('hub3d-loading');
+  if (!loadingEl) return;
+  const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+  loadingEl.classList.remove('hidden', 'is-fading-out', 'is-error');
+  const fillEl = document.getElementById('hub3d-loading-fill');
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  document.getElementById('hub3d-loading-track')?.setAttribute('aria-valuenow', String(pct));
+  const pctEl = document.getElementById('hub3d-loading-pct');
+  if (pctEl) pctEl.textContent = `${pct} %`;
+  const labelEl = document.getElementById('hub3d-loading-label');
+  if (label && labelEl) labelEl.textContent = label;
+}
+
+function resetHub3dLoadingSplash() {
+  const loadingEl = document.getElementById('hub3d-loading');
+  if (!loadingEl) return;
+  loadingEl.classList.add('hidden');
+  loadingEl.classList.remove('is-fading-out', 'is-error');
+  const fillEl = document.getElementById('hub3d-loading-fill');
+  if (fillEl) fillEl.style.width = '0%';
+  document.getElementById('hub3d-loading-track')?.setAttribute('aria-valuenow', '0');
+  const pctEl = document.getElementById('hub3d-loading-pct');
+  if (pctEl) pctEl.textContent = '0 %';
+  const labelEl = document.getElementById('hub3d-loading-label');
+  if (labelEl) labelEl.textContent = '3D-Wohnzimmer wird geladen …';
+}
+
 async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = {}) {
   if (hub3dHandle || state.hub3dOpening) return;
   const stageEl = document.getElementById('hub3d-stage');
@@ -300,6 +328,12 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
   state.hub3dOpening = true;
   state.hub3dReady = false;
   state.hub3dRuntimeFallback = false;
+  if (behindPoster) {
+    state.roomDoor?.setProgress?.(3, '3D-Engine wird gestartet …');
+  } else {
+    stageEl.classList.remove('hidden');
+    setHub3dDirectSplashProgress(3, '3D-Engine wird gestartet …');
+  }
   try {
     const mod = await import('./apartment-3d.js');
     if (!mod.isWebGlAvailable()) {
@@ -465,10 +499,16 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         },
         onVersionTap: () => handleDevVersionTap()
       },
+      onProgress: ({ percent, label }) => {
+        if (behindPoster) {
+          state.roomDoor?.setProgress?.(percent, label);
+        }
+      },
       onReady: () => {
         state.hub3dOpening = false;
         state.hub3dReady = true;
         state.hub3dActive = true;
+        state.roomDoor?.setProgress?.(100, 'Wohnzimmer ist bereit!');
         syncHub3dState();
         settingsBackup?.updateRoomTourSettingsUi?.();
         const pending = state.roomDoor?.getPendingAction?.() || '';
@@ -515,6 +555,7 @@ function closeApartmentHub3D() {
   if (typeof window !== 'undefined' && window.__HUB3D__) {
     delete window.__HUB3D__;
   }
+  resetHub3dLoadingSplash();
   stageEl?.classList.add('hidden');
   syncHub3dBodyClasses();
   settingsBackup?.updateRoomTourSettingsUi?.();
@@ -2092,6 +2133,11 @@ function ensureRoomDoor() {
     doorPosterEl: document.getElementById('room-door-poster'),
     enterBtnEl: document.getElementById('btn-room-enter'),
     directBtnEl: document.getElementById('btn-room-enter-direct'),
+    loaderEl: document.getElementById('room-door-loader'),
+    progressTrackEl: document.getElementById('room-door-progress-track'),
+    progressFillEl: document.getElementById('room-door-progress-fill'),
+    progressLabelEl: document.getElementById('room-door-loader-label'),
+    progressPctEl: document.getElementById('room-door-loader-pct'),
     onUnlockMedia: () => {
       unlockStoryAudio();
       requestAppFullscreen();

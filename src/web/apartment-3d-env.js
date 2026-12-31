@@ -113,9 +113,9 @@ export function loadTextureAsync(loader, url, { flipY = false, colorSpace = THRE
   });
 }
 
-export function loadGlbAsync(loader, url) {
+export function loadGlbAsync(loader, url, { onProgress = null } = {}) {
   return new Promise((resolve, reject) => {
-    loader.load(url, resolve, undefined, reject);
+    loader.load(url, resolve, onProgress || undefined, reject);
   });
 }
 
