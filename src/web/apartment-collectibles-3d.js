@@ -17,7 +17,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function makeAcrylicTex(item) {
+function makeAcrylicTex(item, maxAnisotropy = 4) {
   const cw = 180;
   const ch = 220;
   const c = document.createElement('canvas');
@@ -45,11 +45,12 @@ function makeAcrylicTex(item) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
-function makeEngravedPlaqueTex(text, unlocked) {
+function makeEngravedPlaqueTex(text, unlocked, maxAnisotropy = 4) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 48;
@@ -66,10 +67,11 @@ function makeEngravedPlaqueTex(text, unlocked) {
   ctx.fillText(String(text || '').slice(0, 18), 128, 25);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
-function makeTrophyStand3D(item) {
+function makeTrophyStand3D(item, maxAnisotropy = 4) {
   const g = new THREE.Group();
   g.name = `Trophy3D_${item.id}`;
   g.rotation.y = Math.PI; // Vitrine opens toward -Z in Three.js!
@@ -83,7 +85,7 @@ function makeTrophyStand3D(item) {
   base.position.set(0, 0.014, 0);
   g.add(base);
 
-  const plaqueTex = makeEngravedPlaqueTex(item.unlocked ? item.title : (item.isBoss ? '???' : 'Slot ?'), item.unlocked);
+  const plaqueTex = makeEngravedPlaqueTex(item.unlocked ? item.title : (item.isBoss ? '???' : 'Slot ?'), item.unlocked, maxAnisotropy);
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(0.095, 0.018),
     new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.42, metalness: 0.3 })
@@ -91,7 +93,7 @@ function makeTrophyStand3D(item) {
   plaque.position.set(0, 0.014, 0.0485);
   g.add(plaque);
 
-  const acTex = makeAcrylicTex(item);
+  const acTex = makeAcrylicTex(item, maxAnisotropy);
   const stele = new THREE.Mesh(
     new THREE.BoxGeometry(0.096, 0.145, 0.008),
     new THREE.MeshStandardMaterial({
@@ -110,7 +112,7 @@ function makeTrophyStand3D(item) {
   return g;
 }
 
-function makeBossSculpture3D(item) {
+function makeBossSculpture3D(item, maxAnisotropy = 4) {
   const g = new THREE.Group();
   g.name = 'Trophy3D_BossSculpture';
   g.rotation.y = Math.PI; // Faces -Z (living room)!
@@ -159,7 +161,7 @@ function makeBossSculpture3D(item) {
     g.add(body, chest, head, beak, eyeL, eyeR, wingL, wingR, tail);
   } else {
     // Sealed spoiler-free mystery pedestal
-    const tex = makeAcrylicTex(item);
+    const tex = makeAcrylicTex(item, maxAnisotropy);
     const veil = new THREE.Mesh(
       new THREE.BoxGeometry(0.105, 0.140, 0.012),
       new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0.86, roughness: 0.4 })
@@ -168,7 +170,7 @@ function makeBossSculpture3D(item) {
     g.add(veil);
   }
 
-  const pTex = makeEngravedPlaqueTex(item.unlocked ? 'MECHA-TAUBE 4700' : '🔒 ???', item.unlocked);
+  const pTex = makeEngravedPlaqueTex(item.unlocked ? 'MECHA-TAUBE 4700' : '🔒 ???', item.unlocked, maxAnisotropy);
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(0.135, 0.022),
     new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.42 })
@@ -178,144 +180,368 @@ function makeBossSculpture3D(item) {
   return g;
 }
 
-function makeMuralPinCard(mural, width, height, muralImg) {
-  const cw = 480;
-  const ch = Math.max(110, Math.round((height / width) * cw));
+function makeInvestigationStatusCard(status, width = 0.40, height = 0.36, maxAnisotropy = 4) {
+  const cw = 1024;
+  const ch = 920;
   const c = document.createElement('canvas');
   c.width = cw;
   c.height = ch;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f8f0e0';
+
+  // Warm slightly aged typewriter paper background
+  const bg = ctx.createLinearGradient(0, 0, cw, ch);
+  bg.addColorStop(0, '#fcf7ea');
+  bg.addColorStop(0.5, '#f6eed9');
+  bg.addColorStop(1, '#ede1c4');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, cw, ch);
-  ctx.strokeStyle = mural.unlocked ? '#c99b42' : '#7b6852';
+
+  // Subtle ruled ledger lines
+  ctx.strokeStyle = 'rgba(130, 108, 76, 0.16)';
+  ctx.lineWidth = 2;
+  for (let y = 190; y < ch - 70; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(56, y);
+    ctx.lineTo(cw - 56, y);
+    ctx.stroke();
+  }
+
+  // Crisp double border
+  ctx.strokeStyle = '#5c462b';
   ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, cw - 6, ch - 6);
+  ctx.strokeRect(20, 20, cw - 40, ch - 40);
+  ctx.strokeStyle = 'rgba(92, 70, 43, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(32, 32, cw - 64, ch - 64);
 
-  ctx.fillStyle = '#2c1e12';
-  ctx.font = '800 18px Georgia, serif';
+  // Header (extra top margin so brass tack never touches eyebrow text)
+  ctx.fillStyle = '#6f5534';
+  ctx.font = '700 26px "Courier New", Courier, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('AMT FÜR UNERKLÄRLICHES · AKTE H. N.', cw / 2, 74);
+
+  ctx.fillStyle = '#1f150c';
+  ctx.font = '900 56px "Courier New", Courier, monospace';
+  ctx.fillText('ERMITTLUNGSSTAND', cw / 2, 114);
+
+  // Double horizontal rule
+  ctx.fillStyle = '#2d1e10';
+  ctx.fillRect(60, 178, cw - 120, 6);
+  ctx.fillRect(60, 190, cw - 120, 2);
+
+  // 3 big crisp metric rows
+  const rows = [
+    ['SUCHZIELE', `${status.foundTargets} / ${status.totalTargets}`],
+    ['BÄNDE 100%', `${status.booksCompleted} / ${status.booksTotal}`],
+    ['TROPHÄEN', `${status.trophiesCollected} / ${status.trophiesTotal}`]
+  ];
+  let rowY = 264;
+  for (const [label, value] of rows) {
+    ctx.fillStyle = '#4a3620';
+    ctx.font = '700 44px "Courier New", Courier, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 68, rowY);
+
+    ctx.fillStyle = '#1b1108';
+    ctx.font = '900 54px Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(value, cw - 68, rowY);
+
+    ctx.strokeStyle = 'rgba(74, 54, 32, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(68, rowY + 48);
+    ctx.lineTo(cw - 68, rowY + 48);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    rowY += 124;
+  }
+
+  // Big progress bar
+  const barX = 68;
+  const barY = 634;
+  const barW = cw - 136;
+  const barH = 52;
+  ctx.fillStyle = 'rgba(92, 70, 43, 0.18)';
+  roundRect(ctx, barX, barY, barW, barH, 26);
+  ctx.fill();
+  ctx.strokeStyle = '#4d371e';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  const ratio = Math.max(0, Math.min(1, (status.pct || 0) / 100));
+  if (ratio > 0) {
+    const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    grad.addColorStop(0, '#3d6349');
+    grad.addColorStop(1, '#c99b42');
+    ctx.fillStyle = grad;
+    roundRect(ctx, barX + 4, barY + 4, Math.max(36, (barW - 8) * ratio), barH - 8, 22);
+    ctx.fill();
+  }
+  ctx.fillStyle = ratio > 0.52 ? '#fffaf0' : '#24170c';
+  ctx.font = '900 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${status.pct || 0} % AUFGEDECKT`, cw / 2, barY + barH / 2 + 1);
+
+  // Small archive note bottom left
+  ctx.fillStyle = '#5c462b';
+  ctx.font = '700 28px "Courier New", Courier, monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(mural.title, 16, 26);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${mural.doneCount}/${mural.totalSlots}`, cw - 16, 26);
+  ctx.fillText(`ARCHIV: ${status.archiveCollected}/${status.archiveTotal}`, 68, 792);
 
-  const slots = Math.max(1, mural.totalSlots || 3);
-  const stripX = 14;
-  const stripY = 36;
-  const stripW = cw - 28;
-  const stripH = ch - 48;
-  const segW = stripW / slots;
-  for (let i = 0; i < slots; i += 1) {
-    const seg = mural.segments?.[i];
-    const st = seg?.state || 'locked';
-    const x = stripX + i * segW;
-    if (muralImg && muralImg.naturalWidth > 0) {
-      const sw = muralImg.naturalWidth / slots;
-      ctx.drawImage(muralImg, i * sw, 0, sw, muralImg.naturalHeight, x + 1, stripY, segW - 2, stripH);
-      if (st === 'locked') {
-        ctx.fillStyle = 'rgba(20, 15, 11, 0.72)';
-        ctx.fillRect(x + 1, stripY, segW - 2, stripH);
-      } else if (st === 'in-progress') {
-        ctx.fillStyle = 'rgba(20, 15, 11, 0.34)';
-        ctx.fillRect(x + 1, stripY, segW - 2, stripH);
-      }
-    } else {
-      ctx.fillStyle = st === 'done' ? '#3d6349' : st === 'in-progress' ? '#8c6628' : '#3a322a';
-      ctx.fillRect(x + 2, stripY, segW - 4, stripH);
+  // Rotated official stamp bottom right
+  const stampColor = status.isAllComplete ? '#2d6a4f' : '#9e261c';
+  const stampText = status.isAllComplete ? 'ERLEDIGT' : 'IN ARBEIT';
+  ctx.save();
+  ctx.translate(cw - 248, 792);
+  ctx.rotate(-0.14);
+  ctx.strokeStyle = stampColor;
+  ctx.lineWidth = 10;
+  roundRect(ctx, -172, -52, 344, 104, 14);
+  ctx.stroke();
+  ctx.strokeStyle = stampColor;
+  ctx.lineWidth = 3;
+  roundRect(ctx, -160, -40, 320, 80, 9);
+  ctx.stroke();
+  ctx.fillStyle = stampColor;
+  ctx.font = '900 50px "Courier New", Courier, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(stampText, 0, 2);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = maxAnisotropy;
+
+  const g = new THREE.Group();
+  g.name = 'Pinboard_StatusCard';
+  const paperEdge = new THREE.MeshStandardMaterial({ color: 0xe6dac0, roughness: 0.92 });
+  const card = new THREE.Mesh(
+    new THREE.BoxGeometry(width, height, 0.005),
+    [paperEdge, paperEdge, paperEdge, paperEdge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }), paperEdge]
+  );
+  g.add(card);
+
+  // Brass top-center tack
+  const topTack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0085, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd5ab59, metalness: 0.72, roughness: 0.28 })
+  );
+  topTack.position.set(0, height * 0.464, 0.007);
+  g.add(topTack);
+
+  // Red string-anchor pin top-right (faces Pin_Wartemarke on +X side of local card)
+  const stringPin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0078, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xb82d22, metalness: 0.25, roughness: 0.35 })
+  );
+  stringPin.position.set(0.16, 0.155, 0.007);
+  g.add(stringPin);
+
+  return g;
+}
+
+function makeBossDossierCard(cert, width = 0.30, height = 0.25, maxAnisotropy = 4) {
+  const cw = 960;
+  const ch = 800;
+  const c = document.createElement('canvas');
+  c.width = cw;
+  c.height = ch;
+  const ctx = c.getContext('2d');
+
+  if (cert.unlocked) {
+    // Prestigious gold-framed parchment EHREN-URKUNDE
+    const bg = ctx.createLinearGradient(0, 0, cw, ch);
+    bg.addColorStop(0, '#fff9e6');
+    bg.addColorStop(0.5, '#f6e8be');
+    bg.addColorStop(1, '#ead296');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.strokeStyle = '#9c6f1d';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(20, 20, cw - 40, ch - 40);
+    ctx.strokeStyle = '#4b3310';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(42, 42, cw - 84, ch - 84);
+
+    ctx.fillStyle = '#6f4c12';
+    ctx.font = '800 32px "Courier New", Courier, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('AMTLICHE AUSZEICHNUNG · STAFFEL I', cw / 2, 74);
+
+    ctx.fillStyle = '#241608';
+    ctx.font = '900 72px Georgia, serif';
+    ctx.fillText('EHREN-URKUNDE', cw / 2, 128);
+
+    ctx.fillStyle = '#b8821c';
+    ctx.fillRect(110, 226, cw - 220, 6);
+
+    ctx.fillStyle = '#261708';
+    ctx.font = '900 62px Georgia, serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MECHA-TAUBE 4700', cw / 2, 336);
+
+    // Green BESIEGT ribbon
+    ctx.fillStyle = '#2d6a4f';
+    roundRect(ctx, 210, 408, cw - 420, 88, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#f2d58f';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#fff9ee';
+    ctx.font = '900 48px sans-serif';
+    ctx.fillText('BESIEGT', cw / 2, 454);
+
+    if (cert.bestText) {
+      ctx.fillStyle = '#3a2610';
+      ctx.font = '800 48px "Courier New", Courier, monospace';
+      ctx.fillText(`Bestzeit ${cert.bestText}`, cw / 2, 578);
     }
-    ctx.strokeStyle = '#efe6d5';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, stripY, segW - 2, stripH);
+
+    // Official red wax seal bottom right
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.arc(cw - 150, 650, 70, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f5d487';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.fillStyle = '#fff8eb';
+    ctx.font = '900 68px sans-serif';
+    ctx.fillText('✓', cw - 150, 654);
+
+    ctx.fillStyle = '#5c3f18';
+    ctx.font = '700 28px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Tippen für große Urkunde ›', 76, 654);
+  } else {
+    // Strictly spoiler-free kraft-paper VERTRAULICH dossier
+    const bg = ctx.createLinearGradient(0, 0, cw, ch);
+    bg.addColorStop(0, '#dfc79b');
+    bg.addColorStop(0.5, '#d2b483');
+    bg.addColorStop(1, '#c3a16e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Double dark archival border
+    ctx.strokeStyle = '#3d2a18';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(24, 24, cw - 48, ch - 48);
+    ctx.strokeStyle = 'rgba(61, 42, 24, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 10]);
+    ctx.strokeRect(46, 46, cw - 92, ch - 92);
+    ctx.setLineDash([]);
+
+    // Bold rotated crimson VERTRAULICH stamp
+    ctx.save();
+    ctx.translate(cw / 2, 186);
+    ctx.rotate(-0.08);
+    ctx.strokeStyle = '#911f1a';
+    ctx.lineWidth = 14;
+    roundRect(ctx, -310, -68, 620, 136, 16);
+    ctx.stroke();
+    ctx.strokeStyle = '#911f1a';
+    ctx.lineWidth = 4;
+    roundRect(ctx, -292, -52, 584, 104, 10);
+    ctx.stroke();
+    ctx.fillStyle = '#911f1a';
+    ctx.font = '900 72px "Courier New", Courier, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('VERTRAULICH', 0, 4);
+    ctx.restore();
+
+    // Sealed lock badge
+    ctx.fillStyle = '#2d1e12';
+    ctx.beginPath();
+    ctx.arc(cw / 2, 356, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d5ab59';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#f2cf7e';
+    ctx.font = '700 58px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🔒', cw / 2, 358);
+
+    ctx.fillStyle = '#22150a';
+    ctx.font = '900 74px Georgia, serif';
+    ctx.fillText('AKTE ???', cw / 2, 488);
+
+    ctx.fillStyle = '#402c18';
+    ctx.font = '800 38px "Courier New", Courier, monospace';
+    ctx.fillText('Geheimes Finale · Staffel I', cw / 2, 578);
+
+    ctx.fillStyle = 'rgba(64, 44, 24, 0.72)';
+    ctx.fillRect(140, 636, cw - 280, 4);
+    ctx.font = '700 28px Georgia, serif';
+    ctx.fillText('Versiegelt bis zum Abschluss', cw / 2, 688);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = maxAnisotropy;
+
   const g = new THREE.Group();
+  g.name = 'Pinboard_BossDossier';
+  const kraftEdge = new THREE.MeshStandardMaterial({ color: cert.unlocked ? 0xd9c28a : 0xb39463, roughness: 0.9 });
   const card = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, 0.004),
-    [
-      new THREE.MeshStandardMaterial({ color: 0xefe4cf, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xefe4cf, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xefe4cf, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xefe4cf, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 }),
-      new THREE.MeshStandardMaterial({ color: 0xefe4cf, roughness: 0.9 })
-    ]
+    new THREE.BoxGeometry(width, height, 0.005),
+    [kraftEdge, kraftEdge, kraftEdge, kraftEdge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.76 }), kraftEdge]
   );
   g.add(card);
+
   const tack = new THREE.Mesh(
-    new THREE.SphereGeometry(0.007, 10, 8),
-    new THREE.MeshStandardMaterial({ color: mural.unlocked ? 0xd5ab59 : 0xb8362a, metalness: 0.4, roughness: 0.35 })
+    new THREE.SphereGeometry(0.0085, 12, 10),
+    new THREE.MeshStandardMaterial({ color: cert.unlocked ? 0xd5ab59 : 0xb82d22, metalness: 0.4, roughness: 0.32 })
   );
-  tack.position.set(0, height * 0.43, 0.006);
+  tack.position.set(0, height * 0.44, 0.007);
   g.add(tack);
   return g;
 }
 
-function makeCertPinCard(cert, width, height) {
-  const c = document.createElement('canvas');
-  c.width = 240;
-  c.height = Math.round((height / width) * 240);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = cert.unlocked ? (cert.isBoss ? '#fbf0d0' : '#faf3e4') : '#dfd4c1';
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = cert.unlocked ? (cert.isBoss ? '#b8821c' : '#8d6e3a') : '#8f806c';
-  ctx.lineWidth = cert.unlocked ? 6 : 4;
-  if (!cert.unlocked) ctx.setLineDash([10, 8]);
-  ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
-  ctx.setLineDash([]);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 54px sans-serif';
-  ctx.fillStyle = cert.unlocked ? '#2a1d11' : 'rgba(60, 48, 36, 0.45)';
-  ctx.fillText(cert.emoji || '📜', c.width / 2, c.height * 0.34);
-
-  ctx.font = '800 20px Georgia, serif';
-  ctx.fillStyle = '#24180d';
-  const titleLines = String(cert.title || '').slice(0, 26);
-  ctx.fillText(titleLines.length > 15 ? `${titleLines.slice(0, 14)}…` : titleLines, c.width / 2, c.height * 0.62);
-
-  ctx.font = '700 16px sans-serif';
-  ctx.fillStyle = '#624f3a';
-  ctx.fillText(String(cert.subtitle || '').slice(0, 20), c.width / 2, c.height * 0.78);
-
-  if (cert.unlocked) {
-    ctx.fillStyle = cert.isBoss ? '#991b1b' : '#3d6349';
-    ctx.beginPath();
-    ctx.arc(c.width - 42, c.height - 38, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff9ee';
-    ctx.font = '900 18px sans-serif';
-    ctx.fillText('✓', c.width - 42, c.height - 37);
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+function makePinboardRedString() {
   const g = new THREE.Group();
-  const card = new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, 0.004),
+  g.name = 'Pinboard_RedString';
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8f1d18, roughness: 0.78, metalness: 0.04 });
+
+  // Two natural sagging crimson threads originating from Pin_Wartemarke tack (2.802, 1.608, -3.64)
+  const paths = [
     [
-      new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.9 }),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 }),
-      new THREE.MeshStandardMaterial({ color: 0xe6dac4, roughness: 0.9 })
+      new THREE.Vector3(2.802, 1.608, -3.64),
+      new THREE.Vector3(2.800, 1.514, -3.662),
+      new THREE.Vector3(2.800, 1.445, -3.685)
+    ],
+    [
+      new THREE.Vector3(2.802, 1.608, -3.64),
+      new THREE.Vector3(2.799, 1.591, -3.78),
+      new THREE.Vector3(2.800, 1.598, -3.92)
     ]
-  );
-  g.add(card);
-  const tack = new THREE.Mesh(
-    new THREE.SphereGeometry(0.0068, 10, 8),
-    new THREE.MeshStandardMaterial({ color: cert.isBoss ? 0xd5ab59 : 0xb8362a, metalness: 0.35, roughness: 0.35 })
-  );
-  tack.position.set(0, height * 0.43, 0.006);
-  g.add(tack);
+  ];
+
+  for (const pts of paths) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.0022, 8, false), mat);
+    g.add(tube);
+  }
   return g;
 }
 
 export function createCollectibles3D({
   scene,
   getAnchorPos,
+  maxAnisotropy = 4,
   onSelectItem = () => {}
 } = {}) {
   const root = new THREE.Group();
@@ -323,26 +549,7 @@ export function createCollectibles3D({
   scene.add(root);
 
   const pickables = []; // { mesh, item, group, baseY }
-  const muralCache = new Map();
-  let latestModel = null;
-  let hoveredItemId = '';
-  let selectedItemId = '';
   let disposed = false;
-
-  function loadMural(url) {
-    if (!url || muralCache.has(url)) return muralCache.get(url) instanceof Image ? muralCache.get(url) : null;
-    muralCache.set(url, 'loading');
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (disposed) return;
-      muralCache.set(url, img);
-      if (latestModel) rebuild(latestModel);
-    };
-    img.onerror = () => muralCache.delete(url);
-    img.src = url;
-    return null;
-  }
 
   function clearGroup(group) {
     const seenGeo = new Set();
@@ -378,8 +585,11 @@ export function createCollectibles3D({
     });
   }
 
+  let hoveredItemId = '';
+  let selectedItemId = '';
+
   function rebuild(model) {
-    latestModel = model;
+    if (disposed) return;
     clearGroup(root);
     pickables.length = 0;
     if (!model) return;
@@ -406,7 +616,7 @@ export function createCollectibles3D({
           : others;
         const span = Math.min(0.82, Math.max(0.24, (arranged.length - 1) * 0.205));
         arranged.forEach((item, idx) => {
-          const obj = item.isBoss ? makeBossSculpture3D(item) : makeTrophyStand3D(item);
+          const obj = item.isBoss ? makeBossSculpture3D(item, maxAnisotropy) : makeTrophyStand3D(item, maxAnisotropy);
           const x = arranged.length === 1 ? anchor.x : (anchor.x + span / 2 - (idx / (arranged.length - 1)) * span);
           obj.position.set(x, anchor.y, anchor.z);
           root.add(obj);
@@ -419,7 +629,7 @@ export function createCollectibles3D({
         items.forEach((item, idx) => {
           const row = Math.floor(idx / cols);
           const col = idx % cols;
-          const obj = makeTrophyStand3D(item);
+          const obj = makeTrophyStand3D(item, maxAnisotropy);
           const rowCount = Math.min(cols, count - row * cols);
           const rowSpan = Math.min(spanX, Math.max(0, (rowCount - 1) * 0.142));
           const x = rowCount === 1 ? anchor.x : (anchor.x + rowSpan / 2 - (col / (rowCount - 1)) * rowSpan);
@@ -431,45 +641,33 @@ export function createCollectibles3D({
       }
     }
 
-    // 2) 3D Cork Pinboard cards (x = 2.808, faces -X into room; Pin_Wartemarke sits at z=-3.64, y=1.56!)
-    const pinX = 2.808;
-    const murals = model.pinboard?.murals || [];
-    murals.forEach((m, idx) => {
-      if (idx > 1) return;
-      const img = loadMural(m.image);
-      const card = makeMuralPinCard(m, 0.41, idx === 0 ? 0.142 : 0.122, img);
-      card.rotation.order = 'YXZ';
-      card.rotation.y = -Math.PI / 2;
-      card.rotation.z = idx === 0 ? -0.024 : 0.02;
-      card.position.set(pinX, idx === 0 ? 1.58 : 1.425, -4.045);
-      root.add(card);
-      registerPickable(card, m, card.position.y);
-    });
+    // 2) Investigation Cork Pinboard (x = 2.807, faces -X into room; GLB Pin_Wartemarke sits at z=-3.64, y=1.56)
+    const pinX = 2.807;
+    if (model.pinboard?.statusCard) {
+      const statusCard = makeInvestigationStatusCard(model.pinboard.statusCard, 0.40, 0.36, maxAnisotropy);
+      statusCard.rotation.order = 'YXZ';
+      statusCard.rotation.y = -Math.PI / 2;
+      statusCard.rotation.z = -0.018;
+      statusCard.position.set(pinX, 1.445, -4.08);
+      root.add(statusCard);
+      registerPickable(statusCard, model.pinboard.statusCard, statusCard.position.y);
+    }
 
     const certs = model.pinboard?.certificates || [];
     const bossCert = certs.find((c) => c.isBoss) || null;
-    const bookCerts = certs.filter((c) => !c.isBoss);
     if (bossCert) {
-      const bc = makeCertPinCard(bossCert, 0.165, 0.185);
-      bc.rotation.order = 'YXZ';
-      bc.rotation.y = -Math.PI / 2;
-      bc.rotation.z = 0.032;
-      bc.position.set(pinX, 1.34, -3.65);
-      root.add(bc);
-      registerPickable(bc, bossCert, bc.position.y);
+      const bossCard = makeBossDossierCard(bossCert, 0.30, 0.25, maxAnisotropy);
+      bossCard.rotation.order = 'YXZ';
+      bossCard.rotation.y = -Math.PI / 2;
+      bossCard.rotation.z = 0.024;
+      bossCard.position.set(pinX, 1.335, -3.685);
+      root.add(bossCard);
+      registerPickable(bossCard, bossCert, bossCard.position.y);
     }
 
-    bookCerts.slice(0, 4).forEach((c, idx) => {
-      const cc = makeCertPinCard(c, 0.098, 0.124);
-      cc.rotation.order = 'YXZ';
-      cc.rotation.y = -Math.PI / 2;
-      cc.rotation.z = (idx % 2 === 0 ? -1 : 1) * (0.025 + idx * 0.006);
-      const zStart = -4.22;
-      const zStep = bookCerts.length > 1 ? Math.min(0.115, 0.36 / (Math.min(bookCerts.length, 4) - 1)) : 0;
-      cc.position.set(pinX, 1.268, zStart + idx * zStep);
-      root.add(cc);
-      registerPickable(cc, c, cc.position.y);
-    });
+    if (model.pinboard?.statusCard || bossCert) {
+      root.add(makePinboardRedString());
+    }
   }
 
   function handlePointerMove(raycaster, activeStation) {
@@ -527,7 +725,6 @@ export function createCollectibles3D({
     clearGroup(root);
     scene.remove(root);
     pickables.length = 0;
-    muralCache.clear();
   }
 
   return {

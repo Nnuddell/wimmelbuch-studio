@@ -92,7 +92,8 @@ function buildHub3dSnapshot() {
       isDevAllowed: isQaAllowed(),
       freeplayAll: state.freeplayAll,
       qaUnlocked: state.qaUnlocked,
-      qaEnabled: state.qaEnabled
+      qaEnabled: state.qaEnabled,
+      versionLabel: document.getElementById('app-version-label')?.textContent?.trim() || ''
     }
   };
 }

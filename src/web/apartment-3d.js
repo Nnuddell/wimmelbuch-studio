@@ -170,8 +170,10 @@ export function createApartmentHub3D({
   let skipHintTimer = 0;
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
 
-  // Orbit look state for 360 hub (YXZ yaw/pitch)
+  // Orbit look state for 360 hub & all stations (YXZ yaw/pitch)
   let hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
+  let stationRestYaw = 0;
+  let stationRestPitch = -0.02;
   let targetYaw = 0;
   let targetPitch = -0.02;
   let curYaw = 0;
@@ -180,6 +182,9 @@ export function createApartmentHub3D({
   let dragStartX = 0;
   let dragStartY = 0;
   let dragMoved = 0;
+  let lastEmptyTapAt = 0;
+  let lastEmptyTapX = 0;
+  let lastEmptyTapY = 0;
 
   // Transition state
   let travelFromPos = new THREE.Vector3();
@@ -206,6 +211,7 @@ export function createApartmentHub3D({
   renderer.domElement.className = 'hub3d-canvas';
   canvasHost.innerHTML = '';
   canvasHost.appendChild(renderer.domElement);
+  const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 4);
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
   const scene = new THREE.Scene();
@@ -366,18 +372,50 @@ export function createApartmentHub3D({
     optionsUi.update(snap.optionsState || { soundEnabled: soundOn });
   }
 
-  function adjustStationCamForAspect(stationId, pos, tgt) {
-    if (camera.aspect < 0.85) {
-      if (stationId === 'shelf') {
-        const dir = pos.clone().sub(tgt).normalize();
-        pos.addScaledVector(dir, 0.46);
-      } else if (stationId === 'vitrine') {
-        pos.set(-1.26, 1.18, -2.18);
-      } else if (stationId === 'desk') {
-        const dir = pos.clone().sub(tgt).normalize();
-        pos.addScaledVector(dir, 0.34);
+  function initLookFromPose(pos, quat) {
+    camera.position.copy(pos);
+    tmpEuler.setFromQuaternion(quat, 'YXZ');
+    stationRestYaw = curYaw = targetYaw = tmpEuler.y;
+    stationRestPitch = curPitch = targetPitch = clamp(tmpEuler.x, -0.58, 0.48);
+    camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+  }
+
+  function recenterCurrentView() {
+    if (disposed || (mode !== 'hub' && mode !== 'station')) return false;
+    const delta = Math.atan2(Math.sin(stationRestYaw - curYaw), Math.cos(stationRestYaw - curYaw));
+    targetYaw = curYaw + delta;
+    targetPitch = stationRestPitch;
+    if (reducedMotion) {
+      curYaw = targetYaw;
+      curPitch = targetPitch;
+      camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    }
+    return true;
+  }
+
+  function resolveStationPose(stationId, basePos, baseTgt) {
+    const pos = basePos.clone();
+    const tgt = baseTgt.clone();
+    const isPortrait = camera.aspect < 0.85;
+    if (stationId === 'shelf') {
+      pos.set(0.0, isPortrait ? 1.18 : 1.16, isPortrait ? -2.26 : -2.28);
+      tgt.set(0.0, isPortrait ? 1.15 : 1.11, -4.82);
+    } else if (stationId === 'desk') {
+      pos.set(isPortrait ? 1.42 : 1.96, 1.44, -3.92);
+      tgt.set(2.82, 1.44, -3.92);
+    } else if (stationId === 'vitrine') {
+      pos.set(isPortrait ? -1.48 : -1.50, 1.15, isPortrait ? -2.26 : -2.02);
+      tgt.set(-1.52, 1.12, -0.255);
+    } else if (stationId === 'bar') {
+      if (isPortrait) {
+        pos.set(0.68, 1.32, -1.36);
+        tgt.set(2.48, 0.56, -1.36);
+      } else {
+        pos.set(0.98, 1.24, -1.46);
+        tgt.set(2.48, 1.10, -1.60);
       }
     }
+    return { pos, tgt };
   }
 
   function enterDoorImmediate() {
@@ -408,11 +446,7 @@ export function createApartmentHub3D({
     hubOrigin = new THREE.Vector3(HUB3D_HUB_ORIGIN.x, HUB3D_HUB_ORIGIN.y, HUB3D_HUB_ORIGIN.z);
     const lookTgt = new THREE.Vector3(HUB3D_HUB_TARGET.x, HUB3D_HUB_TARGET.y, HUB3D_HUB_TARGET.z);
     const pose = makePose(hubOrigin, lookTgt);
-    tmpEuler.setFromQuaternion(pose.quat, 'YXZ');
-    curYaw = targetYaw = tmpEuler.y;
-    curPitch = targetPitch = clamp(tmpEuler.x, -0.45, 0.35);
-    camera.position.copy(hubOrigin);
-    camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    initLookFromPose(hubOrigin, pose.quat);
     updateUiChrome();
     onStationChange('hub');
   }
@@ -502,9 +536,9 @@ export function createApartmentHub3D({
 
     const st = STATION_MAP.get(stationId);
     if (!st) return;
-    const pos = getWorldPos(st.anchor, camera.position);
-    const tgt = getWorldPos(st.targetAnchor, new THREE.Vector3(0, 1.2, -4.97));
-    adjustStationCamForAspect(st.id, pos, tgt);
+    const rawPos = getWorldPos(st.anchor, camera.position);
+    const rawTgt = getWorldPos(st.targetAnchor, new THREE.Vector3(0, 1.2, -4.97));
+    const { pos, tgt } = resolveStationPose(st.id, rawPos, rawTgt);
     const p = makePose(pos, tgt);
 
     vitrineDoorTargetDeg = st.id === 'vitrine' ? 105 : 0;
@@ -513,8 +547,7 @@ export function createApartmentHub3D({
     setDoorPose(0, 0);
 
     if (immediate || reducedMotion) {
-      camera.position.copy(p.pos);
-      camera.quaternion.copy(p.quat);
+      initLookFromPose(p.pos, p.quat);
       if (st.id === 'vitrine') setVitrineDoorPose(105);
       mode = 'station';
       travelOnArrive = null;
@@ -673,7 +706,7 @@ export function createApartmentHub3D({
   }
 
   function onPointerDown(e) {
-    if (paused) return;
+    if (paused || isExternalOverlayOpen()) return;
     if (mode === 'intro' || mode === 'outro') {
       handleIntroTapSkip(e);
       return;
@@ -684,12 +717,12 @@ export function createApartmentHub3D({
     dragMoved = 0;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    if (mode === 'hub') renderer.domElement.setPointerCapture?.(e.pointerId);
+    renderer.domElement.setPointerCapture?.(e.pointerId);
   }
 
   function onPointerMove(e) {
     if (paused) return;
-    if (dragging && mode === 'hub') {
+    if (dragging && (mode === 'hub' || mode === 'station')) {
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
       dragStartX = e.clientX;
@@ -697,7 +730,7 @@ export function createApartmentHub3D({
       dragMoved += Math.hypot(dx, dy);
       const sens = camera.fov > 60 ? 0.0024 : 0.0019;
       targetYaw += dx * sens;
-      targetPitch = clamp(targetPitch + dy * sens, -0.46, 0.36);
+      targetPitch = clamp(targetPitch + dy * sens, -0.58, 0.48);
       return;
     }
     if (mode === 'station' && e.pointerType === 'mouse' && setRaycasterFromEvent(e)) {
@@ -719,20 +752,26 @@ export function createApartmentHub3D({
     } catch {
       // Optional
     }
-    if (dragMoved >= 6 || e.target?.closest?.('button, .hub3d-book-card, .hub3d-collectible-card, .hub3d-options-panel, .modal-backdrop')) return;
+    if (dragMoved >= 8 || e.target?.closest?.('button, .hub3d-book-card, .hub3d-collectible-card, .hub3d-options-panel, .modal-backdrop')) return;
     if (!setRaycasterFromEvent(e)) return;
 
     if (mode === 'station' && activeStation === 'shelf') {
-      if (bookshelf3d?.handlePointerTap(raycaster)) return;
+      if (bookshelf3d?.handlePointerTap(raycaster)) {
+        lastEmptyTapAt = 0;
+        return;
+      }
     }
     if (mode === 'station' && (activeStation === 'vitrine' || activeStation === 'desk')) {
-      if (collectibles3d?.handlePointerTap(raycaster, activeStation)) return;
+      if (collectibles3d?.handlePointerTap(raycaster, activeStation)) {
+        lastEmptyTapAt = 0;
+        return;
+      }
       collectiblesArchive.hideDetail();
-      return;
     }
     if (turntableMeshes.length && (mode === 'hub' || activeStation === 'bar')) {
       const ttHits = raycaster.intersectObjects(turntableMeshes, false);
       if (ttHits.length > 0 && ttHits[0].distance < 5.5) {
+        lastEmptyTapAt = 0;
         onToggleSound();
         return;
       }
@@ -740,8 +779,19 @@ export function createApartmentHub3D({
     if ((mode === 'hub' || mode === 'station') && doorPivot) {
       const hits = raycaster.intersectObject(doorPivot, true);
       if (hits.length > 0 && hits[0].distance < 7.5) {
+        lastEmptyTapAt = 0;
         startExitToStairwell();
+        return;
       }
+    }
+    const now = performance.now();
+    if (now - lastEmptyTapAt < 340 && Math.hypot(e.clientX - lastEmptyTapX, e.clientY - lastEmptyTapY) < 28) {
+      lastEmptyTapAt = 0;
+      recenterCurrentView();
+    } else {
+      lastEmptyTapAt = now;
+      lastEmptyTapX = e.clientX;
+      lastEmptyTapY = e.clientY;
     }
   }
 
@@ -838,6 +888,7 @@ export function createApartmentHub3D({
         if (travelTargetStation === 'hub') {
           enterHubImmediate();
         } else {
+          initLookFromPose(travelToPos, travelToQuat);
           mode = 'station';
           activeStation = travelTargetStation;
           updateUiChrome();
@@ -845,13 +896,13 @@ export function createApartmentHub3D({
         }
         cb?.();
       }
-    } else if (mode === 'hub') {
-      const k = 1 - Math.exp(-dt * 4.2);
+    } else if (mode === 'hub' || mode === 'station') {
+      const k = 1 - Math.exp(-dt * 4.8);
       curYaw += (targetYaw - curYaw) * k;
       curPitch += (targetPitch - curPitch) * k;
-      camera.position.copy(hubOrigin);
+      if (mode === 'hub') camera.position.copy(hubOrigin);
       camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
-      updateHotspotPositions();
+      if (mode === 'hub') updateHotspotPositions();
     }
 
     if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
@@ -908,7 +959,12 @@ export function createApartmentHub3D({
     dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sid = btn.dataset.station;
-        if (sid) goToStation(sid);
+        if (!sid) return;
+        if (sid === activeStation && (mode === 'hub' || mode === 'station')) {
+          recenterCurrentView();
+        } else {
+          goToStation(sid);
+        }
       });
     });
     stageEl.addEventListener('pointerdown', onPointerDown);
@@ -1097,12 +1153,14 @@ export function createApartmentHub3D({
         scene,
         getAnchorPos: (name) => getWorldPos(name, new THREE.Vector3(-0.74, 1.5, -4.97)),
         cardEl: bookCardEl,
+        maxAnisotropy,
         onOpenBook,
         onLockedTap: onLockedBookTap
       });
       collectibles3d = createCollectibles3D({
         scene,
         getAnchorPos: (name) => getWorldPos(name, new THREE.Vector3(-1.52, 1.2, -0.255)),
+        maxAnisotropy,
         onSelectItem: (item) => collectiblesArchive.showDetail(item)
       });
       syncState();
@@ -1147,11 +1205,17 @@ export function createApartmentHub3D({
       activeStation = anchorName.replace('Anchor_Cam_', '').toLowerCase();
       vitrineDoorTargetDeg = activeStation === 'vitrine' ? 105 : 0;
       setVitrineDoorPose(vitrineDoorTargetDeg);
-      adjustStationCamForAspect(activeStation, pos, tgt);
+      const resolved = resolveStationPose(activeStation, pos, tgt);
+      pos.copy(resolved.pos);
+      tgt.copy(resolved.tgt);
     }
     const pose = makePose(pos, tgt);
-    camera.position.copy(pose.pos);
-    camera.quaternion.copy(pose.quat);
+    if (mode === 'station') {
+      initLookFromPose(pose.pos, pose.quat);
+    } else {
+      camera.position.copy(pose.pos);
+      camera.quaternion.copy(pose.quat);
+    }
     updateUiChrome();
     if (showHotspots && hotspotLayer) hotspotLayer.classList.remove('hidden');
     if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
@@ -1163,10 +1227,21 @@ export function createApartmentHub3D({
     if (disposed) return false;
     enterHubImmediate();
     curYaw = targetYaw = THREE.MathUtils.degToRad(yawDeg);
-    curPitch = targetPitch = clamp(THREE.MathUtils.degToRad(pitchDeg), -0.46, 0.36);
+    curPitch = targetPitch = clamp(THREE.MathUtils.degToRad(pitchDeg), -0.58, 0.48);
     camera.position.copy(hubOrigin);
     camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
     updateHotspotPositions();
+    if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
+    renderer.render(scene, camera);
+    return true;
+  }
+
+  function setStationLookDeg(yawOffsetDeg = 0, pitchOffsetDeg = 0) {
+    if (disposed || (mode !== 'hub' && mode !== 'station')) return false;
+    curYaw = targetYaw = stationRestYaw + THREE.MathUtils.degToRad(yawOffsetDeg);
+    curPitch = targetPitch = clamp(stationRestPitch + THREE.MathUtils.degToRad(pitchOffsetDeg), -0.58, 0.48);
+    camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    if (mode === 'hub') updateHotspotPositions();
     if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
     renderer.render(scene, camera);
     return true;
@@ -1212,6 +1287,12 @@ export function createApartmentHub3D({
     goToStation,
     snapToAnchor,
     setHubLookDeg,
+    setStationLookDeg,
+    recenterCurrentView,
+    getLookDeg: () => ({
+      yaw: Number(THREE.MathUtils.radToDeg(curYaw).toFixed(2)),
+      pitch: Number(THREE.MathUtils.radToDeg(curPitch).toFixed(2))
+    }),
     setDoorPose,
     setVitrineDoorPose,
     setSoundVisualState,

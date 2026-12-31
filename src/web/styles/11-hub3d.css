@@ -343,48 +343,199 @@
   color: var(--apt-taupe, #6b5b49);
 }
 
-/* Optionen-Bar Seitenpanel (Desktop links neben 3D-Bar / Mobile kompaktes Bottom-Sheet) */
+/* Optionen-Bar: Taktile Creme-Leinen-/Messing-Karte (Desktop links neben 3D-Bar / Mobile abgerundetes Bottom-Sheet) */
+@keyframes hub3dOptIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .hub3d-options-panel {
   position: absolute;
   left: max(18px, env(safe-area-inset-left, 0px));
   top: max(68px, calc(env(safe-area-inset-top, 0px) + 56px));
   bottom: max(78px, calc(env(safe-area-inset-bottom, 0px) + 74px));
   z-index: 9;
-  width: min(320px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
-  border: 1.5px solid var(--apt-brass, #d5ab59);
-  background: rgba(250, 245, 236, 0.95);
-  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  border: 1.5px solid rgba(196, 150, 68, 0.85);
+  background: linear-gradient(168deg, rgba(252, 248, 240, 0.97) 0%, rgba(242, 234, 220, 0.96) 100%);
+  backdrop-filter: blur(14px);
   color: var(--apt-espresso, #261a11);
-  box-shadow: 0 20px 44px rgba(18, 12, 7, 0.45);
+  box-shadow: 0 24px 52px rgba(18, 12, 7, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   overflow: hidden;
   touch-action: pan-y;
+  animation: hub3dOptIn 0.22s ease-out;
+}
+
+.hub3d-opt-sheet-grip {
+  display: none;
+  justify-content: center;
+  padding: 8px 0 2px;
+  flex-shrink: 0;
+}
+
+.hub3d-opt-sheet-grip > span {
+  width: 42px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(112, 86, 52, 0.34);
 }
 
 .hub3d-opt-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--apt-linen-border, #ddd0ba);
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid rgba(164, 132, 82, 0.26);
+  background: rgba(255, 252, 245, 0.56);
   flex-shrink: 0;
 }
 
 .hub3d-opt-head strong {
   display: block;
-  font-size: 1.05rem;
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
+  color: #24170c;
+  margin-top: 1px;
 }
 
 .hub3d-opt-scroll {
-  padding: 10px 12px 14px;
+  padding: 12px 14px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
+/* 2×2-Schnellkacheln mit animierten Toggle-Switches */
+.hub3d-opt-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.hub3d-opt-tile {
+  min-height: 74px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(164, 132, 82, 0.3);
+  background: rgba(255, 253, 248, 0.88);
+  color: #261a11;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(38, 26, 17, 0.06);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.hub3d-opt-tile:hover {
+  border-color: rgba(164, 132, 82, 0.65);
+  background: #fffdf8;
+}
+
+.hub3d-opt-tile:active {
+  transform: scale(0.98);
+}
+
+.hub3d-opt-tile.is-active {
+  border-color: #3d6349;
+  background: linear-gradient(155deg, #f3f7f4 0%, #e4eee6 100%);
+  box-shadow: 0 5px 14px rgba(45, 86, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.hub3d-opt-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hub3d-opt-tile-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(180, 142, 74, 0.14);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.hub3d-opt-tile.is-active .hub3d-opt-tile-icon {
+  background: rgba(61, 99, 73, 0.18);
+}
+
+.hub3d-opt-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hub3d-opt-tile-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #24170c;
+  line-height: 1.2;
+}
+
+.hub3d-opt-tile-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #5c4936;
+  line-height: 1.2;
+}
+
+.hub3d-opt-tile.is-active .hub3d-opt-tile-sub {
+  color: #2a5438;
+}
+
+/* Animierte Toggle-Switches */
+.hub3d-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(110, 88, 62, 0.28);
+  border: 1px solid rgba(90, 68, 42, 0.24);
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.hub3d-switch.is-on {
+  background: linear-gradient(180deg, #4b7858 0%, #31563c 100%);
+  border-color: #274731;
+}
+
+.hub3d-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf9 0%, #ede3d1 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.26);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hub3d-switch.is-on .hub3d-switch-thumb {
+  transform: translateX(16px);
+}
+
+/* Gruppierte Aktions-Karten */
 .hub3d-opt-group {
   display: flex;
   flex-direction: column;
@@ -392,59 +543,121 @@
 }
 
 .hub3d-opt-group-title {
-  font-size: 0.72rem;
+  margin: 0;
+  font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--apt-taupe, #6b5b49);
+  letter-spacing: 0.06em;
+  color: #6b543b;
   padding: 0 4px;
+}
+
+.hub3d-opt-card {
+  border-radius: 14px;
+  border: 1px solid rgba(164, 132, 82, 0.28);
+  background: rgba(255, 253, 248, 0.9);
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(38, 26, 17, 0.05);
+}
+
+.hub3d-opt-card.is-dev-card {
+  border-color: rgba(180, 114, 24, 0.42);
+  background: rgba(255, 249, 236, 0.92);
 }
 
 .hub3d-opt-row {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 11px;
-  border: 1px solid var(--apt-linen-border, #ddd0ba);
-  background: rgba(255, 253, 248, 0.82);
-  color: var(--apt-espresso, #261a11);
+  gap: 10px;
+  padding: 7px 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(164, 132, 82, 0.18);
+  background: transparent;
+  color: #24170c;
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
   text-align: left;
   cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.hub3d-opt-row:last-child {
+  border-bottom: 0;
+}
+
+.hub3d-opt-row:hover {
+  background: rgba(213, 171, 89, 0.13);
 }
 
 .hub3d-opt-row.is-active {
-  border-color: var(--apt-sage, #3d6349);
-  background: var(--apt-sage-soft, #e8efe9);
+  background: rgba(61, 99, 73, 0.09);
 }
 
-.hub3d-opt-row.is-danger {
+.hub3d-opt-row.is-danger .hub3d-opt-label {
   color: #9e261c;
 }
 
-.hub3d-opt-label {
+.hub3d-opt-row.is-danger .hub3d-opt-icon {
+  background: rgba(158, 38, 28, 0.1);
+}
+
+.hub3d-opt-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(180, 142, 74, 0.12);
+  font-size: 0.96rem;
+  flex-shrink: 0;
+}
+
+.hub3d-opt-row-copy {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
-.hub3d-opt-state {
+.hub3d-opt-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.hub3d-opt-sub {
   font-size: 0.7rem;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--apt-linen-border, #ddd0ba);
-  background: var(--apt-linen-alt, #f2eadc);
+  color: #64503c;
+  line-height: 1.2;
 }
 
-.hub3d-opt-row.is-active .hub3d-opt-state {
-  border-color: var(--apt-sage, #3d6349);
-  color: var(--apt-sage, #3d6349);
-  background: #f4f8f5;
+.hub3d-opt-chevron {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #8f7249;
+  flex-shrink: 0;
+}
+
+.hub3d-opt-footer {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #6e5941;
+  padding: 2px 6px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub3d-options-panel {
+    animation: none;
+  }
+  .hub3d-opt-tile,
+  .hub3d-switch,
+  .hub3d-switch-thumb,
+  .hub3d-opt-row {
+    transition: none;
+  }
 }
 
 /* Sammel-Archiv Modal */
@@ -708,6 +921,20 @@ body.in-hub3d-mode .toast-container {
     top: auto;
     bottom: max(72px, calc(env(safe-area-inset-bottom, 0px) + 68px));
     width: auto;
-    max-height: 46dvh;
+    max-height: 47dvh;
+    border-radius: 22px 22px 16px 16px;
+  }
+
+  .hub3d-opt-sheet-grip {
+    display: flex;
+  }
+
+  .hub3d-opt-head {
+    padding: 6px 14px 10px;
+  }
+
+  .hub3d-opt-tile {
+    min-height: 76px;
+    padding: 9px 10px;
   }
 }

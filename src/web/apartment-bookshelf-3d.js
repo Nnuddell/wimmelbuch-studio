@@ -13,11 +13,12 @@ const DEFAULT_TIER_ANCHORS = [
 ];
 
 const PLANK_EDGE_Y = [1.480, 0.860, 0.240];
-const PLANK_FRONT_Z = -4.792;
+const PLANK_FRONT_Z = -4.788;
 const SPINE_FRONT_Z = -4.82;
-const BOOK_HEIGHT = 0.39;
+const BOOK_HEIGHT = 0.52;
+const BOOK_WIDTH_MAX = 0.102;
 const BOOK_DEPTH = 0.255;
-const BOOK_GAP = 0.006;
+const BOOK_GAP = 0.005;
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -44,10 +45,10 @@ function drawBookSpineCanvas(ctx, w, h, book, { isLocked, isDone, isStarter, isF
     ctx.save();
     ctx.drawImage(muralImg, sx, 0, sw, ih, 0, 0, w, h);
     if (isLocked) {
-      ctx.fillStyle = 'rgba(18, 13, 9, 0.66)';
+      ctx.fillStyle = 'rgba(18, 13, 9, 0.62)';
       ctx.fillRect(0, 0, w, h);
     } else if (!isDone) {
-      ctx.fillStyle = 'rgba(20, 14, 9, 0.28)';
+      ctx.fillStyle = 'rgba(18, 12, 8, 0.12)';
       ctx.fillRect(0, 0, w, h);
     }
     ctx.restore();
@@ -55,152 +56,185 @@ function drawBookSpineCanvas(ctx, w, h, book, { isLocked, isDone, isStarter, isF
 
   // Spine vertical sheen + cloth edge borders
   const sheen = ctx.createLinearGradient(0, 0, w, 0);
-  sheen.addColorStop(0, 'rgba(0,0,0,0.42)');
-  sheen.addColorStop(0.18, 'rgba(255,248,230,0.16)');
-  sheen.addColorStop(0.5, 'rgba(255,248,230,0.04)');
+  sheen.addColorStop(0, 'rgba(0,0,0,0.44)');
+  sheen.addColorStop(0.16, 'rgba(255,248,230,0.18)');
+  sheen.addColorStop(0.5, 'rgba(255,248,230,0.03)');
   sheen.addColorStop(0.84, 'rgba(0,0,0,0.16)');
   sheen.addColorStop(1, 'rgba(0,0,0,0.48)');
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, w, h);
 
   // Brass foil horizontal bands
-  ctx.fillStyle = isLocked ? 'rgba(180,152,102,0.45)' : accent;
-  ctx.fillRect(0, 52, w, 5);
-  ctx.fillRect(0, h - 78, w, 5);
+  ctx.fillStyle = isLocked ? 'rgba(188,158,108,0.52)' : accent;
+  ctx.fillRect(0, 104, w, 8);
+  ctx.fillRect(0, h - 136, w, 8);
 
-  // Ribbon badge at top
+  // Ribbon badge / tag at top (y = 20..88)
   const ribbonText = isFresh ? 'FREI' : isStarter ? 'START' : isUpdated ? 'NEU' : '';
   if (ribbonText) {
     ctx.fillStyle = isFresh ? '#2d6a4f' : isStarter ? '#d5ab59' : '#b45309';
-    roundRect(ctx, 18, 12, w - 36, 28, 14);
+    roundRect(ctx, 18, 22, w - 36, 62, 18);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,244,214,0.65)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.fillStyle = isStarter ? '#23160a' : '#fff8eb';
-    ctx.font = '800 16px sans-serif';
+    ctx.font = '800 32px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(ribbonText, w / 2, 27);
+    ctx.fillText(ribbonText, w / 2, 54);
   } else {
     const tag = String(book.spineTag || (book.isTutorial ? 'TUTORIAL' : book.devOnly ? 'DEV' : '')).slice(0, 12);
     if (tag) {
-      ctx.fillStyle = 'rgba(20,14,10,0.64)';
-      roundRect(ctx, 16, 14, w - 32, 26, 6);
+      ctx.fillStyle = 'rgba(18,12,8,0.78)';
+      roundRect(ctx, 16, 22, w - 32, 62, 12);
       ctx.fill();
-      ctx.fillStyle = isLocked ? 'rgba(240,224,190,0.62)' : '#f5e1b0';
-      ctx.font = '800 15px sans-serif';
+      ctx.strokeStyle = isLocked ? 'rgba(213,171,89,0.38)' : 'rgba(213,171,89,0.72)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = isLocked ? 'rgba(244,230,200,0.76)' : '#f8e6bd';
+      ctx.font = '800 28px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tag, w / 2, 28);
+      ctx.fillText(tag, w / 2, 54);
     }
   }
 
-  // Vertical title plate
+  // Tall vertical title plate (y = 136..1116)
   const title = String(book.spineTitle || book.title || book.id);
+  const shortTitle = title.length > 28 ? `${title.slice(0, 27)}…` : title;
+  const titleFontSize = shortTitle.length > 19 ? 42 : 50;
   ctx.save();
-  ctx.translate(w / 2, h * 0.48);
+  ctx.translate(w / 2, 626);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = isLocked ? 'rgba(22,16,12,0.58)' : 'rgba(20,14,10,0.46)';
-  roundRect(ctx, -118, -30, 236, 60, 8);
+  ctx.fillStyle = isLocked ? 'rgba(18,12,8,0.76)' : 'rgba(18,12,8,0.72)';
+  roundRect(ctx, -468, -68, 936, 136, 18);
   ctx.fill();
-  ctx.fillStyle = isLocked ? 'rgba(242,232,214,0.66)' : '#fff9ee';
-  ctx.font = '700 22px Georgia, serif';
+  ctx.strokeStyle = isLocked ? 'rgba(213,171,89,0.42)' : '#d5ab59';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = isLocked ? 'rgba(244,234,218,0.78)' : '#fff9ee';
+  ctx.font = `700 ${titleFontSize}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const shortTitle = title.length > 22 ? `${title.slice(0, 21)}…` : title;
-  ctx.fillText(shortTitle, 0, 1);
+  ctx.fillText(shortTitle, 0, 2);
   ctx.restore();
 
-  // Footer status area
+  // Footer status area (y = 1160..1262)
   if (isLocked) {
-    ctx.fillStyle = 'rgba(20,14,10,0.72)';
-    roundRect(ctx, 32, h - 62, w - 64, 44, 10);
+    ctx.fillStyle = 'rgba(18,12,8,0.80)';
+    roundRect(ctx, 30, h - 116, w - 60, 88, 18);
     ctx.fill();
-    ctx.fillStyle = '#d5ab59';
-    ctx.font = '800 24px sans-serif';
+    ctx.strokeStyle = 'rgba(213,171,89,0.45)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#e5be6d';
+    ctx.font = '800 44px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🔒', w / 2, h - 39);
+    ctx.fillText('🔒', w / 2, h - 71);
   } else if (isDone) {
     ctx.fillStyle = '#2e6b4a';
     ctx.beginPath();
-    ctx.arc(w / 2, h - 40, 22, 0, Math.PI * 2);
+    ctx.arc(w / 2, h - 72, 42, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#ecd08e';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f2d58f';
+    ctx.lineWidth = 6;
     ctx.stroke();
     ctx.fillStyle = '#fffaf0';
-    ctx.font = '900 24px sans-serif';
+    ctx.font = '900 46px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('✓', w / 2, h - 39);
+    ctx.fillText('✓', w / 2, h - 70);
   } else {
     const pct = Math.max(0, Math.min(1, (prog?.pct || 0) / 100));
-    ctx.fillStyle = 'rgba(18,12,8,0.68)';
-    roundRect(ctx, 20, h - 62, w - 40, 16, 8);
+    ctx.fillStyle = 'rgba(18,12,8,0.80)';
+    roundRect(ctx, 20, h - 116, w - 40, 26, 13);
     ctx.fill();
     ctx.fillStyle = accent;
-    roundRect(ctx, 22, h - 60, Math.max(6, (w - 44) * pct), 12, 6);
+    roundRect(ctx, 23, h - 113, Math.max(10, (w - 46) * pct), 20, 10);
     ctx.fill();
-    ctx.fillStyle = '#fdf4e3';
-    ctx.font = '700 18px sans-serif';
+    ctx.fillStyle = '#fff7e6';
+    ctx.font = '800 34px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${prog?.found || 0}/${prog?.total || 0}`, w / 2, h - 28);
+    ctx.fillText(`${prog?.found || 0}/${prog?.total || 0}`, w / 2, h - 54);
   }
 
   // Subtle gold frame around completed spines
   if (isDone) {
     ctx.strokeStyle = '#f1d38a';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(2.5, 2.5, w - 5, h - 5);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
   }
 }
 
-function makeBrassPlaqueMesh(title, metaText, width = 0.62) {
-  const cw = 512;
-  const ch = 48;
+function makeBrassPlaqueMesh(title, metaText, width = 0.90, maxAnisotropy = 4) {
+  const cw = 1024;
+  const ch = 84;
   const canvas = document.createElement('canvas');
   canvas.width = cw;
   canvas.height = ch;
   const ctx = canvas.getContext('2d');
   const grad = ctx.createLinearGradient(0, 0, 0, ch);
-  grad.addColorStop(0, '#edd08c');
+  grad.addColorStop(0, '#f3d997');
   grad.addColorStop(0.5, '#d5ab59');
-  grad.addColorStop(1, '#a97b2c');
+  grad.addColorStop(1, '#a47527');
   ctx.fillStyle = grad;
-  roundRect(ctx, 1, 1, cw - 2, ch - 2, 10);
+  roundRect(ctx, 2, 2, cw - 4, ch - 4, 14);
   ctx.fill();
-  ctx.strokeStyle = '#4e3513';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#432d10';
+  ctx.lineWidth = 6;
   ctx.stroke();
 
-  // Rivets
-  ctx.fillStyle = '#5c3f18';
-  ctx.beginPath();
-  ctx.arc(16, ch / 2, 4, 0, Math.PI * 2);
-  ctx.arc(cw - 16, ch / 2, 4, 0, Math.PI * 2);
-  ctx.fill();
+  // Corner rivets
+  ctx.fillStyle = '#4d3414';
+  const rivetX = [24, cw - 24];
+  const rivetY = [ch / 2];
+  for (const rx of rivetX) {
+    for (const ry of rivetY) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f7e5b4';
+      ctx.beginPath();
+      ctx.arc(rx - 2, ry - 2, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4d3414';
+    }
+  }
 
-  ctx.fillStyle = '#24170c';
-  ctx.font = '800 19px Georgia, serif';
-  ctx.textAlign = metaText ? 'left' : 'center';
+  ctx.fillStyle = '#211409';
+  ctx.font = '800 38px Georgia, serif';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const cleanTitle = title.length > 32 ? `${title.slice(0, 31)}…` : title;
-  ctx.fillText(cleanTitle, metaText ? 34 : cw / 2, ch / 2 + 1);
+  const cleanTitle = title.length > 34 ? `${title.slice(0, 33)}…` : title;
+  ctx.fillText(cleanTitle, 48, ch / 2 + 1);
   if (metaText) {
-    ctx.font = '800 17px sans-serif';
+    ctx.font = '800 34px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(metaText, cw - 34, ch / 2 + 1);
+    ctx.fillText(metaText, cw - 44, ch / 2 + 1);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  const mat = new THREE.MeshStandardMaterial({
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = maxAnisotropy;
+
+  const frontMat = new THREE.MeshStandardMaterial({
     map: tex,
-    metalness: 0.55,
-    roughness: 0.32
+    metalness: 0.50,
+    roughness: 0.30
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.042), mat);
+  const edgeMat = new THREE.MeshStandardMaterial({
+    color: 0x6d4e1f,
+    metalness: 0.68,
+    roughness: 0.38
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.064, 0.008),
+    [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, edgeMat]
+  );
   mesh.name = 'Shelf3D_Plaque';
   return mesh;
 }
@@ -239,9 +273,9 @@ function makeBookendAndProps(season, { isEmpty = false, slotIdx = 1 } = {}) {
   const creamMat = new THREE.MeshStandardMaterial({ color: 0xf6efe1, roughness: 0.36 });
 
   if (!isEmpty) {
-    // Flush matte-black L-steel bookend
-    const vert = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.22, 0.16), steelMat);
-    vert.position.set(0.005, 0.11, -0.08);
+    // Flush matte-black L-steel bookend (taller for 52 cm classic hardcovers)
+    const vert = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.26, 0.16), steelMat);
+    vert.position.set(0.005, 0.13, -0.08);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.008, 0.16), steelMat);
     foot.position.set(0.048, 0.004, -0.08);
     g.add(vert, foot);
@@ -341,6 +375,7 @@ export function createBookshelf3D({
   scene,
   getAnchorPos,
   cardEl = null,
+  maxAnisotropy = 4,
   onOpenBook = () => {},
   onLockedTap = () => {}
 } = {}) {
@@ -471,16 +506,18 @@ export function createBookshelf3D({
       if (tierIdx > 2) return;
       const anchor = getAnchorPos?.(`Anchor_Shelf_Tier${tierIdx}`) || DEFAULT_TIER_ANCHORS[tierIdx];
       const baseX = anchor.x;
+      const tierLeftX = baseX + 0.02;
       const baseY = anchor.y;
       const plankY = PLANK_EDGE_Y[tierIdx] ?? (baseY - 0.022);
 
       if (tier.isEmpty) {
         const props = makeBookendAndProps(0, { isEmpty: true, slotIdx: tierIdx });
-        props.position.set(baseX + 0.14, baseY, SPINE_FRONT_Z - 0.02);
+        props.position.set(tierLeftX + 0.08, baseY, SPINE_FRONT_Z - 0.02);
         root.add(props);
         if (tierIdx === 1) {
-          const plaque = makeBrassPlaqueMesh(tier.title, '', 0.44);
-          plaque.position.set(0.0, plankY, PLANK_FRONT_Z);
+          const emptyPlaqueW = 0.58;
+          const plaque = makeBrassPlaqueMesh(tier.title, '', emptyPlaqueW, maxAnisotropy);
+          plaque.position.set(tierLeftX + emptyPlaqueW * 0.5, plankY, PLANK_FRONT_Z);
           root.add(plaque);
         }
         return;
@@ -490,8 +527,8 @@ export function createBookshelf3D({
       const muralImg = muralSpec ? loadMural(muralSpec.image) : null;
       const slices = muralSpec ? computeSpineMuralSlices(tier.books, { totalSlots: muralSpec.totalSlots }) : null;
       const count = tier.books.length;
-      const bookW = Math.min(0.170, (1.12 - Math.max(0, count - 1) * BOOK_GAP) / Math.max(1, count));
-      let curX = baseX + 0.04;
+      const bookW = Math.min(BOOK_WIDTH_MAX, (1.18 - Math.max(0, count - 1) * BOOK_GAP) / Math.max(1, count));
+      let curX = tierLeftX;
       let doneCount = 0;
       let unlockedCount = 0;
 
@@ -517,10 +554,10 @@ export function createBookshelf3D({
         );
 
         const canvas = document.createElement('canvas');
-        canvas.width = 192;
-        canvas.height = 440;
+        canvas.width = 256;
+        canvas.height = 1280;
         const ctx = canvas.getContext('2d');
-        drawBookSpineCanvas(ctx, 192, 440, b, {
+        drawBookSpineCanvas(ctx, 256, 1280, b, {
           isLocked,
           isDone,
           isStarter,
@@ -533,6 +570,7 @@ export function createBookshelf3D({
         const spineTex = new THREE.CanvasTexture(canvas);
         spineTex.colorSpace = THREE.SRGBColorSpace;
         spineTex.minFilter = THREE.LinearMipmapLinearFilter;
+        spineTex.anisotropy = maxAnisotropy;
 
         const spineMat = new THREE.MeshStandardMaterial({
           map: spineTex,
@@ -563,7 +601,7 @@ export function createBookshelf3D({
         let lockGroup = null;
         if (isLocked) {
           lockGroup = makeBookLock3D();
-          lockGroup.position.set(0, -BOOK_HEIGHT * 0.30, BOOK_DEPTH * 0.5);
+          lockGroup.position.set(0, -BOOK_HEIGHT * 0.35, BOOK_DEPTH * 0.5);
           group.add(lockGroup);
         }
 
@@ -588,7 +626,7 @@ export function createBookshelf3D({
       });
 
       const props = makeBookendAndProps(tier.season, { isEmpty: false });
-      props.position.set(curX + 0.002, baseY, SPINE_FRONT_Z);
+      props.position.set(curX + 0.004, baseY, SPINE_FRONT_Z);
       root.add(props);
 
       const metaText = muralSpec && doneCount >= muralSpec.totalSlots
@@ -596,8 +634,9 @@ export function createBookshelf3D({
         : muralSpec
           ? `${doneCount}/${muralSpec.totalSlots}`
           : `${unlockedCount}/${tier.books.length}`;
-      const plaque = makeBrassPlaqueMesh(tier.title, metaText, 0.72);
-      plaque.position.set(0.0, plankY, PLANK_FRONT_Z);
+      const plaqueWidth = 0.90;
+      const plaque = makeBrassPlaqueMesh(tier.title, metaText, plaqueWidth, maxAnisotropy);
+      plaque.position.set(tierLeftX + plaqueWidth * 0.5, plankY, PLANK_FRONT_Z);
       root.add(plaque);
     });
 
@@ -614,7 +653,7 @@ export function createBookshelf3D({
     entry.unlockAnimTimer = 1.1;
     if (!entry.lockGroup) {
       const fxLock = makeBookLock3D();
-      fxLock.position.set(0, -BOOK_HEIGHT * 0.30, BOOK_DEPTH * 0.5);
+      fxLock.position.set(0, -BOOK_HEIGHT * 0.35, BOOK_DEPTH * 0.5);
       entry.group.add(fxLock);
       entry.lockGroup = fxLock;
     }
@@ -679,7 +718,7 @@ export function createBookshelf3D({
         if (e.lockGroup) {
           const sh = e.lockGroup.userData.shacklePivot;
           if (sh) sh.rotation.z = Math.min(1, p * 2.2) * 0.85;
-          e.lockGroup.position.y = -BOOK_HEIGHT * 0.30 + Math.max(0, p - 0.3) * 0.14;
+          e.lockGroup.position.y = -BOOK_HEIGHT * 0.35 + Math.max(0, p - 0.3) * 0.14;
           const sc = Math.max(0.01, 1 - Math.max(0, p - 0.5) * 2.0);
           e.lockGroup.scale.setScalar(sc);
           if (e.unlockAnimTimer === 0) {

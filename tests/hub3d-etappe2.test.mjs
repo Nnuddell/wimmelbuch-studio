@@ -106,10 +106,33 @@ test('buildCollectiblesModel aggregates season 1, spoiler-free locked boss, seas
   assert.equal(lockedModel.trophies.find((t) => t.bookId === 'herr-niemand-tutorial').unlocked, true);
   assert.equal(lockedModel.pinboard.certificates.find((c) => c.bookId === 'herr-niemand-tutorial').unlocked, true);
 
+  // Investigation pinboard statusCard aggregates accurately & excludes season 99
+  const statusLocked = lockedModel.pinboard.statusCard;
+  assert.ok(statusLocked);
+  assert.equal(statusLocked.id, 'pin:status-summary');
+  assert.equal(statusLocked.kind, 'status-card');
+  assert.equal(statusLocked.unlocked, true);
+  assert.equal(statusLocked.foundTargets, 7);
+  assert.equal(statusLocked.totalTargets, 58);
+  assert.equal(statusLocked.pct, Math.round((7 / 58) * 100));
+  assert.equal(statusLocked.booksCompleted, 1);
+  assert.equal(statusLocked.booksTotal, 4);
+  assert.equal(statusLocked.trophiesCollected, 2);
+  assert.equal(statusLocked.trophiesTotal, 6);
+  assert.equal(statusLocked.archiveCollected, lockedModel.summary.collected);
+  assert.equal(statusLocked.archiveTotal, lockedModel.summary.total);
+  assert.equal(statusLocked.isAllComplete, false);
+  assert.equal(lockedModel.summary.pinboardTotal, 7);
+
   // Unlocked boss reveals name & formatted best time
   const wonModel = buildCollectiblesModel({
     books,
-    progressByBook: {},
+    progressByBook: {
+      'herr-niemand-tutorial': { s0: ['a', 'b', 'c', 'd', 'e', 'f'] },
+      'herr-niemand': { s1: Array.from({ length: 10 }, (_, i) => `k${i}`) },
+      'herr-niemand-weltreise': { s2: Array.from({ length: 12 }, (_, i) => `w${i}`) },
+      'herr-niemand-gaming-1': { w1: Array.from({ length: 15 }, (_, i) => `g${i}`), w2: Array.from({ length: 15 }, (_, i) => `h${i}`) }
+    },
     bossVictoryByBook: { 'herr-niemand-weltreise': true },
     bossBestTimeByBook: { 'herr-niemand-weltreise': 75400 },
     lootInventory: {}
@@ -119,6 +142,9 @@ test('buildCollectiblesModel aggregates season 1, spoiler-free locked boss, seas
   assert.equal(wonBoss.title, 'MECHA-TAUBE 4700');
   assert.match(wonBoss.bestText, /01:15/);
   assert.equal(wonBoss.canOpenFullCert, true);
+  assert.equal(wonModel.pinboard.statusCard.isAllComplete, true);
+  assert.equal(wonModel.pinboard.statusCard.pct, 100);
+  assert.equal(wonModel.pinboard.statusCard.booksCompleted, 4);
 });
 
 test('buildCollectiblesModel works cleanly for prod book list (no season 2)', () => {
@@ -126,11 +152,17 @@ test('buildCollectiblesModel works cleanly for prod book list (no season 2)', ()
     { id: 'herr-niemand-tutorial', season: 1, order: 1, title: 'Tut', totalTargets: 6, scenes: [{ id: 's0' }] },
     { id: 'herr-niemand', season: 1, order: 2, title: 'B1', totalTargets: 6, scenes: [{ id: 's1' }] }
   ];
-  const m = buildCollectiblesModel({ books: prodBooks });
+  const m = buildCollectiblesModel({ books: prodBooks, progressByBook: { 'herr-niemand-tutorial': { s0: ['1', '2', '3'] } } });
   assert.equal(m.trophies.length, 2);
   assert.equal(m.pinboard.murals.length, 1);
   assert.equal(m.pinboard.murals[0].season, 1);
   assert.equal(m.summary.trophiesTotal, 2);
+  assert.equal(m.pinboard.statusCard.foundTargets, 3);
+  assert.equal(m.pinboard.statusCard.totalTargets, 12);
+  assert.equal(m.pinboard.statusCard.pct, 25);
+  assert.equal(m.pinboard.statusCard.booksTotal, 2);
+  assert.equal(m.pinboard.statusCard.trophiesTotal, 2);
+  assert.equal(m.pinboard.statusCard.isAllComplete, false);
 });
 
 test('bundleCssImports excludes 11-hub3d.css on prod and DEV_ONLY_WEB_FILES covers all Etappe-2 modules', async () => {

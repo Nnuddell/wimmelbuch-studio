@@ -222,11 +222,48 @@ export function buildCollectiblesModel({
   const pinItems = [...murals, ...certificates];
   const pinboardCollected = pinItems.filter((p) => p.unlocked).length;
 
+  let foundTargets = 0;
+  let totalTargets = 0;
+  let booksCompleted = 0;
+  for (const b of activeBooks) {
+    const prog = computeBookProgSafe(b, progressByBook?.[b.id]);
+    foundTargets += prog.found;
+    totalTargets += prog.total;
+    if (prog.isComplete) booksCompleted += 1;
+  }
+  const booksTotal = activeBooks.length;
+  const pct = totalTargets > 0 ? Math.round((foundTargets / totalTargets) * 100) : 0;
+  const isAllComplete = totalTargets > 0 && foundTargets >= totalTargets;
+
+  const statusCard = {
+    id: 'pin:status-summary',
+    category: 'pinboard',
+    kind: 'status-card',
+    unlocked: true,
+    foundTargets,
+    totalTargets,
+    pct,
+    booksCompleted,
+    booksTotal,
+    trophiesCollected,
+    trophiesTotal: trophies.length,
+    archiveCollected: trophiesCollected + pinboardCollected,
+    archiveTotal: trophies.length + pinItems.length,
+    isAllComplete,
+    emoji: isAllComplete ? '🏅' : '📋',
+    title: 'Ermittlungsstand',
+    subtitle: `${foundTargets}/${totalTargets} Suchziele (${pct}%)`,
+    rarity: 'Live-Aktenübersicht',
+    flavor: `${booksCompleted} von ${booksTotal} Bänden abgeschlossen · ${trophiesCollected} von ${trophies.length} Trophäen in der Vitrine.`,
+    hint: ''
+  };
+
   return {
     trophies,
     pinboard: {
       murals,
-      certificates
+      certificates,
+      statusCard
     },
     summary: {
       trophiesCollected,
@@ -466,7 +503,8 @@ export function createCollectiblesArchiveUi({
       const pool = [
         ...latestModel.trophies,
         ...latestModel.pinboard.murals,
-        ...latestModel.pinboard.certificates
+        ...latestModel.pinboard.certificates,
+        ...(latestModel.pinboard.statusCard ? [latestModel.pinboard.statusCard] : [])
       ];
       const fresh = pool.find((x) => x.id === activeItem.id);
       if (fresh) showDetail(fresh);
