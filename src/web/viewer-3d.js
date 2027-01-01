@@ -3,6 +3,7 @@ import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import { escapeHtml } from './utils/html.js';
+import { getAppStorage } from './storage.js';
 
 const ECO_STORAGE_KEY = 'wimmelbuch_3d_eco_mode';
 const TARGET_CLAMP = {
@@ -17,7 +18,7 @@ const BASE_ZOOM_DISTANCE = 23.5;
 
 function readEcoPref() {
   try {
-    return localStorage.getItem(ECO_STORAGE_KEY) === '1';
+    return getAppStorage().getItem(ECO_STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -25,7 +26,7 @@ function readEcoPref() {
 
 function writeEcoPref(enabled) {
   try {
-    localStorage.setItem(ECO_STORAGE_KEY, enabled ? '1' : '0');
+    getAppStorage().setItem(ECO_STORAGE_KEY, enabled ? '1' : '0');
   } catch {
     // Storage optional
   }

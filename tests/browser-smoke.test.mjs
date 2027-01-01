@@ -160,6 +160,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
   const distStaticMeta = JSON.parse(await fs.readFile(path.join(DIST_DIR, 'static-mode.json'), 'utf8'));
   const distIsDev = distStaticMeta.channel === 'dev';
+  const lsPrefix = distIsDev ? 'dev:' : '';
 
   const executablePath = await findChromeExecutable();
   const srv = await startStaticServer(DIST_DIR);
@@ -253,13 +254,15 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
           const bootCheck = await page.evaluate((requiredAssets) => {
             const media = window.__WIMMEL_MEDIA_VERSIONS__ || {};
+            const doorEl = document.getElementById('room-door-screen');
             const loader = document.getElementById('room-door-loader');
             const fill = document.getElementById('room-door-progress-fill');
             return {
               flashed: Boolean(window.__shelfFlashedBeforeDoor),
-              doorVisible: !document.getElementById('room-door-screen')?.classList.contains('hidden'),
+              doorVisible: !doorEl?.classList.contains('hidden'),
+              doorDisplay: doorEl ? window.getComputedStyle(doorEl).display : '',
               hasDoorLoader: Boolean(loader && fill),
-              hasAllBootHashes: [...requiredAssets, './assets/room-hub/trophies-s1.glb'].every((rel) => /^[0-9a-f]{12}$/.test(media[rel] || '')),
+              hasAllBootHashes: [...requiredAssets].every((rel) => /^[0-9a-f]{12}$/.test(media[rel] || '')),
               hasS2Hash: Boolean(media['./assets/room-hub/trophies-s2.glb']),
               hasBetaExit: Boolean(document.getElementById('btn-hub3d-exit')),
               hasPerfPill: Boolean(document.getElementById('hub3d-perf'))
@@ -267,6 +270,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           }, HUB3D_REQUIRED_OFFLINE_ASSETS);
 
           assert.equal(bootCheck.doorVisible, true);
+          assert.equal(bootCheck.doorDisplay, 'flex', 'html.room-door-boot must override .hidden with display: flex !important');
           assert.equal(bootCheck.hasDoorLoader, true, 'Missing #room-door-loader / #room-door-progress-fill on door boot');
           assert.equal(bootCheck.flashed, false, 'Bookshelf flashed before #room-door-screen');
           assert.equal(bootCheck.hasAllBootHashes, true, 'Missing synchronous bootMediaVersions hash for room-hub or trophies-s1.glb');
@@ -308,11 +312,11 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         page.on('request', (req) => {
           if (req.url().includes('door-poster-')) posterRequests.push(req.url());
         });
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-        });
+        await page.evaluateOnNewDocument((pfx) => {
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+        }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-tutorial"]', { timeout: 8000 });
 
@@ -385,11 +389,11 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
       try {
         await page.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true });
         const errs = attachErrorCollectors(page);
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-        });
+        await page.evaluateOnNewDocument((pfx) => {
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+        }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
         await new Promise((r) => setTimeout(r, 1700));
@@ -489,11 +493,11 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
       const page = await ctx.newPage();
       try {
         await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-        });
+        await page.evaluateOnNewDocument((pfx) => {
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+        }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#bookshelf-cabinet.is-booting .book-spine[data-book-id="herr-niemand-tutorial"]', { timeout: 8000 });
 
@@ -524,29 +528,29 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
       const page = await ctx.newPage();
       try {
         await page.setViewport({ width: 1280, height: 720 });
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-        });
+        await page.evaluateOnNewDocument((pfx) => {
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+        }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
 
-        await page.evaluate(() => {
+        await page.evaluate((pfx) => {
           localStorage.clear();
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_trilogy_v2_migrated', '1');
-          localStorage.setItem('wimmelbuch-progress:herr-niemand', JSON.stringify({ '01-flohmarkt': ['niemand', 'taube'] }));
-        });
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_trilogy_v2_migrated`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch-progress:herr-niemand`, JSON.stringify({ '01-flohmarkt': ['niemand', 'taube'] }));
+        }, lsPrefix);
         await page.reload({ waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 6000 });
 
-        const migState = await page.evaluate(() => ({
-          v3: localStorage.getItem('wimmelbuch_trilogy_v3_migrated'),
-          autoCode: localStorage.getItem('wimmelbuch_pre_v3_auto_backup') || '',
-          clearedProgress: localStorage.getItem('wimmelbuch-progress:herr-niemand'),
+        const migState = await page.evaluate((pfx) => ({
+          v3: localStorage.getItem(`${pfx}wimmelbuch_trilogy_v3_migrated`),
+          autoCode: localStorage.getItem(`${pfx}wimmelbuch_pre_v3_auto_backup`) || '',
+          clearedProgress: localStorage.getItem(`${pfx}wimmelbuch-progress:herr-niemand`),
           toastText: document.getElementById('toast-container')?.textContent || ''
-        }));
+        }), lsPrefix);
         assert.equal(migState.v3, '1');
         assert.equal(migState.autoCode.startsWith('WB1-'), true);
         assert.equal(migState.clearedProgress, null);
@@ -559,7 +563,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         await page.click('#btn-backup-restore-auto');
         await page.waitForSelector('#backup-modal.hidden');
 
-        const restored = await page.evaluate(() => localStorage.getItem('wimmelbuch-progress:herr-niemand'));
+        const restored = await page.evaluate((pfx) => localStorage.getItem(`${pfx}wimmelbuch-progress:herr-niemand`), lsPrefix);
         assert.equal(restored, JSON.stringify({ '01-flohmarkt': ['niemand', 'taube'] }));
       } finally {
         await ctx.close();
@@ -573,11 +577,11 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
       try {
         await page.setViewport({ width: 1280, height: 720 });
         const errs = attachErrorCollectors(page);
-        await page.evaluateOnNewDocument(() => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-        });
+        await page.evaluateOnNewDocument((pfx) => {
+          localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+        }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
 
@@ -658,10 +662,10 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           await page.waitForSelector('#hub3d-options-panel:not(.hidden) [data-opt-action="toggle-hub3d"]', { timeout: 10000 });
           await page.click('[data-opt-action="toggle-hub3d"]');
           await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 8000 });
-          const offState = await page.evaluate(() => ({
-            pref: localStorage.getItem('wimmelbuch_hub3d_enabled_v1'),
+          const offState = await page.evaluate((pfx) => ({
+            pref: localStorage.getItem(`${pfx}wimmelbuch_hub3d_enabled_v1`),
             hubHidden: document.getElementById('hub3d-stage')?.classList.contains('hidden')
-          }));
+          }), lsPrefix);
           assert.equal(offState.pref, '0');
           assert.equal(offState.hubHidden, true);
 
@@ -670,8 +674,25 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           await page.waitForSelector('#settings-popover:not(.hidden) #btn-toggle-hub3d', { timeout: 5000 });
           await page.click('#btn-toggle-hub3d');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
-          const onPref = await page.evaluate(() => localStorage.getItem('wimmelbuch_hub3d_enabled_v1'));
+          const onPref = await page.evaluate((pfx) => localStorage.getItem(`${pfx}wimmelbuch_hub3d_enabled_v1`), lsPrefix);
           assert.equal(onPref, '1');
+
+          // Browser/Android back while Book Reader is open over 3D hub must return camera to 'shelf' (not stranded on 'chair')
+          if (distIsDev) {
+            await page.evaluate(() => {
+              window.__HUB3D__?.goToStation('shelf', { immediate: true });
+              window.__HUB3D__?.selectBookForTest('herr-niemand-tutorial');
+            });
+            await page.waitForSelector('#hub3d-book-card:not(.hidden) [data-book-card-open]', { timeout: 5000 });
+            await page.click('#hub3d-book-card [data-book-card-open]');
+            await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 8000 });
+            await page.evaluate(() => window.history.back());
+            await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
+            await page.waitForFunction(
+              () => window.__HUB3D__?.getState?.()?.activeStation === 'shelf',
+              { timeout: 8000 }
+            );
+          }
 
           assert.deepEqual(errs.pageErrors, []);
           assert.deepEqual(errs.consoleErrors, []);
@@ -761,9 +782,9 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           page.on('request', (req) => {
             if (req.url().includes('door-poster-')) posterRequests.push(req.url());
           });
-          await page.evaluateOnNewDocument(() => {
-            localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          });
+          await page.evaluateOnNewDocument((pfx) => {
+            localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          }, lsPrefix);
           await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
           const splashInfo = await page.evaluate(() => ({
             hasCard: Boolean(document.querySelector('#hub3d-loading .hub3d-splash-card')),
@@ -802,20 +823,20 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
         // Step A: Visit static-mode.json first (same origin, before SW registration) to seed a stale v1 cache
         await page.goto(`${offlineSrv.baseUrl}/static-mode.json`, { waitUntil: 'networkidle0' });
-        await page.evaluate(async (staleName) => {
+        await page.evaluate(async (staleName, pfx) => {
           const c = await caches.open(staleName);
           await c.put('./stale-tile.webp', new Response('old'));
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-          localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');
-          localStorage.setItem('wimmelbuch_intro_seen', '1');
-          localStorage.setItem('wimmelbuch_tutorial_coach_done', '1');
-          localStorage.setItem('wimmelbuch_unlocked_books', JSON.stringify(['herr-niemand-tutorial', 'herr-niemand']));
+          localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
+          localStorage.setItem(`${pfx}wimmelbuch_trilogy_v3_migrated`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_intro_seen`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_tutorial_coach_done`, '1');
+          localStorage.setItem(`${pfx}wimmelbuch_unlocked_books`, JSON.stringify(['herr-niemand-tutorial', 'herr-niemand']));
           localStorage.setItem(
-            'wimmelbuch-seen-intros-v1',
+            `${pfx}wimmelbuch-seen-intros-v1`,
             JSON.stringify(['herr-niemand:01-flohmarkt', 'herr-niemand:02-bahnhof-delay'])
           );
-        }, staleV1Name);
+        }, staleV1Name, lsPrefix);
 
         // Step B: Navigate to app -> SW installs & activates -> deletes stale v1 cache
         await page.goto(offlineSrv.baseUrl, { waitUntil: 'domcontentloaded' });
@@ -826,6 +847,17 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         const cachesAfterActivate = await page.evaluate(() => caches.keys());
         assert.equal(cachesAfterActivate.includes(staleV1Name), false, `Stale ${staleV1Name} cache must be deleted on SW activate`);
 
+        // Verify versioned trophy thumbnail is precached directly in SHELL_CACHE (zero cache-miss on install)
+        const trophyShellHit = await page.evaluate(async () => {
+          const names = await caches.keys();
+          const shellName = names.find((n) => n.startsWith('wimmelbuch-pwa-'));
+          if (!shellName) return false;
+          const shell = await caches.open(shellName);
+          const keys = await shell.keys();
+          return keys.some((k) => /\/assets\/trophies\/s1\/mecha-taube\.webp\?v=[0-9a-f]{12}/.test(k.url));
+        });
+        assert.equal(trophyShellHit, true, 'Versioned trophy thumbnail must be precached inside SHELL_CACHE');
+
         // Step C: Reload once online so SW controls the page -> 3D Hub caches room-hub + trophies-s1.glb in MEDIA_CACHE v2
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
@@ -834,7 +866,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
             const c = await caches.open(cacheName);
             const keys = await c.keys();
             const urls = keys.map((k) => k.url);
-            const needed = [...requiredAssets, './assets/room-hub/trophies-s1.glb'];
+            const needed = [...requiredAssets];
             return needed.every((rel) => {
               const name = rel.split('/').pop();
               return urls.some((u) => u.includes(`/assets/room-hub/${name}`) && /\?v=[0-9a-f]{12}/.test(u));
@@ -880,7 +912,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         assert.equal(versionJsonCached, '', `version.json must never be cached (found in ${versionJsonCached})`);
 
         // Step D: TRUE OFFLINE — shut down HTTP server completely AND enable offline mode!
-        await page.evaluate(() => localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '1'));
+        await page.evaluate((pfx) => localStorage.setItem(`${pfx}wimmelbuch_hub3d_enabled_v1`, '1'), lsPrefix);
         await offlineSrv.close();
         offlineSrvClosed = true;
         await page.setOfflineMode(true);
@@ -966,17 +998,27 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         await page.setViewport({ width: 1280, height: 720 });
         const errs = attachErrorCollectors(page);
         await page.evaluateOnNewDocument((introIds) => {
-          localStorage.setItem('wimmelbuch_hub3d_enabled_v1', '0');
-          localStorage.setItem('wimmelbuch_room_direct_shelf_v1', '1');
-          localStorage.setItem('wimmelbuch_room_sit_anim_v1', '0');
-          localStorage.setItem('wimmelbuch_trilogy_v3_migrated', '1');
-          localStorage.setItem('wimmelbuch_intro_seen', '1');
-          localStorage.setItem('wimmelbuch_tutorial_coach_done', '1');
-          localStorage.setItem('wimmelbuch-seen-intros-v1', JSON.stringify(introIds));
+          // Pre-seed an unprefixed PROD sentinel key to prove DEV never touches PROD storage
+          localStorage.setItem('wimmelbuch-progress:prod-sentinel', '{"keep":"yes"}');
+          localStorage.setItem('dev:wimmelbuch_hub3d_enabled_v1', '0');
+          localStorage.setItem('dev:wimmelbuch_room_direct_shelf_v1', '1');
+          localStorage.setItem('dev:wimmelbuch_room_sit_anim_v1', '0');
+          localStorage.setItem('dev:wimmelbuch_trilogy_v3_migrated', '1');
+          localStorage.setItem('dev:wimmelbuch_intro_seen', '1');
+          localStorage.setItem('dev:wimmelbuch_tutorial_coach_done', '1');
+          localStorage.setItem('dev:wimmelbuch-seen-intros-v1', JSON.stringify(introIds));
         }, seenIntroIds);
 
         await page.goto(`${devBaseUrl}/?unlockAll=1`, { waitUntil: 'networkidle0' });
         await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine[data-book-id="herr-niemand-gaming-1"]', { timeout: 8000 });
+        const devIsolation = await page.evaluate(() => ({
+          prodSentinel: localStorage.getItem('wimmelbuch-progress:prod-sentinel'),
+          devSnap: localStorage.getItem('dev:wimmelbuch_seen_snapshot_v1'),
+          prodSnap: localStorage.getItem('wimmelbuch_seen_snapshot_v1')
+        }));
+        assert.equal(devIsolation.prodSentinel, '{"keep":"yes"}', 'DEV must never modify PROD localStorage keys');
+        assert.ok(devIsolation.devSnap, 'DEV must persist snapshot under dev: prefix');
+        assert.equal(devIsolation.prodSnap, null, 'DEV must never write unprefixed snapshot key');
 
         const measureContrastAndHealth = async (worldLabel) => {
           await page.waitForSelector('#view-search.active .target-name', { timeout: 8000 });

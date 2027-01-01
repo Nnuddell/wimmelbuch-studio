@@ -143,3 +143,47 @@ test('encodeProgressBackup & decodeProgressBackup round-trip and reject invalid 
   assert.equal(decodeProgressBackup('WB1-!!!not-base64!!!').ok, false);
   assert.equal(decodeProgressBackup('WB1-' + Buffer.from(JSON.stringify({ v: 1, data: { evil: 'x' } })).toString('base64url')).ok, false);
 });
+
+test('createNavStackController defers push after popFromUi without race and clears stack on popToOverviewFromUi', () => {
+  const stack = [null];
+  let idx = 0;
+  const mock = {
+    get length() { return stack.length; },
+    get state() { return stack[idx]; },
+    pushState(s) {
+      stack.splice(idx + 1);
+      stack.push(s);
+      idx = stack.length - 1;
+    },
+    replaceState(s) { stack[idx] = s; },
+    back() { if (idx > 0) idx -= 1; },
+    go(delta) { idx = Math.max(0, Math.min(stack.length - 1, idx + delta)); }
+  };
+
+  let navCalls = 0;
+  const nav = createNavStackController({
+    historyApi: mock,
+    onNavigate: () => { navCalls += 1; }
+  });
+  nav.init('overview', null);
+  nav.push('book-open', { bookId: 'b1' });
+  nav.push('overlay', { id: 'boss-intro' });
+
+  // Simulate popFromUi followed immediately (before async popstate) by push('search')
+  // Note: mock.back() is called synchronously inside popFromUi()
+  assert.equal(nav.popFromUi(), true);
+  nav.push('search', { mode: 'boss' });
+  const suppressed = nav.handlePopState(mock.state);
+  assert.equal(suppressed.action, 'suppressed');
+  assert.equal(nav.getCurrent().level, 'search');
+  assert.equal(mock.state.level, 'search');
+  assert.equal(navCalls, 0);
+
+  // Now unwind straight back to overview (clearing both book-open and search ghost entries)
+  assert.equal(nav.popToOverviewFromUi(), true);
+  const unwound = nav.handlePopState(mock.state);
+  assert.equal(unwound.action, 'suppressed');
+  assert.equal(mock.state.level, 'overview');
+  assert.equal(nav.getCurrent().level, 'overview');
+  assert.equal(navCalls, 0);
+});

@@ -31,17 +31,34 @@ test('build-pages.mjs uses MEDIA_CACHE v2 without MP4 Range/206 code and embeds 
   assert.match(code, /event\.waitUntil\(store\)/);
   assert.match(code, /window\.__WIMMEL_MEDIA_VERSIONS__=\$\{JSON\.stringify\(bootMediaVersions\)\}/);
   assert.match(code, /line\.audioHash = audioHash/);
+  assert.match(code, /precacheUrls\.add\(`\$\{rel\}\?v=\$\{hash\}`\)/);
+  assert.match(code, /throw new Error\('Precache fehlgeschlagen/);
+  assert.match(code, /event\.waitUntil\(store\)/);
+  assert.match(code, /theme_color: isDev \? '#b45309' : '#201812'/);
+  assert.match(code, /background_color: '#201812'/);
+  assert.match(code, /icon-maskable-512\.png/);
+  assert.match(code, /purpose: 'maskable'/);
+
+  // Waiting-SW: install handler must NOT call self.skipWaiting() unconditionally
+  const installBlock = code.match(/self\.addEventListener\('install'[\s\S]*?\}\);/);
+  assert.ok(installBlock, 'SW install handler missing');
+  assert.equal(installBlock[0].includes('skipWaiting'), false, 'SW install must wait for user update click instead of skipping waiting immediately');
+  assert.match(code, /event\.data\.type === 'SKIP_WAITING'/);
 
   // MP4 & dead Range/206 warming code must be completely gone
-  assert.doesNotMatch(code, /ROOM_TOUR_VIDEO_FILES|\.mp4|warmingUrls|buildRangeResponse|parseByteRangeHeader/);
+  assert.doesNotMatch(code, /ROOM_TOUR_VIDEO_FILES|\.mp4|warmingUrls|buildRangeResponse|parseByteRangeHeader|devBypassLine/);
   assert.doesNotMatch(code, /precacheUrls\.add\([^)]*room-hub/);
   assert.doesNotMatch(code, /precacheUrls\.add\([^)]*\.glb/);
 });
 
-test('settings-backup-ui.js forceClear deletes channel-scoped media caches only', async () => {
+test('settings-backup-ui.js uses waiting-SW update without clearing MEDIA_CACHE and keeps forceClear channel-scoped', async () => {
   const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'settings-backup-ui.js'), 'utf8');
   assert.match(code, /k\.startsWith\('wimmelbuch-pwa-dev-'\) \|\| k\.startsWith\('wimmelbuch-media-dev-'\)/);
   assert.match(code, /k\.startsWith\('wimmelbuch-media-'\) && !k\.startsWith\('wimmelbuch-media-dev-'\)/);
+  assert.match(code, /applyBtn\?\.addEventListener\('click', \(\) => applyAppUpdate\(\{ forceClear: false \}\)\)/);
+  assert.match(code, /if \(manual\) \{\s*await applyAppUpdate\(\{ forceClear: false \}\)/);
+  assert.match(code, /swRegistration\.waiting\.postMessage\(\{ type: 'SKIP_WAITING' \}\)/);
+  assert.match(code, /label: 'Cache leeren & neu laden'/);
 });
 
 test('app.js and boss-controller.js version scene tiles, boss tiles, glb, and TTS audio while keeping thumb unversioned', async () => {

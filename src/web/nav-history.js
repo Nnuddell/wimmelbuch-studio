@@ -14,10 +14,12 @@ export function createNavStackController({
 
   let useHistory = canUseHistory;
   let seq = 0;
+  let depth = 1;
   let fallbackStack = [];
   let currentEntry = null;
   let lastGuardToastAt = 0;
   let suppressNextPop = false;
+  let pendingAfterPop = null;
   let exitBypass = false;
 
   function makeEntry(level, payload = null) {
@@ -27,8 +29,13 @@ export function createNavStackController({
 
   function safeReplace(entry) {
     if (!useHistory) {
-      fallbackStack = [entry];
+      if (fallbackStack.length > 0) {
+        fallbackStack[fallbackStack.length - 1] = entry;
+      } else {
+        fallbackStack = [entry];
+      }
       currentEntry = entry;
+      depth = Math.max(1, fallbackStack.length - 1);
       return;
     }
     try {
@@ -38,6 +45,7 @@ export function createNavStackController({
       useHistory = false;
       fallbackStack = [entry];
       currentEntry = entry;
+      depth = 1;
     }
   }
 
@@ -45,6 +53,7 @@ export function createNavStackController({
     if (!useHistory) {
       fallbackStack.push(entry);
       currentEntry = entry;
+      depth = Math.max(1, fallbackStack.length - 1);
       return;
     }
     try {
@@ -54,13 +63,16 @@ export function createNavStackController({
       useHistory = false;
       fallbackStack.push(entry);
       currentEntry = entry;
+      depth = Math.max(1, fallbackStack.length - 1);
     }
   }
 
   function init(initialLevel = 'overview', initialPayload = null) {
     seq = 0;
+    depth = 1;
     lastGuardToastAt = 0;
     suppressNextPop = false;
+    pendingAfterPop = null;
     exitBypass = false;
 
     const guardEntry = makeEntry('guard', null);
@@ -87,12 +99,24 @@ export function createNavStackController({
         && currentEntry.payload?.id === payload?.id;
       if (sameOverlay) return currentEntry;
     }
+    if (useHistory && suppressNextPop) {
+      pendingAfterPop = { mode: 'push', entry };
+      currentEntry = entry;
+      depth += 1;
+      return entry;
+    }
     safePush(entry);
+    depth += 1;
     return entry;
   }
 
   function replaceCurrent(level, payload = null) {
     const entry = makeEntry(level, payload);
+    if (useHistory && suppressNextPop) {
+      pendingAfterPop = { mode: 'replace', entry };
+      currentEntry = entry;
+      return entry;
+    }
     if (useHistory) {
       safeReplace(entry);
     } else if (fallbackStack.length > 0) {
@@ -111,12 +135,49 @@ export function createNavStackController({
         return false;
       }
       suppressNextPop = true;
+      depth = Math.max(1, depth - 1);
       historyApi.back();
       return true;
     }
     if (fallbackStack.length <= 2) return false;
     fallbackStack.pop();
     currentEntry = fallbackStack[fallbackStack.length - 1] || null;
+    depth = Math.max(1, fallbackStack.length - 1);
+    return true;
+  }
+
+  function popToOverviewFromUi() {
+    if (useHistory) {
+      pendingAfterPop = null;
+      if (depth <= 1) {
+        if (currentEntry?.level !== 'overview') {
+          replaceCurrent('overview', null);
+        }
+        return false;
+      }
+      const steps = depth - 1;
+      depth = 1;
+      currentEntry = makeEntry('overview', null);
+      suppressNextPop = true;
+      if (steps > 1 && typeof historyApi.go === 'function') {
+        historyApi.go(-steps);
+      } else {
+        historyApi.back();
+      }
+      return true;
+    }
+    if (fallbackStack.length <= 2) {
+      if (fallbackStack.length === 2) {
+        fallbackStack[1] = makeEntry('overview', null);
+        currentEntry = fallbackStack[1];
+      }
+      depth = 1;
+      return false;
+    }
+    fallbackStack.length = 2;
+    fallbackStack[1] = makeEntry('overview', null);
+    currentEntry = fallbackStack[1];
+    depth = 1;
     return true;
   }
 
@@ -128,6 +189,7 @@ export function createNavStackController({
     if (fallbackStack.length <= 1) return false;
     const prev = fallbackStack.pop();
     const next = fallbackStack[fallbackStack.length - 1] || null;
+    depth = Math.max(1, fallbackStack.length - 1);
     handlePopState(next, prev);
     return true;
   }
@@ -141,7 +203,12 @@ export function createNavStackController({
     const prevEntry = explicitPrev || currentEntry;
     if (suppressNextPop) {
       suppressNextPop = false;
-      if (stateObj && stateObj.__wbNav) {
+      const pending = pendingAfterPop;
+      pendingAfterPop = null;
+      if (pending) {
+        if (pending.mode === 'replace') safeReplace(pending.entry);
+        else safePush(pending.entry);
+      } else if (stateObj && stateObj.__wbNav) {
         currentEntry = stateObj;
       }
       return { action: 'suppressed', prev: prevEntry, next: currentEntry };
@@ -154,6 +221,7 @@ export function createNavStackController({
     // Ignore forward navigation
     if (prevEntry && typeof prevEntry.seq === 'number' && stateObj.seq > prevEntry.seq) {
       currentEntry = stateObj;
+      depth += 1;
       return { action: 'forward', prev: prevEntry, next: stateObj };
     }
 
@@ -164,17 +232,20 @@ export function createNavStackController({
         lastGuardToastAt = 0;
         exitBypass = true;
         currentEntry = stateObj;
+        depth = 0;
         if (useHistory) historyApi.back();
         return { action: 'exit-allowed' };
       }
       lastGuardToastAt = t;
       const rePushed = makeEntry('overview', null);
       safePush(rePushed);
+      depth = 1;
       if (typeof onExitGuardToast === 'function') onExitGuardToast();
       return { action: 'exit-guarded' };
     }
 
     currentEntry = stateObj;
+    depth = stateObj.level === 'overview' ? 1 : Math.max(1, depth - 1);
     if (typeof onNavigate === 'function') {
       onNavigate({ prev: prevEntry, next: stateObj });
     }
@@ -194,6 +265,7 @@ export function createNavStackController({
     push,
     replaceCurrent,
     popFromUi,
+    popToOverviewFromUi,
     triggerBackAction,
     handlePopState,
     getCurrent,

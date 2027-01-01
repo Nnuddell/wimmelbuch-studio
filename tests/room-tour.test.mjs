@@ -53,7 +53,8 @@ test('room-tour variant & asset selection returns WebP stills only (no MP4s)', a
 
   assert.ok(ROOM_TOUR_DIRECT_SHELF_KEY && ROOM_TOUR_SIT_ANIM_KEY && ROOM_TOUR_PLAYED_SESSION_KEY && HUB3D_ENABLED_KEY);
   assert.ok(ROOM_DOOR_CROSSFADE_MS > 0);
-  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 7);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 8);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.includes('./assets/room-hub/trophies-s1.glb'), true);
 
   const files = await fs.readdir(path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour'));
   assert.equal(files.some((f) => f.toLowerCase().endsWith('.mp4')), false, `Unexpected MP4 files left behind: ${files.join(', ')}`);
@@ -124,6 +125,11 @@ test('isHub3dCachedOffline verifies all 7 versioned room-hub assets in Cache API
   };
   assert.equal(await isHub3dCachedOffline({ cachesApi: throwingCache, mediaVersions, baseHref }), false);
   assert.equal(await isHub3dCachedOffline({ cachesApi: null, mediaVersions, baseHref }), false);
+});
+
+test('03-room-tour.css overrides .hidden with !important during room-door-boot', async () => {
+  const css = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'styles', '03-room-tour.css'), 'utf8');
+  assert.match(css, /html\.room-door-boot\s+#room-door-screen\.hidden\s*\{[^}]*display:\s*flex\s*!important/);
 });
 
 test('createRoomDoorController handles showDoor, waiting state queue, crossfadeOut, and hideImmediate', async () => {

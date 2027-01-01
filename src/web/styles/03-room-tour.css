@@ -15,7 +15,7 @@ html.hub3d-direct-boot #view-overview .library-room-stage {
 }
 
 html.room-door-boot #room-door-screen.hidden {
-  display: flex;
+  display: flex !important;
 }
 
 .room-door-screen {

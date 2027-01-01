@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripChannelOnlyHtml } from '../src/scripts/build-pages.mjs';
+import { stripChannelOnlyHtml, bundleCssImports } from '../src/scripts/build-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -24,6 +24,11 @@ test('stripChannelOnlyHtml keeps Hub3D core & player settings on prod and remove
     'qa-toolbar',
     'qa-pin-modal',
     'qa-report-modal',
+    'btn-loot-inventory',
+    'loot-inventory-modal',
+    'search-viewer-3d',
+    'viewer-3d-zones',
+    'Staffel 2',
     'room-tour-video',
     'view-editor',
     'nav-editor',
@@ -70,7 +75,11 @@ test('stripChannelOnlyHtml keeps DEV/QA tools & hub3d-perf on dev and removes St
     'btn-toggle-solutions',
     'qa-toolbar',
     'qa-pin-modal',
-    'qa-report-modal'
+    'qa-report-modal',
+    'btn-loot-inventory',
+    'loot-inventory-modal',
+    'search-viewer-3d',
+    'viewer-3d-zones'
   ]) {
     assert.equal(dev.includes(required), true, `dev HTML must keep "${required}"`);
   }
@@ -108,4 +117,13 @@ test('app.js dynamically imports qa-mode.js and apartment-3d.js so 2D fallback n
     assert.doesNotMatch(appCode, re, `app.js must not statically import ${modName}`);
   }
   assert.match(appCode, /import\(['"]\.\/apartment-3d\.js['"]\)/);
+});
+
+test('bundleCssImports excludes 09-editor-qa.css cleanly in prod while keeping Hub3D styles', async () => {
+  const prodCss = await bundleCssImports(path.join(PROJECT_ROOT, 'src', 'web', 'styles.css'), {
+    exclude: ['./styles/09-editor-qa.css']
+  });
+  assert.equal(prodCss.includes('.hub3d-stage'), true);
+  assert.equal(prodCss.includes('.editor-layout'), false);
+  assert.equal(prodCss.includes('.qa-toolbar'), false);
 });

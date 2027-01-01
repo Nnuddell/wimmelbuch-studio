@@ -19,6 +19,7 @@ import { createOverlayManager } from './overlay-manager.js';
 import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
 import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
+import { getAppStorage, getAppSessionStorage } from './storage.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
@@ -58,7 +59,7 @@ function buildHub3dSnapshot() {
   for (const b of shelfBooks) {
     if (!b?.id) continue;
     try {
-      bossBestTimeByBook[b.id] = Number(localStorage.getItem(getBossStorageKey(BOSS_BEST_TIME_PREFIX, b.id)) || 0);
+      bossBestTimeByBook[b.id] = Number(getAppStorage().getItem(getBossStorageKey(BOSS_BEST_TIME_PREFIX, b.id)) || 0);
     } catch {
       bossBestTimeByBook[b.id] = 0;
     }
@@ -141,14 +142,15 @@ function resumeHub3dFromSearch({ keepBookOpen = false } = {}) {
   syncHub3dBodyClasses();
 }
 
-async function openBossCertificateOverlay() {
+async function openBossCertificateOverlay({ replaceNav = false } = {}) {
   const bossBook = (state.books || []).find((b) => b.hasBoss) || (state.bossScene ? { id: state.bookId } : null);
   if (!bossBook) return;
   if (bossBook.id !== state.bookId) await loadBook(bossBook.id);
   const mod = await loadBossModule();
   const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
   const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-  state.nav?.push('overlay', { id: 'boss-victory' });
+  if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-victory' });
+  else state.nav?.push('overlay', { id: 'boss-victory' });
   state.bossVictoryHandle = mod.showBossVictoryOverlay({
     elapsedMs: bestMs || 0,
     bestMs: bestMs || 0,
@@ -157,19 +159,17 @@ async function openBossCertificateOverlay() {
     soundEnabled: state.soundEnabled,
     onReplayFight: () => {
       state.bossVictoryHandle = null;
-      state.nav?.popFromUi();
       enterSearchFullscreen();
-      startBossBattle();
+      startBossBattle({ replaceNav: true });
     },
     onReplayIntro: () => {
       state.bossVictoryHandle = null;
-      state.nav?.popFromUi();
-      triggerBossIntro();
+      triggerBossIntro({ replaceNav: true });
     },
     onBackOverview: () => {
       state.bossVictoryHandle = null;
-      state.nav?.popFromUi();
-      switchView('overview', { keepBookOpen: false });
+      state.nav?.popToOverviewFromUi?.();
+      switchView('overview', { fromHistory: true, keepBookOpen: false });
     }
   });
 }
@@ -178,7 +178,7 @@ function setHub3dUserPreference(enabled) {
   state.hub3dPrefRaw = enabled ? '1' : '0';
   state.hub3dUserEnabled = Boolean(enabled);
   try {
-    localStorage.setItem(HUB3D_ENABLED_KEY, state.hub3dPrefRaw);
+    getAppStorage().setItem(HUB3D_ENABLED_KEY, state.hub3dPrefRaw);
   } catch {
     // Storage optional
   }
@@ -187,7 +187,7 @@ function setHub3dUserPreference(enabled) {
 async function evaluateHub3dStartupMode({ isStudio = false } = {}) {
   let prefRaw = null;
   try {
-    prefRaw = localStorage.getItem(HUB3D_ENABLED_KEY);
+    prefRaw = getAppStorage().getItem(HUB3D_ENABLED_KEY);
   } catch {
     prefRaw = null;
   }
@@ -246,8 +246,8 @@ async function handleDevVersionTap() {
     state.qaUnlocked = true;
     state.qaEnabled = true;
     try {
-      localStorage.setItem(mod.QA_UNLOCKED_KEY, '1');
-      localStorage.setItem(mod.QA_ENABLED_KEY, '1');
+      getAppStorage().setItem(mod.QA_UNLOCKED_KEY, '1');
+      getAppStorage().setItem(mod.QA_ENABLED_KEY, '1');
     } catch {
       // Storage optional
     }
@@ -381,7 +381,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         const loadPromise = b.id !== state.bookId
           ? (() => {
               try {
-                localStorage.setItem(LAST_BOOK_KEY, b.id);
+                getAppStorage().setItem(LAST_BOOK_KEY, b.id);
               } catch {
                 // Storage optional
               }
@@ -424,7 +424,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         updateSoundUi();
         showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
       },
-      onShowBossCert: () => openBossCertificateOverlay(),
+      onShowBossCert: (opts) => openBossCertificateOverlay(opts),
       optionsActions: {
         onToggleFullscreen: () => {
           fullscreen.toggleAppFullscreen();
@@ -435,7 +435,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         onToggleDirectShelf: () => {
           state.directToShelf = !state.directToShelf;
           try {
-            localStorage.setItem('wimmelbuch_room_direct_shelf_v1', state.directToShelf ? '1' : '0');
+            getAppStorage().setItem('wimmelbuch_room_direct_shelf_v1', state.directToShelf ? '1' : '0');
           } catch {
             // Storage optional
           }
@@ -446,7 +446,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         onToggleSitAnim: () => {
           state.sitAnimEnabled = !state.sitAnimEnabled;
           try {
-            localStorage.setItem('wimmelbuch_room_sit_anim_v1', state.sitAnimEnabled ? '1' : '0');
+            getAppStorage().setItem('wimmelbuch_room_sit_anim_v1', state.sitAnimEnabled ? '1' : '0');
           } catch {
             // Storage optional
           }
@@ -473,7 +473,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
           if (!isQaAllowed()) return;
           state.freeplayAll = !state.freeplayAll;
           try {
-            localStorage.setItem('wimmelbuch_freeplay_all_v1', state.freeplayAll ? '1' : '0');
+            getAppStorage().setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
           } catch {
             // Storage optional
           }
@@ -489,7 +489,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
           state.qaEnabled = !state.qaEnabled;
           if (!state.qaEnabled) state.qaPinMode = false;
           try {
-            localStorage.setItem(qa.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
+            getAppStorage().setItem(qa.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
           } catch {
             // Storage optional
           }
@@ -579,6 +579,7 @@ async function ensureQaModule() {
 }
 import {
   UNLOCKED_BOOKS_KEY,
+  FREEPLAY_ALL_KEY,
   LAST_BOOK_KEY,
   INTRO_SEEN_KEY,
   TUTORIAL_COACH_DONE_KEY,
@@ -846,7 +847,7 @@ function getResumeTargetScene() {
   const anyFound = scenes.some((s) => (state.foundByScene[s.id] || []).length > 0);
   const lastId = (() => {
     try {
-      return localStorage.getItem(lastSceneStorageKey(state.bookId)) || '';
+      return getAppStorage().getItem(lastSceneStorageKey(state.bookId)) || '';
     } catch {
       return '';
     }
@@ -889,11 +890,11 @@ function loadQaState() {
   }
   const hasFlag = qaMod.parseQaQueryFlag(window.location.search);
   try {
-    state.qaUnlocked = localStorage.getItem(qaMod.QA_UNLOCKED_KEY) === '1' || hasFlag;
-    state.qaEnabled = hasFlag || (state.qaUnlocked && localStorage.getItem(qaMod.QA_ENABLED_KEY) === '1');
+    state.qaUnlocked = getAppStorage().getItem(qaMod.QA_UNLOCKED_KEY) === '1' || hasFlag;
+    state.qaEnabled = hasFlag || (state.qaUnlocked && getAppStorage().getItem(qaMod.QA_ENABLED_KEY) === '1');
     if (hasFlag) {
-      localStorage.setItem(qaMod.QA_UNLOCKED_KEY, '1');
-      localStorage.setItem(qaMod.QA_ENABLED_KEY, '1');
+      getAppStorage().setItem(qaMod.QA_UNLOCKED_KEY, '1');
+      getAppStorage().setItem(qaMod.QA_ENABLED_KEY, '1');
     }
   } catch {
     state.qaUnlocked = hasFlag;
@@ -1286,7 +1287,7 @@ function mediaAssetUrl(rel, fallbackVersion = '') {
 
 function readJsonStorage(key, fallback) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = getAppStorage().getItem(key);
     return raw ? JSON.parse(raw) : fallback;
   } catch {
     return fallback;
@@ -1295,7 +1296,7 @@ function readJsonStorage(key, fallback) {
 
 function writeJsonStorage(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    getAppStorage().setItem(key, JSON.stringify(value));
   } catch {
     // Storage voll/gesperrt ignorieren
   }
@@ -1432,7 +1433,7 @@ async function handleBossTargetHit(target) {
 
 function loadSeenIntros() {
   try {
-    const raw = localStorage.getItem(SEEN_INTROS_STORAGE_KEY);
+    const raw = getAppStorage().getItem(SEEN_INTROS_STORAGE_KEY);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     return new Set(Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []);
@@ -1443,7 +1444,7 @@ function loadSeenIntros() {
 
 function saveSeenIntros() {
   try {
-    localStorage.setItem(SEEN_INTROS_STORAGE_KEY, JSON.stringify([...state.seenIntros]));
+    getAppStorage().setItem(SEEN_INTROS_STORAGE_KEY, JSON.stringify([...state.seenIntros]));
   } catch {
     // Storage optional
   }
@@ -1553,7 +1554,7 @@ function collectBossVictoryByBook() {
   for (const b of state.books || []) {
     if (!b?.id) continue;
     try {
-      victories[b.id] = localStorage.getItem(getBossStorageKey(BOSS_VICTORY_PREFIX, b.id)) === '1';
+      victories[b.id] = getAppStorage().getItem(getBossStorageKey(BOSS_VICTORY_PREFIX, b.id)) === '1';
     } catch {
       victories[b.id] = false;
     }
@@ -1703,7 +1704,7 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '', fromSetting
     : [1, 2, 3, 4].map((n) => `./assets/intro/panel-${n}.webp`);
   const markSeen = () => {
     try {
-      localStorage.setItem(INTRO_SEEN_KEY, '1');
+      getAppStorage().setItem(INTRO_SEEN_KEY, '1');
     } catch {
       // Storage optional
     }
@@ -1725,7 +1726,7 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '', fromSetting
     readerEl?.classList.add('hidden');
     readerEl?.classList.remove('is-direct-open', 'is-closing');
     if (!fromHistory) {
-      state.nav?.replaceCurrent('overview', null);
+      state.nav?.popToOverviewFromUi?.();
     }
     switchView('overview', { fromHistory: true, keepBookOpen: false });
     if (hub3dHandle && !hub3dPausedForSearch) {
@@ -1812,7 +1813,7 @@ function ensureTutorialCoach(scene, { force = false } = {}) {
   }
   const doneBefore = (() => {
     try {
-      return localStorage.getItem(TUTORIAL_COACH_DONE_KEY) === '1';
+      return getAppStorage().getItem(TUTORIAL_COACH_DONE_KEY) === '1';
     } catch {
       return false;
     }
@@ -1825,7 +1826,7 @@ function ensureTutorialCoach(scene, { force = false } = {}) {
   }
   const markCoachDone = () => {
     try {
-      localStorage.setItem(TUTORIAL_COACH_DONE_KEY, '1');
+      getAppStorage().setItem(TUTORIAL_COACH_DONE_KEY, '1');
     } catch {
       // Storage optional
     }
@@ -1883,7 +1884,11 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
       readerEl?.classList.remove('hidden', 'is-closing');
     }
     if (!fromHistory && prevView === 'search') {
-      state.nav?.replaceCurrent(state.bookReaderOpen ? 'book-open' : 'overview', state.bookReaderOpen ? { bookId: state.bookId } : null);
+      if (state.bookReaderOpen) {
+        state.nav?.replaceCurrent('book-open', { bookId: state.bookId });
+      } else {
+        state.nav?.popToOverviewFromUi?.();
+      }
     }
     renderOverview();
   } else if (viewName === 'search') {
@@ -2099,7 +2104,7 @@ function updateRoomTourSettingsUi() {
 
 function markRoomTourPlayedThisSession() {
   try {
-    sessionStorage.setItem(ROOM_TOUR_PLAYED_SESSION_KEY, '1');
+    getAppSessionStorage().setItem(ROOM_TOUR_PLAYED_SESSION_KEY, '1');
   } catch {
     // sessionStorage optional
   }
@@ -2107,7 +2112,7 @@ function markRoomTourPlayedThisSession() {
 
 function hasPlayedRoomTourThisSession() {
   try {
-    return sessionStorage.getItem(ROOM_TOUR_PLAYED_SESSION_KEY) === '1';
+    return getAppSessionStorage().getItem(ROOM_TOUR_PLAYED_SESSION_KEY) === '1';
   } catch {
     return false;
   }
@@ -2323,10 +2328,11 @@ function renderCurrentBookReader() {
       startBossBattle();
     },
     onReplayBossIntro: () => triggerBossIntro(),
-    onShowBossCert: async () => {
+    onShowBossCert: async ({ replaceNav = false } = {}) => {
       const mod = await loadBossModule();
       const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-      state.nav?.push('overlay', { id: 'boss-victory' });
+      if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-victory' });
+      else state.nav?.push('overlay', { id: 'boss-victory' });
       state.bossVictoryHandle = mod.showBossVictoryOverlay({
         elapsedMs: bestMs || 0,
         bestMs: bestMs || 0,
@@ -2335,19 +2341,17 @@ function renderCurrentBookReader() {
         soundEnabled: state.soundEnabled,
         onReplayFight: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
           enterSearchFullscreen();
-          startBossBattle();
+          startBossBattle({ replaceNav: true });
         },
         onReplayIntro: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
-          triggerBossIntro();
+          triggerBossIntro({ replaceNav: true });
         },
         onBackOverview: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
-          switchView('overview', { keepBookOpen: false });
+          state.nav?.popToOverviewFromUi?.();
+          switchView('overview', { fromHistory: true, keepBookOpen: false });
         }
       });
     }
@@ -2402,6 +2406,8 @@ function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null, 
 
 function closeBookReader({ fromHistory = false, instant = false } = {}) {
   const stageEl = document.getElementById('book-reader-stage');
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
   if (instant || fromHistory) {
     if (!state.bookReaderOpen && !state.bookReaderClosing) return;
     const wasOpen = state.bookReaderOpen;
@@ -2412,6 +2418,16 @@ function closeBookReader({ fromHistory = false, instant = false } = {}) {
     syncHub3dBodyClasses();
     const prevTrigger = state.bookReaderTriggerEl;
     state.bookReaderTriggerEl = null;
+    if (!instant && hub3dHandle && !hub3dPausedForSearch) {
+      hub3dHandle.goToStation('shelf', {
+        immediate: !state.sitAnimEnabled || reducedMotion,
+        onArrive: () => {
+          syncHub3dState();
+          if (state.freshUnlockBookId) hub3dHandle?.triggerBookUnlockFx?.(state.freshUnlockBookId);
+        }
+      });
+      syncHub3dState();
+    }
     restoreBookReaderTriggerFocus(prevTrigger);
     if (!fromHistory && wasOpen) {
       state.nav?.popFromUi();
@@ -2425,8 +2441,6 @@ function closeBookReader({ fromHistory = false, instant = false } = {}) {
   const prevTrigger = state.bookReaderTriggerEl;
   state.bookReaderTriggerEl = null;
   state.nav?.popFromUi();
-
-  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
   // Im 3D-Wohnzimmer-Hub fährt die Kamera live zurück ans 3D-Regal
   if (hub3dHandle && !hub3dPausedForSearch) {
@@ -2540,7 +2554,7 @@ function renderBooksShelf() {
       const loadPromise = b.id !== state.bookId
         ? (() => {
             try {
-              localStorage.setItem(LAST_BOOK_KEY, b.id);
+              getAppStorage().setItem(LAST_BOOK_KEY, b.id);
             } catch {
               // Storage optional
             }
@@ -2650,7 +2664,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
   const scene = scenes[state.currentSceneIdx];
 
   try {
-    localStorage.setItem(lastSceneStorageKey(state.bookId), scene.id);
+    getAppStorage().setItem(lastSceneStorageKey(state.bookId), scene.id);
   } catch {
     // Storage optional
   }
@@ -3032,7 +3046,7 @@ function handleTargetHit(target) {
     const nextBookId = newlyUnlockedIds[0];
     const introSeen = (() => {
       try {
-        return localStorage.getItem(INTRO_SEEN_KEY) === '1';
+        return getAppStorage().getItem(INTRO_SEEN_KEY) === '1';
       } catch {
         return false;
       }
@@ -3413,7 +3427,7 @@ async function init() {
     } else {
       state.staticMode = true;
       const migRes = runTrilogyFreshStartMigration(
-        typeof localStorage !== 'undefined' ? localStorage : null,
+        getAppStorage(),
         { search: window.location.search, studioMode: false }
       );
       if (migRes.migrated && migRes.autoBackupSaved) {
@@ -3461,7 +3475,7 @@ async function init() {
           const flags = parseProgressionQueryFlags(window.location.search);
           const lastBookId = (() => {
             try {
-              return localStorage.getItem(LAST_BOOK_KEY) || '';
+              return getAppStorage().getItem(LAST_BOOK_KEY) || '';
             } catch {
               return '';
             }
@@ -3639,7 +3653,7 @@ async function init() {
     closeBookUnlockModal();
     if (targetId) {
       try {
-        localStorage.setItem(LAST_BOOK_KEY, targetId);
+        getAppStorage().setItem(LAST_BOOK_KEY, targetId);
       } catch {
         // Storage optional
       }
@@ -3778,7 +3792,7 @@ async function init() {
     state.qaEnabled = !state.qaEnabled;
     if (!state.qaEnabled) state.qaPinMode = false;
     try {
-      localStorage.setItem(mod.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
+      getAppStorage().setItem(mod.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
     } catch {
       // Storage optional
     }

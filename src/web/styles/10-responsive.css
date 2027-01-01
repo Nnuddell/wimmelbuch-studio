@@ -265,19 +265,6 @@
     height: 32px;
   }
 
-  .editor-layout {
-    flex-direction: column;
-    height: auto;
-    min-height: calc(100vh - var(--topbar-h));
-  }
-
-  .editor-panel {
-    width: 100%;
-    max-height: 46vh;
-    border-right: none;
-    border-bottom: 1.5px solid var(--border);
-  }
-
   .editor-canvas-col {
     height: 58vh;
   }

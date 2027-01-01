@@ -19,6 +19,7 @@ import {
   updateBestTime
 } from './boss-logic.js';
 import { withAssetVersion } from './updates.js';
+import { getAppStorage } from './storage.js';
 
 export function createBossController({
   state,
@@ -46,7 +47,7 @@ export function createBossController({
 }) {
   function readBossStorage(prefix) {
     try {
-      return localStorage.getItem(getBossStorageKey(prefix, state.bookId));
+      return getAppStorage().getItem(getBossStorageKey(prefix, state.bookId));
     } catch {
       return null;
     }
@@ -54,7 +55,7 @@ export function createBossController({
 
   function writeBossStorage(prefix, value) {
     try {
-      localStorage.setItem(getBossStorageKey(prefix, state.bookId), String(value));
+      getAppStorage().setItem(getBossStorageKey(prefix, state.bookId), String(value));
     } catch {
       // Storage optional
     }
@@ -129,7 +130,7 @@ export function createBossController({
     }
   }
 
-  async function triggerBossIntro() {
+  async function triggerBossIntro({ replaceNav = false } = {}) {
     if (!state.bossScene) return;
     stopTimer();
     const mod = await loadBossModule();
@@ -140,7 +141,8 @@ export function createBossController({
       .filter(Boolean);
     const bossRevealImgUrl = state.bossScene.revealImage ? assetUrl(state.bossScene.revealImage) : '';
     const bossArenaThumbUrl = state.bossScene.thumb ? assetUrl(state.bossScene.thumb) : '';
-    state.nav?.push('overlay', { id: 'boss-intro' });
+    if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-intro' });
+    else state.nav?.push('overlay', { id: 'boss-intro' });
     state.bossIntroHandle = mod.runBlackHoleIntro({
       sourceCanvas: state.viewer?.getCanvasElement?.() || null,
       thermosImgUrl,
@@ -153,9 +155,8 @@ export function createBossController({
       soundEnabled: state.soundEnabled,
       onStartBoss: () => {
         state.bossIntroHandle = null;
-        state.nav?.popFromUi();
         enterSearchFullscreen();
-        startBossBattle();
+        startBossBattle({ replaceNav: true });
       },
       onClose: () => {
         state.bossIntroHandle = null;
@@ -237,7 +238,7 @@ export function createBossController({
     renderTargetChecklist(pseudoScene, destroyedSet);
   }
 
-  async function startBossBattle() {
+  async function startBossBattle({ replaceNav = false } = {}) {
     if (!state.bossScene) return;
     const mod = await loadBossModule();
     stopTimer();
@@ -249,7 +250,8 @@ export function createBossController({
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-search')?.classList.add('active');
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === 'search'));
-    state.nav?.push('search', { mode: 'boss' });
+    if (replaceNav) state.nav?.replaceCurrent('search', { mode: 'boss' });
+    else state.nav?.push('search', { mode: 'boss' });
     if (isCompactViewport()) setSidebarCollapsed(true, { fromHistory: true });
     else setSidebarCollapsed(false, { fromHistory: true });
 
@@ -328,6 +330,8 @@ export function createBossController({
       showToast('Boss-Arena konnte nicht geladen werden.', 'error');
     }
 
+    if (!state.inBossMode || !state.bossBattle) return;
+
     state.bossTimerInterval = window.setInterval(() => {
       if (!state.inBossMode || !state.bossBattle) return;
       const timerEl = document.getElementById('boss-hud-timer');
@@ -382,19 +386,17 @@ export function createBossController({
         soundEnabled: state.soundEnabled,
         onReplayFight: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
           enterSearchFullscreen();
-          startBossBattle();
+          startBossBattle({ replaceNav: true });
         },
         onReplayIntro: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
-          triggerBossIntro();
+          triggerBossIntro({ replaceNav: true });
         },
         onBackOverview: () => {
           state.bossVictoryHandle = null;
-          state.nav?.popFromUi();
-          switchView('overview');
+          state.nav?.popToOverviewFromUi?.();
+          switchView('overview', { fromHistory: true, keepBookOpen: false });
           if (unlockAfterCertId) {
             window.setTimeout(() => openBookUnlockModal(unlockAfterCertId), 220);
           }

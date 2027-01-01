@@ -5,6 +5,7 @@
 
 import { escapeHtml } from './utils/html.js';
 import { setSoundEnabled } from './audio.js';
+import { getAppStorage } from './storage.js';
 import {
   NOTIFY_OPTIN_KEY,
   SEEN_SNAPSHOT_KEY,
@@ -107,7 +108,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
   function isNotifyOptedIn() {
     try {
       return (
-        localStorage.getItem(NOTIFY_OPTIN_KEY) === '1' &&
+        getAppStorage().getItem(NOTIFY_OPTIN_KEY) === '1' &&
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted'
       );
@@ -150,7 +151,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
   async function toggleNotifications() {
     if (isNotifyOptedIn()) {
       try {
-        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+        getAppStorage().setItem(NOTIFY_OPTIN_KEY, '0');
       } catch {
         // Storage optional
       }
@@ -179,7 +180,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
 
     if (permission !== 'granted') {
       try {
-        localStorage.setItem(NOTIFY_OPTIN_KEY, '0');
+        getAppStorage().setItem(NOTIFY_OPTIN_KEY, '0');
       } catch {
         // Storage optional
       }
@@ -189,7 +190,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
     }
 
     try {
-      localStorage.setItem(NOTIFY_OPTIN_KEY, '1');
+      getAppStorage().setItem(NOTIFY_OPTIN_KEY, '1');
     } catch {
       // Storage optional
     }
@@ -225,16 +226,41 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
     lastHiddenNotifiedVersion = remote.version;
     try {
       const msg = buildUpdateBannerText(remote, getCurrentSnapshot());
-      await swRegistration.showNotification('Wimmelbuch Studio · Update', {
+      const title = isDevChannel ? 'Herr Niemand DEV · Update' : 'Wimmelbuch Studio · Update';
+      const tag = isDevChannel ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
+      await swRegistration.showNotification(title, {
         body: msg,
         icon: './icons/icon-192.png',
         badge: './icons/icon-192.png',
-        tag: 'wimmelbuch-update',
+        tag,
         data: { url: './', version: remote.version }
       });
     } catch {
       // Optional
     }
+  }
+
+  function waitForWorkerInstalled(worker, timeoutMs = 4000) {
+    if (!worker || worker.state === 'installed' || worker.state === 'activated') {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        worker.removeEventListener?.('statechange', onState);
+        resolve();
+      };
+      const onState = () => {
+        if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
+          finish();
+        }
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      worker.addEventListener?.('statechange', onState);
+    });
   }
 
   async function applyAppUpdate({ forceClear = false } = {}) {
@@ -249,22 +275,43 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
       return;
     }
 
-    showToast('App wird aktualisiert…', 'info');
+    showToast(forceClear ? 'Cache wird geleert & App neu geladen…' : 'App wird aktualisiert…', 'info');
     try {
-      if (swRegistration?.waiting) {
-        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      }
-      if (forceClear && 'caches' in window) {
-        const keys = await caches.keys();
-        const channelKeys = keys.filter((k) =>
-          isDevChannel
-            ? k.startsWith('wimmelbuch-pwa-dev-') || k.startsWith('wimmelbuch-media-dev-')
-            : (k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')) ||
-              (k.startsWith('wimmelbuch-media-') && !k.startsWith('wimmelbuch-media-dev-'))
-        );
-        await Promise.all(channelKeys.map((k) => caches.delete(k)));
-      }
       await swRegistration?.update().catch(() => {});
+      if (forceClear) {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          const channelKeys = keys.filter((k) =>
+            isDevChannel
+              ? k.startsWith('wimmelbuch-pwa-dev-') || k.startsWith('wimmelbuch-media-dev-')
+              : (k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-')) ||
+                (k.startsWith('wimmelbuch-media-') && !k.startsWith('wimmelbuch-media-dev-'))
+          );
+          await Promise.all(channelKeys.map((k) => caches.delete(k)));
+        }
+        await swRegistration?.unregister?.().catch(() => {});
+        window.location.reload();
+        return;
+      }
+
+      if (swRegistration?.installing) {
+        await waitForWorkerInstalled(swRegistration.installing, 4000);
+      }
+      if (swRegistration?.waiting) {
+        let reloaded = false;
+        const doReload = () => {
+          if (reloaded) return;
+          reloaded = true;
+          clearTimeout(fallbackTimer);
+          navigator.serviceWorker?.removeEventListener?.('controllerchange', onControllerChange);
+          window.location.reload();
+        };
+        const onControllerChange = () => doReload();
+        const fallbackTimer = setTimeout(doReload, 2500);
+        navigator.serviceWorker?.addEventListener?.('controllerchange', onControllerChange);
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        return;
+      }
     } catch {
       // Reload holt aktuelle App-Shell über Network-First nach
     }
@@ -297,14 +344,14 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
 
       if (versionChanged || hasWaitingWorker) {
         if (manual) {
-          await applyAppUpdate({ forceClear: true });
+          await applyAppUpdate({ forceClear: false });
         } else {
           showUpdateBanner(remote);
           await maybeNotifyHiddenUpdate(remote);
         }
       } else if (manual) {
         showToast('App ist bereits auf dem neuesten Stand.', 'success', null, {
-          label: 'Trotzdem neu laden',
+          label: 'Cache leeren & neu laden',
           onClick: () => applyAppUpdate({ forceClear: true })
         });
       }
@@ -316,7 +363,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
 
   notifyBtn?.addEventListener('click', () => toggleNotifications());
   checkBtn?.addEventListener('click', () => checkForAppUpdate({ manual: true }));
-  applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: true }));
+  applyBtn?.addEventListener('click', () => applyAppUpdate({ forceClear: false }));
   dismissBtn?.addEventListener('click', () => {
     dismissedVersion = banner?.dataset?.remoteVersion || dismissedVersion;
     banner?.classList.add('hidden');
@@ -452,11 +499,12 @@ export function createSettingsBackupController({
   }
 
   function readRoomTourSettings() {
+    const store = getAppStorage();
     try {
-      state.directToShelf = localStorage.getItem(ROOM_TOUR_DIRECT_SHELF_KEY) === '1';
-      const rawSit = localStorage.getItem(ROOM_TOUR_SIT_ANIM_KEY);
+      state.directToShelf = store.getItem(ROOM_TOUR_DIRECT_SHELF_KEY) === '1';
+      const rawSit = store.getItem(ROOM_TOUR_SIT_ANIM_KEY);
       state.sitAnimEnabled = rawSit === null ? true : rawSit !== '0';
-      state.hub3dPrefRaw = localStorage.getItem(HUB3D_ENABLED_KEY);
+      state.hub3dPrefRaw = store.getItem(HUB3D_ENABLED_KEY);
       state.hub3dUserEnabled = state.hub3dPrefRaw !== '0';
     } catch {
       state.directToShelf = false;
@@ -490,7 +538,7 @@ export function createSettingsBackupController({
   function readFreeplayAll() {
     if (!isQaAllowed()) return false;
     try {
-      return localStorage.getItem(FREEPLAY_ALL_KEY) === '1';
+      return getAppStorage().getItem(FREEPLAY_ALL_KEY) === '1';
     } catch {
       return false;
     }
@@ -514,7 +562,7 @@ export function createSettingsBackupController({
     if (!section) return;
     let code = '';
     try {
-      code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+      code = getAppStorage().getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
     } catch {
       code = '';
     }
@@ -526,14 +574,11 @@ export function createSettingsBackupController({
     const exportTa = document.getElementById('backup-export-text');
     const importTa = document.getElementById('backup-import-text');
     if (!modal) return;
-    const storageObj = {};
+    let storageObj = {};
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k) storageObj[k] = localStorage.getItem(k);
-      }
+      storageObj = getAppStorage().snapshot();
     } catch {
-      // Storage optional
+      storageObj = {};
     }
     if (exportTa) exportTa.value = encodeProgressBackup(storageObj);
     if (importTa) importTa.value = '';
@@ -585,7 +630,7 @@ export function createSettingsBackupController({
       return false;
     }
     try {
-      applyProgressBackupToStorage(localStorage, res.entries, {
+      applyProgressBackupToStorage(getAppStorage(), res.entries, {
         replaceExisting: replaceBackupOnImport
       });
     } catch {
@@ -625,6 +670,16 @@ export function createSettingsBackupController({
         <span class="whats-new-arrow" aria-hidden="true">→</span>
       `;
       btn.addEventListener('click', async () => {
+        const unlock = item.bookId ? state.bookUnlockMap?.[item.bookId] : null;
+        if (unlock && unlock.unlocked === false) {
+          showToast(
+            unlock.requiresBoss
+              ? `🔒 Besiege erst den geheimen Endboss in „${unlock.requiresBookTitle}“, um dieses Buch freizuschalten.`
+              : `🔒 Erst „${unlock.requiresBookTitle || 'den Vorgänger'}“ zu 100 % abschließen, um dieses Buch freizuschalten.`,
+            'info'
+          );
+          return;
+        }
         enterSearchFullscreen();
         if (item.bookId && item.bookId !== state.bookId) {
           await loadBook(item.bookId);
@@ -812,7 +867,7 @@ export function createSettingsBackupController({
     document.getElementById('btn-toggle-direct-shelf')?.addEventListener('click', () => {
       state.directToShelf = !state.directToShelf;
       try {
-        localStorage.setItem(ROOM_TOUR_DIRECT_SHELF_KEY, state.directToShelf ? '1' : '0');
+        getAppStorage().setItem(ROOM_TOUR_DIRECT_SHELF_KEY, state.directToShelf ? '1' : '0');
       } catch {
         // Storage optional
       }
@@ -828,7 +883,7 @@ export function createSettingsBackupController({
     document.getElementById('btn-toggle-sit-anim')?.addEventListener('click', () => {
       state.sitAnimEnabled = !state.sitAnimEnabled;
       try {
-        localStorage.setItem(ROOM_TOUR_SIT_ANIM_KEY, state.sitAnimEnabled ? '1' : '0');
+        getAppStorage().setItem(ROOM_TOUR_SIT_ANIM_KEY, state.sitAnimEnabled ? '1' : '0');
       } catch {
         // Storage optional
       }
@@ -845,7 +900,7 @@ export function createSettingsBackupController({
       if (!isQaAllowed()) return;
       state.freeplayAll = !state.freeplayAll;
       try {
-        localStorage.setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
+        getAppStorage().setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
       } catch {
         // Storage optional
       }
@@ -889,7 +944,7 @@ export function createSettingsBackupController({
     document.getElementById('btn-backup-restore-auto')?.addEventListener('click', () => {
       let code = '';
       try {
-        code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+        code = getAppStorage().getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
       } catch {
         code = '';
       }
@@ -902,7 +957,7 @@ export function createSettingsBackupController({
     document.getElementById('btn-backup-copy-auto')?.addEventListener('click', async () => {
       let code = '';
       try {
-        code = localStorage.getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
+        code = getAppStorage().getItem(PRE_V3_AUTO_BACKUP_KEY) || '';
       } catch {
         code = '';
       }

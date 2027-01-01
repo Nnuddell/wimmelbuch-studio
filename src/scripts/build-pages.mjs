@@ -81,6 +81,41 @@ async function writePwaIcon(iconSrc, destPath, size, isDev) {
   await base.composite([{ input: svgOverlay, top: 0, left: 0 }]).png().toFile(destPath);
 }
 
+async function writeMaskablePwaIcon(iconSrc, destPath, size, isDev) {
+  const innerSize = Math.round(size * 0.78);
+  const innerBuf = await sharp(iconSrc)
+    .resize(innerSize, innerSize, { fit: 'cover' })
+    .png()
+    .toBuffer();
+  const composites = [{ input: innerBuf, gravity: 'center' }];
+  if (isDev) {
+    const badgeW = Math.round(size * 0.44);
+    const badgeH = Math.round(size * 0.15);
+    const fontSize = Math.round(size * 0.1);
+    const radius = Math.round(size * 0.04);
+    const x = Math.round((size - badgeW) / 2);
+    const y = Math.round(size * 0.66);
+    const svgOverlay = Buffer.from(
+      `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">` +
+        `<rect x="${x}" y="${y}" width="${badgeW}" height="${badgeH}" rx="${radius}" fill="#d97706" stroke="#ffffff" stroke-width="${Math.max(2, Math.round(size * 0.014))}"/>` +
+        `<text x="${x + badgeW / 2}" y="${y + badgeH / 2 + fontSize * 0.35}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="${fontSize}" fill="#ffffff" letter-spacing="1">DEV</text>` +
+      `</svg>`
+    );
+    composites.push({ input: svgOverlay, top: 0, left: 0 });
+  }
+  await sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 1 }
+    }
+  })
+    .composite(composites)
+    .png()
+    .toFile(destPath);
+}
+
 async function exists(p) {
   try {
     await fs.access(p);
@@ -317,7 +352,9 @@ async function buildPages() {
     } else if (entry.name === 'index.html') {
       rawIndexHtml = stripChannelOnlyHtml(await fs.readFile(s, 'utf8'), { isDev, includeStudio: false });
     } else if (entry.name === 'styles.css') {
-      const bundledCss = await bundleCssImports(s);
+      const bundledCss = await bundleCssImports(s, {
+        exclude: isDev ? [] : ['./styles/09-editor-qa.css']
+      });
       await fs.writeFile(d, bundledCss, 'utf8');
     } else if (entry.name === 'editor.js') {
       // Studio-Editor wird in der statischen PWA nicht benötigt (nur lokal im Studio-Modus dynamisch geladen)
@@ -344,6 +381,7 @@ async function buildPages() {
     './',
     './index.html',
     './styles.css',
+    './storage.js',
     './utils/html.js',
     './audio.js',
     './fullscreen.js',
@@ -370,7 +408,9 @@ async function buildPages() {
     './static-mode.json',
     './manifest.webmanifest',
     './icons/icon-192.png',
-    './icons/icon-512.png'
+    './icons/icon-512.png',
+    './icons/icon-maskable-192.png',
+    './icons/icon-maskable-512.png'
   ]);
   for (let i = 1; i <= 4; i++) {
     const rel = `assets/intro/panel-${i}.webp`;
@@ -423,7 +463,7 @@ async function buildPages() {
       const hash = await computeFileContentHash(path.join(trophyDir, entry.name));
       mediaVersions[rel] = hash;
       bootMediaVersions[rel] = hash;
-      precacheUrls.add(rel);
+      precacheUrls.add(`${rel}?v=${hash}`);
     }
   }
 
@@ -559,10 +599,16 @@ async function buildPages() {
   const rawVersion = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}-${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}-s${totalScenes}`;
   const appVersion = isDev ? `dev-${rawVersion}` : rawVersion;
 
-  const taggedIndexHtml = rawIndexHtml.replace(
-    '</head>',
-    `  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">\n  <script>window.__WIMMEL_MEDIA_VERSIONS__=${JSON.stringify(bootMediaVersions)};</script>\n</head>`
-  );
+  const taggedIndexHtml = rawIndexHtml
+    .replace(
+      '<title>Wimmelbuch Studio</title>',
+      () =>
+        `<title>Wimmelbuch Studio</title>\n  <meta name="wimmelbuch-mode" content="static">\n  <meta name="wimmelbuch-channel" content="${channel}">\n  <meta name="wimmelbuch-version" content="${appVersion}">\n  <meta name="wimmelbuch-built-at" content="${builtAt}">`
+    )
+    .replace(
+      '</head>',
+      () => `  <script>window.__WIMMEL_MEDIA_VERSIONS__=${JSON.stringify(bootMediaVersions)};</script>\n</head>`
+    );
   await fs.writeFile(path.join(OUT_DIR, 'index.html'), taggedIndexHtml, 'utf8');
 
   await fs.writeFile(
@@ -601,6 +647,8 @@ async function buildPages() {
   await fs.mkdir(iconsDir, { recursive: true });
   await writePwaIcon(iconSrc, path.join(iconsDir, 'icon-192.png'), 192, isDev);
   await writePwaIcon(iconSrc, path.join(iconsDir, 'icon-512.png'), 512, isDev);
+  await writeMaskablePwaIcon(iconSrc, path.join(iconsDir, 'icon-maskable-192.png'), 192, isDev);
+  await writeMaskablePwaIcon(iconSrc, path.join(iconsDir, 'icon-maskable-512.png'), 512, isDev);
 
   // 5) Web-App-Manifest
   await fs.writeFile(
@@ -616,11 +664,13 @@ async function buildPages() {
       orientation: 'any',
       start_url: './',
       scope: './',
-      theme_color: isDev ? '#b45309' : '#7F1D1D',
-      background_color: '#0f172a',
+      theme_color: isDev ? '#b45309' : '#201812',
+      background_color: '#201812',
       icons: [
-        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: './icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+        { src: './icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     }, null, 2),
     'utf8'
@@ -651,7 +701,6 @@ async function buildPages() {
   const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
   const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
   const notifyTag = isDev ? 'wimmelbuch-update-dev' : 'wimmelbuch-update';
-  const devBypassLine = isDev ? '' : "\n  if (url.pathname.includes('/dev/')) return;";
   const activateFilterExpr = isDev
     ? `(k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE) || (k.startsWith('wimmelbuch-media-dev-') && k !== MEDIA_CACHE)`
     : `(k.startsWith('wimmelbuch-pwa-') && !k.startsWith('wimmelbuch-pwa-dev-') && k !== SHELL_CACHE) || (k.startsWith('wimmelbuch-media-') && !k.startsWith('wimmelbuch-media-dev-') && k !== MEDIA_CACHE)`;
@@ -687,11 +736,15 @@ async function fetchWithRetry(url) {
     } catch {
       // Kurz warten und 1× wiederholen
     }
+    if (attempt === 0) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
   }
   return null;
 }
 
 async function precacheInBatches(cache, urls) {
+  const failed = [];
   for (let i = 0; i < urls.length; i += INSTALL_BATCH_SIZE) {
     const batch = urls.slice(i, i + INSTALL_BATCH_SIZE);
     await Promise.all(
@@ -699,9 +752,14 @@ async function precacheInBatches(cache, urls) {
         const res = await fetchWithRetry(url);
         if (res) {
           await cache.put(url, res);
+        } else {
+          failed.push(url);
         }
       })
     );
+  }
+  if (failed.length > 0) {
+    throw new Error('Precache fehlgeschlagen für ' + failed.length + ' Datei(en): ' + failed.slice(0, 5).join(', '));
   }
 }
 
@@ -739,7 +797,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
       .then((cache) => precacheInBatches(cache, PRECACHE_URLS))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -803,7 +860,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/preview/')) return;${devBypassLine}
+  if (url.pathname.includes('/preview/')) return;
 
   if (url.pathname.endsWith('/version.json')) {
     event.respondWith(fetch(req, { cache: 'no-store' }));
@@ -817,7 +874,8 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
+            const store = caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
+            event.waitUntil(store);
           }
           return res;
         })

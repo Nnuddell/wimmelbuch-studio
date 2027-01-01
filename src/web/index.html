@@ -17,9 +17,11 @@
         var params = new URLSearchParams(window.location.search);
         var hasDeepLink = Boolean(params.get('book') || params.get('scene') || params.get('qa') === '1');
         var qHub = params.get('hub3d');
-        var hubPref = localStorage.getItem('wimmelbuch_hub3d_enabled_v1');
-        var direct = localStorage.getItem('wimmelbuch_room_direct_shelf_v1') === '1';
-        var played = sessionStorage.getItem('wimmelbuch_room_intro_played_v1') === '1';
+        var chMeta = document.querySelector('meta[name="wimmelbuch-channel"]');
+        var prefix = chMeta && chMeta.getAttribute('content') === 'dev' ? 'dev:' : '';
+        var hubPref = localStorage.getItem(prefix + 'wimmelbuch_hub3d_enabled_v1');
+        var direct = localStorage.getItem(prefix + 'wimmelbuch_room_direct_shelf_v1') === '1';
+        var played = sessionStorage.getItem(prefix + 'wimmelbuch_room_intro_played_v1') === '1';
         var reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         var want3d = !window.__OFFLINE_BUNDLE__ && qHub !== '0' && hubPref !== '0' && (!reduced || hubPref === '1' || qHub === '1');
         if (want3d && !hasDeepLink && !direct && !played && !reduced) {
@@ -153,11 +155,13 @@
                       <span class="settings-row-state" id="btn-freeplay-state">Aus</span>
                     </button>
                     <!-- DEV-ONLY:END:freeplay -->
+                    <!-- DEV-ONLY:START:loot-btn -->
                     <button class="settings-row hidden" id="btn-loot-inventory" type="button" role="menuitem">
                       <span class="settings-row-icon" aria-hidden="true">🎁</span>
                       <span class="settings-row-label">Loot-Inventar</span>
                       <span class="settings-row-state" id="btn-loot-inventory-count">0</span>
                     </button>
+                    <!-- DEV-ONLY:END:loot-btn -->
                     <button class="settings-row" id="btn-backup-open" type="button" role="menuitem">
                       <span class="settings-row-icon" aria-hidden="true">💾</span>
                       <span class="settings-row-label">Spielstand sichern / laden</span>
@@ -354,8 +358,10 @@
             <div class="boss-phase-banner hidden" id="boss-phase-banner" aria-live="assertive"></div>
             <div class="boss-splat-layer hidden" id="boss-splat-layer"></div>
             <div class="viewer-canvas" id="search-viewer"></div>
+            <!-- DEV-ONLY:START:viewer-3d-dom -->
             <div class="viewer-canvas viewer-3d-canvas hidden" id="search-viewer-3d"></div>
             <div class="viewer-3d-zones hidden" id="viewer-3d-zones" role="toolbar" aria-label="3D Kamera-Zonen"></div>
+            <!-- DEV-ONLY:END:viewer-3d-dom -->
             <div class="tutorial-coach-slot hidden" id="tutorial-coach-slot"></div>
             <div class="viewer-controls">
               <button class="ctrl-btn" id="btn-zoom-in" title="Vergrößern (+)" aria-label="Vergrößern">+</button>
@@ -531,6 +537,7 @@
   </div>
   <!-- DEV-ONLY:END:qa-modals -->
 
+  <!-- DEV-ONLY:START:loot-modal -->
   <div class="modal-backdrop hidden" id="loot-inventory-modal" role="dialog" aria-modal="true" aria-labelledby="loot-inventory-title">
     <div class="modal-card loot-inventory-card">
       <div class="modal-head">
@@ -544,6 +551,7 @@
       <div class="loot-inventory-grid" id="loot-inventory-list"></div>
     </div>
   </div>
+  <!-- DEV-ONLY:END:loot-modal -->
 
   <div class="hub3d-stage hidden" id="hub3d-stage" role="dialog" aria-modal="true" aria-label="3D-Wohnzimmer">
     <div class="hub3d-canvas-host" id="hub3d-canvas-host"></div>

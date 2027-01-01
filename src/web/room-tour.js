@@ -8,6 +8,7 @@ export const ROOM_DOOR_CROSSFADE_MS = 420;
 
 export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
   './assets/room-hub/apartment-hub.glb',
+  './assets/room-hub/trophies-s1.glb',
   './assets/room-hub/hub-lm-arch-main.webp',
   './assets/room-hub/hub-lm-arch-trim.webp',
   './assets/room-hub/hub-lm-furn-hero.webp',

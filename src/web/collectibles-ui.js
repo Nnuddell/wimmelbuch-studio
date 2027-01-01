@@ -451,8 +451,8 @@ export function createCollectiblesArchiveUi({
     });
     listEl.querySelectorAll('[data-open-boss-cert]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        closeModal({ fromHistory: false });
-        onOpenBossCert?.();
+        closeModal({ fromHistory: true });
+        onOpenBossCert?.({ replaceNav: true });
       });
     });
   }
