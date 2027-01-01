@@ -1064,6 +1064,7 @@ body.in-hub3d-mode .library-wrap {
 }
 
 body.hub3d-reader-open #hub3d-dock,
+body.hub3d-reader-open #hub3d-hotspots,
 body.hub3d-reader-open .hub3d-topbar {
   opacity: 0;
   pointer-events: none;

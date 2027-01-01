@@ -45,15 +45,6 @@ export const HUB3D_STATIONS = Object.freeze([
     durationMs: 2200
   }),
   Object.freeze({
-    id: 'vitrine',
-    label: 'Vitrine',
-    icon: '🏆',
-    anchor: 'Anchor_Cam_Vitrine',
-    targetAnchor: 'Anchor_Cam_Vitrine_Target',
-    hotspotAnchor: 'Anchor_Hotspot_Vitrine',
-    durationMs: 2350
-  }),
-  Object.freeze({
     id: 'desk',
     label: 'Pinnwand',
     icon: '📌',
@@ -70,6 +61,15 @@ export const HUB3D_STATIONS = Object.freeze([
     targetAnchor: 'Anchor_Cam_Bar_Target',
     hotspotAnchor: 'Anchor_Hotspot_Bar',
     durationMs: 2250
+  }),
+  Object.freeze({
+    id: 'vitrine',
+    label: 'Vitrine',
+    icon: '🏆',
+    anchor: 'Anchor_Cam_Vitrine',
+    targetAnchor: 'Anchor_Cam_Vitrine_Target',
+    hotspotAnchor: 'Anchor_Hotspot_Vitrine',
+    durationMs: 2350
   }),
   Object.freeze({
     id: 'chair',
@@ -534,17 +534,23 @@ export function createApartmentHub3D({
     return v;
   }
 
+  function areHotspotsActive() {
+    return mode === 'hub' || (mode === 'station' && activeStation !== 'chair');
+  }
+
   function updateUiChrome() {
     stageEl.dataset.hub3dMode = mode;
     stageEl.dataset.hub3dStation = activeStation;
     const inHub = mode === 'hub';
     const inStation = mode === 'station';
     const showArchive = inHub || (inStation && (activeStation === 'vitrine' || activeStation === 'desk'));
+    const showHotspots = areHotspotsActive();
     doorEl?.classList.toggle('hidden', mode !== 'door');
     dockEl?.classList.toggle('hidden', !inHub && !inStation && mode !== 'travel');
     backHubBtn?.classList.toggle('hidden', !inStation || activeStation === 'chair');
     archiveBtn?.classList.toggle('hidden', !showArchive);
-    hotspotLayer?.classList.toggle('hidden', !inHub);
+    hotspotLayer?.classList.toggle('hidden', !showHotspots);
+    if (showHotspots) updateHotspotPositions();
     optionsUi.setVisible(inStation && activeStation === 'bar');
     if (!(inStation && activeStation === 'shelf')) {
       bookshelf3d?.clearSelection();
@@ -893,7 +899,7 @@ export function createApartmentHub3D({
       btn.innerHTML = `<span class="hub3d-hotspot-dot" aria-hidden="true">${escapeHtml(st.icon)}</span><span class="hub3d-hotspot-label">${escapeHtml(st.label)}</span>`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (mode === 'hub') goToStation(st.id);
+        if ((mode === 'hub' || mode === 'station') && st.id !== activeStation) goToStation(st.id);
       });
       hotspotLayer.appendChild(btn);
       hotspotButtons.set(st.id, { btn, anchorName: st.hotspotAnchor });
@@ -906,17 +912,23 @@ export function createApartmentHub3D({
     doorBtn.innerHTML = '<span class="hub3d-hotspot-dot" aria-hidden="true">🚪</span><span class="hub3d-hotspot-label">Hausflur</span>';
     doorBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (mode === 'hub') startExitToStairwell();
+      if (mode === 'hub' || mode === 'station') startExitToStairwell();
     });
     hotspotLayer.appendChild(doorBtn);
     hotspotButtons.set('door', { btn: doorBtn, anchorName: 'Anchor_Hotspot_Door' });
   }
 
   function updateHotspotPositions() {
-    if (mode !== 'hub' || !hotspotButtons.size) return;
+    if (!areHotspotsActive() || !hotspotButtons.size) return;
+    camera.updateMatrixWorld();
     const w = stageW || window.innerWidth;
     const h = stageH || window.innerHeight;
-    for (const { btn, anchorName } of hotspotButtons.values()) {
+    for (const [sid, { btn, anchorName }] of hotspotButtons.entries()) {
+      if (mode === 'station' && sid === activeStation) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        continue;
+      }
       const anchorObj = anchors.get(anchorName);
       if (anchorObj) anchorObj.getWorldPosition(tmpHotspotPos);
       else tmpHotspotPos.copy(HOTSPOT_FALLBACK);
@@ -1279,7 +1291,7 @@ export function createApartmentHub3D({
       curPitch += (targetPitch - curPitch) * k;
       if (mode === 'hub') camera.position.copy(hubOrigin);
       camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
-      if (mode === 'hub') updateHotspotPositions();
+      if (areHotspotsActive()) updateHotspotPositions();
     }
 
     if (mode !== 'door') {

@@ -270,3 +270,20 @@ test('all avatar/speaker PNGs stay <= 400 KB and stray --after/--scene dirs are 
   }
   assert.deepEqual(oversized, [], `Oversized avatar/speaker PNGs remain: ${oversized.join(', ')}`);
 });
+
+test('hub3d dock follows clockwise order and enables station-to-station 3D hotspots', async () => {
+  const html = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'index.html'), 'utf8');
+  const dockMatch = html.match(/<nav[^>]*id="hub3d-dock"[\s\S]*?<\/nav>/);
+  assert.ok(dockMatch, '#hub3d-dock missing in index.html');
+  const stations = [...dockMatch[0].matchAll(/data-station="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(stations, ['hub', 'shelf', 'desk', 'bar', 'door', 'vitrine']);
+
+  const code = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'apartment-3d.js'), 'utf8');
+  assert.match(code, /function areHotspotsActive\(\)\s*\{\s*return mode === 'hub' \|\| \(mode === 'station' && activeStation !== 'chair'\);/);
+  assert.match(code, /if \(mode === 'station' && sid === activeStation\)/);
+  assert.match(code, /if \(\(mode === 'hub' \|\| mode === 'station'\) && st\.id !== activeStation\) goToStation\(st\.id\);/);
+
+  const css = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'styles', '11-hub3d.css'), 'utf8');
+  assert.match(css, /body\.hub3d-reader-open #hub3d-hotspots/);
+});
+
