@@ -92,3 +92,15 @@ test('Exported apartment-hub.glb has zero duplicate embedded images and no KHR_m
   }
   assert.equal(dupes, 0, `Expected 0 duplicate embedded images in apartment-hub.glb, found ${dupes}`);
 });
+
+test('Hub3D guards collectibles3d rebuild signature until collectibles3d exists and marks mirror dirty on pack load', async () => {
+  const aptCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'apartment-3d.js'), 'utf8');
+  assert.match(aptCode, /let lastCollectibles3dSig = '';/);
+  assert.match(aptCode, /let lastCollectiblesArchiveSig = '';/);
+  assert.doesNotMatch(aptCode, /let lastCollectiblesSig = '';/);
+  assert.match(aptCode, /if \(collectibles3d && colSig !== lastCollectibles3dSig\)/);
+  assert.match(
+    aptCode,
+    /onPackLoaded:\s*\(\)\s*=>\s*\{[\s\S]*?mirrorDynamicDirty = true;[\s\S]*?planarMirror\?\.markDirty\?\.\(\);[\s\S]*?\}/
+  );
+});

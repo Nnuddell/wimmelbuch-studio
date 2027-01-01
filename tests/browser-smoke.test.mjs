@@ -836,6 +836,75 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           await ctx.close();
         }
       }
+
+      // (f) Delayed apartment-hub.glb (simulating slow CDN): syncState() runs before collectibles3d exists,
+      // yet trophies-s1.glb (and dev s2 + summary counts) must still load once hub GLB resolves.
+      {
+        const ctx = await browser.createBrowserContext();
+        const page = await ctx.newPage();
+        const pendingTimers = [];
+        try {
+          await page.setViewport({ width: 1280, height: 720 });
+          const errs = attachErrorCollectors(page);
+          let trophiesS1Ok = false;
+          page.on('response', (res) => {
+            if (res.status() === 200 && res.url().includes('trophies-s1.glb')) {
+              trophiesS1Ok = true;
+            }
+          });
+          await page.setRequestInterception(true);
+          page.on('request', (req) => {
+            if (req.url().includes('apartment-hub.glb')) {
+              const id = setTimeout(() => {
+                if (!req.isInterceptResolutionHandled?.()) {
+                  req.continue().catch(() => {});
+                }
+              }, 450);
+              pendingTimers.push(id);
+            } else if (!req.isInterceptResolutionHandled?.()) {
+              req.continue().catch(() => {});
+            }
+          });
+          await page.evaluateOnNewDocument((pfx) => {
+            localStorage.setItem(`${pfx}wimmelbuch_room_direct_shelf_v1`, '1');
+          }, lsPrefix);
+          await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+          const mediaCacheName = distIsDev ? 'wimmelbuch-media-dev-v2' : 'wimmelbuch-media-v2';
+          const deadline = Date.now() + 15000;
+          let cacheHasS1 = false;
+          while (!trophiesS1Ok && !cacheHasS1 && Date.now() < deadline) {
+            cacheHasS1 = await page.evaluate(async (name) => {
+              if (!('caches' in window)) return false;
+              const c = await caches.open(name);
+              const keys = await c.keys();
+              return keys.some((k) => k.url.includes('/assets/room-hub/trophies-s1.glb'));
+            }, mediaCacheName);
+            if (!trophiesS1Ok && !cacheHasS1) {
+              await new Promise((r) => setTimeout(r, 150));
+            }
+          }
+          assert.equal(
+            trophiesS1Ok || cacheHasS1,
+            true,
+            'trophies-s1.glb must load (HTTP 200 or MEDIA_CACHE v2 entry) even when apartment-hub.glb is delayed'
+          );
+
+          if (distIsDev) {
+            await page.waitForFunction(() => {
+              const v = window.__HUB3D__?.getVitrineSummary?.();
+              return Boolean(v && v.s1Loaded && v.s2Loaded && v.trophyCount >= 10 && v.tierCounts?.[0] > 0 && v.tierCounts?.[1] > 0);
+            }, { timeout: 15000 });
+          }
+
+          assert.deepEqual(errs.pageErrors, []);
+          assert.deepEqual(errs.consoleErrors, []);
+          assert.deepEqual(errs.httpErrors, []);
+        } finally {
+          for (const id of pendingTimers) clearTimeout(id);
+          await ctx.close();
+        }
+      }
     });
 
     // 8) True-Offline (MEDIA_CACHE v2): deletes v1 cache, caches room-hub + trophies-s1 + 8/8 tiles, boots 3D & 2D offline with server stopped, never caches version.json

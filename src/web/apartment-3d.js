@@ -201,7 +201,8 @@ export function createApartmentHub3D({
   let stageH = 720;
   let activePointerId = null;
   let lastBookshelfSig = '';
-  let lastCollectiblesSig = '';
+  let lastCollectibles3dSig = '';
+  let lastCollectiblesArchiveSig = '';
   let mirrorDynamicDirty = true;
   const uiCleanups = [];
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
@@ -643,12 +644,15 @@ export function createApartmentHub3D({
       unlockMap: snap.unlockMap
     });
     const colSig = buildCollectiblesSig(model);
-    if (colSig !== lastCollectiblesSig) {
-      lastCollectiblesSig = colSig;
-      collectibles3d?.rebuild(model);
-      collectiblesArchive.update(model);
+    if (collectibles3d && colSig !== lastCollectibles3dSig) {
+      lastCollectibles3dSig = colSig;
+      collectibles3d.rebuild(model);
       mirrorDynamicDirty = true;
       planarMirror?.markDirty?.();
+    }
+    if (colSig !== lastCollectiblesArchiveSig) {
+      lastCollectiblesArchiveSig = colSig;
+      collectiblesArchive.update(model);
     }
     optionsUi.update(snap.optionsState || { soundEnabled: soundOn });
   }
@@ -1725,7 +1729,11 @@ export function createApartmentHub3D({
         getAnchorPos: (name) => getWorldPos(name, new THREE.Vector3(-1.52, 1.2, -0.255)),
         maxAnisotropy,
         onPackLoaded: () => {
-          if (!disposed && !contextLost) renderer.compile(scene, camera);
+          if (!disposed && !contextLost) {
+            renderer.compile(scene, camera);
+            mirrorDynamicDirty = true;
+            planarMirror?.markDirty?.();
+          }
         },
         onSelectItem: (item, group) => {
           if (item?.category === 'trophy' && item.unlocked && group) {
