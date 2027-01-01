@@ -14,7 +14,10 @@ import {
   applySceneResetChoice,
   recordSceneHashOnFind,
   mergeSceneBadges,
-  buildUpdateBannerText
+  buildUpdateBannerText,
+  isBackupStorageKey,
+  encodeProgressBackup,
+  decodeProgressBackup
 } from '../src/web/updates.js';
 
 test('computeSceneContentHash ignores copy edits and changes on geometry/tile edits', async () => {
@@ -228,8 +231,6 @@ test('recordSceneHashOnFind, buildUpdateBannerText, and escapeHtml', () => {
 
   assert.equal(escapeHtml('<img src="x" onerror=\'y\'>&'), '&lt;img src=&quot;x&quot; onerror=&#39;y&#39;&gt;&amp;');
 });
-
-import { isBackupStorageKey, encodeProgressBackup, decodeProgressBackup } from '../src/web/updates.js';
 
 test('backup codec preserves trilogy progression, intro, and coach keys', () => {
   assert.equal(isBackupStorageKey('wimmelbuch_trilogy_v2_migrated'), true);

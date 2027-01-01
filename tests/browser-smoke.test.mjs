@@ -29,7 +29,6 @@ const MIME = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
-  '.mp4': 'video/mp4',
   '.glb': 'model/gltf-binary',
   '.ico': 'image/x-icon'
 };
@@ -287,7 +286,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           // Enter 360° hub directly
           await page.click('#btn-hub3d-direct');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]', { timeout: 8000 });
-          await new Promise((r) => setTimeout(r, 250));
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
           const health = await collectHealth(page);
           assert.deepEqual(errs.pageErrors, [], `Page errors on ${vp.name}`);
@@ -395,8 +394,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           localStorage.setItem(`${pfx}wimmelbuch_room_sit_anim_v1`, '0');
         }, lsPrefix);
         await page.goto(srv.baseUrl, { waitUntil: 'networkidle0' });
-        await page.waitForSelector('#bookshelf-tiers .book-spine', { timeout: 8000 });
-        await new Promise((r) => setTimeout(r, 1700));
+        await page.waitForSelector('#bookshelf-cabinet.is-ready .book-spine', { timeout: 8000 });
 
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden)', { timeout: 5000 });
@@ -507,9 +505,10 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         });
 
         await page.mouse.click(box.x, box.y);
-        await new Promise((r) => setTimeout(r, 80));
+        await page.waitForSelector('#boot-skip-hint:not(.hidden)', { timeout: 2000 });
         await page.mouse.click(box.x, box.y);
-        await new Promise((r) => setTimeout(r, 250));
+        await page.waitForSelector('#bookshelf-cabinet.is-ready', { timeout: 4000 });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
         const stateAfter = await page.evaluate(() => ({
           isReady: document.getElementById('bookshelf-cabinet')?.classList.contains('is-ready'),
@@ -591,7 +590,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         await page.waitForSelector('#intro-comic-overlay', { timeout: 5000 });
 
         await page.keyboard.press('Escape');
-        await new Promise((r) => setTimeout(r, 120));
+        await page.waitForSelector('#btn-intro-skip.is-armed', { timeout: 3000 });
         const afterFirstEsc = await page.evaluate(() => {
           const ov = document.getElementById('intro-comic-overlay');
           const skipBtn = document.getElementById('btn-intro-skip');
@@ -647,13 +646,13 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           await page.click('#btn-hub3d-enter');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="intro"]', { timeout: 8000 });
           await page.keyboard.press('Escape');
-          await new Promise((r) => setTimeout(r, 80));
+          await page.waitForSelector('#hub3d-skip-hint:not(.hidden)', { timeout: 3000 });
           await page.keyboard.press('Escape');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]', { timeout: 8000 });
 
           // Escape in hub must NOT close 3D hub
           await page.keyboard.press('Escape');
-          await new Promise((r) => setTimeout(r, 150));
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const modeAfterEsc = await page.$eval('#hub3d-stage', (el) => el.dataset.hub3dMode);
           assert.equal(modeAfterEsc, 'hub', 'Escape in hub must keep 3D hub open');
 
@@ -948,14 +947,30 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
         const offlineTileOk = [];
         const offlineThumbOk = [];
+        let onAllTilesReady = null;
         page.on('response', (res) => {
           if (res.status() === 200 && res.url().includes('/01-flohmarkt/tiles/') && /\?v=[0-9a-f]{12}/.test(res.url())) {
             offlineTileOk.push(res.url());
+            if (offlineTileOk.length >= 8 && onAllTilesReady) onAllTilesReady();
           }
           if (res.status() === 200 && res.url().includes('/02-bahnhof-delay/thumb.webp')) {
             offlineThumbOk.push(res.url());
           }
         });
+        const waitForOfflineTiles = (timeoutMs = 8000) => {
+          if (offlineTileOk.length >= 8) return Promise.resolve();
+          return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+              onAllTilesReady = null;
+              reject(new Error(`Timed out waiting for 8 offline tiles (got ${offlineTileOk.length})`));
+            }, timeoutMs);
+            onAllTilesReady = () => {
+              clearTimeout(timer);
+              onAllTilesReady = null;
+              resolve();
+            };
+          });
+        };
 
         // 1) Reload app completely offline -> 3D-Wohnzimmer-Hub boots 100% offline!
         await page.reload({ waitUntil: 'domcontentloaded' });
@@ -977,7 +992,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           () => document.getElementById('scene-title')?.textContent?.includes('Flohmarkt'),
           { timeout: 8000 }
         );
-        await new Promise((r) => setTimeout(r, 600));
+        await waitForOfflineTiles(8000);
         assert.equal(offlineTileOk.length, 8, `Expected 8/8 tiles loaded offline for visited world, got ${offlineTileOk.length}`);
         const toastAfterVisited = await page.evaluate(() => document.getElementById('toast-container')?.textContent || '');
         assert.equal(toastAfterVisited.includes('offline'), false, `Visited cached world must not trigger offline error toast: ${toastAfterVisited}`);
@@ -1049,9 +1064,14 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         assert.ok(devIsolation.devSnap, 'DEV must persist snapshot under dev: prefix');
         assert.equal(devIsolation.prodSnap, null, 'DEV must never write unprefixed snapshot key');
 
-        const measureContrastAndHealth = async (worldLabel) => {
+        const measureContrastAndHealth = async (worldLabel, expectedTitle) => {
           await page.waitForSelector('#view-search.active .target-name', { timeout: 8000 });
-          await new Promise((r) => setTimeout(r, 350));
+          await page.waitForFunction(
+            (t) => (document.getElementById('scene-title')?.textContent || '').includes(t),
+            { timeout: 8000 },
+            expectedTitle
+          );
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
           const contrast = await page.evaluate(() => {
             const canvas = document.createElement('canvas');
@@ -1135,7 +1155,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         await page.click('#btn-book-open-cover');
         await page.waitForSelector('#btn-book-start-resume', { timeout: 5000 });
         await page.click('#btn-book-start-resume');
-        const w1 = await measureContrastAndHealth('Welt 1');
+        const w1 = await measureContrastAndHealth('Welt 1', firstWorld.title);
         assert.ok(
           w1.sceneTitle.includes(firstWorld.title),
           `Expected first world title "${firstWorld.title}", got "${w1.sceneTitle}"`
@@ -1150,7 +1170,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
         });
         await page.waitForSelector('#btn-book-play-scene', { timeout: 5000 });
         await page.click('#btn-book-play-scene');
-        const wLast = await measureContrastAndHealth(`Welt ${gamingCfg.scenes.length}`);
+        const wLast = await measureContrastAndHealth(`Welt ${gamingCfg.scenes.length}`, lastWorld.title);
         assert.ok(
           wLast.sceneTitle.includes(lastWorld.title),
           `Expected latest world title "${lastWorld.title}", got "${wLast.sceneTitle}"`

@@ -32,7 +32,7 @@ async function exists(filePath) {
   }
 }
 
-async function validateBook(bookId, { web = false } = {}) {
+export async function validateBook(bookId, { web = false, throwOnError = false } = {}) {
   const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
   const configPath = path.join(bookDir, 'book.config.json');
   const errors = [];
@@ -58,7 +58,9 @@ async function validateBook(bookId, { web = false } = {}) {
   }
 
   if (!(await exists(configPath))) {
-    console.error(`FEHLER: Konfigurationsdatei fehlt: ${configPath}`);
+    const msg = `FEHLER: Konfigurationsdatei fehlt: ${configPath}`;
+    if (throwOnError) throw new Error(msg);
+    console.error(msg);
     process.exit(1);
   }
 
@@ -66,7 +68,9 @@ async function validateBook(bookId, { web = false } = {}) {
   try {
     config = JSON.parse(await fs.readFile(configPath, 'utf8'));
   } catch (err) {
-    console.error(`FEHLER: Ungültiges JSON in ${configPath}: ${err.message}`);
+    const msg = `FEHLER: Ungültiges JSON in ${configPath}: ${err.message}`;
+    if (throwOnError) throw new Error(msg);
+    console.error(msg);
     process.exit(1);
   }
 
@@ -185,6 +189,89 @@ async function validateBook(bookId, { web = false } = {}) {
     const is3dScene = scene.type === '3d-glb';
     const imgPath = path.join(bookDir, scene.image);
     const imgExists = await exists(imgPath);
+
+    if (scene.tiles !== undefined) {
+      const tiles = scene.tiles;
+      if (!tiles || typeof tiles !== 'object') {
+        errors.push(`Szene "${scene.id}": "tiles" muss ein Objekt sein.`);
+      } else {
+        for (const dimKey of ['cols', 'rows', 'width', 'height', 'tileWidth', 'tileHeight']) {
+          if (!Number.isInteger(tiles[dimKey]) || tiles[dimKey] <= 0) {
+            errors.push(`Szene "${scene.id}": tiles.${dimKey} (${tiles[dimKey]}) muss eine positive Ganzzahl sein.`);
+          }
+        }
+        if (Number.isInteger(tiles.width) && Number.isInteger(tiles.height)) {
+          if (tiles.width <= tiles.height) {
+            errors.push(`Szene "${scene.id}": tiles ist nicht im Querformat (${tiles.width}x${tiles.height}).`);
+          }
+          if (tiles.width < 1000) {
+            errors.push(`Szene "${scene.id}": tiles.width unter 1000px (${tiles.width}px).`);
+          }
+        }
+        if (!Array.isArray(tiles.items) || tiles.items.length === 0) {
+          errors.push(`Szene "${scene.id}": tiles.items muss ein nicht-leeres Array sein.`);
+        } else if (Number.isInteger(tiles.cols) && Number.isInteger(tiles.rows) && tiles.cols > 0 && tiles.rows > 0) {
+          const expectedCount = tiles.cols * tiles.rows;
+          if (tiles.items.length !== expectedCount) {
+            errors.push(`Szene "${scene.id}": tiles.items.length (${tiles.items.length}) muss cols * rows (${expectedCount}) entsprechen.`);
+          }
+        }
+      }
+    }
+
+    if (scene.revealImage !== undefined) {
+      if (typeof scene.revealImage !== 'string' || !scene.revealImage.trim()) {
+        errors.push(`Szene "${scene.id}": "revealImage" muss ein nicht-leerer String sein.`);
+      } else {
+        const revPath = path.join(bookDir, scene.revealImage);
+        if (!(await exists(revPath))) {
+          errors.push(`revealImage fehlt für "${scene.id}": ${scene.revealImage}`);
+        } else {
+          try {
+            const rm = await sharp(revPath).metadata();
+            if (!rm.width || !rm.height) errors.push(`revealImage nicht lesbar für "${scene.id}": ${scene.revealImage}`);
+          } catch (err) {
+            errors.push(`revealImage nicht lesbar für "${scene.id}": ${err.message}`);
+          }
+        }
+      }
+    }
+
+    if (scene.worldAvatars !== undefined) {
+      const waList = Array.isArray(scene.worldAvatars)
+        ? scene.worldAvatars.map((item, idx) => ({
+            key: `[${idx}]`,
+            rel: typeof item === 'string' ? item : item?.avatar
+          }))
+        : scene.worldAvatars && typeof scene.worldAvatars === 'object'
+          ? Object.entries(scene.worldAvatars).map(([key, val]) => ({ key, rel: val }))
+          : null;
+      if (!waList) {
+        errors.push(`Szene "${scene.id}": "worldAvatars" muss ein Array oder Objekt sein.`);
+      } else {
+        for (const entry of waList) {
+          if (typeof entry.rel !== 'string' || !entry.rel.trim()) {
+            errors.push(`Szene "${scene.id}": worldAvatars.${entry.key} ist kein gültiger Dateipfad.`);
+            continue;
+          }
+          const waPath = path.join(bookDir, entry.rel);
+          if (!(await exists(waPath))) {
+            errors.push(`worldAvatars.${entry.key} fehlt für "${scene.id}": ${entry.rel}`);
+          } else {
+            try {
+              const wm = await sharp(waPath).metadata();
+              if (!wm.width || !wm.height) {
+                errors.push(`worldAvatars.${entry.key} nicht lesbar für "${scene.id}": ${entry.rel}`);
+              } else {
+                await warnIfLargeAvatarPng(entry.rel);
+              }
+            } catch (err) {
+              errors.push(`worldAvatars.${entry.key} nicht lesbar für "${scene.id}": ${err.message}`);
+            }
+          }
+        }
+      }
+    }
 
     if (web && hasTiles) {
       if (scene.thumb) {
@@ -531,12 +618,19 @@ async function validateBook(bookId, { web = false } = {}) {
   }
 
   if (errors.length > 0) {
+    if (throwOnError) {
+      const err = new Error(`Validierung fehlgeschlagen (${errors.length}): ${errors.join(' | ')}`);
+      err.validationErrors = errors;
+      err.validationWarnings = warnings;
+      throw err;
+    }
     console.error(`\nFEHLER (${errors.length}):`);
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
 
   console.log('\nERFOLG: Buchkonfiguration und Assets sind vollständig gültig.\n');
+  return { ok: true, errors, warnings };
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

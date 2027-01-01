@@ -1025,11 +1025,6 @@ html.hub3d-direct-boot #hub3d-stage.hidden {
   border: 1px solid var(--apt-linen-border, #ddd0ba);
 }
 
-.hub3d-archive-mural-strip.is-mini {
-  height: 54px;
-  margin-top: 8px;
-}
-
 .hub3d-archive-mural-seg {
   display: block;
   background-repeat: no-repeat;

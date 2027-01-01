@@ -188,7 +188,7 @@ export class StudioEditor {
   }
 
   _renderBookTab() {
-    const m = this.config.meta;
+    const m = this.config.meta = this.config.meta || {};
     const t = this.config.theme || { primaryColor: '#0F766E', accentColor: '#F97316', paperColor: '#FFFDF7' };
     this.tabContent.innerHTML = `
       <div class="form-card">
@@ -252,6 +252,7 @@ export class StudioEditor {
       if (!file) return;
       try {
         const assetPath = await this._uploadImage(file, 'cover');
+        if (!this.config.cover) this.config.cover = {};
         this.config.cover.image = assetPath;
         this._setStatus('Neues Cover hochgeladen – jetzt speichern.');
         this._renderBookTab();
@@ -470,6 +471,7 @@ export class StudioEditor {
           this.config.scenes.splice(this.selectedSceneIdx, 1);
           this.config.scenes.forEach((s, idx) => { s.order = idx + 1; });
           this.selectedSceneIdx = Math.max(0, this.selectedSceneIdx - 1);
+          this.selectedTargetId = this.config.scenes[this.selectedSceneIdx]?.targets?.[0]?.id || null;
           this.loadSceneCanvas();
           this._renderScenesTab();
         });
@@ -505,9 +507,30 @@ export class StudioEditor {
       return;
     }
 
+    const clampR = (v) => Math.max(0.005, Math.min(0.25, v));
+    const round4 = (v) => Number(v.toFixed(4));
+
     const targets = scene.targets || [];
     const selected = targets.find((t) => t.id === this.selectedTargetId) || targets[0] || null;
     if (selected) this.selectedTargetId = selected.id;
+
+    const hasRx = selected && selected.rx !== undefined && selected.rx !== null && Number.isFinite(Number(selected.rx));
+    const hasRy = selected && selected.ry !== undefined && selected.ry !== null && Number.isFinite(Number(selected.ry));
+    const rawRadius = selected ? Number(selected.radius) : NaN;
+    const safeR = selected
+      ? clampR(
+          Number.isFinite(rawRadius)
+            ? rawRadius
+            : hasRx && hasRy
+              ? (Number(selected.rx) + Number(selected.ry)) / 2
+              : Number(hasRx ? selected.rx : hasRy ? selected.ry : 0.045)
+        )
+      : 0.045;
+    const safeRx = selected ? clampR(hasRx ? Number(selected.rx) : safeR) : 0.045;
+    const safeRy = selected ? clampR(hasRy ? Number(selected.ry) : safeR) : 0.045;
+    const safeRot = selected && Number.isFinite(Number(selected.rot))
+      ? Math.max(-180, Math.min(180, Number(selected.rot)))
+      : 0;
 
     const listHtml = targets.map((t, idx) => {
       const color = this._getColorForTarget(t);
@@ -517,7 +540,7 @@ export class StudioEditor {
             <span class="swatch" style="background:${escapeHtml(color)}"></span>
             <strong>${idx + 1}. ${escapeHtml(t.label)}</strong>
           </div>
-          <span style="font-size:11px;color:var(--muted)">(${t.x.toFixed(2)}, ${t.y.toFixed(2)})</span>
+          <span style="font-size:11px;color:var(--muted)">(${Number(t.x || 0).toFixed(2)}, ${Number(t.y || 0).toFixed(2)})</span>
         </div>
       `;
     }).join('');
@@ -539,12 +562,17 @@ export class StudioEditor {
         <div class="field"><label>Zugeordnete Figur</label><select id="ed-t-char">${charOpts}</select></div>
         <div class="field"><label>Hinweis-Text (Tipp Stufe 1)</label><textarea id="ed-t-hint">${escapeHtml(selected.hint || '')}</textarea></div>
         <div class="field">
-          <label>Treffer-Radius: <span id="ed-t-r-val">${selected.radius.toFixed(3)}</span></label>
-          <input type="range" id="ed-t-radius" min="0.015" max="0.14" step="0.002" value="${selected.radius}">
+          <label>Treffer-Radius: <span id="ed-t-r-val">${safeR.toFixed(3)}</span></label>
+          <input type="range" id="ed-t-radius" min="0.005" max="0.25" step="0.002" value="${safeR}">
         </div>
         <div class="field-row">
-          <div class="field"><label>X (0–1)</label><input type="number" id="ed-t-x" min="0" max="1" step="0.002" value="${selected.x}"></div>
-          <div class="field"><label>Y (0–1)</label><input type="number" id="ed-t-y" min="0" max="1" step="0.002" value="${selected.y}"></div>
+          <div class="field"><label>Ellipse rx</label><input type="number" id="ed-t-rx" min="0.005" max="0.25" step="0.002" value="${safeRx}"></div>
+          <div class="field"><label>Ellipse ry</label><input type="number" id="ed-t-ry" min="0.005" max="0.25" step="0.002" value="${safeRy}"></div>
+          <div class="field"><label>Rotation (°)</label><input type="number" id="ed-t-rot" min="-180" max="180" step="1" value="${safeRot}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>X (0–1)</label><input type="number" id="ed-t-x" min="0" max="1" step="0.002" value="${Number(selected.x || 0)}"></div>
+          <div class="field"><label>Y (0–1)</label><input type="number" id="ed-t-y" min="0" max="1" step="0.002" value="${Number(selected.y || 0)}"></div>
         </div>
       </div>
       ` : ''}
@@ -572,8 +600,45 @@ export class StudioEditor {
         selected.hint = e.target.value;
       });
       this.tabContent.querySelector('#ed-t-radius').addEventListener('input', (e) => {
-        selected.radius = Number(e.target.value);
+        const nextR = clampR(Number(e.target.value) || safeR);
+        const isEllipse = selected.rx !== undefined || selected.ry !== undefined;
+        if (isEllipse) {
+          const curRx = clampR(Number.isFinite(Number(selected.rx)) ? Number(selected.rx) : nextR);
+          const curRy = clampR(Number.isFinite(Number(selected.ry)) ? Number(selected.ry) : nextR);
+          const prevR = clampR(Number.isFinite(Number(selected.radius)) ? Number(selected.radius) : (curRx + curRy) / 2);
+          const factor = prevR > 0 ? nextR / prevR : 1;
+          selected.rx = round4(clampR(curRx * factor));
+          selected.ry = round4(clampR(curRy * factor));
+          const rxEl = this.tabContent.querySelector('#ed-t-rx');
+          const ryEl = this.tabContent.querySelector('#ed-t-ry');
+          if (rxEl) rxEl.value = String(selected.rx);
+          if (ryEl) ryEl.value = String(selected.ry);
+        }
+        selected.radius = round4(nextR);
         this.tabContent.querySelector('#ed-t-r-val').textContent = selected.radius.toFixed(3);
+        this.viewer.renderOverlays();
+      });
+      const syncEllipseAxis = (axis, rawVal) => {
+        const val = round4(clampR(Number(rawVal) || safeR));
+        const otherAxis = axis === 'rx' ? 'ry' : 'rx';
+        if (!Number.isFinite(Number(selected[otherAxis]))) {
+          selected[otherAxis] = round4(safeR);
+        }
+        selected[axis] = val;
+        selected.radius = round4(clampR((Number(selected.rx) + Number(selected.ry)) / 2));
+        const radEl = this.tabContent.querySelector('#ed-t-radius');
+        const radValEl = this.tabContent.querySelector('#ed-t-r-val');
+        if (radEl) radEl.value = String(selected.radius);
+        if (radValEl) radValEl.textContent = selected.radius.toFixed(3);
+        this.viewer.renderOverlays();
+      };
+      this.tabContent.querySelector('#ed-t-rx').addEventListener('input', (e) => syncEllipseAxis('rx', e.target.value));
+      this.tabContent.querySelector('#ed-t-ry').addEventListener('input', (e) => syncEllipseAxis('ry', e.target.value));
+      this.tabContent.querySelector('#ed-t-rot').addEventListener('input', (e) => {
+        const raw = Number(e.target.value);
+        const rotVal = Math.max(-180, Math.min(180, Number.isFinite(raw) ? raw : 0));
+        if (rotVal === 0) delete selected.rot;
+        else selected.rot = rotVal;
         this.viewer.renderOverlays();
       });
       this.tabContent.querySelector('#ed-t-x').addEventListener('input', (e) => {

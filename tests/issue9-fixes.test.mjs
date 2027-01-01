@@ -33,33 +33,10 @@ import {
   RAW_AVATAR_PNG_WARN_BYTES
 } from '../src/scripts/validate-book.mjs';
 import { bundleCssImports, rewriteCssPartialUrls } from '../src/scripts/build-pages.mjs';
+import { createMemoryStorage } from './_helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-
-function createMemoryStorage(initial = {}) {
-  const map = new Map(Object.entries(initial));
-  return {
-    get length() {
-      return map.size;
-    },
-    key(i) {
-      return [...map.keys()][i] ?? null;
-    },
-    getItem(k) {
-      return map.has(k) ? map.get(k) : null;
-    },
-    setItem(k, v) {
-      map.set(k, String(v));
-    },
-    removeItem(k) {
-      map.delete(k);
-    },
-    dump() {
-      return Object.fromEntries(map.entries());
-    }
-  };
-}
 
 test('utils/html.js escapes XSS, strips leading stars, and only permits bare <b> tags', () => {
   assert.equal(escapeHtml(`<img src="x" onerror='alert(1)'> &`), '&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&#39;&gt; &amp;');
@@ -303,7 +280,7 @@ test('progression.js saves WB1- auto-backup before v3 migration and backup repla
 
 test('server.mjs defines media MIME types and enforces Origin & Content-Type on mutating API calls', () => {
   assert.equal(MIME_TYPES['.mp3'], 'audio/mpeg');
-  assert.equal(MIME_TYPES['.mp4'], 'video/mp4');
+  assert.equal(MIME_TYPES['.mp4'], undefined);
   assert.equal(MIME_TYPES['.webmanifest'], 'application/manifest+json; charset=utf-8');
   assert.equal(MIME_TYPES['.glb'], 'model/gltf-binary');
 

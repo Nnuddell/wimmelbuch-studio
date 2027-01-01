@@ -168,8 +168,15 @@ async function cmdExtract() {
     .toFile(outPatch);
 
   const metaPath = `${outPatch}.meta.json`;
+  const tmpMetaPath = `${metaPath}.tmp.${process.pid}.${Date.now()}`;
   const patchMeta = { left, top, width: size, height: size, imgW, imgH, cx, cy };
-  await fs.writeFile(metaPath, JSON.stringify(patchMeta, null, 2) + '\n', 'utf8');
+  try {
+    await fs.writeFile(tmpMetaPath, JSON.stringify(patchMeta, null, 2) + '\n', 'utf8');
+    await fs.rename(tmpMetaPath, metaPath);
+  } catch (err) {
+    await fs.rm(tmpMetaPath, { force: true }).catch(() => {});
+    throw err;
+  }
   console.log(JSON.stringify({ ok: true, outPatch, metaPath, ...patchMeta }));
 }
 
@@ -228,13 +235,20 @@ async function cmdBlend() {
 
   const patchRgbaPng = await sharp(rgba, { raw: { width, height, channels: 4 } }).png().toBuffer();
 
-  // Über temporären Buffer schreiben, damit baseScene === outScene sicher funktioniert
+  // Über temporären Buffer & atomares Rename schreiben, damit baseScene === outScene sicher funktioniert
   await fs.mkdir(path.dirname(outScene), { recursive: true });
   const composited = await sharp(baseScene)
     .composite([{ input: patchRgbaPng, left, top }])
     .png()
     .toBuffer();
-  await fs.writeFile(outScene, composited);
+  const tmpOut = `${outScene}.tmp.${process.pid}.${Date.now()}`;
+  try {
+    await fs.writeFile(tmpOut, composited);
+    await fs.rename(tmpOut, outScene);
+  } catch (err) {
+    await fs.rm(tmpOut, { force: true }).catch(() => {});
+    throw err;
+  }
 
   console.log(JSON.stringify({ ok: true, outScene, left, top, width, height, feather }));
 }

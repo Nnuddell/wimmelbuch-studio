@@ -14,18 +14,7 @@ import {
   decodeProgressBackup
 } from '../src/web/updates.js';
 import { applyProgressBackupToStorage } from '../src/web/settings-backup-ui.js';
-
-function createRawMemoryStorage(initial = {}) {
-  const map = new Map(Object.entries(initial));
-  return {
-    get length() { return map.size; },
-    key(i) { return [...map.keys()][i] ?? null; },
-    getItem(k) { return map.has(k) ? map.get(k) : null; },
-    setItem(k, v) { map.set(String(k), String(v)); },
-    removeItem(k) { map.delete(String(k)); },
-    dump() { return Object.fromEntries(map.entries()); }
-  };
-}
+import { createMemoryStorage as createRawMemoryStorage } from './_helpers.mjs';
 
 test('detectStorageChannel reads wimmelbuch-channel meta tag accurately', () => {
   const makeDoc = (val) => ({

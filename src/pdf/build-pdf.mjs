@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -93,6 +94,71 @@ export function resolveInside(baseDir, relPath) {
 
 export function getPrintableScenes(config) {
   return (Array.isArray(config?.scenes) ? config.scenes : []).filter((s) => !s?.secretBonus);
+}
+
+export async function resolveScenePrintSource(bookDir, scene, tempDir) {
+  const relImage = String(scene?.image || '');
+  const scenePath = relImage ? resolveInside(bookDir, relImage) : null;
+  if (relImage && !scenePath) {
+    throw new Error(`Ungültiger Szenenbild-Pfad für "${scene?.id || 'unbekannt'}": ${relImage}`);
+  }
+  if (scenePath) {
+    try {
+      await fs.access(scenePath);
+      const meta = await sharp(scenePath).metadata();
+      return { filePath: scenePath, width: meta.width, height: meta.height, fromTiles: false };
+    } catch {
+      // Fallback: aus 4x2-Kacheln rekonstruieren
+    }
+  }
+
+  const tiles = scene?.tiles;
+  if (tiles && Array.isArray(tiles.items) && tiles.items.length > 0) {
+    const cols = Number(tiles.cols);
+    const rows = Number(tiles.rows);
+    const width = Number(tiles.width);
+    const height = Number(tiles.height);
+    const tileWidth = Number(tiles.tileWidth);
+    const tileHeight = Number(tiles.tileHeight);
+    if (
+      !Number.isInteger(cols) || cols <= 0 ||
+      !Number.isInteger(rows) || rows <= 0 ||
+      !Number.isInteger(width) || width <= 0 ||
+      !Number.isInteger(height) || height <= 0 ||
+      !Number.isInteger(tileWidth) || tileWidth <= 0 ||
+      !Number.isInteger(tileHeight) || tileHeight <= 0
+    ) {
+      throw new Error(`Ungültige Kachel-Dimensionen für "${scene?.id || 'unbekannt'}".`);
+    }
+    const composites = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const rel = tiles.items[r * cols + c];
+        if (!rel) continue;
+        const tilePath = resolveInside(bookDir, rel);
+        if (!tilePath) {
+          throw new Error(`Ungültiger Kachel-Pfad für "${scene?.id || 'unbekannt'}": ${rel}`);
+        }
+        composites.push({
+          input: tilePath,
+          left: c * tileWidth,
+          top: r * tileHeight
+        });
+      }
+    }
+    const safeId = String(scene?.id || 'scene').replace(/[^a-zA-Z0-9._-]/g, '-');
+    const outPath = resolveInside(tempDir, `reconstructed-${safeId}.png`);
+    if (!outPath) throw new Error(`Ungültiger Temp-Pfad für "${safeId}".`);
+    await sharp({
+      create: { width, height, channels: 3, background: { r: 255, g: 255, b: 255 } }
+    })
+      .composite(composites)
+      .png()
+      .toFile(outPath);
+    return { filePath: outPath, width, height, fromTiles: true };
+  }
+
+  throw new Error(`Kein druckbares Szenenbild oder Kachelset gefunden für "${scene?.id || 'unbekannt'}".`);
 }
 
 async function createLoupeCrop(scenePath, target, color, idx, outPath, zoomFactor = 4.0) {
@@ -409,15 +475,20 @@ export function buildSolutionPagesHtml(sceneMeta, config, charMap, { assetPrefix
 }
 
 export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = false } = {}) {
-  const bookDir = path.join(PROJECT_ROOT, 'books', bookId);
-  const configPath = path.join(bookDir, 'book.config.json');
+  const booksRoot = path.join(PROJECT_ROOT, 'books');
+  const bookDir = resolveInside(booksRoot, bookId);
+  if (!bookDir || bookDir === booksRoot) {
+    throw new Error(`Ungültige Buch-ID: "${bookId}"`);
+  }
+  const safeBookId = path.basename(bookDir);
+  const configPath = resolveInside(bookDir, 'book.config.json');
+  if (!configPath) throw new Error(`Ungültiger Konfigurationspfad für "${safeBookId}".`);
   const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
 
   const outputDir = path.join(bookDir, 'output');
-  const loupeDir = path.join(outputDir, '_loupes');
+  const loupeDir = await fs.mkdtemp(path.join(os.tmpdir(), 'wb-pdf-loupes-'));
   const previewDir = path.join(outputDir, 'preview');
-  await fs.rm(loupeDir, { recursive: true, force: true });
-  await fs.mkdir(loupeDir, { recursive: true });
+  await fs.mkdir(outputDir, { recursive: true });
   if (preview) {
     await fs.rm(previewDir, { recursive: true, force: true });
     await fs.mkdir(previewDir, { recursive: true });
@@ -428,22 +499,36 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
 
   // Dimensionen & Zoom-Lupen für alle druckbaren Hauptwelten (ohne geheime Bonus-/Boss-Szenen)
   const printableScenes = getPrintableScenes(config);
+  const reconstructedScenes = new Map();
   const sceneMeta = [];
-  for (let sIdx = 0; sIdx < printableScenes.length; sIdx++) {
-    const scene = printableScenes[sIdx];
-    const scenePath = path.join(bookDir, scene.image);
-    const meta = await sharp(scenePath).metadata();
-    const loupes = [];
-    for (let tIdx = 0; tIdx < (scene.targets || []).length; tIdx++) {
-      const t = scene.targets[tIdx];
-      const ch = t.characterId ? charMap.get(t.characterId) : null;
-      const color = sanitizeHexColor(t.markerColor || ch?.markerColor, '#F97316');
-      const fileName = `${scene.id}-${tIdx + 1}-${t.id}.png`;
-      await createLoupeCrop(scenePath, t, color, tIdx, path.join(loupeDir, fileName), zoomFactor);
-      loupes.push({ fileName, label: t.label, color, num: tIdx + 1 });
+  let browser;
+  let printServer;
+  const pdfPath = path.join(outputDir, `${safeBookId}-druckfertig.pdf`);
+  const tmpPdfPath = path.join(outputDir, `.${safeBookId}-druckfertig.${process.pid}.${Date.now()}.tmp.pdf`);
+  let pagesCount = 0;
+
+  try {
+    for (let sIdx = 0; sIdx < printableScenes.length; sIdx++) {
+      const scene = printableScenes[sIdx];
+      const src = await resolveScenePrintSource(bookDir, scene, loupeDir);
+      if (src.fromTiles && scene.image) {
+        reconstructedScenes.set(String(scene.image).replace(/^\/+/, ''), src.filePath);
+      }
+      const loupes = [];
+      const safeSceneId = String(scene.id || `scene-${sIdx + 1}`).replace(/[^a-zA-Z0-9._-]/g, '-');
+      for (let tIdx = 0; tIdx < (scene.targets || []).length; tIdx++) {
+        const t = scene.targets[tIdx];
+        const ch = t.characterId ? charMap.get(t.characterId) : null;
+        const color = sanitizeHexColor(t.markerColor || ch?.markerColor, '#F97316');
+        const safeTargetId = String(t.id || `target-${tIdx + 1}`).replace(/[^a-zA-Z0-9._-]/g, '-');
+        const fileName = `${safeSceneId}-${tIdx + 1}-${safeTargetId}.png`;
+        const loupeOut = resolveInside(loupeDir, fileName);
+        if (!loupeOut) throw new Error(`Ungültiger Lupen-Pfad: ${fileName}`);
+        await createLoupeCrop(src.filePath, t, color, tIdx, loupeOut, zoomFactor);
+        loupes.push({ fileName, label: t.label, color, num: tIdx + 1 });
+      }
+      sceneMeta.push({ scene, index: sIdx, width: src.width, height: src.height, loupes });
     }
-    sceneMeta.push({ scene, index: sIdx, width: meta.width, height: meta.height, loupes });
-  }
 
   // HTML-Seiten bauen
   const pages = [];
@@ -570,17 +655,18 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
     `);
   }
 
+  pagesCount = pages.length;
   const template = await fs.readFile(path.join(__dirname, 'template.html'), 'utf8');
   const html = template
-    .replace('{{TITLE}}', escapeHtml(config.meta.title))
-    .replace('{{PRIMARY_COLOR}}', sanitizeHexColor(config.theme?.primaryColor, '#0F766E'))
-    .replace('{{ACCENT_COLOR}}', sanitizeHexColor(config.theme?.accentColor, '#F97316'))
-    .replace('{{PAPER_COLOR}}', sanitizeHexColor(config.theme?.paperColor, '#FFFDF7'))
-    .replace('{{PAGES_HTML}}', pages.join('\n'));
+    .replace('{{TITLE}}', () => escapeHtml(config.meta.title))
+    .replace('{{PRIMARY_COLOR}}', () => sanitizeHexColor(config.theme?.primaryColor, '#0F766E'))
+    .replace('{{ACCENT_COLOR}}', () => sanitizeHexColor(config.theme?.accentColor, '#F97316'))
+    .replace('{{PAPER_COLOR}}', () => sanitizeHexColor(config.theme?.paperColor, '#FFFDF7'))
+    .replace('{{PAGES_HTML}}', () => pages.join('\n'));
 
   // Ephemerer localhost-HTTP-Server (verhindert Windows file:// Umlaut-Probleme!)
   const printImgCache = new Map();
-  const printServer = http.createServer(async (req, res) => {
+  printServer = http.createServer(async (req, res) => {
     try {
       const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
       if (reqPath === '/') {
@@ -596,7 +682,10 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
       }
       let filePath = null;
       if (reqPath.startsWith('/book/')) {
-        filePath = resolveInside(bookDir, reqPath.slice('/book/'.length));
+        const relBook = reqPath.slice('/book/'.length).replace(/^\/+/, '');
+        filePath = reconstructedScenes.has(relBook)
+          ? resolveInside(loupeDir, path.relative(loupeDir, reconstructedScenes.get(relBook)))
+          : resolveInside(bookDir, relBook);
       } else if (reqPath.startsWith('/__loupes/')) {
         filePath = resolveInside(loupeDir, reqPath.slice('/__loupes/'.length));
       }
@@ -640,10 +729,7 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
   await new Promise((resolve) => printServer.listen(0, '127.0.0.1', resolve));
   const { port } = printServer.address();
   const executablePath = await findBrowserExecutable();
-  const pdfPath = path.join(outputDir, `${bookId}-druckfertig.pdf`);
 
-  let browser;
-  try {
     browser = await puppeteer.launch({
       executablePath,
       headless: true,
@@ -655,11 +741,12 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
     await page.evaluate(() => document.fonts?.ready);
 
     await page.pdf({
-      path: pdfPath,
+      path: tmpPdfPath,
       printBackground: true,
       preferCSSPageSize: true,
       margin: { top: 0, right: 0, bottom: 0, left: 0 }
     });
+    await fs.rename(tmpPdfPath, pdfPath);
 
     if (preview) {
       const pageHandles = await page.$$('.book-page');
@@ -669,16 +756,22 @@ export async function buildPdf(bookId = 'herr-niemand-tutorial', { preview = fal
         });
       }
     }
+  } catch (err) {
+    await fs.rm(tmpPdfPath, { force: true }).catch(() => {});
+    throw err;
   } finally {
     if (browser) await browser.close();
-    printServer.close();
+    if (printServer) {
+      printServer.closeAllConnections?.();
+      await new Promise((resolve) => printServer.close(resolve));
+    }
     await fs.rm(loupeDir, { recursive: true, force: true });
   }
 
   const stat = await fs.stat(pdfPath);
   const result = {
     pdfPath,
-    pages: pages.length,
+    pages: pagesCount,
     sizeKb: Math.round(stat.size / 1024),
     previewDir: preview ? previewDir : null
   };

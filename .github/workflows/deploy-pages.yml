@@ -17,14 +17,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -37,7 +38,7 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             node --check "$file"
-          done < <(find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          done < <(find src tests -path 'src/web/vendor' -prune -o -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
       - name: Check Python scripts syntax (py_compile)
         run: |
@@ -84,6 +85,8 @@ jobs:
             test -f "$DIR/apartment-bookshelf-3d.js"
             test -f "$DIR/storage.js"
             test -f "$DIR/confirm-modal.js"
+            test -f "$DIR/settings-actions.js"
+            test -f "$DIR/hub3d-controller.js"
             test -f "$DIR/icons/icon-maskable-192.png"
             test -f "$DIR/icons/icon-maskable-512.png"
             test -f "$DIR/apartment-collectibles-3d.js"
@@ -116,7 +119,7 @@ jobs:
             grep -qE 'id="btn-toggle-hub3d"' "$DIR/index.html"
             ! grep -qE 'hub3d-perf|btn-hub3d-exit|btn-open-hub3d|room-tour-video|btn-loot-inventory|loot-inventory-modal|search-viewer-3d|viewer-3d-zones|Staffel 2|DEV-ONLY:|STUDIO-ONLY:' "$DIR/index.html"
             grep -qE '\.hub3d-stage' "$DIR/styles.css"
-            ! grep -qE '\.editor-layout|\.qa-toolbar' "$DIR/styles.css"
+            ! grep -qE '\.editor-layout|\.qa-toolbar|\.qa-pin-row' "$DIR/styles.css"
             ! grep -qE 'lootTrophies|trophies-s2|assets/trophies/s2|\.mp4' "$DIR/static-mode.json"
             grep -q 'MEDIA_CACHE' "$DIR/sw.js"
             ! grep -qE 'apartment-hub\.glb|trophies-s1\.glb|trophies-s2' "$DIR/sw.js"
@@ -147,10 +150,12 @@ jobs:
             node -e "
               const fs = require('node:fs');
               const path = require('node:path');
+              const srcCfg = JSON.parse(fs.readFileSync(path.resolve('books/herr-niemand-gaming-1/book.config.json'), 'utf8'));
               const dir = path.resolve('dist/pages/books/herr-niemand-gaming-1');
               const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'book.config.json'), 'utf8'));
-              if (!Array.isArray(cfg.scenes) || cfg.scenes.length < 5) {
-                throw new Error('Expected >= 5 scenes in herr-niemand-gaming-1, got ' + (cfg.scenes?.length || 0));
+              const expectedCount = Array.isArray(srcCfg.scenes) ? srcCfg.scenes.length : 0;
+              if (!Array.isArray(cfg.scenes) || cfg.scenes.length < 6 || cfg.scenes.length !== expectedCount) {
+                throw new Error('Expected ' + expectedCount + ' (>= 6) scenes in herr-niemand-gaming-1, got ' + (cfg.scenes?.length || 0));
               }
               for (const sc of cfg.scenes) {
                 for (const tile of sc.tiles?.items || []) {
@@ -173,24 +178,26 @@ jobs:
 
       - name: Setup Pages (prod)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload GitHub Pages artifact (prod)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist/pages
 
       - name: Upload DEV bundle artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dev-pages-bundle
           path: ./dist/pages
           include-hidden-files: true
+          retention-days: 1
 
   deploy-prod:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
@@ -203,17 +210,18 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages (prod)
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   deploy-dev:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    timeout-minutes: 10
     permissions:
       contents: read
     runs-on: ubuntu-latest
     needs: build
     steps:
       - name: Download DEV bundle artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: dev-pages-bundle
           path: ./dist/pages
@@ -223,6 +231,10 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEV_PAGES_DEPLOY_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${DEPLOY_KEY:-}" ]; then
+            echo "::error::Secret DEV_PAGES_DEPLOY_KEY ist leer oder nicht konfiguriert."
+            exit 1
+          fi
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/dev_deploy_key
@@ -239,5 +251,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "deploy(dev): ${GITHUB_SHA::7}"
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/dev_deploy_key -o IdentitiesOnly=yes" \
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/dev_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             git push --force "git@github.com:Nnuddell/wimmelbuch-studio-dev.git" gh-pages:gh-pages

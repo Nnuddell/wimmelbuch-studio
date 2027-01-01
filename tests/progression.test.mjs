@@ -16,30 +16,7 @@ import {
   pickInitialBookId,
   shouldAutoShowPostTutorialIntro
 } from '../src/web/progression.js';
-
-function createMemoryStorage(initial = {}) {
-  const map = new Map(Object.entries(initial));
-  return {
-    get length() {
-      return map.size;
-    },
-    key(i) {
-      return [...map.keys()][i] ?? null;
-    },
-    getItem(k) {
-      return map.has(k) ? map.get(k) : null;
-    },
-    setItem(k, v) {
-      map.set(k, String(v));
-    },
-    removeItem(k) {
-      map.delete(k);
-    },
-    dump() {
-      return Object.fromEntries(map.entries());
-    }
-  };
-}
+import { createMemoryStorage } from './_helpers.mjs';
 
 const SAMPLE_BOOKS = [
   {

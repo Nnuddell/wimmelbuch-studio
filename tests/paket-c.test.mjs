@@ -11,20 +11,10 @@ import {
   markStartupAutoUpdateAttempt,
   runStartupAutoUpdate
 } from '../src/web/settings-backup-ui.js';
+import { createMemoryStorage } from './_helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-
-function createMemoryStorage() {
-  const map = new Map();
-  return {
-    get length() { return map.size; },
-    getItem: (k) => (map.has(k) ? map.get(k) : null),
-    setItem: (k, v) => map.set(String(k), String(v)),
-    removeItem: (k) => map.delete(String(k)),
-    key: (i) => Array.from(map.keys())[i] ?? null
-  };
-}
 
 function createFakeSwContainer({ waiting = null, installing = null, hasRegistration = true } = {}) {
   const listeners = new Map();

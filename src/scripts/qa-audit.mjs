@@ -656,26 +656,6 @@ async function writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, outP
       : `r=${Number(t.radius).toFixed(3)}${rotDeg ? ` rot=${rotDeg}°` : ''}`;
     const hintLines = wrapLines(t.hint, 52, 2);
 
-    const cardSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cellW}" height="${cellH}">
-      <rect width="${cellW}" height="${cellH}" rx="12" fill="#faf6ec" stroke="${diag.flags.length ? '#dc2626' : '#1e293b'}" stroke-width="2.5"/>
-      <rect x="6" y="6" width="${cellW - 12}" height="44" rx="8" fill="${flagBg}"/>
-      <text x="14" y="24" fill="#ffffff" font-size="13.5" font-family="Arial, sans-serif" font-weight="bold">#${idx + 1} ${escapeXml((t.label || t.id).slice(0, 38))}</text>
-      <text x="14" y="42" fill="#fde68a" font-size="11" font-family="Arial, sans-serif">x=${t.x.toFixed(3)} y=${t.y.toFixed(3)} · ${dimTxt}</text>
-      ${flagTxt ? `<text x="${cellW - 14}" y="24" text-anchor="end" fill="#fef08a" font-size="10.5" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(flagTxt)}</text>` : ''}
-      <g transform="translate(6, 54)">
-        <rect width="${cellW - 12}" height="${imgBoxH}" fill="none"/>
-        <ellipse cx="${ex}" cy="${ey}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="#ffffff" stroke-width="3.4" opacity="0.95"/>
-        <ellipse cx="${ex}" cy="${ey}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="${color}" stroke-width="2.1" stroke-dasharray="6,4"/>
-        <line x1="${ex - 7}" y1="${ey}" x2="${ex + 7}" y2="${ey}" stroke="#ffffff" stroke-width="2.6"/>
-        <line x1="${ex}" y1="${ey - 7}" x2="${ex}" y2="${ey + 7}" stroke="#ffffff" stroke-width="2.6"/>
-        <line x1="${ex - 6}" y1="${ey}" x2="${ex + 6}" y2="${ey}" stroke="${color}" stroke-width="1.5"/>
-        <line x1="${ex}" y1="${ey - 6}" x2="${ex}" y2="${ey + 6}" stroke="${color}" stroke-width="1.5"/>
-      </g>
-      <rect x="6" y="418" width="${cellW - 12}" height="48" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-      <text x="13" y="437" fill="#1e293b" font-size="11.5" font-family="Arial, sans-serif">${escapeXml(hintLines[0] || '')}</text>
-      <text x="13" y="454" fill="#475569" font-size="11.5" font-family="Arial, sans-serif">${escapeXml(hintLines[1] || '')}</text>
-    </svg>`);
-
     // Composite cell image FIRST under an SVG overlay with transparent window for crop
     const r = Math.floor(idx / cols);
     const c = idx % cols;
@@ -699,7 +679,6 @@ async function writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, outP
       <line x1="${ex - 6}" y1="${ey}" x2="${ex + 6}" y2="${ey}" stroke="${color}" stroke-width="1.5"/>
       <line x1="${ex}" y1="${ey - 6}" x2="${ex}" y2="${ey + 6}" stroke="${color}" stroke-width="1.5"/>
     </svg>`);
-    void cardSvg;
     const cropWithRing = await sharp(cropBuf).composite([{ input: ringOverlay, top: 0, left: 0 }]).png().toBuffer();
     composites.push({ input: frameBg, left: ox, top: oy });
     composites.push({ input: cropWithRing, left: ox + 6, top: oy + 54 });
@@ -868,6 +847,10 @@ async function runCli() {
       : (book.config.scenes || []);
 
     for (const scene of scenes) {
+      if (scene?.type === '3d-glb') {
+        console.log(`${book.id.padEnd(23)} ${String(scene.id).padEnd(26)} SKIP (3d-glb)`);
+        continue;
+      }
       const sceneOut = path.join(outRoot, book.id, scene.id);
       await fs.mkdir(sceneOut, { recursive: true });
 

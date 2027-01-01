@@ -23,6 +23,7 @@ import {
   isDarkPaperColor
 } from '../src/web/book-reader-ui.js';
 import { createNavStackController } from '../src/web/nav-history.js';
+import { makeEl } from './_helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -124,16 +125,6 @@ test('getSeasonSpineMural and computeSpineMuralSlices map 3 collector spines sea
 });
 
 test('createBookshelfBootController drives room camera pan classes and skips cleanly', () => {
-  const makeEl = () => {
-    const set = new Set();
-    return {
-      classList: {
-        add: (...c) => c.forEach((x) => set.add(x)),
-        remove: (...c) => c.forEach((x) => set.delete(x)),
-        contains: (c) => set.has(c)
-      }
-    };
-  };
   const overviewEl = makeEl();
   const cabinetEl = makeEl();
   const ctrl = createBookshelfBootController({ durationMs: 5000, reducedMotion: false, instant: false });

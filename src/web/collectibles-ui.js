@@ -471,18 +471,10 @@ export function createCollectiblesArchiveUi({
     if (!detailCardEl || !item) return;
     activeItem = item;
     activeInspecting = Boolean(inspecting);
-    const isMural = item.kind === 'mural';
-    const thumbUrl = !isMural ? resolveTrophyThumbUrl(getTrophyThumbPath(item)) : '';
+    const thumbUrl = resolveTrophyThumbUrl(getTrophyThumbPath(item));
     const iconHtml = thumbUrl
       ? `<div class="hub3d-detail-thumb-wrap"><img class="hub3d-detail-thumb" src="${esc(thumbUrl)}" alt="${esc(item.title)}" data-thumb-fallback="1"><span class="hub3d-detail-emoji is-thumb-fallback hidden" aria-hidden="true">${esc(item.emoji || '?')}</span></div>`
       : `<span class="hub3d-detail-emoji" aria-hidden="true">${esc(item.emoji || '?')}</span>`;
-    const previewHtml = isMural
-      ? `<div class="hub3d-archive-mural-strip is-mini" style="grid-template-columns:repeat(${Math.max(1, item.totalSlots)},minmax(0,1fr))">${Array.from({ length: item.totalSlots }, (_, idx) => {
-          const seg = item.segments?.[idx];
-          const bgPos = item.totalSlots > 1 ? (idx / (item.totalSlots - 1)) * 100 : 0;
-          return `<span class="hub3d-archive-mural-seg is-${esc(seg?.state || 'locked')}" style="background-image:url('${esc(item.image)}');background-size:${item.totalSlots * 100}% 100%;background-position:${bgPos.toFixed(2)}% 0%;"></span>`;
-        }).join('')}</div>`
-      : '';
 
     detailCardEl.classList.toggle('is-inspecting', activeInspecting);
     detailCardEl.innerHTML = `
@@ -495,7 +487,6 @@ export function createCollectiblesArchiveUi({
         </div>
         <button type="button" class="hub3d-card-close" data-close-detail="1" aria-label="Schließen">✕</button>
       </div>
-      ${previewHtml}
       <p class="hub3d-detail-flavor">${esc(item.unlocked ? (item.flavor || '') : (item.hint || ''))}</p>
       <div class="hub3d-detail-actions">
         ${item.canOpenFullCert ? '<button type="button" class="btn-primary btn-xs" data-detail-boss-cert="1">📜 Große Boss-Urkunde</button>' : ''}
@@ -583,7 +574,6 @@ export function createCollectiblesArchiveUi({
     if (activeItem) {
       const pool = [
         ...latestModel.trophies,
-        ...latestModel.pinboard.murals,
         ...latestModel.pinboard.certificates,
         ...(latestModel.pinboard.statusCard ? [latestModel.pinboard.statusCard] : [])
       ];

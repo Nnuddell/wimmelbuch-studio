@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPrintableScenes } from '../src/pdf/build-pdf.mjs';
+import { isTargetChainUnlocked } from '../src/web/season2-mechanics.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -61,10 +62,14 @@ test('index.html allows pinch-zoom outside canvas and story-intro guards audio s
   assert.match(storyCode, /ctx\.state !== 'running'/);
   assert.match(storyCode, /activeOscs/);
 
+  assert.equal(isTargetChainUnlocked({ id: 'a' }, new Set()), true);
+  assert.equal(isTargetChainUnlocked({ id: 'b', requiresTargetId: 'a' }, new Set()), false);
+  assert.equal(isTargetChainUnlocked({ id: 'b', requiresTargetId: 'a' }, new Set(['a'])), true);
+
   const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
-  assert.match(appCode, /state\.lootInventory = readJsonStorage\(LOOT_INVENTORY_STORAGE_KEY/);
-  assert.match(appCode, /state\.seenIntros = loadSeenIntros\(\)/);
-  assert.match(appCode, /isTargetChainUnlocked\(target, prevFoundSet\)/);
-  assert.match(appCode, /const freeplayHint = isQaAllowed\(\)/);
-  assert.match(appCode, /const mySeq = \+\+state\.sceneLoadSeq/);
+  assert.match(appCode, /LOOT_INVENTORY_STORAGE_KEY/);
+  assert.match(appCode, /loadSeenIntros\(/);
+  assert.match(appCode, /isTargetChainUnlocked\(/);
+  assert.match(appCode, /isQaAllowed\(\)/);
+  assert.match(appCode, /state\.sceneLoadSeq/);
 });

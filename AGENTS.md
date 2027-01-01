@@ -1,6 +1,6 @@
 # AGENTS.md — Projekt-Leitplanken `wimmelbuch-studio`
 
-> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Gesamt-Sanierung Paket C, abgestimmt zwischen Owner & PO).
+> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Gesamt-Sanierung Pakete A–D, abgestimmt zwischen Owner & PO).
 
 ## 1. Projekt & Rollengrenzen
 
@@ -23,7 +23,9 @@
 - `audio.js` — **Einziger gemeinsamer `AudioContext`-Hub** (`getSharedAudioCtx`, `unlockStoryAudio`, `playShortTone`, `playChime`, `playCelebrationFanfare`, `vibrateFeedback`).
 - `fullscreen.js` — Zentraler Vollbild-Controller (`isFullscreenSupported`, `isFullscreenActive`, `createFullscreenController` inkl. Respektierung manueller Vollbild-Ausstiege via `fullscreenchange`).
 - `overlay-manager.js` — Zentraler Modal-/Popover-Stack auf Basis von `nav-history.js` (`openOverlay`, `closeOverlay`, `transitionOverlay` ohne Ghost-History, globales `Escape`, Fokus-Management, `suppressNextClick`).
+- `settings-actions.js` — Gemeinsame Einstellungs-Action-Fabrik für 2D-Popover (`settings-backup-ui.js`) und 3D-Optionen-Bar (`hub3d-options-ui.js`).
 - `settings-backup-ui.js` — Einstellungs-Popover (inkl. `3D-Wohnzimmer`-Umschalter, Raumfahrt-Optionen & Vollbild-Schalter), Backup-Modal (Replace-Import & v3-Auto-Backup-Wiederherstellung), Reset-Modal, Was-ist-neu-Panel, automatisches Startup-Update beim Laden (`runStartupAutoUpdate` mit Loop-Guard) und Waiting-SW-PWA-Update-Lifecycle (`initPwaUpdater`, `MEDIA_CACHE v2` bleibt erhalten).
+- `hub3d-controller.js` — Dynamischer 3D-Hub-Orchestrator (`apartment-3d.js` strikt per `import()` geladen — 2D-Fallback parst kein Three.js), Splash-Fortschritt, Boot-Klassen, Station-/Pause-/Resume-Steuerung & automatische 2D-Fallbacks.
 - `boss-controller.js` — Bosskampf-Orchestrierung (HUD, Phasenwechsel, Intro, Sieg-Zertifikat, Speicherzustand, `contentHash`-versionierte Boss-Kacheln & Media-Hashes für Boss-TTS).
 - `boss-logic.js` / `boss-mode.js` — Pure Boss-Spiellogik sowie Black-Hole-Intro, Gegenangriffe & Sieg-Overlay.
 - `bookshelf-ui.js` (~522 Z.) — Bücherregal-Rendering (2D-Fallback: Staffel-Ebenen, Sammelbild-Buchrücken inkl. schlanker `1:2,3`-Spines & Stahl-Buchstützen/Props, Cover-Lock-Layout, Boot-Controller).

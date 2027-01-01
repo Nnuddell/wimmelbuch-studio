@@ -1094,11 +1094,12 @@ export function createSettingsBackupController({
   }
 
   function bindSettingsEvents({
+    actions = null,
     onReplayIntro,
     onToggleHub3d,
     onOpenLoot,
     onResetProgress
-  }) {
+  } = {}) {
     document.getElementById('btn-settings-menu')?.addEventListener('click', (e) => {
       e.stopPropagation();
       setSettingsOpen(!state.settingsOpen);
@@ -1111,20 +1112,30 @@ export function createSettingsBackupController({
     });
 
     document.getElementById('btn-sound')?.addEventListener('click', () => {
+      if (actions?.toggleSound) {
+        actions.toggleSound();
+        return;
+      }
       state.soundEnabled = !state.soundEnabled;
       updateSoundUi();
       showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
     });
 
     document.getElementById('btn-toggle-hub3d')?.addEventListener('click', () => {
-      onToggleHub3d?.();
+      if (actions?.toggleHub3dFrom2d) actions.toggleHub3dFrom2d();
+      else onToggleHub3d?.();
     });
 
     document.getElementById('btn-replay-intro')?.addEventListener('click', () => {
-      onReplayIntro?.();
+      if (actions?.playStoryIntro) actions.playStoryIntro({ fromSettings: true });
+      else onReplayIntro?.();
     });
 
     document.getElementById('btn-toggle-direct-shelf')?.addEventListener('click', () => {
+      if (actions?.toggleDirectShelf) {
+        actions.toggleDirectShelf();
+        return;
+      }
       state.directToShelf = !state.directToShelf;
       try {
         getAppStorage().setItem(ROOM_TOUR_DIRECT_SHELF_KEY, state.directToShelf ? '1' : '0');
@@ -1141,6 +1152,10 @@ export function createSettingsBackupController({
     });
 
     document.getElementById('btn-toggle-sit-anim')?.addEventListener('click', () => {
+      if (actions?.toggleSitAnim) {
+        actions.toggleSitAnim();
+        return;
+      }
       state.sitAnimEnabled = !state.sitAnimEnabled;
       try {
         getAppStorage().setItem(ROOM_TOUR_SIT_ANIM_KEY, state.sitAnimEnabled ? '1' : '0');
@@ -1157,6 +1172,10 @@ export function createSettingsBackupController({
     });
 
     document.getElementById('btn-toggle-freeplay')?.addEventListener('click', () => {
+      if (actions?.toggleFreeplay) {
+        actions.toggleFreeplay();
+        return;
+      }
       if (!isQaAllowed()) return;
       state.freeplayAll = !state.freeplayAll;
       try {
@@ -1176,7 +1195,10 @@ export function createSettingsBackupController({
 
     document.getElementById('btn-loot-inventory')?.addEventListener('click', () => onOpenLoot?.());
 
-    document.getElementById('btn-backup-open')?.addEventListener('click', () => openBackupModal());
+    document.getElementById('btn-backup-open')?.addEventListener('click', () => {
+      if (actions?.openBackup) actions.openBackup({ useTransition: true });
+      else openBackupModal();
+    });
     document.getElementById('btn-close-backup-modal')?.addEventListener('click', () => closeBackupModal());
     document.getElementById('backup-modal')?.addEventListener('click', (e) => {
       if (e.target === e.currentTarget) closeBackupModal();
@@ -1243,7 +1265,8 @@ export function createSettingsBackupController({
     });
 
     document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
-      onResetProgress?.();
+      if (actions?.resetProgress) actions.resetProgress({ fromOverlayId: 'settings-popover' });
+      else onResetProgress?.();
     });
 
     document.getElementById('btn-dismiss-whats-new')?.addEventListener('click', () => {

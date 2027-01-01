@@ -1,6 +1,7 @@
 export function getTargetRadiiPx(target, naturalH) {
-  const rx = (target?.rx !== undefined && target?.rx !== null ? target.rx : target?.radius) * naturalH;
-  const ry = (target?.ry !== undefined && target?.ry !== null ? target.ry : target?.radius) * naturalH;
+  const fallbackR = Number.isFinite(Number(target?.radius)) ? Number(target.radius) : 0.045;
+  const rx = (target?.rx !== undefined && target?.rx !== null && Number.isFinite(Number(target.rx)) ? Number(target.rx) : fallbackR) * naturalH;
+  const ry = (target?.ry !== undefined && target?.ry !== null && Number.isFinite(Number(target.ry)) ? Number(target.ry) : fallbackR) * naturalH;
   const rawRot = Number(target?.rot);
   const rotDeg = Number.isFinite(rawRot) ? rawRot : 0;
   const rotRad = (rotDeg * Math.PI) / 180;
@@ -59,6 +60,26 @@ export function findBestTargetHit(targets, foundIds, px, py, naturalW, naturalH,
   }
 
   return bestTarget;
+}
+
+export function hitTestEditorTargets(targets, px, py, naturalW, naturalH, scale = 1) {
+  if (!Array.isArray(targets) || !targets.length || !naturalW || !naturalH) return null;
+  const minHitPx = 18 / Math.max(scale || 1, 0.05);
+  for (let i = targets.length - 1; i >= 0; i--) {
+    const t = targets[i];
+    if (!t || !Number.isFinite(Number(t.x)) || !Number.isFinite(Number(t.y))) continue;
+    const { rx, ry, rotRad } = getTargetRadiiPx(t, naturalH);
+    const hitRx = Math.max(rx, minHitPx);
+    const hitRy = Math.max(ry, minHitPx);
+    const dx = px - Number(t.x) * naturalW;
+    const dy = py - Number(t.y) * naturalH;
+    const cosR = Math.cos(-rotRad);
+    const sinR = Math.sin(-rotRad);
+    const ldx = dx * cosR - dy * sinR;
+    const ldy = dx * sinR + dy * cosR;
+    if (Math.hypot(ldx / hitRx, ldy / hitRy) <= 1.0) return t;
+  }
+  return null;
 }
 
 export class SceneViewer {
@@ -1305,13 +1326,7 @@ export class SceneViewer {
     if (!coords) return null;
     const px = coords.nx * this.naturalW;
     const py = coords.ny * this.naturalH;
-    for (let i = this.targets.length - 1; i >= 0; i--) {
-      const t = this.targets[i];
-      const hitR = Math.max(t.radius * this.naturalH, 18 / this.scale);
-      const dist = Math.hypot(px - t.x * this.naturalW, py - t.y * this.naturalH);
-      if (dist <= hitR) return t;
-    }
-    return null;
+    return hitTestEditorTargets(this.targets, px, py, this.naturalW, this.naturalH, this.scale);
   }
 
   _resetInteractionState() {

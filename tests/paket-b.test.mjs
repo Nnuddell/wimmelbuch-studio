@@ -12,57 +12,10 @@ import { playPigeonCooSfx } from '../src/web/story-intro.js';
 import { resetSharedAudioCtxForTests } from '../src/web/audio.js';
 import { vibrateSafe } from '../src/web/boss-mode.js';
 import { triggerBookPageTurnFx } from '../src/web/book-reader-ui.js';
+import { makeClassList, makeEl as makeFakeElement } from './_helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-
-function makeClassList() {
-  const set = new Set();
-  return {
-    add: (...cls) => cls.forEach((c) => set.add(c)),
-    remove: (...cls) => cls.forEach((c) => set.delete(c)),
-    toggle: (c, force) => {
-      const next = force === undefined ? !set.has(c) : Boolean(force);
-      if (next) set.add(c);
-      else set.delete(c);
-      return next;
-    },
-    contains: (c) => set.has(c)
-  };
-}
-
-function makeFakeElement(tag = 'div') {
-  const listeners = new Map();
-  const attrs = new Map();
-  const el = {
-    tagName: tag.toUpperCase(),
-    textContent: '',
-    innerHTML: '',
-    classList: makeClassList(),
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, new Set());
-      listeners.get(type).add(fn);
-    },
-    removeEventListener(type, fn) {
-      listeners.get(type)?.delete(fn);
-    },
-    setAttribute(k, v) {
-      attrs.set(k, String(v));
-    },
-    getAttribute(k) {
-      return attrs.get(k) ?? null;
-    },
-    hasAttribute(k) {
-      return attrs.has(k);
-    },
-    click() {
-      const ev = { target: el, stopPropagation() {}, preventDefault() {} };
-      for (const fn of [...(listeners.get('click') || [])]) fn(ev);
-    },
-    focus() {}
-  };
-  return el;
-}
 
 function makeFakeConfirmDom() {
   const card = makeFakeElement('div');

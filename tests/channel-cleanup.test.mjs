@@ -102,23 +102,29 @@ test('stripChannelOnlyHtml keeps DEV/QA tools & hub3d-perf on dev and removes St
   }
 });
 
-test('app.js dynamically imports qa-mode.js and apartment-3d.js so 2D fallback never parses Three.js', async () => {
+test('app.js and hub3d-controller.js dynamically import qa-mode.js and apartment-3d.js so 2D fallback never parses Three.js', async () => {
   const appCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'app.js'), 'utf8');
+  const hubCtrlCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'hub3d-controller.js'), 'utf8');
   assert.doesNotMatch(appCode, /^\s*import\s+[\s\S]*?\bfrom\s+['"]\.\/qa-mode\.js['"]/m);
   assert.match(appCode, /import\(['"]\.\/qa-mode\.js['"]\)/);
+  assert.match(appCode, /from\s+['"]\.\/hub3d-controller\.js['"]/);
+  assert.match(appCode, /from\s+['"]\.\/settings-actions\.js['"]/);
   for (const modName of [
-    'apartment-3d.js',
-    'apartment-3d-env.js',
-    'apartment-bookshelf-3d.js',
-    'apartment-collectibles-3d.js',
-    'trophy-inspector-3d.js',
-    'collectibles-ui.js',
-    'hub3d-options-ui.js'
+    'three',
+    './apartment-3d.js',
+    './apartment-3d-env.js',
+    './apartment-bookshelf-3d.js',
+    './apartment-collectibles-3d.js',
+    './trophy-inspector-3d.js',
+    './collectibles-ui.js',
+    './hub3d-options-ui.js'
   ]) {
-    const re = new RegExp(`^\\s*import\\s+[\\s\\S]*?\\bfrom\\s+['"]\\./${modName.replace('.', '\\.')}['"]`, 'm');
+    const escaped = modName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`^\\s*import\\s+[\\s\\S]*?\\bfrom\\s+['"]${escaped}['"]`, 'm');
     assert.doesNotMatch(appCode, re, `app.js must not statically import ${modName}`);
+    assert.doesNotMatch(hubCtrlCode, re, `hub3d-controller.js must not statically import ${modName}`);
   }
-  assert.match(appCode, /import\(['"]\.\/apartment-3d\.js['"]\)/);
+  assert.match(hubCtrlCode, /import\(['"]\.\/apartment-3d\.js['"]\)/);
 });
 
 test('bundleCssImports excludes 09-editor-qa.css cleanly in prod while keeping Hub3D styles', async () => {
@@ -128,4 +134,7 @@ test('bundleCssImports excludes 09-editor-qa.css cleanly in prod while keeping H
   assert.equal(prodCss.includes('.hub3d-stage'), true);
   assert.equal(prodCss.includes('.editor-layout'), false);
   assert.equal(prodCss.includes('.qa-toolbar'), false);
+  assert.equal(prodCss.includes('.qa-pin-row'), false);
+  assert.equal(prodCss.includes('.qa-pin-row-thumb'), false);
+  assert.equal(prodCss.includes('.qa-empty-state'), false);
 });

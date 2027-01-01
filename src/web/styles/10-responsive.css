@@ -418,7 +418,6 @@
   .book-reader-stage.is-direct-open .book-reader-backdrop,
   .book-reader-stage.is-closing .book-reader-backdrop,
   .book-reader-stage.is-closing .book-reader-shell,
-  .book-reader-stage.is-closing-to-stand .book-reader-shell,
   .book-reader-backdrop::before,
   .book-reader-backdrop::after,
   .book-turn-leaf.is-turning-forward,

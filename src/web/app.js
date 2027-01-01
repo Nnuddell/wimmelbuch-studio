@@ -20,7 +20,7 @@ import { createConfirmModalController } from './confirm-modal.js';
 import { initPwaUpdater, createSettingsBackupController, runStartupAutoUpdate } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
 import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
-import { getAppStorage, getAppSessionStorage } from './storage.js';
+import { getAppStorage } from './storage.js';
 import { createTutorialCoach } from './tutorial-coach.js';
 import {
   computeBookshelfCoverLayout,
@@ -37,110 +37,78 @@ import {
   triggerBookPageTurnFx
 } from './book-reader-ui.js';
 import {
-  ROOM_TOUR_PLAYED_SESSION_KEY,
-  HUB3D_ENABLED_KEY,
-  ROOM_DOOR_CROSSFADE_MS,
-  detectWebGlSupport,
-  parseHub3dQueryOverride,
-  resolveHub3dMode,
-  shouldShowDoorStartscreen,
-  isHub3dCachedOffline,
+  shouldPlaySitAnimation,
   createRoomDoorController
 } from './room-tour.js';
-let qaMod = null;
-let hub3dHandle = null;
-let hub3dPausedForSearch = false;
+import { createHub3dController } from './hub3d-controller.js';
+import { createSettingsActions } from './settings-actions.js';
+import {
+  UNLOCKED_BOOKS_KEY,
+  LAST_BOOK_KEY,
+  INTRO_SEEN_KEY,
+  TUTORIAL_COACH_DONE_KEY,
+  getBookSeason,
+  parseProgressionQueryFlags,
+  runTrilogyFreshStartMigration,
+  sortBooksInCampaignOrder,
+  computeBookCompletion,
+  computeBookUnlockMap,
+  pickInitialBookId,
+  shouldAutoShowPostTutorialIntro
+} from './progression.js';
+import {
+  LOOT_INVENTORY_STORAGE_KEY,
+  isTargetChainUnlocked,
+  getUnlockedSceneTargets,
+  getNewlyUnlockedChainTargets,
+  collectLootTrophy,
+  listCollectedLootTrophies,
+  showLootboxRevealOverlay
+} from './season2-mechanics.js';
+import {
+  getHashesStorageKey,
+  getBadgesStorageKey,
+  backfillPlayedSceneHashes,
+  recordSceneHashOnFind,
+  withAssetVersion
+} from './updates.js';
+import {
+  BOSS_BEST_TIME_PREFIX,
+  BOSS_VICTORY_PREFIX,
+  getBossStorageKey,
+  isMainScene,
+  computeMainProgress,
+  resolveBossScene,
+  formatBossDuration
+} from './boss-logic.js';
 
-function buildHub3dSnapshot() {
-  const shelfBooks = getShelfBooksList();
-  recomputeBookUnlocks({ persistNewlyEarned: false });
-  const progressByBook = collectProgressByBook();
-  const bossVictoryByBook = collectBossVictoryByBook();
-  const bossBestTimeByBook = {};
-  for (const b of shelfBooks) {
-    if (!b?.id) continue;
-    try {
-      bossBestTimeByBook[b.id] = Number(getAppStorage().getItem(getBossStorageKey(BOSS_BEST_TIME_PREFIX, b.id)) || 0);
-    } catch {
-      bossBestTimeByBook[b.id] = 0;
-    }
-  }
-  const tutorialMeta = shelfBooks.find((b) => b.id === 'herr-niemand-tutorial');
-  const tutorialProg = tutorialMeta ? computeBookStoredProgress(tutorialMeta) : null;
-  const starterBookId = tutorialMeta
-    && state.bookUnlockMap['herr-niemand-tutorial']?.unlocked !== false
-    && state.bookUnlockMap['herr-niemand']?.unlocked === false
-    && (tutorialProg?.found || 0) === 0
-    ? 'herr-niemand-tutorial'
-    : '';
-  return {
-    books: shelfBooks,
-    activeBookId: state.bookId,
-    starterBookId,
-    freshUnlockBookId: state.freshUnlockBookId,
-    unlockMap: state.bookUnlockMap,
-    progressByBook,
-    bossVictoryByBook,
-    bossBestTimeByBook,
-    lootInventory: state.lootInventory,
-    whatsNewItems: state.whatsNewItems,
-    badgesByScene: state.badgesByScene,
-    soundEnabled: state.soundEnabled,
-    getBookProgress: (b) => computeBookStoredProgress(b),
-    optionsState: {
-      soundEnabled: state.soundEnabled,
-      fullscreenSupported: fullscreen.isFullscreenSupported(),
-      fullscreenActive: fullscreen.isFullscreenActive(),
-      directToShelf: state.directToShelf,
-      sitAnimEnabled: state.sitAnimEnabled,
-      notifyEnabled: state.pwaUpdater?.isNotifyOptedIn?.() || false,
-      hasUpdates: Boolean(state.pwaUpdater),
-      isDevAllowed: isQaAllowed(),
-      freeplayAll: state.freeplayAll,
-      qaUnlocked: state.qaUnlocked,
-      qaEnabled: state.qaEnabled,
-      versionLabel: document.getElementById('app-version-label')?.textContent?.trim() || ''
-    }
-  };
-}
+let qaMod = null;
+let hub3dCtrl = null;
+let settingsActions = null;
 
 function syncHub3dBodyClasses() {
-  const active = Boolean(hub3dHandle) && !hub3dPausedForSearch;
-  document.body.classList.toggle('in-hub3d-mode', active);
-  const readerOpen = Boolean(state.bookReaderOpen || state.bookReaderClosing);
-  document.body.classList.toggle('hub3d-reader-open', active && readerOpen);
-  const readerEl = document.getElementById('book-reader-stage');
-  readerEl?.classList.toggle('is-hub3d-backdrop', active && readerOpen);
+  hub3dCtrl?.syncBodyClasses();
 }
 
 function syncHub3dState() {
-  if (!hub3dHandle) return;
-  hub3dHandle.syncState(buildHub3dSnapshot());
+  hub3dCtrl?.syncState();
 }
 
 function pauseHub3dForSearch() {
-  if (!hub3dHandle) return;
-  hub3dPausedForSearch = true;
-  hub3dHandle.pause?.();
-  document.getElementById('hub3d-stage')?.classList.add('hidden');
-  syncHub3dBodyClasses();
+  hub3dCtrl?.pauseForSearch();
 }
 
-function resumeHub3dFromSearch({ keepBookOpen = false } = {}) {
-  if (!hub3dHandle) return;
-  hub3dPausedForSearch = false;
-  document.getElementById('hub3d-stage')?.classList.remove('hidden');
-  hub3dHandle.resume?.();
-  syncHub3dState();
-  if (keepBookOpen && state.bookReaderOpen) {
-    hub3dHandle.goToStation('chair', { immediate: true });
-  } else {
-    hub3dHandle.goToStation('shelf', { immediate: true });
-    if (state.freshUnlockBookId) {
-      hub3dHandle.triggerBookUnlockFx?.(state.freshUnlockBookId);
-    }
-  }
-  syncHub3dBodyClasses();
+function resumeHub3dFromSearch(opts) {
+  hub3dCtrl?.resumeFromSearch(opts);
+}
+
+function clearHub3dBootClasses() {
+  if (hub3dCtrl) hub3dCtrl.clearBootClasses();
+  else document.documentElement.classList.remove('room-door-boot', 'hub3d-direct-boot');
+}
+
+function closeApartmentHub3D() {
+  hub3dCtrl?.close();
 }
 
 async function openBossCertificateOverlay({ replaceNav = false } = {}) {
@@ -199,64 +167,7 @@ async function openBossCertificateOverlay({ replaceNav = false } = {}) {
   });
 }
 
-function setHub3dUserPreference(enabled) {
-  state.hub3dPrefRaw = enabled ? '1' : '0';
-  state.hub3dUserEnabled = Boolean(enabled);
-  try {
-    getAppStorage().setItem(HUB3D_ENABLED_KEY, state.hub3dPrefRaw);
-  } catch {
-    // Storage optional
-  }
-}
 
-async function evaluateHub3dStartupMode({ isStudio = false } = {}) {
-  let prefRaw = null;
-  try {
-    prefRaw = getAppStorage().getItem(HUB3D_ENABLED_KEY);
-  } catch {
-    prefRaw = null;
-  }
-  state.hub3dPrefRaw = prefRaw;
-  state.hub3dUserEnabled = prefRaw !== '0';
-  const queryMode = parseHub3dQueryOverride(typeof window !== 'undefined' ? window.location.search : '');
-  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  const webgl = detectWebGlSupport();
-  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  let glbCachedOffline = false;
-  if (isOffline && webgl && !window.__OFFLINE_BUNDLE__ && queryMode !== '0' && prefRaw !== '0') {
-    glbCachedOffline = await isHub3dCachedOffline({ mediaVersions: state.mediaVersions });
-  }
-  return resolveHub3dMode({
-    webgl,
-    prefRaw,
-    reducedMotion,
-    offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
-    studioMode: isStudio,
-    queryMode,
-    isOffline,
-    glbCachedOffline
-  });
-}
-
-function clearHub3dBootClasses() {
-  document.documentElement.classList.remove('room-door-boot', 'hub3d-direct-boot');
-}
-
-function fallbackTo2dShelf({ toastMessage = '' } = {}) {
-  state.hub3dOpening = false;
-  state.hub3dReady = false;
-  state.hub3dRuntimeFallback = true;
-  closeApartmentHub3D();
-  state.roomDoor?.hideImmediate?.();
-  state.roomTourWaitingForDoor = false;
-  clearHub3dBootClasses();
-  renderOverview();
-  syncBookshelfCoverLayout();
-  skipBookshelfBoot();
-  if (toastMessage) {
-    showToast(toastMessage, 'info');
-  }
-}
 
 async function handleDevVersionTap() {
   if (!isQaAllowed() || state.qaUnlocked) return;
@@ -283,343 +194,6 @@ async function handleDevVersionTap() {
   }
 }
 
-function switchHub3dOffTo2d() {
-  setHub3dUserPreference(false);
-  closeApartmentHub3D();
-  state.roomDoor?.hideImmediate?.();
-  state.roomTourWaitingForDoor = false;
-  clearHub3dBootClasses();
-  settingsBackup?.updateRoomTourSettingsUi?.();
-  renderOverview();
-  syncBookshelfCoverLayout();
-  skipBookshelfBoot();
-  showToast('📚 2D-Bücherregal aktiv – jederzeit unter ⚙️ wieder auf 3D umschaltbar.', 'info');
-}
-
-async function toggleHub3dFrom2dSettings() {
-  if (hub3dHandle) {
-    switchHub3dOffTo2d();
-    return;
-  }
-  if (!detectWebGlSupport()) {
-    showToast('WebGL wird auf diesem Gerät nicht unterstützt – das 2D-Regal bleibt aktiv.', 'info');
-    return;
-  }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    const cached = await isHub3dCachedOffline({ mediaVersions: state.mediaVersions });
-    if (!cached) {
-      showToast('Du bist offline – lade das 3D-Wohnzimmer einmal online, dann klappt es auch offline.', 'info');
-      return;
-    }
-  }
-  setHub3dUserPreference(true);
-  setSettingsOpen(false);
-  await openApartmentHub3D({ startMode: 'hub', behindPoster: false });
-}
-
-function setHub3dDirectSplashProgress(percent, label = '') {
-  const loadingEl = document.getElementById('hub3d-loading');
-  if (!loadingEl) return;
-  const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
-  loadingEl.classList.remove('hidden', 'is-fading-out', 'is-error');
-  const fillEl = document.getElementById('hub3d-loading-fill');
-  if (fillEl) fillEl.style.width = `${pct}%`;
-  document.getElementById('hub3d-loading-track')?.setAttribute('aria-valuenow', String(pct));
-  const pctEl = document.getElementById('hub3d-loading-pct');
-  if (pctEl) pctEl.textContent = `${pct} %`;
-  const labelEl = document.getElementById('hub3d-loading-label');
-  if (label && labelEl) labelEl.textContent = label;
-}
-
-function resetHub3dLoadingSplash() {
-  const loadingEl = document.getElementById('hub3d-loading');
-  if (!loadingEl) return;
-  loadingEl.classList.add('hidden');
-  loadingEl.classList.remove('is-fading-out', 'is-error');
-  const fillEl = document.getElementById('hub3d-loading-fill');
-  if (fillEl) fillEl.style.width = '0%';
-  document.getElementById('hub3d-loading-track')?.setAttribute('aria-valuenow', '0');
-  const pctEl = document.getElementById('hub3d-loading-pct');
-  if (pctEl) pctEl.textContent = '0 %';
-  const labelEl = document.getElementById('hub3d-loading-label');
-  if (labelEl) labelEl.textContent = '3D-Wohnzimmer wird geladen …';
-}
-
-async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = {}) {
-  if (hub3dHandle || state.hub3dOpening) return;
-  const stageEl = document.getElementById('hub3d-stage');
-  if (!stageEl) return;
-  setSettingsOpen(false);
-  const mySeq = ++state.hub3dOpenSeq;
-  state.hub3dOpening = true;
-  state.hub3dReady = false;
-  state.hub3dRuntimeFallback = false;
-  if (behindPoster) {
-    state.roomDoor?.setProgress?.(3, '3D-Engine wird gestartet …');
-  } else {
-    stageEl.classList.remove('hidden');
-    setHub3dDirectSplashProgress(3, '3D-Engine wird gestartet …');
-  }
-  try {
-    const mod = await import('./apartment-3d.js');
-    if (mySeq !== state.hub3dOpenSeq || state.currentView !== 'overview' || !state.hub3dOpening) {
-      if (mySeq === state.hub3dOpenSeq) state.hub3dOpening = false;
-      stageEl.classList.add('hidden');
-      return;
-    }
-    if (!mod.isWebGlAvailable()) {
-      fallbackTo2dShelf({ toastMessage: 'WebGL wird auf diesem Gerät nicht unterstützt – klassisches 2D-Regal aktiv.' });
-      return;
-    }
-    hub3dPausedForSearch = false;
-    hub3dHandle = mod.createApartmentHub3D({
-      stageEl,
-      overlays,
-      startMode,
-      behindPoster,
-      getSnapshot: buildHub3dSnapshot,
-      isExternalOverlayOpen: () => Boolean(
-        state.currentView === 'search' ||
-        state.bookReaderOpen ||
-        state.bookReaderClosing ||
-        state.introComicHandle ||
-        state.worldIntroHandle ||
-        state.bossIntroHandle ||
-        state.bossVictoryHandle ||
-        state.backupModalOpen ||
-        state.lootModalOpen ||
-        state.resetModalOpen ||
-        state.bookUnlockModalOpen ||
-        state.qaPinModalOpen ||
-        state.qaReportModalOpen ||
-        state.settingsOpen ||
-        confirmModal?.isOpen?.()
-      ),
-      onDoorEnter: () => {
-        unlockStoryAudio();
-        requestAppFullscreen();
-        markRoomTourPlayedThisSession();
-      },
-      onDoorDirect: () => {
-        unlockStoryAudio();
-        requestAppFullscreen();
-        markRoomTourPlayedThisSession();
-      },
-      onOpenBook: async (b) => {
-        if (!b || state.bookReaderClosing) return;
-        const openSeq = ++state.bookOpenSeq;
-        if (state.freshUnlockBookId && b.id === state.freshUnlockBookId) {
-          state.freshUnlockBookId = '';
-        }
-        const loadPromise = b.id !== state.bookId
-          ? (() => {
-              try {
-                getAppStorage().setItem(LAST_BOOK_KEY, b.id);
-              } catch {
-                // Storage optional
-              }
-              return loadBook(b.id);
-            })()
-          : Promise.resolve(true);
-        const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-        const immediate = !state.sitAnimEnabled || reducedMotion;
-        let bookReady = false;
-        let arrived = false;
-        const maybeOpen = () => {
-          if (
-            bookReady &&
-            arrived &&
-            openSeq === state.bookOpenSeq &&
-            state.currentView === 'overview' &&
-            !state.bookReaderClosing &&
-            hub3dHandle &&
-            !hub3dPausedForSearch &&
-            hub3dHandle.getState?.()?.activeStation === 'chair'
-          ) {
-            openBookReader({ spreadIdx: 0, fromSitVideo: true });
-            syncHub3dBodyClasses();
-          }
-        };
-        hub3dHandle?.goToStation('chair', {
-          immediate,
-          onArrive: () => {
-            arrived = true;
-            maybeOpen();
-          }
-        });
-        try {
-          const loaded = await loadPromise;
-          if (!loaded || openSeq !== state.bookOpenSeq) return;
-          bookReady = true;
-          maybeOpen();
-        } catch (err) {
-          if (openSeq !== state.bookOpenSeq) return;
-          showToast(`Buch konnte nicht geladen werden: ${err?.message || err}`, 'error');
-          hub3dHandle?.goToStation('shelf', { immediate: true });
-        }
-      },
-      onLockedBookTap: (_b, unlockInfo) => {
-        vibrateFeedback([30, 40, 30]);
-        const freeplayHint = isQaAllowed() ? ' – oder aktiviere den Freispiel-Modus unter ⚙️.' : '.';
-        showToast(
-          unlockInfo?.requiresBoss
-            ? `🔒 Besiege erst den geheimen Endboss in „${unlockInfo.requiresBookTitle}“${freeplayHint}`
-            : `🔒 Erst „${unlockInfo?.requiresBookTitle || 'den Vorgänger'}“ zu 100 % abschließen (${unlockInfo?.requiresFound || 0}/${unlockInfo?.requiresTotal || 0})${freeplayHint}`,
-          'info'
-        );
-      },
-      onToggleSound: () => {
-        state.soundEnabled = !state.soundEnabled;
-        updateSoundUi();
-        showToast(state.soundEnabled ? 'Sound & Haptik aktiviert.' : 'Sound & Haptik stumm.');
-      },
-      onShowBossCert: (opts) => openBossCertificateOverlay(opts),
-      optionsActions: {
-        onToggleFullscreen: () => {
-          fullscreen.toggleAppFullscreen();
-          syncHub3dState();
-        },
-        onToggleHub3d: () => switchHub3dOffTo2d(),
-        onPlayStoryIntro: () => openIntroComicOverlay({ mode: 'replay', fromSettings: false }),
-        onToggleDirectShelf: () => {
-          state.directToShelf = !state.directToShelf;
-          try {
-            getAppStorage().setItem('wimmelbuch_room_direct_shelf_v1', state.directToShelf ? '1' : '0');
-          } catch {
-            // Storage optional
-          }
-          settingsBackup?.updateRoomTourSettingsUi?.();
-          syncHub3dState();
-          showToast(state.directToShelf ? '🚪 Beim Start geht es direkt ins Wohnzimmer.' : '🚪 Beim Start erscheint wieder die Wohnungstür.', 'info');
-        },
-        onToggleSitAnim: () => {
-          state.sitAnimEnabled = !state.sitAnimEnabled;
-          try {
-            getAppStorage().setItem('wimmelbuch_room_sit_anim_v1', state.sitAnimEnabled ? '1' : '0');
-          } catch {
-            // Storage optional
-          }
-          settingsBackup?.updateRoomTourSettingsUi?.();
-          syncHub3dState();
-          showToast(state.sitAnimEnabled ? '🛋️ Kamerafahrt zwischen Regal & Sessel aktiviert.' : '🛋️ Bücher öffnen sich jetzt direkt ohne Kamerafahrt.', 'info');
-        },
-        onOpenBackup: () => settingsBackup?.openBackupModal?.({ useTransition: false }),
-        onToggleNotifications: () => {
-          state.pwaUpdater?.toggleNotifications?.().then?.(() => syncHub3dState());
-        },
-        onCheckUpdate: () => state.pwaUpdater?.checkForAppUpdate?.({ manual: true }),
-        onResetProgress: async () => {
-          const bookTitle = state.config?.meta?.title || 'dieses Buch';
-          const ok = await confirmModal.confirmAction({
-            eyebrow: '🗑️ Fortschritt zurücksetzen',
-            title: `„${bookTitle}“ zurücksetzen?`,
-            message: `Alle gefundenen Suchziele in „${bookTitle}“ werden gelöscht. Bereits freigeschaltete Bücher bleiben offen.`,
-            confirmLabel: 'Zurücksetzen',
-            cancelLabel: 'Abbrechen',
-            danger: true
-          });
-          if (!ok) return;
-          state.foundByScene = {};
-          state.hashesByScene = {};
-          saveProgress();
-          saveHashes();
-          renderOverview();
-          syncHub3dState();
-          showToast('Fortschritt zurückgesetzt.');
-        },
-        onToggleFreeplay: () => {
-          if (!isQaAllowed()) return;
-          state.freeplayAll = !state.freeplayAll;
-          try {
-            getAppStorage().setItem(FREEPLAY_ALL_KEY, state.freeplayAll ? '1' : '0');
-          } catch {
-            // Storage optional
-          }
-          updateFreeplayUi();
-          recomputeBookUnlocks({ persistNewlyEarned: false });
-          renderBooksShelf();
-          syncHub3dState();
-          showToast(state.freeplayAll ? '🔓 Freispiel-Modus aktiv – alle Bücher freigeschaltet!' : '🔒 Freispiel-Modus aus.', state.freeplayAll ? 'success' : 'info');
-        },
-        onToggleQa: async () => {
-          const qa = await ensureQaModule();
-          if (!qa) return;
-          state.qaEnabled = !state.qaEnabled;
-          if (!state.qaEnabled) state.qaPinMode = false;
-          try {
-            getAppStorage().setItem(qa.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
-          } catch {
-            // Storage optional
-          }
-          syncQaUi();
-          syncHub3dState();
-          showToast(state.qaEnabled ? '🛠️ Prüf-Modus aktiv' : 'Prüf-Modus deaktiviert.');
-        },
-        onVersionTap: () => handleDevVersionTap()
-      },
-      onProgress: ({ percent, label }) => {
-        if (behindPoster) {
-          state.roomDoor?.setProgress?.(percent, label);
-        }
-      },
-      onReady: () => {
-        state.hub3dOpening = false;
-        state.hub3dReady = true;
-        state.hub3dActive = true;
-        state.roomDoor?.setProgress?.(100, 'Wohnzimmer ist bereit!');
-        syncHub3dState();
-        settingsBackup?.updateRoomTourSettingsUi?.();
-        const pending = state.roomDoor?.getPendingAction?.() || '';
-        if (pending === 'enter') {
-          state.roomDoor.clearPendingAction();
-          hub3dHandle?.startIntro?.();
-          state.roomDoor.crossfadeOut({ durationMs: 320 });
-        } else if (pending === 'direct') {
-          state.roomDoor.clearPendingAction();
-          hub3dHandle?.enterHubImmediate?.();
-          state.roomDoor.crossfadeOut({ durationMs: 320 });
-        } else if (behindPoster) {
-          state.roomDoor?.crossfadeOut({ durationMs: ROOM_DOOR_CROSSFADE_MS });
-        }
-        state.roomTourWaitingForDoor = false;
-        clearHub3dBootClasses();
-      },
-      onError: () => {
-        fallbackTo2dShelf({ toastMessage: '3D-Wohnzimmer konnte nicht geladen werden – klassisches 2D-Regal aktiv.' });
-      }
-    });
-    if (!behindPoster) {
-      document.documentElement.classList.remove('hub3d-direct-boot');
-    }
-    syncHub3dBodyClasses();
-    if (hub3dHandle && isQaAllowed()) {
-      window.__HUB3D__ = hub3dHandle;
-    }
-  } catch {
-    fallbackTo2dShelf({ toastMessage: '3D-Wohnzimmer konnte nicht geladen werden – klassisches 2D-Regal aktiv.' });
-  }
-}
-
-function closeApartmentHub3D() {
-  const stageEl = document.getElementById('hub3d-stage');
-  state.hub3dOpenSeq += 1;
-  hub3dPausedForSearch = false;
-  state.hub3dActive = false;
-  state.hub3dOpening = false;
-  state.hub3dReady = false;
-  if (hub3dHandle) {
-    hub3dHandle.dispose();
-    hub3dHandle = null;
-  }
-  if (typeof window !== 'undefined' && window.__HUB3D__) {
-    delete window.__HUB3D__;
-  }
-  resetHub3dLoadingSplash();
-  stageEl?.classList.add('hidden');
-  syncHub3dBodyClasses();
-  settingsBackup?.updateRoomTourSettingsUi?.();
-}
-
 function getAppChannel() {
   if (state.studioMode) return 'studio';
   return document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') || 'prod';
@@ -636,46 +210,7 @@ async function ensureQaModule() {
   }
   return qaMod;
 }
-import {
-  UNLOCKED_BOOKS_KEY,
-  FREEPLAY_ALL_KEY,
-  LAST_BOOK_KEY,
-  INTRO_SEEN_KEY,
-  TUTORIAL_COACH_DONE_KEY,
-  getBookSeason,
-  parseProgressionQueryFlags,
-  runTrilogyFreshStartMigration,
-  sortBooksInCampaignOrder,
-  computeBookCompletion,
-  computeBookUnlockMap,
-  pickInitialBookId,
-  shouldAutoShowPostTutorialIntro
-} from './progression.js';
-import {
-  LOOT_INVENTORY_STORAGE_KEY,
-  isTargetChainUnlocked,
-  getUnlockedSceneTargets,
-  getNewlyUnlockedChainTargets,
-  collectLootTrophy,
-  listCollectedLootTrophies,
-  showLootboxRevealOverlay
-} from './season2-mechanics.js';
-import {
-  getHashesStorageKey,
-  getBadgesStorageKey,
-  backfillPlayedSceneHashes,
-  recordSceneHashOnFind,
-  withAssetVersion
-} from './updates.js';
-import {
-  BOSS_BEST_TIME_PREFIX,
-  BOSS_VICTORY_PREFIX,
-  getBossStorageKey,
-  isMainScene,
-  computeMainProgress,
-  resolveBossScene,
-  formatBossDuration
-} from './boss-logic.js';
+
 
 const state = {
   studioMode: false,
@@ -878,7 +413,7 @@ function setSettingsOpen(open, opts) {
 function updateSoundUi() {
   setSoundEnabled(state.soundEnabled);
   settingsBackup?.updateSoundUi();
-  hub3dHandle?.setSoundVisualState?.(state.soundEnabled);
+  hub3dCtrl?.onSoundVisualChange?.(state.soundEnabled);
   syncHub3dState();
 }
 
@@ -1812,10 +1347,10 @@ function openIntroComicOverlay({ mode = 'replay', unlockBookId = '', fromSetting
       state.nav?.popToOverviewFromUi?.();
     }
     switchView('overview', { fromHistory: true, keepBookOpen: false });
-    if (hub3dHandle && !hub3dPausedForSearch) {
-      hub3dHandle.goToStation('shelf', { immediate: true });
+    if (hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()) {
+      hub3dCtrl.goToStation('shelf', { immediate: true });
       syncHub3dState();
-      hub3dHandle.triggerBookUnlockFx?.(state.freshUnlockBookId);
+      hub3dCtrl.triggerBookUnlockFx?.(state.freshUnlockBookId);
     }
     playCelebrationFanfare();
     vibrateFeedback([50, 40, 120]);
@@ -1948,8 +1483,7 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     clearActiveHint();
     document.getElementById('search-viewer-shell')?.classList.remove('hud-idle');
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
-    if (hub3dHandle && hub3dPausedForSearch) {
-      // Ensure hub3dPausedForSearch is cleared even before renderOverview runs
+    if (hub3dCtrl?.isActive() && hub3dCtrl.isPausedForSearch()) {
       resumeHub3dFromSearch({ keepBookOpen: Boolean(keepBookOpen && state.bookReaderOpen) });
     }
     if (!keepBookOpen && (state.bookReaderOpen || state.bookReaderClosing)) {
@@ -1976,7 +1510,7 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     renderOverview();
   } else if (viewName === 'search') {
     cancelPendingBookReaderClose();
-    if (hub3dHandle && !hub3dPausedForSearch) pauseHub3dForSearch();
+    if (hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()) pauseHub3dForSearch();
     if (prevView !== 'search' && !fromHistory) {
       state.nav?.push('search', { sceneIdx: state.currentSceneIdx });
     }
@@ -1997,7 +1531,7 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     state.viewer3d?.pause();
     clearHudIdleTimer();
     cancelPendingBookReaderClose();
-    if (hub3dHandle) closeApartmentHub3D();
+    if (hub3dCtrl?.isActive()) closeApartmentHub3D();
     state.bookReaderOpen = false;
     const readerEl = document.getElementById('book-reader-stage');
     readerEl?.classList.add('hidden');
@@ -2205,35 +1739,6 @@ function updateRoomTourSettingsUi() {
   settingsBackup?.updateRoomTourSettingsUi();
 }
 
-function markRoomTourPlayedThisSession() {
-  try {
-    getAppSessionStorage().setItem(ROOM_TOUR_PLAYED_SESSION_KEY, '1');
-  } catch {
-    // sessionStorage optional
-  }
-}
-
-function hasPlayedRoomTourThisSession() {
-  try {
-    return getAppSessionStorage().getItem(ROOM_TOUR_PLAYED_SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function hasRoomTourDeepLink() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    return Boolean(
-      params.get('book') ||
-      params.get('scene') ||
-      params.get('qa') === '1'
-    );
-  } catch {
-    return false;
-  }
-}
-
 function ensureRoomDoor() {
   if (state.roomDoor) return state.roomDoor;
   state.roomDoor = createRoomDoorController({
@@ -2249,12 +1754,13 @@ function ensureRoomDoor() {
     onUnlockMedia: () => {
       unlockStoryAudio();
       requestAppFullscreen();
-      markRoomTourPlayedThisSession();
+      hub3dCtrl?.markTourPlayedThisSession?.();
     },
     onEnterRequest: () => {
-      if (state.hub3dReady && hub3dHandle) {
+      const h = hub3dCtrl?.getHandle?.();
+      if (state.hub3dReady && h) {
         state.roomTourWaitingForDoor = false;
-        hub3dHandle.startIntro?.();
+        h.startIntro?.();
         state.roomDoor.crossfadeOut({ durationMs: 280 });
         clearHub3dBootClasses();
       } else {
@@ -2262,9 +1768,10 @@ function ensureRoomDoor() {
       }
     },
     onDirectRequest: () => {
-      if (state.hub3dReady && hub3dHandle) {
+      const h = hub3dCtrl?.getHandle?.();
+      if (state.hub3dReady && h) {
         state.roomTourWaitingForDoor = false;
-        hub3dHandle.enterHubImmediate?.();
+        h.enterHubImmediate?.();
         state.roomDoor.crossfadeOut({ durationMs: 280 });
         clearHub3dBootClasses();
       } else {
@@ -2515,7 +2022,7 @@ function openBookReader({ spreadIdx = 0, fromHistory = false, triggerEl = null, 
   state.bookSpreadIdx = clampSpreadIndex(spreadIdx, spreads.length);
   const stageEl = document.getElementById('book-reader-stage');
   stageEl?.classList.toggle('is-direct-open', !fromSitVideo);
-  stageEl?.classList.toggle('is-hub3d-backdrop', Boolean(hub3dHandle && !hub3dPausedForSearch));
+  stageEl?.classList.toggle('is-hub3d-backdrop', Boolean(hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()));
   stageEl?.classList.remove('hidden');
   renderCurrentBookReader();
   syncHub3dBodyClasses();
@@ -2542,12 +2049,17 @@ function closeBookReader({ fromHistory = false, instant = false } = {}) {
     syncHub3dBodyClasses();
     const prevTrigger = state.bookReaderTriggerEl;
     state.bookReaderTriggerEl = null;
-    if (!instant && hub3dHandle && !hub3dPausedForSearch) {
-      hub3dHandle.goToStation('shelf', {
-        immediate: !state.sitAnimEnabled || reducedMotion,
+    if (!instant && hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()) {
+      hub3dCtrl.goToStation('shelf', {
+        immediate: !shouldPlaySitAnimation({
+          sitEnabled: state.sitAnimEnabled,
+          reducedMotion,
+          offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+          fromHistory: false
+        }),
         onArrive: () => {
           syncHub3dState();
-          if (state.freshUnlockBookId) hub3dHandle?.triggerBookUnlockFx?.(state.freshUnlockBookId);
+          if (state.freshUnlockBookId) hub3dCtrl?.triggerBookUnlockFx?.(state.freshUnlockBookId);
         }
       });
       syncHub3dState();
@@ -2567,16 +2079,21 @@ function closeBookReader({ fromHistory = false, instant = false } = {}) {
   state.nav?.popFromUi();
 
   // Im 3D-Wohnzimmer-Hub fährt die Kamera live zurück ans 3D-Regal
-  if (hub3dHandle && !hub3dPausedForSearch) {
+  if (hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()) {
     cancelPendingBookReaderClose();
     stageEl?.classList.add('hidden');
     stageEl?.classList.remove('is-direct-open', 'is-closing', 'is-hub3d-backdrop');
     syncHub3dBodyClasses();
-    hub3dHandle.goToStation('shelf', {
-      immediate: !state.sitAnimEnabled || reducedMotion,
+    hub3dCtrl.goToStation('shelf', {
+      immediate: !shouldPlaySitAnimation({
+        sitEnabled: state.sitAnimEnabled,
+        reducedMotion,
+        offlineBundle: Boolean(window.__OFFLINE_BUNDLE__),
+        fromHistory: false
+      }),
       onArrive: () => {
         syncHub3dState();
-        if (state.freshUnlockBookId) hub3dHandle?.triggerBookUnlockFx?.(state.freshUnlockBookId);
+        if (state.freshUnlockBookId) hub3dCtrl?.triggerBookUnlockFx?.(state.freshUnlockBookId);
       }
     });
     syncHub3dState();
@@ -2711,7 +2228,7 @@ function renderOverview() {
   }
   updateGlobalProgress();
 
-  if (hub3dHandle || state.hub3dOpening) {
+  if (hub3dCtrl?.isActive() || state.hub3dOpening) {
     syncHub3dState();
     return;
   }
@@ -3292,11 +2809,11 @@ async function init() {
           return;
         }
         if (oid === 'hub3d-collectibles') {
-          hub3dHandle?.closeCollectiblesArchive?.({ fromHistory: true });
+          hub3dCtrl?.closeCollectiblesArchive?.({ fromHistory: true });
           return;
         }
         if (oid === 'hub3d-trophy-inspector') {
-          hub3dHandle?.closeTrophyInspector?.({ fromHistory: true });
+          hub3dCtrl?.closeTrophyInspector?.({ fromHistory: true });
           return;
         }
         if (oid === 'confirm-modal') {
@@ -3419,6 +2936,52 @@ async function init() {
       syncHub3dState();
     }
   });
+  settingsActions = createSettingsActions({
+    state,
+    fullscreen,
+    confirmModal,
+    getSettingsBackup: () => settingsBackup,
+    getHub3dCtrl: () => hub3dCtrl,
+    ensureQaModule,
+    isQaAllowed,
+    showToast,
+    updateSoundUi,
+    updateFreeplayUi,
+    syncQaUi,
+    renderOverview,
+    renderBooksShelf,
+    recomputeBookUnlocks,
+    saveProgress,
+    saveHashes,
+    openIntroComicOverlay,
+    handleDevVersionTap,
+    wakeSearchHud
+  });
+  hub3dCtrl = createHub3dController({
+    state,
+    fullscreen,
+    getOverlays: () => overlays,
+    getConfirmModal: () => confirmModal,
+    getSettingsBackup: () => settingsBackup,
+    getOptionsActions: () => settingsActions.toHub3dOptionsActions(),
+    getShelfBooksList,
+    recomputeBookUnlocks,
+    collectProgressByBook,
+    collectBossVictoryByBook,
+    computeBookStoredProgress,
+    isQaAllowed,
+    setSettingsOpen,
+    loadBook,
+    openBookReader,
+    openBossCertificateOverlay,
+    requestAppFullscreen,
+    renderOverview,
+    syncBookshelfCoverLayout,
+    skipBookshelfBoot,
+    showToast,
+    vibrateFeedback,
+    onToggleSound: () => settingsActions.toggleSound()
+  });
   bossCtrl = createBossController({
     state,
     overlays,
@@ -3483,38 +3046,8 @@ async function init() {
   readRoomTourSettings();
   updateRoomTourSettingsUi();
 
-  const startHub3dIfEnabled = async ({ isStudio = false } = {}) => {
-    const decision = await evaluateHub3dStartupMode({ isStudio });
-    if (decision.enabled) {
-      const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-      const showDoor = shouldShowDoorStartscreen({
-        directToShelf: state.directToShelf,
-        alreadyPlayedThisSession: hasPlayedRoomTourThisSession(),
-        reducedMotion,
-        offlineBundle: false,
-        hasDeepLink: hasRoomTourDeepLink(),
-        hub3dEnabled: true
-      });
-      if (showDoor) {
-        state.roomTourWaitingForDoor = true;
-        ensureRoomDoor().showDoor();
-      } else {
-        state.roomTourWaitingForDoor = false;
-      }
-      // Run 3D boot in parallel with static-mode.json / book.config.json loading
-      openApartmentHub3D({ startMode: showDoor ? 'door' : 'hub', behindPoster: showDoor });
-      return true;
-    }
-    state.roomTourWaitingForDoor = false;
-    state.roomDoor?.hideImmediate?.();
-    clearHub3dBootClasses();
-    if (decision.reason === 'offline-uncached') {
-      window.setTimeout(() => {
-        showToast('Offline ohne 3D-Cache – das klassische 2D-Regal ist aktiv.', 'info');
-      }, 250);
-    }
-    return false;
-  };
+  const startHub3dIfEnabled = ({ isStudio = false } = {}) =>
+    hub3dCtrl.startIfEnabled({ isStudio, ensureRoomDoor });
 
   // Einzeldatei-Offline-Bundle direkt laden (kein fetch, funktioniert per file:// auf Handy & PC!)
   if (window.__OFFLINE_BUNDLE__) {
@@ -3534,8 +3067,8 @@ async function init() {
     const currentAppVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
     const updateStartupLoaderText = (msg) => {
       state.roomDoor?.setProgress?.(12, msg);
-      setHub3dDirectSplashProgress(12, msg);
-      const doorLbl = document.getElementById('room-door-progress-label');
+      hub3dCtrl.setDirectSplashProgress(12, msg);
+      const doorLbl = document.getElementById('room-door-loader-label');
       if (doorLbl) doorLbl.textContent = msg;
     };
     let startupPwa = null;
@@ -3813,32 +3346,8 @@ async function init() {
   });
 
   settingsBackup.bindSettingsEvents({
-    onReplayIntro: () => {
-      openIntroComicOverlay({ mode: 'replay', fromSettings: true });
-    },
-    onToggleHub3d: () => {
-      toggleHub3dFrom2dSettings();
-    },
-    onOpenLoot: () => openLootInventoryModal(),
-    onResetProgress: async () => {
-      const bookTitle = state.config?.meta?.title || 'dieses Buch';
-      const ok = await confirmModal.confirmAction({
-        eyebrow: '🗑️ Fortschritt zurücksetzen',
-        title: `„${bookTitle}“ zurücksetzen?`,
-        message: `Alle gefundenen Suchziele in „${bookTitle}“ werden gelöscht. Bereits freigeschaltete Bücher bleiben offen.`,
-        confirmLabel: 'Zurücksetzen',
-        cancelLabel: 'Abbrechen',
-        danger: true,
-        fromOverlayId: 'settings-popover'
-      });
-      if (!ok) return;
-      state.foundByScene = {};
-      state.hashesByScene = {};
-      saveProgress();
-      saveHashes();
-      renderOverview();
-      showToast('Fortschritt zurückgesetzt.');
-    }
+    actions: settingsActions,
+    onOpenLoot: () => openLootInventoryModal()
   });
 
   document.getElementById('btn-unlock-open-book')?.addEventListener('click', async () => {
@@ -3858,8 +3367,8 @@ async function init() {
         return;
       }
       switchView('overview', { keepBookOpen: false });
-      if (hub3dHandle && !hub3dPausedForSearch) {
-        hub3dHandle.goToStation('chair', { immediate: true });
+      if (hub3dCtrl?.isActive() && !hub3dCtrl.isPausedForSearch()) {
+        hub3dCtrl.goToStation('chair', { immediate: true });
       }
       openBookReader({ spreadIdx: 0 });
     }
@@ -4013,20 +3522,8 @@ async function init() {
     }
   }
 
-  document.getElementById('btn-toggle-qa')?.addEventListener('click', async () => {
-    const mod = await ensureQaModule();
-    if (!mod) return;
-    state.qaEnabled = !state.qaEnabled;
-    if (!state.qaEnabled) state.qaPinMode = false;
-    try {
-      getAppStorage().setItem(mod.QA_ENABLED_KEY, state.qaEnabled ? '1' : '0');
-    } catch {
-      // Storage optional
-    }
-    syncQaUi();
-    renderOverview();
-    wakeSearchHud();
-    showToast(state.qaEnabled ? '🛠️ Prüf-Modus aktiv' : 'Prüf-Modus deaktiviert.');
+  document.getElementById('btn-toggle-qa')?.addEventListener('click', () => {
+    settingsActions.toggleQa({ rerenderOverview: true, wakeHud: true });
   });
 
   document.getElementById('btn-qa-frames')?.addEventListener('click', () => {

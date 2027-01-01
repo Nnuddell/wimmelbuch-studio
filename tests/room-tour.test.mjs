@@ -28,6 +28,7 @@ import {
   buildShelfTierSlots,
   createBookshelfBootController
 } from '../src/web/bookshelf-ui.js';
+import { makeEl } from './_helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -133,55 +134,15 @@ test('03-room-tour.css overrides .hidden with !important during room-door-boot',
 });
 
 test('createRoomDoorController handles showDoor, waiting state queue, crossfadeOut, and hideImmediate', async () => {
-  const makeClassList = (initial = []) => {
-    const set = new Set(initial);
-    return {
-      add: (...xs) => xs.forEach((x) => set.add(x)),
-      remove: (...xs) => xs.forEach((x) => set.delete(x)),
-      contains: (x) => set.has(x),
-      toggle: (x, force) => {
-        const next = force === undefined ? !set.has(x) : Boolean(force);
-        if (next) set.add(x);
-        else set.delete(x);
-        return next;
-      }
-    };
-  };
-  const makeEl = (initialClasses = []) => {
-    const attrs = new Map();
-    const styles = new Map();
-    const listeners = new Map();
-    return {
-      disabled: false,
-      textContent: '',
-      classList: makeClassList(initialClasses),
-      style: {
-        setProperty: (k, v) => styles.set(k, v),
-        removeProperty: (k) => styles.delete(k),
-        getPropertyValue: (k) => styles.get(k) || ''
-      },
-      setAttribute: (k, v) => attrs.set(k, String(v)),
-      getAttribute: (k) => attrs.get(k) ?? null,
-      addEventListener: (ev, fn) => {
-        const list = listeners.get(ev) || [];
-        list.push(fn);
-        listeners.set(ev, list);
-      },
-      dispatch: (ev) => {
-        for (const fn of listeners.get(ev) || []) fn({ stopPropagation() {} });
-      }
-    };
-  };
-
-  const doorScreen = makeEl(['hidden']);
-  const doorPoster = makeEl();
-  const enterBtn = makeEl();
-  const directBtn = makeEl();
-  const loaderEl = makeEl();
-  const progressTrackEl = makeEl();
-  const progressFillEl = makeEl();
-  const progressLabelEl = makeEl();
-  const progressPctEl = makeEl();
+  const doorScreen = makeEl('div', ['hidden']);
+  const doorPoster = makeEl('img');
+  const enterBtn = makeEl('button');
+  const directBtn = makeEl('button');
+  const loaderEl = makeEl('div');
+  const progressTrackEl = makeEl('div');
+  const progressFillEl = makeEl('div');
+  const progressLabelEl = makeEl('span');
+  const progressPctEl = makeEl('span');
   let unlocked = 0;
   let entered = 0;
   let directed = 0;

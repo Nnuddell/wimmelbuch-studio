@@ -4,10 +4,12 @@ import { createTwoTapSkipGuard } from './intro-comic.js';
 import { escapeHtml } from './utils/html.js';
 import {
   HUB3D_ASSET_FALLBACK_BYTES,
-  createHub3dProgressTracker
+  createHub3dProgressTracker,
+  detectWebGlSupport
 } from './room-tour.js';
 import {
   HUB3D_ASSETS,
+  HUB3D_LM_SCALE,
   HUB3D_LM_INTENSITY,
   HUB3D_ROOM_HDR_MAX,
   HUB3D_SKY_HDR_MAX,
@@ -29,8 +31,7 @@ import { createTrophyInspector3D } from './trophy-inspector-3d.js';
 import { buildCollectiblesModel, createCollectiblesArchiveUi } from './collectibles-ui.js';
 import { createHub3dOptionsUi } from './hub3d-options-ui.js';
 
-export { HUB3D_ASSETS, HUB3D_LM_INTENSITY, HUB3D_ROOM_HDR_MAX, HUB3D_SKY_HDR_MAX };
-export const HUB3D_LM_SCALE = 6.0;
+export { HUB3D_ASSETS, HUB3D_LM_SCALE, HUB3D_LM_INTENSITY, HUB3D_ROOM_HDR_MAX, HUB3D_SKY_HDR_MAX };
 export const HUB3D_HUB_ORIGIN = Object.freeze({ x: 0.0, y: 1.28, z: -0.5 });
 export const HUB3D_HUB_TARGET = Object.freeze({ x: 0.0, y: 1.22, z: -4.97 });
 
@@ -84,15 +85,7 @@ export const HUB3D_STATIONS = Object.freeze([
 
 const STATION_MAP = new Map(HUB3D_STATIONS.map((s) => [s.id, s]));
 
-export function isWebGlAvailable() {
-  if (typeof document === 'undefined') return false;
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-  } catch {
-    return false;
-  }
-}
+export const isWebGlAvailable = detectWebGlSupport;
 
 export function isHub3dRequested(search = typeof window !== 'undefined' ? window.location.search : '') {
   try {
@@ -153,7 +146,6 @@ export function createApartmentHub3D({
   behindPoster = false,
   getSnapshot = () => ({}),
   isExternalOverlayOpen = () => false,
-  onExit = () => {},
   onDoorEnter = null,
   onDoorDirect = null,
   onStationChange = () => {},
@@ -166,7 +158,7 @@ export function createApartmentHub3D({
   onReady = () => {},
   onError = () => {}
 } = {}) {
-  if (!stageEl || !isWebGlAvailable()) {
+  if (!stageEl || !detectWebGlSupport()) {
     onError(new Error('WebGL nicht verfügbar.'));
     return null;
   }
