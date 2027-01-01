@@ -197,9 +197,9 @@ export async function runStartupAutoUpdate({
     return { reloading: false, registration: null, remote: null, silentActivated: false };
   }
 
-  const registerPromise =
-    swContainer && typeof swContainer.register === 'function'
-      ? swContainer.register('./sw.js', { updateViaCache: 'none' }).catch(() => null)
+  const existingRegPromise =
+    swContainer && typeof swContainer.getRegistration === 'function'
+      ? swContainer.getRegistration().catch(() => null)
       : Promise.resolve(null);
 
   const remotePromise =
@@ -221,7 +221,7 @@ export async function runStartupAutoUpdate({
         })()
       : Promise.resolve(null);
 
-  const [reg, remote] = await Promise.all([registerPromise, remotePromise]);
+  let [reg, remote] = await Promise.all([existingRegPromise, remotePromise]);
   const remoteVersion = typeof remote?.version === 'string' ? remote.version : '';
 
   if (remoteVersion && remoteVersion !== currentVersion) {
@@ -229,6 +229,9 @@ export async function runStartupAutoUpdate({
       markStartupAutoUpdateAttempt(sessionStore, currentVersion, remoteVersion);
       onStatus('Neue Version wird geladen …');
       try {
+        if (!reg && swContainer && typeof swContainer.register === 'function') {
+          reg = await swContainer.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
+        }
         await reg?.update?.().catch(() => {});
         if (reg?.installing) {
           await waitForWorkerInstalled(reg.installing, installWaitMs);
@@ -612,6 +615,7 @@ export function initPwaUpdater(
     }
   }
 
+  let registrationBound = false;
   function bindRegistration(reg) {
     if (!reg) return;
     swRegistration = reg;
@@ -621,15 +625,18 @@ export function initPwaUpdater(
     if (reg.waiting) {
       handleWaitingWorker(reg.waiting);
     }
-    reg.addEventListener?.('updatefound', () => {
-      const nw = reg.installing;
-      if (!nw) return;
-      nw.addEventListener?.('statechange', () => {
-        if (nw.state === 'installed') {
-          handleWaitingWorker(nw);
-        }
+    if (!registrationBound) {
+      registrationBound = true;
+      reg.addEventListener?.('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener?.('statechange', () => {
+          if (nw.state === 'installed') {
+            handleWaitingWorker(nw);
+          }
+        });
       });
-    });
+    }
   }
 
   if (
@@ -638,12 +645,11 @@ export function initPwaUpdater(
   ) {
     if (swRegistration) {
       bindRegistration(swRegistration);
-    } else {
-      navigator.serviceWorker
-        .register('./sw.js', { updateViaCache: 'none' })
-        .then((reg) => bindRegistration(reg))
-        .catch(() => {});
     }
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => bindRegistration(reg))
+      .catch(() => {});
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (isSilentSelfActivation) {

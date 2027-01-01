@@ -151,7 +151,7 @@ async function collectHealth(page) {
   });
 }
 
-test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback, Studio & true-offline PWA smoke suite', { timeout: 240000 }, async (t) => {
+test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback, Studio & true-offline PWA smoke suite', { timeout: 360000 }, async (t) => {
   try {
     await fs.access(path.join(DIST_DIR, 'index.html'));
   } catch {

@@ -26,9 +26,10 @@ function createMemoryStorage() {
   };
 }
 
-function createFakeSwContainer({ waiting = null, installing = null } = {}) {
+function createFakeSwContainer({ waiting = null, installing = null, hasRegistration = true } = {}) {
   const listeners = new Map();
   const messages = [];
+  const state = { registerCalls: 0, getRegistrationCalls: 0 };
   const reg = {
     waiting,
     installing,
@@ -39,8 +40,16 @@ function createFakeSwContainer({ waiting = null, installing = null } = {}) {
   return {
     messages,
     reg,
+    state,
     container: {
-      register: async () => reg,
+      getRegistration: async () => {
+        state.getRegistrationCalls += 1;
+        return hasRegistration ? reg : null;
+      },
+      register: async () => {
+        state.registerCalls += 1;
+        return reg;
+      },
       addEventListener: (ev, cb) => {
         const list = listeners.get(ev) || [];
         list.push(cb);
@@ -157,6 +166,19 @@ test('runStartupAutoUpdate skips immediately offline and aborts cleanly on hung 
   });
   assert.equal(offRes.reloading, false);
   assert.equal(fetchCalled, false);
+
+  const firstVisitSw = createFakeSwContainer({ hasRegistration: false });
+  const firstVisitRes = await runStartupAutoUpdate({
+    currentVersion: 'dev-100',
+    swContainer: firstVisitSw.container,
+    sessionStore,
+    fetchFn: async () => ({ ok: true, json: async () => ({ version: 'dev-100' }) }),
+    isOnline: true,
+    isSecureSwOrigin: true
+  });
+  assert.equal(firstVisitRes.reloading, false);
+  assert.equal(firstVisitSw.state.getRegistrationCalls, 1);
+  assert.equal(firstVisitSw.state.registerCalls, 0, 'Pre-boot must not call register() on first visit when version is current');
 
   const timeoutRes = await runStartupAutoUpdate({
     currentVersion: 'dev-100',
