@@ -716,7 +716,7 @@ def setup_golden_hour_lighting(scene, col, hdri_path=None, samples=96):
         env = nt.nodes.new("ShaderNodeTexEnvironment")
         env.location = (-100, 0)
         env.image = img
-        bg.inputs["Strength"].default_value = 0.72
+        bg.inputs["Strength"].default_value = 1.25
         nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
         nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
         nt.links.new(env.outputs["Color"], bg.inputs["Color"])
@@ -727,28 +727,28 @@ def setup_golden_hour_lighting(scene, col, hdri_path=None, samples=96):
 
     # Warm Golden Hour sun pouring diagonally through the left window across armchair, rug & parquet
     sun_d = bpy.data.lights.new("Sun_GoldenHour_Data", type="SUN")
-    sun_d.energy = 11.0
-    sun_d.color = (1.0, 0.58, 0.24)
-    sun_d.angle = math.radians(3.0)
+    sun_d.energy = 14.0
+    sun_d.color = (1.0, 0.72, 0.42)
+    sun_d.angle = math.radians(1.6)
     sun = bpy.data.objects.new("Sun_GoldenHour", sun_d)
     sun.location = (-4.8, 2.2, 2.5)
-    sun.rotation_euler = (math.radians(74.0), 0.0, math.radians(-76.0))
+    sun.rotation_euler = (math.radians(66.0), 0.0, math.radians(-68.0))
     link_obj(sun, col)
 
     # Window HDRI sky portal (massively cleans Cycles indirect noise!)
     _add_area_light("Portal_Window", (-2.98, 2.70, 1.56), (math.radians(90.0), 0.0, math.radians(-90.0)), 0.0, (1.0, 1.0, 1.0), 2.72, 1.98, col, is_portal=True)
 
     # Warm physical practical lights (zero fake side fill lights -> natural Cycles bounce & ZERO diagonal cuts!)
-    _add_point_light("Light_ArcLampPool", (-1.34, 2.86, 1.64), 58.0, (1.0, 0.66, 0.30), 0.16, col)
-    _add_point_light("Light_CeilingPendant", (0.14, 2.55, 2.12), 72.0, (1.0, 0.74, 0.40), 0.26, col)
-    _add_point_light("Light_DeskBanker", (2.46, 3.48, 0.99), 26.0, (1.0, 0.86, 0.48), 0.08, col)
+    _add_point_light("Light_ArcLampPool", (-1.34, 2.86, 1.64), 44.0, (1.0, 0.74, 0.42), 0.16, col)
+    _add_point_light("Light_CeilingPendant", (0.14, 2.55, 2.12), 42.0, (1.0, 0.80, 0.54), 0.26, col)
+    _add_point_light("Light_DeskBanker", (2.46, 3.48, 0.99), 28.0, (1.0, 0.86, 0.56), 0.08, col)
 
     # Hallway lighting: warm pendant + soft overhead ceiling bounce
-    _add_point_light("Light_HallPendant", (0.0, -1.16, 2.28), 72.0, (1.0, 0.76, 0.44), 0.22, col)
-    _add_area_light("Light_HallBounce", (0.0, -1.25, 2.74), (0.0, 0.0, 0.0), 34.0, (1.0, 0.84, 0.62), 1.2, 1.4, col, spread_deg=130.0)
+    _add_point_light("Light_HallPendant", (0.0, -1.16, 2.28), 52.0, (1.0, 0.82, 0.56), 0.22, col)
+    _add_area_light("Light_HallBounce", (0.0, -1.25, 2.74), (0.0, 0.0, 0.0), 12.0, (1.0, 0.84, 0.62), 1.2, 1.4, col, spread_deg=130.0)
     _add_point_light("Light_BriefcaseEmerald", (-1.02, -0.36, 0.24), 7.5, (0.12, 1.0, 0.46), 0.05, col)
 
     # Stairwell landing lighting: warm sconces + soft overhead ceiling lamp
     _add_point_light("Light_StairSconce_L", (-0.96, -2.62, 1.88), 38.0, (1.0, 0.76, 0.44), 0.11, col)
     _add_point_light("Light_StairSconce_R", (0.96, -2.62, 1.88), 38.0, (1.0, 0.76, 0.44), 0.11, col)
-    _add_area_light("Light_StairOverhead", (0.0, -3.45, 2.74), (0.0, 0.0, 0.0), 62.0, (1.0, 0.84, 0.60), 1.4, 1.2, col, spread_deg=130.0)
+    _add_area_light("Light_StairOverhead", (0.0, -3.45, 2.74), (0.0, 0.0, 0.0), 36.0, (1.0, 0.84, 0.60), 1.4, 1.2, col, spread_deg=130.0)

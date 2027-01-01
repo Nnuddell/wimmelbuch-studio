@@ -3,11 +3,11 @@
 Path-free and platform-independent. Opens the source .blend read-only (never calls save_mainfile!).
 Outputs into --out-dir:
   - apartment-hub.glb     (WebP textures, no Draco, all CURVEs converted & modifiers applied, clearcoat + roughness maps preserved)
-  - hub-lm-arch-main.webp (2048x2048 sRGB, OIDN-denoised irradiance for walls/floors/ceiling/curtains)
-  - hub-lm-arch-trim.webp (1024x1024 sRGB, OIDN-denoised irradiance for trims/frames/radiator/switches)
-  - hub-lm-furn-hero.webp (2048x2048 sRGB, OIDN-denoised irradiance for hero furniture & bathrobe)
-  - hub-lm-furn-props.webp (2048x2048 sRGB, OIDN-denoised irradiance for props/lamps/chairs/frames)
-  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=32.0)
+  - hub-lm-arch-main.webp (2048x2048 sRGB, OIDN-denoised irradiance for walls/floors/ceiling)
+  - hub-lm-arch-trim.webp (1536x1536 sRGB, OIDN-denoised irradiance for trims/frames/radiator/switches)
+  - hub-lm-furn-hero.webp (2048x2048 sRGB, OIDN-denoised irradiance for hero furniture, curtains & bathrobe)
+  - hub-lm-furn-props.webp (1536x1536 sRGB, OIDN-denoised irradiance for larger furniture/decor props)
+  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, ROOM_HDR_MAX=24.0)
   - hub-env-sunset.webp   (2048x1024 HDR-encoded sunset sky background outside the window, SKY_HDR_MAX=8.0)
 """
 
@@ -26,8 +26,8 @@ import bmesh
 import bpy
 import numpy as np
 
-LM_SCALE = 6.0
-ROOM_HDR_MAX = 32.0
+LM_SCALE = 8.0
+ROOM_HDR_MAX = 24.0
 SKY_HDR_MAX = 8.0
 
 FOLIAGE_INCLUDE_TOKENS = (
@@ -96,8 +96,46 @@ SKIP_LM_NAME_TOKENS = (
     "lens",
 )
 
-ARCH_MAIN_PREFIXES = ("Wall_", "Floor_", "Ceiling_", "Curtain_Near", "Curtain_Far")
+SKIP_LM_PROP_TOKENS = (
+    "espresso_",
+    "kettle",
+    "tea_set",
+    "camera_01",
+    "mantel_clock",
+    "ceramic_vase",
+    "wicker_basket",
+    "carved_wooden_plate",
+    "round_spectacles",
+    "binder_notebook",
+    "stationery_supplies",
+    "brass_candleholder",
+    "curtain_rod",
+    "curtain_ring",
+    "curtain_finial",
+    "curtain_bracket",
+    "hallmirror_",
+    "deskchair_leg",
+    "deskchair_wheel",
+    "deskchair_caster",
+    "deskchair_piston",
+    "deskchair_column",
+    "banker_stem",
+    "banker_arm",
+    "banker_cap",
+    "banker_pull",
+    "arclamp_",
+    "pendant_cord",
+    "pendant_canopy",
+    "pendant_rod",
+    "rad_pipe",
+    "rad_bracket",
+    "briefcase_",
+)
+
+ARCH_MAIN_PREFIXES = ("Wall_", "Floor_", "Ceiling_")
 FURN_HERO_PREFIXES = (
+    "Curtain_Near",
+    "Curtain_Far",
     "Shelf_",
     "Vitrine_",
     "Chair_",
@@ -442,6 +480,21 @@ def _make_single_user_for_objects(objs):
     return cloned
 
 
+def _is_detail_prop_object(obj, dynamic_names):
+    if obj.type != "MESH" or obj.hide_render:
+        return False
+    if obj.name in dynamic_names or obj.name in DYNAMIC_LEAF_NAMES:
+        return False
+    if obj.name.startswith(("Ext_", "Win_Glass_", "Vitrine_Glass_")) or obj.name == "HallMirror_Glass":
+        return False
+    if _collection_name_of(obj) == "Plants":
+        return False
+    lower = obj.name.lower()
+    if any(tok in lower for tok in ("candleflame", "flame", "steam")):
+        return False
+    return any(tok in lower for tok in SKIP_LM_PROP_TOKENS)
+
+
 def _is_skip_lm_object(obj, dynamic_names):
     if obj.type != "MESH" or obj.hide_render:
         return True
@@ -452,6 +505,8 @@ def _is_skip_lm_object(obj, dynamic_names):
     lower = obj.name.lower()
     if any(tok in lower for tok in SKIP_LM_NAME_TOKENS):
         return True
+    if any(tok in lower for tok in SKIP_LM_PROP_TOKENS):
+        return True
     if len(obj.data.polygons) == 0:
         return True
     return False
@@ -459,6 +514,8 @@ def _is_skip_lm_object(obj, dynamic_names):
 
 def _classify_lm_group(obj):
     cname = _collection_name_of(obj)
+    if obj.name.startswith(("Curtain_Near", "Curtain_Far")):
+        return "furn_hero"
     if cname == "Architecture":
         if obj.name.startswith(ARCH_MAIN_PREFIXES):
             return "arch_main"
@@ -614,11 +671,8 @@ def _render_room_interior_hdri(scene, out_path, width=1024, height=512, samples=
     cam_obj.rotation_euler = (math.pi * 0.5, 0.0, -math.pi * 0.5)
     scene.collection.objects.link(cam_obj)
 
+    # Keep physical bulbs/sky visible; hide abstract point/area light discs so ceiling/vitrine don't get UFO speculars
     saved_light_vis = []
-    for lo in bpy.data.objects:
-        if lo.type == "LIGHT" and lo.data is not None and lo.data.type in ("POINT", "AREA") and not getattr(lo.data, "is_portal", False):
-            saved_light_vis.append((lo, lo.visible_camera))
-            lo.visible_camera = True
 
     prev_cam = scene.camera
     prev_rx = scene.render.resolution_x
@@ -733,13 +787,165 @@ def _export_sunset_env(scene, out_path, width=1024, height=512):
     return _save_srgb_array_webp(rgba, out_path, quality=90)
 
 
+def _dilate_invalid_pixels(rgb, valid_mask, passes=48):
+    """Vectorized multi-pass edge-extend inpainting so OIDN and mipmaps never bleed black gutters."""
+    out = np.array(rgb, dtype=np.float32, copy=True)
+    valid = np.array(valid_mask, dtype=bool, copy=True)
+    if not np.any(valid) or np.all(valid):
+        return out
+    out[~valid] = 0.0
+    # 4 cardinal neighbors + 4 diagonals (diagonals weighted 0.707)
+    offsets = (
+        (-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
+        (-1, -1, 0.7071), (-1, 1, 0.7071), (1, -1, 0.7071), (1, 1, 0.7071),
+    )
+    h, w, _ = out.shape
+    for _ in range(int(passes)):
+        inv = ~valid
+        if not np.any(inv):
+            break
+        acc = np.zeros((h, w, 3), dtype=np.float32)
+        wsum = np.zeros((h, w), dtype=np.float32)
+        for dy, dx, wt in offsets:
+            s_y0 = max(0, -dy)
+            s_y1 = h - max(0, dy)
+            s_x0 = max(0, -dx)
+            s_x1 = w - max(0, dx)
+            d_y0 = max(0, dy)
+            d_y1 = h - max(0, -dy)
+            d_x0 = max(0, dx)
+            d_x1 = w - max(0, -dx)
+            nv = valid[s_y0:s_y1, s_x0:s_x1]
+            if not np.any(nv):
+                continue
+            w_slice = wsum[d_y0:d_y1, d_x0:d_x1]
+            w_slice += nv * wt
+            a_slice = acc[d_y0:d_y1, d_x0:d_x1]
+            a_slice += out[s_y0:s_y1, s_x0:s_x1] * (nv[:, :, None] * wt)
+        fill = inv & (wsum > 0.0)
+        if not np.any(fill):
+            break
+        out[fill] = acc[fill] / wsum[fill, None]
+        valid[fill] = True
+    return out
+
+
+def _inpaint_gutters_and_denoise(raw_rgba, valid_mask, pre_passes=48, post_passes=24, clamp_max=None):
+    """Fill UV gutters from island borders, run OIDN HDR on a hole-free image, then re-extend gutters."""
+    rgb = np.nan_to_num(raw_rgba[:, :, :3], nan=0.0, posinf=(clamp_max if clamp_max is not None else LM_SCALE * 4.0), neginf=0.0)
+    filled = _dilate_invalid_pixels(rgb, valid_mask, passes=pre_passes)
+    dn_in = np.ones((raw_rgba.shape[0], raw_rgba.shape[1], 4), dtype=np.float32)
+    dn_in[:, :, :3] = filled
+    dn_out = _denoise_float_image_via_compositor(dn_in)
+    dn_rgb = np.nan_to_num(dn_out[:, :, :3], nan=0.0, posinf=(clamp_max if clamp_max is not None else LM_SCALE * 4.0), neginf=0.0)
+    if clamp_max is not None:
+        dn_rgb = np.clip(dn_rgb, 0.0, clamp_max)
+    return _dilate_invalid_pixels(dn_rgb, valid_mask, passes=post_passes)
+
+
+def _strip_invisible_exterior_arch_faces(arch_objs):
+    """Remove exterior shell faces never visible from inside apartment/stairwell (in-memory only!)."""
+    rules = [
+        (lambda n: n == "Ceiling_Main", lambda no, c: no.z > 0.7 and c.z > 2.86),
+        (lambda n: n in ("Floor_LivingHall", "Floor_Stairwell"), lambda no, c: no.z < -0.7 and c.z < -0.01),
+        (lambda n: n == "Wall_Living_Back", lambda no, c: no.y > 0.7 and c.y > 5.25),
+        (lambda n: n == "Wall_Living_Right", lambda no, c: no.x > 0.7 and c.x > 2.90),
+        (lambda n: n.startswith("Wall_Living_Left_"), lambda no, c: no.x < -0.7 and c.x < -2.90),
+        (lambda n: n == "Wall_Hall_Left", lambda no, c: no.x < -0.7 and c.x < -1.53),
+        (lambda n: n == "Wall_Hall_Right", lambda no, c: no.x > 0.7 and c.x > 1.53),
+        (lambda n: n.startswith("Wall_Stair_L_"), lambda no, c: no.x < -0.7 and c.x < -1.67),
+        (lambda n: n.startswith("Wall_Stair_R_"), lambda no, c: no.x > 0.7 and c.x > 1.67),
+        (lambda n: n.startswith("Wall_Stair_Back_"), lambda no, c: no.y < -0.7 and c.y < -4.55),
+    ]
+    stripped = 0
+    for obj in arch_objs:
+        if obj.type != "MESH" or obj.data is None:
+            continue
+        pred = next((fn for match, fn in rules if match(obj.name)), None)
+        if pred is None:
+            continue
+        mw = obj.matrix_world
+        rot_m = mw.to_3x3().inverted().transposed()
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.normal_update()
+        to_del = []
+        for f in bm.faces:
+            wn = (rot_m @ f.normal).normalized()
+            wc = mw @ f.calc_center_median()
+            if pred(wn, wc):
+                to_del.append(f)
+        if to_del and len(to_del) < len(bm.faces):
+            bmesh.ops.delete(bm, geom=to_del, context="FACES")
+            bm.to_mesh(obj.data)
+            obj.data.validate(verbose=False)
+            obj.data.update()
+            stripped += len(to_del)
+        bm.free()
+    print(f"[export_hub_glb] Stripped {stripped} invisible exterior faces from arch_main", flush=True)
+    return stripped
+
+
+def _bake_island_coverage_mask(scene, joined_obj, img_size):
+    """Bake exact 1-sample binary UV island mask (margin=0) on the joined bake mesh."""
+    mask_name = f"_TMP_MASK_{img_size}"
+    old_m = bpy.data.images.get(mask_name)
+    if old_m is not None:
+        bpy.data.images.remove(old_m)
+    mask_img = bpy.data.images.new(name=mask_name, width=img_size, height=img_size, alpha=False, float_buffer=False)
+    mask_img.colorspace_settings.name = "Non-Color"
+    mask_img.pixels.foreach_set(np.zeros((img_size * img_size * 4,), dtype=np.float32))
+
+    mask_mat = bpy.data.materials.new("_TMP_MASK_MAT")
+    mask_mat.use_nodes = True
+    mnt = mask_mat.node_tree
+    mnt.nodes.clear()
+    n_out = mnt.nodes.new("ShaderNodeOutputMaterial")
+    n_em = mnt.nodes.new("ShaderNodeEmission")
+    n_em.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    n_em.inputs["Strength"].default_value = 1.0
+    mnt.links.new(n_em.outputs["Emission"], n_out.inputs["Surface"])
+    bn = mnt.nodes.new("ShaderNodeTexImage")
+    bn.image = mask_img
+    bn.select = True
+    mnt.nodes.active = bn
+
+    saved_mats = [s.material for s in joined_obj.material_slots]
+    prev_samples = scene.cycles.samples
+    prev_adapt = scene.cycles.use_adaptive_sampling
+    try:
+        joined_obj.data.materials.clear()
+        joined_obj.data.materials.append(mask_mat)
+        scene.cycles.samples = 1
+        scene.cycles.use_adaptive_sampling = False
+        scene.render.bake.use_clear = True
+        scene.render.bake.margin = 0
+        bpy.ops.object.select_all(action="DESELECT")
+        joined_obj.select_set(True)
+        bpy.context.view_layer.objects.active = joined_obj
+        bpy.ops.object.bake(type="EMIT", use_clear=True, margin=0)
+        mpx = np.empty(img_size * img_size * 4, dtype=np.float32)
+        mask_img.pixels.foreach_get(mpx)
+        return mpx.reshape((img_size, img_size, 4))[:, :, 0] > 0.5
+    finally:
+        scene.cycles.samples = prev_samples
+        scene.cycles.use_adaptive_sampling = prev_adapt
+        joined_obj.data.materials.clear()
+        for m in saved_mats:
+            joined_obj.data.materials.append(m)
+        bpy.data.materials.remove(mask_mat)
+        bpy.data.images.remove(mask_img)
+
+
 def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path):
-    """Unwrap group onto UVMap_LM (index 1), bake joined single-mesh Cycles irradiance, and denoise via OIDN."""
+    """Unwrap group onto UVMap_LM (index 1), bake joined single-mesh Cycles irradiance, mask-inpaint gutters, and denoise via OIDN."""
     if not objs:
         print(f"[export_hub_glb] WARN: lightmap group '{group_name}' has 0 objects", flush=True)
         return 0
     t0 = time.time()
     cloned = _make_single_user_for_objects(objs)
+    if group_name == "arch_main":
+        _strip_invisible_exterior_arch_faces(objs)
     print(f"[export_hub_glb] Baking '{group_name}': {len(objs)} objs (cloned {cloned}), {lm_size}px @ {lm_samples}s", flush=True)
 
     for obj in objs:
@@ -762,11 +968,11 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
 
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(82.0), island_margin=0.004, area_weight=0.75, correct_aspect=True, scale_to_bounds=False)
     try:
-        bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
+        bpy.ops.uv.pack_islands(margin=0.004, rotate=True)
     except TypeError:
-        bpy.ops.uv.pack_islands(margin=0.006)
+        bpy.ops.uv.pack_islands(margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
     print(f"[export_hub_glb] UV unwrap+pack '{group_name}' done in {time.time() - t_uv:.1f}s", flush=True)
 
@@ -811,7 +1017,7 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     old_img = bpy.data.images.get(bake_img_name)
     if old_img is not None:
         bpy.data.images.remove(old_img)
-    bake_img = bpy.data.images.new(name=bake_img_name, width=lm_size, height=lm_size, alpha=False, float_buffer=True)
+    bake_img = bpy.data.images.new(name=bake_img_name, width=lm_size, height=lm_size, alpha=True, float_buffer=True)
     bake_img.colorspace_settings.name = "Non-Color"
     bake_img.pixels.foreach_set(np.zeros((lm_size * lm_size * 4,), dtype=np.float32))
 
@@ -831,12 +1037,12 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     cy = scene.cycles
     cy.samples = int(lm_samples)
     cy.use_adaptive_sampling = True
-    cy.adaptive_threshold = 0.02
-    cy.use_denoising = False  # Compositor OIDN runs cleanly once after bake
+    cy.adaptive_threshold = 0.015
+    cy.use_denoising = False  # Compositor OIDN runs cleanly once after gutter inpainting
     cy.max_bounces = 6
     cy.diffuse_bounces = 4
     cy.glossy_bounces = 3
-    cy.sample_clamp_indirect = 6.0
+    cy.sample_clamp_indirect = 8.0
 
     # Ensure bake runs cleanly in Cycles even after PANO HDRI render
     scene.render.engine = "CYCLES"
@@ -844,10 +1050,8 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     scene.render.bake.use_pass_indirect = True
     scene.render.bake.use_pass_color = False
     scene.render.bake.use_clear = True
-    scene.render.bake.margin = 16
-    scene.render.bake.margin_type = "EXTEND"
+    scene.render.bake.margin = 0
 
-    # Also ensure every object in joined_obj stays visible in viewport & render and has valid bake node active
     joined_obj.hide_render = False
     joined_obj.hide_viewport = False
     for mat in mats:
@@ -860,8 +1064,10 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     bpy.ops.object.select_all(action="DESELECT")
     joined_obj.select_set(True)
     bpy.context.view_layer.objects.active = joined_obj
+    valid_mask = None
     try:
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True, margin=16)
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True, margin=0)
+        valid_mask = _bake_island_coverage_mask(scene, joined_obj, lm_size)
     finally:
         for obj, prev_h in saved_hide:
             obj.hide_render = prev_h
@@ -876,18 +1082,20 @@ def _bake_lightmap_group(scene, group_name, objs, lm_size, lm_samples, out_path)
     px = px.reshape((lm_size, lm_size, 4))
 
     lum = px[:, :, 0] * 0.2126 + px[:, :, 1] * 0.7152 + px[:, :, 2] * 0.0722
-    nonzero = lum[lum > 1e-4]
-    p50 = float(np.percentile(nonzero, 50)) if nonzero.size else 0.0
-    p95 = float(np.percentile(nonzero, 95)) if nonzero.size else 0.0
-    cov = float(nonzero.size) / max(1, lum.size) * 100.0
-    print(f"[export_hub_glb] Bake '{group_name}' stats: coverage={cov:.1f}% p50={p50:.3f} p95={p95:.3f} max={float(lum.max()):.3f}", flush=True)
+    if valid_mask is None:
+        valid_mask = lum > 1e-4
+    cov = float(np.count_nonzero(valid_mask)) / max(1, valid_mask.size) * 100.0
+    valid_lum = lum[valid_mask]
+    p50 = float(np.percentile(valid_lum, 50)) if valid_lum.size else 0.0
+    p95 = float(np.percentile(valid_lum, 95)) if valid_lum.size else 0.0
+    print(f"[export_hub_glb] Bake '{group_name}' stats: mask_coverage={cov:.1f}% p50={p50:.3f} p95={p95:.3f} max={float(lum.max()):.3f}", flush=True)
 
-    # Real OpenImageDenoise pass in HDR linear space before sRGB WebP encoding!
-    dn_px = _denoise_float_image_via_compositor(px)
-    rgb_scaled = np.clip(np.nan_to_num(dn_px[:, :, :3], nan=0.0, posinf=LM_SCALE, neginf=0.0) / LM_SCALE, 0.0, 1.0)
+    # Island-masked gutter inpainting -> OIDN HDR -> re-dilate denoised borders!
+    dn_rgb = _inpaint_gutters_and_denoise(px, valid_mask, pre_passes=48, post_passes=24, clamp_max=LM_SCALE * 4.0)
+    rgb_scaled = np.clip(dn_rgb / LM_SCALE, 0.0, 1.0)
     rgba_srgb = np.ones((lm_size, lm_size, 4), dtype=np.float32)
     rgba_srgb[:, :, :3] = _linear_to_srgb(rgb_scaled)
-    fsize = _save_srgb_array_webp(rgba_srgb, out_path, quality=90)
+    fsize = _save_srgb_array_webp(rgba_srgb, out_path, quality=92)
 
     for nt, bnode in temp_nodes:
         try:
@@ -1219,8 +1427,8 @@ def _get_or_create_gltf_output_group():
     return ng
 
 
-def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
-    """Bake Cycles-HIP Ambient Occlusion reusing UVMap_LM (TEXCOORD_1) and OIDN-denoise into packed Non-Color image."""
+def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32, ao_distance=0.45):
+    """Bake Cycles-HIP Ambient Occlusion reusing UVMap_LM (TEXCOORD_1), mask-inpaint gutters & OIDN-denoise."""
     if not objs:
         return None
     t0 = time.time()
@@ -1260,9 +1468,9 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     old_img = bpy.data.images.get(ao_bake_name)
     if old_img is not None:
         bpy.data.images.remove(old_img)
-    bake_img = bpy.data.images.new(name=ao_bake_name, width=ao_size, height=ao_size, alpha=False, float_buffer=True)
+    bake_img = bpy.data.images.new(name=ao_bake_name, width=ao_size, height=ao_size, alpha=True, float_buffer=True)
     bake_img.colorspace_settings.name = "Non-Color"
-    bake_img.pixels.foreach_set(np.ones((ao_size * ao_size * 4,), dtype=np.float32))
+    bake_img.pixels.foreach_set(np.zeros((ao_size * ao_size * 4,), dtype=np.float32))
 
     ao_mat = bpy.data.materials.new("_TMP_AO_MAT")
     ao_mat.use_nodes = True
@@ -1274,7 +1482,7 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     n_ao = ant.nodes.new("ShaderNodeAmbientOcclusion")
     n_ao.samples = 16
     n_ao.only_local = False
-    n_ao.inputs["Distance"].default_value = 0.45
+    n_ao.inputs["Distance"].default_value = float(ao_distance)
     ant.links.new(n_ao.outputs["AO"], n_em.inputs["Color"])
     ant.links.new(n_em.outputs["Emission"], n_out.inputs["Surface"])
     bnode = ant.nodes.new("ShaderNodeTexImage")
@@ -1292,16 +1500,17 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     cy.use_denoising = False
     scene.render.engine = "CYCLES"
     scene.render.bake.use_clear = True
-    scene.render.bake.margin = 16
-    scene.render.bake.margin_type = "EXTEND"
+    scene.render.bake.margin = 0
 
     joined_obj.hide_render = False
     joined_obj.hide_viewport = False
     bpy.ops.object.select_all(action="DESELECT")
     joined_obj.select_set(True)
     bpy.context.view_layer.objects.active = joined_obj
+    valid_mask = None
     try:
-        bpy.ops.object.bake(type="EMIT", use_clear=True, margin=16)
+        bpy.ops.object.bake(type="EMIT", use_clear=True, margin=0)
+        valid_mask = _bake_island_coverage_mask(scene, joined_obj, ao_size)
     finally:
         for obj, prev_h in saved_hide:
             obj.hide_render = prev_h
@@ -1314,8 +1523,10 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     px = np.empty(ao_size * ao_size * 4, dtype=np.float32)
     bake_img.pixels.foreach_get(px)
     px = px.reshape((ao_size, ao_size, 4))
-    dn_px = _denoise_float_image_via_compositor(px)
-    ao_gray = np.clip(0.32 + 0.68 * np.nan_to_num(dn_px[:, :, 0], nan=1.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
+    if valid_mask is None:
+        valid_mask = px[:, :, 0] > 1e-4
+    dn_rgb = _inpaint_gutters_and_denoise(px, valid_mask, pre_passes=32, post_passes=16, clamp_max=1.0)
+    ao_gray = np.clip(0.32 + 0.68 * np.nan_to_num(dn_rgb[:, :, 0], nan=1.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
     out_rgba = np.ones((ao_size, ao_size, 4), dtype=np.float32)
     out_rgba[:, :, 0] = ao_gray
     out_rgba[:, :, 1] = ao_gray
@@ -1323,34 +1534,35 @@ def _bake_ao_group(scene, group_name, objs, ao_size=1024, ao_samples=32):
     ao_img = _make_packed_image(f"GLTF_AO_{group_name}", out_rgba, colorspace="Non-Color")
 
     bpy.data.images.remove(bake_img)
-    p10, p50, p90 = [float(np.percentile(ao_gray, q)) for q in (10, 50, 90)]
-    print(f"[export_hub_glb] AO baked '{group_name}' ({ao_size}px @ {ao_samples}s, dist=0.45m, p10={p10:.3f} p50={p50:.3f} p90={p90:.3f} mean={float(ao_gray.mean()):.3f}) in {time.time() - t0:.1f}s", flush=True)
+    v_ao = ao_gray[valid_mask]
+    p10, p50, p90 = [float(np.percentile(v_ao, q)) for q in (10, 50, 90)] if v_ao.size else (1.0, 1.0, 1.0)
+    print(f"[export_hub_glb] AO baked '{group_name}' ({ao_size}px @ {ao_samples}s, dist={ao_distance:.2f}m, p10={p10:.3f} p50={p50:.3f} p90={p90:.3f} mean={float(v_ao.mean()) if v_ao.size else 1.0:.3f}) in {time.time() - t0:.1f}s", flush=True)
     return ao_img
 
 
-def _wire_arch_main_ao(ao_img):
-    """Attach baked UV1 AO to Static_ArchMain_Merged via official glTF Material Output node group."""
+def _wire_group_ao(obj_name, ao_img, suffix):
+    """Attach baked UV1 AO to a merged static group via official glTF Material Output node group."""
     if ao_img is None:
         return
-    arch_obj = bpy.data.objects.get("Static_ArchMain_Merged")
-    if arch_obj is None or arch_obj.type != "MESH":
+    target_obj = bpy.data.objects.get(obj_name)
+    if target_obj is None or target_obj.type != "MESH":
         return
     other_mats = {
         slot.material
         for obj in bpy.data.objects
-        if obj.type == "MESH" and obj != arch_obj and not obj.hide_render
+        if obj.type == "MESH" and obj != target_obj and not obj.hide_render
         for slot in obj.material_slots
         if slot.material is not None
     }
     gltf_out_ng = _get_or_create_gltf_output_group()
     wired = 0
-    for slot in arch_obj.material_slots:
+    for slot in target_obj.material_slots:
         mat = slot.material
         if mat is None or not mat.node_tree:
             continue
         if mat in other_mats:
             mat = mat.copy()
-            mat.name = f"{slot.material.name}_ArchMain"
+            mat.name = f"{slot.material.name}_{suffix}"
             slot.material = mat
         nt = mat.node_tree
         if any(n.type == "GROUP" and n.node_tree == gltf_out_ng for n in nt.nodes):
@@ -1369,7 +1581,7 @@ def _wire_arch_main_ao(ao_img):
         nt.links.new(sep.outputs["Red"], grp.inputs["Occlusion"])
         _prune_disconnected_nodes(nt)
         wired += 1
-    print(f"[export_hub_glb] Wired official glTF Material Output AO (UV1) on {wired} arch_main materials", flush=True)
+    print(f"[export_hub_glb] Wired official glTF Material Output AO (UV1) on {wired} {suffix} materials", flush=True)
 
 
 def _is_foliage_material(mat_name):
@@ -1385,7 +1597,7 @@ def _is_double_sided_material(mat_name, is_foliage):
     if is_foliage:
         return True
     lower = (mat_name or "").lower()
-    return any(tok in lower for tok in ("curtain", "acrylic", "glass", "flame", "steam", "lens", "paper", "wartemarke", "kehrwoche", "bathrobe", "blanket", "knit"))
+    return any(tok in lower for tok in ("curtain", "acrylic", "flame", "steam", "lens", "paper", "wartemarke", "kehrwoche", "bathrobe", "blanket", "knit"))
 
 
 def _attach_uv_mapping(nt, tex_node, uv_scale):
@@ -1448,7 +1660,7 @@ def _prune_disconnected_nodes(nt):
 
 def _simplify_materials_for_gltf(tex_max=512):
     """Build spec-compliant glTF 2.0 Principled BSDF materials per Blender 5.3 scene_gltf2 manual."""
-    foliage_lift = np.array([1.72, 1.82, 1.48], dtype=np.float32)
+    foliage_lift = np.array([1.18, 1.24, 1.08], dtype=np.float32)
     foliage_lifted = 0
     orm_packed = 0
     mask_fixed = 0
@@ -1479,17 +1691,17 @@ def _simplify_materials_for_gltf(tex_max=512):
             nt.nodes.clear()
             w_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
             w_bsdf.inputs["Base Color"].default_value = (0.86, 0.93, 0.98, 1.0)
-            w_bsdf.inputs["Roughness"].default_value = 0.04
+            w_bsdf.inputs["Roughness"].default_value = 0.05
             w_bsdf.inputs["Metallic"].default_value = 0.0
             if "Coat Weight" in w_bsdf.inputs:
-                w_bsdf.inputs["Coat Weight"].default_value = 1.0
+                w_bsdf.inputs["Coat Weight"].default_value = 0.75
             if "Coat Roughness" in w_bsdf.inputs:
-                w_bsdf.inputs["Coat Roughness"].default_value = 0.03
+                w_bsdf.inputs["Coat Roughness"].default_value = 0.05
             if "Alpha" in w_bsdf.inputs:
-                w_bsdf.inputs["Alpha"].default_value = 0.14
+                w_bsdf.inputs["Alpha"].default_value = 0.10
             w_out = nt.nodes.new("ShaderNodeOutputMaterial")
             nt.links.new(w_bsdf.outputs["BSDF"], w_out.inputs["Surface"])
-            mat.use_backface_culling = False
+            mat.use_backface_culling = True
             continue
         bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
         out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
@@ -1738,13 +1950,13 @@ def _simplify_materials_for_gltf(tex_max=512):
                 oh, ow = r_np.shape[0], r_np.shape[1]
                 gray_r = r_np[:, :, 0]
                 if mat.name == "Mat_HerringboneOak":
-                    ev_r = np.clip(gray_r * 1.18, 0.04, 0.34)
+                    ev_r = np.clip(gray_r * 0.92 + 0.18, 0.32, 0.68)
                 elif mat.name == "Mat_WarmOak":
-                    ev_r = np.clip(gray_r * 0.50, 0.10, 0.42)
+                    ev_r = np.clip(gray_r * 0.72 + 0.20, 0.38, 0.72)
                 elif mat.name == "Mat_DarkWalnut":
-                    ev_r = np.clip(gray_r * 0.46, 0.14, 0.44)
+                    ev_r = np.clip(gray_r * 0.70 + 0.22, 0.42, 0.74)
                 elif mat.name == "Mat_CognacLeather":
-                    ev_r = np.clip(gray_r * 0.42, 0.12, 0.44)
+                    ev_r = np.clip(gray_r * 0.65 + 0.18, 0.34, 0.64)
                 elif r_sock.links[0].from_node.type in ("MATH", "MAP_RANGE"):
                     ev_r = _eval_scalar_chain_on_image(r_sock, gray_r)
                 else:
@@ -1840,21 +2052,21 @@ def _simplify_materials_for_gltf(tex_max=512):
                         nt.links.remove(lk)
 
         if mat.name == "Mat_HerringboneOak":
-            coat_w = 0.55
-            coat_r = 0.08
+            coat_w = 0.12
+            coat_r = 0.32
         elif mat.name == "Mat_WarmOak":
-            coat_w = 0.45
-            coat_r = 0.11
+            coat_w = 0.08
+            coat_r = 0.36
         elif mat.name == "Mat_DarkWalnut":
-            coat_w = 0.40
-            coat_r = 0.13
+            coat_w = 0.06
+            coat_r = 0.38
         elif mat.name == "Mat_CognacLeather":
-            coat_w = 0.55
-            coat_r = 0.12
+            coat_w = 0.12
+            coat_r = 0.30
         elif mat.name in ("Mat_DoorWhite", "Mat_TrimWhite"):
-            rough_val = 0.24
-            coat_w = 0.35
-            coat_r = 0.14
+            rough_val = 0.48
+            coat_w = 0.0
+            coat_r = 0.35
 
         if is_foliage and r_sock is not None and not r_sock.is_linked:
             rough_val = 0.46
@@ -1965,20 +2177,25 @@ def main():
         if g in lm_groups:
             lm_groups[g].append(obj)
 
-    hero_samples = max(int(args.lm_samples), 128)
-    trim_samples = max(64, int(args.lm_samples))
+    arch_main_samples = max(int(args.lm_samples), 192)
+    furn_hero_samples = max(int(args.lm_samples), 160)
+    trim_props_samples = max(int(args.lm_samples), 128)
     lm_specs = [
-        ("arch_main", args.lm_size, hero_samples, "hub-lm-arch-main.webp"),
-        ("arch_trim", 1024, trim_samples, "hub-lm-arch-trim.webp"),
-        ("furn_hero", args.lm_size, hero_samples, "hub-lm-furn-hero.webp"),
-        ("furn_props", args.lm_size, trim_samples, "hub-lm-furn-props.webp"),
+        ("arch_main", args.lm_size, arch_main_samples, "hub-lm-arch-main.webp"),
+        ("arch_trim", 1536, trim_props_samples, "hub-lm-arch-trim.webp"),
+        ("furn_hero", args.lm_size, furn_hero_samples, "hub-lm-furn-hero.webp"),
+        ("furn_props", 1536, trim_props_samples, "hub-lm-furn-props.webp"),
     ]
     lm_bytes_map = {}
     arch_ao_img = None
+    furn_hero_ao_img = None
+    arch_trim_ao_img = None
     if not args.skip_bake:
         for gname, gsize, gsamples, gfile in lm_specs:
             lm_bytes_map[gname] = _bake_lightmap_group(scene, gname, lm_groups[gname], gsize, gsamples, os.path.join(out_dir, gfile))
-        arch_ao_img = _bake_ao_group(scene, "arch_main", lm_groups["arch_main"], ao_size=1024, ao_samples=32)
+        arch_ao_img = _bake_ao_group(scene, "arch_main", lm_groups["arch_main"], ao_size=1024, ao_samples=32, ao_distance=0.45)
+        furn_hero_ao_img = _bake_ao_group(scene, "furn_hero", lm_groups["furn_hero"], ao_size=1024, ao_samples=32, ao_distance=0.28)
+        arch_trim_ao_img = _bake_ao_group(scene, "arch_trim", lm_groups["arch_trim"], ao_size=512, ao_samples=24, ao_distance=0.18)
     else:
         print("[export_hub_glb] Skipping Cycles bake (--skip-bake)", flush=True)
 
@@ -1990,15 +2207,22 @@ def main():
     _deduplicate_identical_images()
     _simplify_materials_for_gltf(tex_max=args.tex_max)
     _deduplicate_identical_images()
+    detail_prop_objs = [
+        obj for obj in list(bpy.data.objects)
+        if _is_detail_prop_object(obj, dynamic_names)
+    ]
     plant_objs = [
         obj for obj in list(bpy.data.objects)
         if obj.type == "MESH" and not obj.hide_render and _collection_name_of(obj) == "Plants" and obj.name not in dynamic_names
     ]
     _merge_static_group(scene, "Static_ArchMain_Merged", lm_groups["arch_main"], lightmap_group="arch_main")
-    _wire_arch_main_ao(arch_ao_img)
+    _wire_group_ao("Static_ArchMain_Merged", arch_ao_img, "ArchMain")
     _merge_static_group(scene, "Static_ArchTrim_Merged", lm_groups["arch_trim"], lightmap_group="arch_trim")
+    _wire_group_ao("Static_ArchTrim_Merged", arch_trim_ao_img, "ArchTrim")
     _merge_static_group(scene, "Static_FurnHero_Merged", lm_groups["furn_hero"], lightmap_group="furn_hero")
+    _wire_group_ao("Static_FurnHero_Merged", furn_hero_ao_img, "FurnHero")
     _merge_static_group(scene, "Static_FurnProps_Merged", lm_groups["furn_props"], lightmap_group="furn_props")
+    _merge_static_group(scene, "Static_DetailProps_Merged", detail_prop_objs, lightmap_group=None)
     _merge_static_group(scene, "Static_Plants_Merged", plant_objs, lightmap_group=None)
     ext_objs = [
         obj for obj in list(bpy.data.objects)

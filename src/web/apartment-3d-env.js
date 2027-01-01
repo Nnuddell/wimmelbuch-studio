@@ -13,9 +13,9 @@ export const HUB3D_ASSETS = Object.freeze({
   envSunset: './assets/room-hub/hub-env-sunset.webp'
 });
 
-export const HUB3D_LM_SCALE = 6.0;
+export const HUB3D_LM_SCALE = 8.0;
 export const HUB3D_LM_INTENSITY = HUB3D_LM_SCALE * Math.PI;
-export const HUB3D_ROOM_HDR_MAX = 32.0;
+export const HUB3D_ROOM_HDR_MAX = 24.0;
 export const HUB3D_SKY_HDR_MAX = 8.0;
 
 export function resolveHub3dAssetUrl(rel) {
@@ -23,12 +23,34 @@ export function resolveHub3dAssetUrl(rel) {
   return versions?.[rel] ? withAssetVersion(rel, versions[rel]) : rel;
 }
 
+const LIGHTMAP_ONLY_BEGIN_CHUNK = THREE.ShaderChunk.lights_fragment_begin
+  .replace(
+    'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );',
+    '/* Cycles lightMap already contains hemisphere sky/floor diffuse bounce */'
+  )
+  .replace(
+    'directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    'directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tvec3 _lmDirDiffBefore = reflectedLight.directDiffuse;\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t\treflectedLight.directDiffuse = _lmDirDiffBefore;'
+  );
+
 const LIGHTMAP_ONLY_MAPS_CHUNK = THREE.ShaderChunk.lights_fragment_maps.replace(
   'irradiance += getIBLIrradiance( geometryNormal );',
   '/* Cycles lightMap already contains 100% direct + indirect diffuse */'
 );
 
-const LIGHTMAP_SPECULAR_ONLY_AO_CHUNK = THREE.ShaderChunk.aomap_fragment
+const LIGHTMAP_SPECULAR_OCCLUSION_SNIPPET = `
+#ifdef USE_LIGHTMAP
+  float _lmLum = dot( lightMapTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float _lmVis = smoothstep( 0.02, 0.35, _lmLum );
+  float _lmSpecOcc = mix( mix( 0.18, 0.42, material.metalness ), 1.0, _lmVis );
+  reflectedLight.indirectSpecular *= _lmSpecOcc;
+  #if defined( USE_CLEARCOAT )
+    clearcoatSpecularIndirect *= _lmSpecOcc;
+  #endif
+#endif
+`;
+
+const LIGHTMAP_SPECULAR_ONLY_AO_CHUNK = `${THREE.ShaderChunk.aomap_fragment
   .replace(
     'reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion( ambientOcclusion, material.diffuseContribution );',
     '/* Cycles lightMap already contains diffuse occlusion */'
@@ -36,14 +58,21 @@ const LIGHTMAP_SPECULAR_ONLY_AO_CHUNK = THREE.ShaderChunk.aomap_fragment
   .replace(
     'reflectedLight.indirectDiffuse *= ambientOcclusion;',
     '/* Cycles lightMap already contains diffuse occlusion */'
-  );
+  )}\n${LIGHTMAP_SPECULAR_OCCLUSION_SNIPPET}`;
 
 export function applyLightmapOnlyIblPatch(mat) {
   if (!mat) return;
+  const patchBegin = LIGHTMAP_ONLY_BEGIN_CHUNK !== THREE.ShaderChunk.lights_fragment_begin;
   const patchMaps = LIGHTMAP_ONLY_MAPS_CHUNK !== THREE.ShaderChunk.lights_fragment_maps;
   const patchAo = LIGHTMAP_SPECULAR_ONLY_AO_CHUNK !== THREE.ShaderChunk.aomap_fragment;
-  if (!patchMaps && !patchAo) return;
+  if (!patchBegin && !patchMaps && !patchAo) return;
   mat.onBeforeCompile = (shader) => {
+    if (patchBegin) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <lights_fragment_begin>',
+        LIGHTMAP_ONLY_BEGIN_CHUNK
+      );
+    }
     if (patchMaps) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <lights_fragment_maps>',
@@ -57,7 +86,7 @@ export function applyLightmapOnlyIblPatch(mat) {
       );
     }
   };
-  mat.customProgramCacheKey = () => 'hub3d_lm_no_ibl_diff_spec_ao_v2';
+  mat.customProgramCacheKey = () => 'hub3d_lm_pbr_v3';
 }
 
 const FOLIAGE_MAT_RE = /potted_plant|pachira|calathea|fern|anthurium|cannabis|leaf|leaves|foliage/i;
@@ -242,16 +271,18 @@ export function computeTightIndexedBounds(geo) {
 
 export function computeEnvMapIntensity(mat, variant) {
   const name = String(mat?.name || '');
-  if (name.startsWith('Mat_WindowGlass')) return 2.4;
-  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.45;
-  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.85;
-  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 1.35;
-  if (variant === 'dyn') return 0.90;
-  if (name.startsWith('Mat_HerringboneOak')) return 2.6;
-  if (/^Mat_(CognacLeather|WarmOak|DarkWalnut)/.test(name)) return 2.2;
-  if (/^Mat_(DoorWhite|TrimWhite|Ceramic|Typewriter|BankerGreenGlass|Vinyl|CoffeeLiquid|Sunglasses|Easter|Thermos)/.test(name)) return 1.75;
-  if ((Number(mat?.clearcoat) || 0) > 0.05 || ((Number(mat?.roughness) || 1) < 0.45 && !mat?.roughnessMap)) return 1.40;
-  return 0.32;
+  if (name.startsWith('Mat_WindowGlass')) return 1.25;
+  if (name.startsWith('Mat_MirrorGlass') || (Number(mat?.metalness) || 0) > 0.5) return 1.10;
+  if (name.startsWith('Mat_ClearAcrylic') || name.startsWith('Mat_MagnifierGlass')) return 1.35;
+  if (variant === 'dyn' && FOLIAGE_MAT_RE.test(name) && !FOLIAGE_EXCL_RE.test(name)) return 0.65;
+  if (variant === 'dyn') return 0.78;
+  if (name.startsWith('Mat_HerringboneOak')) return 0.85;
+  if (name.startsWith('Mat_CognacLeather')) return 0.80;
+  if (/^Mat_(WarmOak|DarkWalnut)/.test(name)) return 0.60;
+  if (/^Mat_(DoorWhite|TrimWhite)/.test(name)) return 0.50;
+  if (/^Mat_(Ceramic|Typewriter|BankerGreenGlass|Vinyl|CoffeeLiquid|Sunglasses|Easter|Thermos)/.test(name)) return 1.05;
+  if ((Number(mat?.clearcoat) || 0) > 0.05 || ((Number(mat?.roughness) || 1) < 0.45 && !mat?.roughnessMap)) return 0.75;
+  return 0.22;
 }
 
 export function createCoffeeSteam(scene, anchors) {
@@ -451,6 +482,12 @@ export function createPlanarMirror(mirrorMesh, renderer = null) {
     const prevRT = activeRenderer.getRenderTarget();
     const prevXr = activeRenderer.xr.enabled;
     const prevShadowAuto = activeRenderer.shadowMap.autoUpdate;
+    const dustObj = scene.getObjectByName('GoldenHour_DustMotes');
+    const steamObj = scene.getObjectByName('Coffee_Steam_Points');
+    const prevDustVis = dustObj ? dustObj.visible : false;
+    const prevSteamVis = steamObj ? steamObj.visible : false;
+    if (dustObj) dustObj.visible = false;
+    if (steamObj) steamObj.visible = false;
     mirrorMesh.visible = false;
     activeRenderer.xr.enabled = false;
     activeRenderer.shadowMap.autoUpdate = false;
@@ -462,6 +499,8 @@ export function createPlanarMirror(mirrorMesh, renderer = null) {
     activeRenderer.shadowMap.autoUpdate = prevShadowAuto;
     activeRenderer.setRenderTarget(prevRT);
     mirrorMesh.visible = true;
+    if (dustObj) dustObj.visible = prevDustVis;
+    if (steamObj) steamObj.visible = prevSteamVis;
     lastCamPos.copy(cameraWorldPosition);
     lastCamQuat.copy(camera.quaternion);
     lastFov = camera.fov;
@@ -471,8 +510,26 @@ export function createPlanarMirror(mirrorMesh, renderer = null) {
     return true;
   }
 
+  function warmup(activeRenderer, scene, templateCamera) {
+    if (!activeRenderer || !scene || !templateCamera) return false;
+    const warmCam = new THREE.PerspectiveCamera(
+      templateCamera.fov || 52,
+      templateCamera.aspect || 16 / 9,
+      templateCamera.near || 0.08,
+      templateCamera.far || 60
+    );
+    warmCam.position.set(-0.25, 1.38, 0.25);
+    warmCam.lookAt(mirrorPos);
+    warmCam.updateMatrixWorld();
+    const didRender = update(activeRenderer, scene, warmCam, { force: true });
+    hasRendered = false;
+    forceDirty = true;
+    return didRender;
+  }
+
   return {
     update,
+    warmup,
     markDirty: () => { forceDirty = true; },
     dispose: () => {
       mirrorRT.dispose();

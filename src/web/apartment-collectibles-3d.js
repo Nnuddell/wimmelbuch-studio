@@ -12,6 +12,9 @@ const DEFAULT_VITRINE_TIERS = [
 const PEDESTAL_BASE_TOP_Y = 0.024;
 const PEDESTAL_BOSS_TOP_Y = 0.036;
 const RISER_TOP_Y = 0.065;
+const SHELF_GLASS_EPSILON = 0.0018;
+const RISER_SURFACE_EPSILON = 0.0010;
+const PEDESTAL_TOP_EPSILON = 0.0008;
 const RISER_Z_OFFSET = 0.068;
 const FRONT_ROW_Z_OFFSET = -0.060;
 
@@ -426,17 +429,18 @@ export function createCollectibles3D({
   scene,
   getAnchorPos,
   maxAnisotropy = 4,
-  onSelectItem = () => {}
+  onSelectItem = () => {},
+  onPackLoaded = () => {}
 } = {}) {
   const root = new THREE.Group();
   root.name = 'Hub3D_DynamicCollectibles';
   scene.add(root);
 
   // Two lightweight shadowless interior lights positioned slightly forward to avoid walnut-slat hotspots
-  const lightTop = new THREE.PointLight(0xffd9a0, 0.42, 2.1, 2.0);
+  const lightTop = new THREE.PointLight(0xffdfae, 0.48, 2.1, 2.0);
   lightTop.position.set(-1.52, 2.08, -0.68);
   lightTop.castShadow = false;
-  const lightMid = new THREE.PointLight(0xffd9a0, 0.42, 2.1, 2.0);
+  const lightMid = new THREE.PointLight(0xffdfae, 0.48, 2.1, 2.0);
   lightMid.position.set(-1.52, 1.24, -0.68);
   lightMid.castShadow = false;
   scene.add(lightTop, lightMid);
@@ -461,7 +465,7 @@ export function createCollectibles3D({
   let hiddenTrophyId = '';
   let hoveredItemId = '';
   let selectedItemId = '';
-  let lightIntensity = 0.42;
+  let lightIntensity = 0.48;
 
   const pickables = []; // { mesh, item, group, baseY }
   const trophyPickMeshes = [];
@@ -528,7 +532,7 @@ export function createCollectibles3D({
           }
           sharedResources.add(m);
           if (typeof m.metalness === 'number') {
-            m.envMapIntensity = m.metalness > 0.5 ? 1.35 : 0.95;
+            m.envMapIntensity = m.metalness > 0.5 ? 1.15 : 0.72;
           }
           for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap']) {
             if (m[k]) {
@@ -557,6 +561,7 @@ export function createCollectibles3D({
         registerPackTemplates(gltf, s1Templates);
         s1Loaded = true;
         if (lastModel) rebuild(lastModel);
+        onPackLoaded('s1');
       })
       .catch(() => {
         s1Loaded = false;
@@ -576,6 +581,7 @@ export function createCollectibles3D({
         registerPackTemplates(gltf, s2Templates);
         s2Loaded = true;
         if (lastModel) rebuild(lastModel);
+        onPackLoaded('s2');
       })
       .catch(() => {
         s2Loaded = false;
@@ -644,7 +650,7 @@ export function createCollectibles3D({
     const pedName = isBossSlot ? 'Pedestal_Boss' : 'Pedestal_Base';
     const ped = cloneTemplate(s1Templates, pedName);
     const pedTopY = isBossSlot ? PEDESTAL_BOSS_TOP_Y : PEDESTAL_BASE_TOP_Y;
-    const plaqueFrontZ = isBossSlot ? 0.0645 : (isHeroScale ? 0.050 : 0.0455);
+    const plaqueFrontZ = isBossSlot ? 0.0668 : (isHeroScale ? 0.0522 : 0.0475);
     if (ped) {
       if (isHeroScale && !isBossSlot) ped.scale.set(1.10, 1.0, 1.10);
       g.add(ped);
@@ -652,7 +658,7 @@ export function createCollectibles3D({
 
     const figure = resolveTrophyMesh(item);
     if (figure) {
-      figure.position.y = pedTopY;
+      figure.position.y = pedTopY + PEDESTAL_TOP_EPSILON;
       g.add(figure);
     }
 
@@ -721,16 +727,17 @@ export function createCollectibles3D({
           const obj = makeSlotGroup(item, { isBossSlot: Boolean(item.isBoss), isHeroScale: true });
           const x = arranged.length === 1 ? anchor.x : (anchor.x + span / 2 - (idx / (arranged.length - 1)) * span);
           const z = anchor.z + (item.isBoss ? -0.012 : 0.0);
-          obj.position.set(x, anchor.y, z);
+          const y = anchor.y + SHELF_GLASS_EPSILON;
+          obj.position.set(x, y, z);
           root.add(obj);
-          registerPickable(obj, item, anchor.y);
+          registerPickable(obj, item, y);
         });
       } else if (items.length === 0) {
         // Empty future tier: archival linen/taupe boxes + "Reserviert · Neue Akten" plaque
         const decor = cloneTemplate(s1Templates, 'Reserved_Tier_Decor');
         if (decor) {
           decor.rotation.y = Math.PI;
-          decor.position.set(anchor.x, anchor.y, anchor.z);
+          decor.position.set(anchor.x, anchor.y + SHELF_GLASS_EPSILON, anchor.z);
           root.add(decor);
         }
       } else {
@@ -738,7 +745,7 @@ export function createCollectibles3D({
         const riser = cloneTemplate(s1Templates, 'Vitrine_Riser_Tier');
         if (riser) {
           riser.rotation.y = Math.PI;
-          riser.position.set(anchor.x, anchor.y, anchor.z + RISER_Z_OFFSET);
+          riser.position.set(anchor.x, anchor.y + SHELF_GLASS_EPSILON, anchor.z + RISER_Z_OFFSET);
           root.add(riser);
         }
         const backItems = items.slice(0, 4);
@@ -747,14 +754,14 @@ export function createCollectibles3D({
         const frontOffsets = computeTierFrontOffsets(frontItems.length);
         backItems.forEach((item, idx) => {
           const obj = makeSlotGroup(item);
-          const y = anchor.y + RISER_TOP_Y;
+          const y = anchor.y + SHELF_GLASS_EPSILON + RISER_TOP_Y + RISER_SURFACE_EPSILON;
           obj.position.set(anchor.x + backOffsets[idx], y, anchor.z + RISER_Z_OFFSET);
           root.add(obj);
           registerPickable(obj, item, y);
         });
         frontItems.forEach((item, idx) => {
           const obj = makeSlotGroup(item);
-          const y = anchor.y;
+          const y = anchor.y + SHELF_GLASS_EPSILON;
           obj.position.set(anchor.x + frontOffsets[idx], y, anchor.z + FRONT_ROW_Z_OFFSET);
           root.add(obj);
           registerPickable(obj, item, y);
@@ -861,7 +868,7 @@ export function createCollectibles3D({
   }
 
   function update(dt) {
-    const targetLight = vitrineFocused ? 0.88 : 0.42;
+    const targetLight = vitrineFocused ? 0.92 : 0.48;
     const lk = 1 - Math.exp(-dt * 6);
     lightIntensity += (targetLight - lightIntensity) * lk;
     lightTop.intensity = lightIntensity;

@@ -19,10 +19,10 @@ from .materials_and_labels import (
 def build_pedestal_base(mats, col):
     """Unified rounded walnut/brass collector pedestal with dark velvet pad (top Z = 0.024, front Y = -0.045)."""
     parts = [
-        add_box("pb_body", (0.116, 0.090, 0.021), (0.0, 0.0, 0.0105), mats["walnut"], col, bevel=0.003, segments=2),
+        add_box("pb_body", (0.116, 0.090, 0.0175), (0.0, 0.0, 0.01275), mats["walnut"], col, bevel=0.003, segments=2),
         add_box("pb_trim_bot", (0.120, 0.094, 0.004), (0.0, 0.0, 0.002), mats["brass"], col, bevel=0.001, segments=1),
         add_box("pb_trim_top", (0.118, 0.092, 0.003), (0.0, 0.0, 0.0205), mats["brass"], col, bevel=0.001, segments=1),
-        add_box("pb_velvet", (0.104, 0.078, 0.003), (0.0, 0.0, 0.0225), mats["velvet_dark"], col, bevel=0.001, segments=1),
+        add_box("pb_velvet", (0.104, 0.078, 0.0028), (0.0, 0.0, 0.0226), mats["velvet_dark"], col, bevel=0.001, segments=1),
     ]
     return join_parts(parts, "Pedestal_Base", col, ground_z=True)
 
@@ -30,11 +30,11 @@ def build_pedestal_base(mats, col):
 def build_pedestal_boss(mats, col):
     """Two-tier piano-black/gold honor pedestal for the secret final boss (top Z = 0.036, front Y = -0.064)."""
     parts = [
-        add_box("pbo_low", (0.170, 0.128, 0.020), (0.0, 0.0, 0.010), mats["piano_black"], col, bevel=0.003, segments=2),
+        add_box("pbo_low", (0.170, 0.128, 0.016), (0.0, 0.0, 0.012), mats["piano_black"], col, bevel=0.003, segments=2),
         add_box("pbo_brass1", (0.174, 0.132, 0.004), (0.0, 0.0, 0.002), mats["gold_chrome"], col, bevel=0.001, segments=1),
-        add_box("pbo_brass2", (0.156, 0.116, 0.004), (0.0, 0.0, 0.021), mats["gold_chrome"], col, bevel=0.001, segments=1),
-        add_box("pbo_high", (0.146, 0.106, 0.012), (0.0, 0.0, 0.0285), mats["piano_black"], col, bevel=0.002, segments=1),
-        add_box("pbo_velvet", (0.134, 0.094, 0.003), (0.0, 0.0, 0.0345), mats["velvet_bordeaux"], col, bevel=0.001, segments=1),
+        add_box("pbo_brass2", (0.156, 0.116, 0.004), (0.0, 0.0, 0.0215), mats["gold_chrome"], col, bevel=0.001, segments=1),
+        add_box("pbo_high", (0.146, 0.106, 0.0115), (0.0, 0.0, 0.02875), mats["piano_black"], col, bevel=0.002, segments=1),
+        add_box("pbo_velvet", (0.134, 0.094, 0.0025), (0.0, 0.0, 0.03475), mats["velvet_bordeaux"], col, bevel=0.001, segments=1),
     ]
     return join_parts(parts, "Pedestal_Boss", col, ground_z=True)
 
@@ -94,9 +94,9 @@ def build_vitrine_riser(mats, col):
     parts = [
         add_box("riser_plank", (0.900, 0.118, 0.014), (0.0, 0.0, 0.058), mats["walnut"], col, bevel=0.002, segments=2),
         add_box("riser_brass_lip", (0.902, 0.005, 0.010), (0.0, -0.0585, 0.058), mats["brass"], col, bevel=0.001, segments=1),
-        add_box("riser_leg_l", (0.022, 0.094, 0.051), (-0.41, 0.0, 0.0255), mats["steel_dark"], col, bevel=0.002, segments=1),
-        add_box("riser_leg_m", (0.022, 0.094, 0.051), (0.0, 0.0, 0.0255), mats["steel_dark"], col, bevel=0.002, segments=1),
-        add_box("riser_leg_r", (0.022, 0.094, 0.051), (0.41, 0.0, 0.0255), mats["steel_dark"], col, bevel=0.002, segments=1),
+        add_box("riser_leg_l", (0.022, 0.094, 0.048), (-0.41, 0.0, 0.028), mats["steel_dark"], col, bevel=0.002, segments=1),
+        add_box("riser_leg_m", (0.022, 0.094, 0.048), (0.0, 0.0, 0.028), mats["steel_dark"], col, bevel=0.002, segments=1),
+        add_box("riser_leg_r", (0.022, 0.094, 0.048), (0.41, 0.0, 0.028), mats["steel_dark"], col, bevel=0.002, segments=1),
         add_box("riser_foot_l", (0.032, 0.102, 0.004), (-0.41, 0.0, 0.002), mats["brass"], col, bevel=0.001, segments=1),
         add_box("riser_foot_m", (0.032, 0.102, 0.004), (0.0, 0.0, 0.002), mats["brass"], col, bevel=0.001, segments=1),
         add_box("riser_foot_r", (0.032, 0.102, 0.004), (0.41, 0.0, 0.002), mats["brass"], col, bevel=0.001, segments=1),

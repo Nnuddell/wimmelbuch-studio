@@ -1405,7 +1405,7 @@ def build_bookshelf_and_portrait(mats, col, polyhaven_cache=None):
         make_box(f"Shelf_Plank_{idx}", (w - 0.02, d - 0.02, 0.044), (0.0, 0.0, pz), mats["oak"], col, bevel=0.006, parent=root)
         if idx >= 1:
             make_box(f"Shelf_LEDStrip_{idx}", (w - 0.14, 0.016, 0.008), (0.0, -d * 0.5 + 0.055, pz - 0.025), mats["led_warm"], col, bevel=0.002, parent=root)
-            _add_area_light(f"Light_ShelfTier_{idx}", (0.0, 4.91, pz - 0.045), (math.radians(-6.0), 0.0, 0.0), 14.0, (1.0, 0.76, 0.42), w - 0.24, 0.10, col, spread_deg=115.0)
+            _add_area_light(f"Light_ShelfTier_{idx}", (0.0, 4.91, pz - 0.045), (math.radians(-6.0), 0.0, 0.0), 10.0, (1.0, 0.80, 0.50), w - 0.24, 0.10, col, spread_deg=115.0)
 
     for sx in (-w * 0.5, w * 0.5):
         for pz in (0.24, 2.10):
@@ -1478,12 +1478,12 @@ def build_trophy_vitrine(mats, col):
             f"Light_VitrineTier_{idx}",
             (-1.52, 0.31, lz - 0.022),
             (math.radians(6.0), 0.0, 0.0),
-            6.0,
-            (1.0, 0.78, 0.45),
+            7.0,
+            (1.0, 0.84, 0.58),
             0.86,
             0.09,
             col,
-            spread_deg=115.0,
+            spread_deg=100.0,
         )
 
     # Double hinged glass doors with slim steel frames & vertical brass handles (animated in Three.js)

@@ -242,7 +242,7 @@ export function createApartmentHub3D({
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 0.84;
+  renderer.toneMappingExposure = 0.96;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.domElement.className = 'hub3d-canvas';
   canvasHost.innerHTML = '';
@@ -1373,7 +1373,14 @@ export function createApartmentHub3D({
   }
 
   function setupLights() {
-    const stairwellFill = new THREE.PointLight(0xffbe74, 0.65, 2.2, 2);
+    // Cool sky / warm parquet hemisphere bounce for dynamic meshes (plants, books, trophies, door, detail props)
+    const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x8b6745, 0.55);
+    scene.add(hemi);
+    // Golden-hour window sun matching Blender's Sun_GoldenHour direction (diffuse suppressed on lightmapped meshes)
+    const sunDir = new THREE.DirectionalLight(0xffcf94, 1.35);
+    sunDir.position.set(-4.8, 2.5, -2.2);
+    scene.add(sunDir);
+    const stairwellFill = new THREE.PointLight(0xffbe74, 0.55, 2.2, 2);
     stairwellFill.position.set(0.0, 2.02, 3.28);
     scene.add(stairwellFill);
   }
@@ -1577,7 +1584,7 @@ export function createApartmentHub3D({
 
       envSkyTex.mapping = THREE.EquirectangularReflectionMapping;
       scene.background = envSkyTex;
-      scene.backgroundIntensity = 0.26;
+      scene.backgroundIntensity = 0.58;
       if (scene.backgroundRotation) scene.backgroundRotation.y = THREE.MathUtils.degToRad(129);
 
       const lmMap = {
@@ -1622,30 +1629,50 @@ export function createApartmentHub3D({
         const lmTex = lmMap[lmGroup] || null;
         const hasUv1 = Boolean(obj.geometry?.attributes?.uv1);
         const variant = lmTex && hasUv1 ? lmGroup : 'dyn';
+        const isVitrineGlass =
+          obj.name === 'Static_VitrineGlass_Merged' ||
+          obj.name === 'Vitrine_DoorL_Glass' ||
+          obj.name === 'Vitrine_DoorR_Glass';
+        if (obj.name === 'Static_VitrineGlass_Merged') obj.renderOrder = 2;
+        else if (obj.name === 'Vitrine_DoorL_Glass' || obj.name === 'Vitrine_DoorR_Glass') obj.renderOrder = 3;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         const nextMats = mats.map((origMat) => {
           if (!origMat) return origMat;
-          const key = `${origMat.uuid}:${variant}`;
+          const variantKey = isVitrineGlass ? 'vitrine_glass' : variant;
+          const key = `${origMat.uuid}:${variantKey}`;
           if (!matVariants.has(key)) {
             let mat = origMat;
-            if (origMat.userData?.hub3dAssigned && origMat.userData.hub3dAssigned !== variant) {
+            if (isVitrineGlass || (origMat.userData?.hub3dAssigned && origMat.userData.hub3dAssigned !== variantKey)) {
               mat = origMat.clone();
             }
-            mat.userData.hub3dAssigned = variant;
-            if (variant !== 'dyn' && lmTex) {
+            mat.userData.hub3dAssigned = variantKey;
+            if (variant !== 'dyn' && !isVitrineGlass && lmTex) {
               mat.lightMap = lmTex;
               mat.lightMapIntensity = HUB3D_LM_INTENSITY;
               applyLightmapOnlyIblPatch(mat);
             }
             mat.envMapIntensity = computeEnvMapIntensity(mat, variant);
-            if (String(mat.name || '').startsWith('Mat_WindowGlass')) {
+            if (isVitrineGlass) {
+              mat.side = THREE.FrontSide;
               mat.transparent = true;
-              mat.opacity = 0.14;
+              mat.opacity = 0.10;
+              mat.depthWrite = false;
+              mat.roughness = 0.06;
+              mat.clearcoat = 0.65;
+              mat.clearcoatRoughness = 0.06;
+              mat.envMapIntensity = 0.95;
+              mat.polygonOffset = true;
+              mat.polygonOffsetFactor = 1;
+              mat.polygonOffsetUnits = 1;
+            } else if (String(mat.name || '').startsWith('Mat_WindowGlass')) {
+              mat.side = THREE.FrontSide;
+              mat.transparent = true;
+              mat.opacity = 0.09;
               mat.depthWrite = false;
               mat.roughness = 0.04;
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.03;
-              mat.envMapIntensity = 2.4;
+              mat.clearcoat = 0.85;
+              mat.clearcoatRoughness = 0.04;
+              mat.envMapIntensity = 1.25;
             } else if ((Number(mat.transmission) || 0) > 0) {
               mat.transmission = 0;
               mat.transparent = true;
@@ -1654,7 +1681,7 @@ export function createApartmentHub3D({
               mat.roughness = 0.05;
               mat.clearcoat = 1.0;
               mat.clearcoatRoughness = 0.04;
-              mat.envMapIntensity = 2.2;
+              mat.envMapIntensity = 1.35;
             }
             mat.needsUpdate = true;
             matVariants.set(key, mat);
@@ -1697,6 +1724,9 @@ export function createApartmentHub3D({
         scene,
         getAnchorPos: (name) => getWorldPos(name, new THREE.Vector3(-1.52, 1.2, -0.255)),
         maxAnisotropy,
+        onPackLoaded: () => {
+          if (!disposed && !contextLost) renderer.compile(scene, camera);
+        },
         onSelectItem: (item, group) => {
           if (item?.category === 'trophy' && item.unlocked && group) {
             const started = trophyInspector.open(group, item, {
@@ -1717,6 +1747,9 @@ export function createApartmentHub3D({
       } else {
         enterDoorImmediate();
       }
+      // Pre-compile all room/hall/mirror shaders & allocate mirror FBO before first visible frame (eliminates first-look hitch!)
+      renderer.compile(scene, camera);
+      planarMirror?.warmup?.(renderer, scene, camera);
       // Synchronous initial frame prevents any dark flash during poster crossfade
       if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
       renderer.render(scene, camera);

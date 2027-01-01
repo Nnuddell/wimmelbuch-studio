@@ -516,7 +516,7 @@ def build_window_glass_material(name="Mat_WindowGlass"):
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    out.location = (420, 0)
+    out.location = (640, 0)
     transp = nt.nodes.new("ShaderNodeBsdfTransparent")
     transp.location = (-40, 120)
     transp.inputs["Color"].default_value = (0.98, 0.99, 1.0, 1.0)
@@ -532,7 +532,24 @@ def build_window_glass_material(name="Mat_WindowGlass"):
     nt.links.new(lw.outputs["Fresnel"], mix.inputs["Fac"])
     nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
     nt.links.new(gloss.outputs["BSDF"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+
+    # Architectural glass bypass: shadow & diffuse bounce rays pass 100% freely in Cycles
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    lp.location = (-40, 380)
+    math_bypass = nt.nodes.new("ShaderNodeMath")
+    math_bypass.operation = "MAXIMUM"
+    math_bypass.location = (200, 320)
+    nt.links.new(lp.outputs["Is Shadow Ray"], math_bypass.inputs[0])
+    nt.links.new(lp.outputs["Is Diffuse Ray"], math_bypass.inputs[1])
+    transp_bypass = nt.nodes.new("ShaderNodeBsdfTransparent")
+    transp_bypass.location = (200, 180)
+    transp_bypass.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    mix_bypass = nt.nodes.new("ShaderNodeMixShader")
+    mix_bypass.location = (430, 80)
+    nt.links.new(math_bypass.outputs["Value"], mix_bypass.inputs["Fac"])
+    nt.links.new(mix.outputs["Shader"], mix_bypass.inputs[1])
+    nt.links.new(transp_bypass.outputs["BSDF"], mix_bypass.inputs[2])
+    nt.links.new(mix_bypass.outputs["Shader"], out.inputs["Surface"])
     mat["hub3d_window_glass"] = True
     return mat
 
