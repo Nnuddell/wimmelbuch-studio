@@ -94,6 +94,14 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
       chainTarget: 'teer-und-federn',
       chainReq: 'poker-falschspieler',
       forbidTpose: true
+    },
+    {
+      id: '07-luxus-modenschau-unfaelle',
+      variantTag: 'Riviera-Gala-Bademantel & Agenten-Koffer-Look',
+      lootId: 'glatzen-peruecke',
+      chainTarget: 'glatzen-topmodel',
+      chainReq: 'waeschetruhe-model',
+      forbidTpose: true
     }
   ];
 

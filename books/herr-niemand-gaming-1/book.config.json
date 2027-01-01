@@ -1693,6 +1693,277 @@
           }
         ]
       }
+    },
+    {
+      "id": "07-luxus-modenschau-unfaelle",
+      "chapter": 7,
+      "title": "Luxus-Modenschau der „Unfälle“",
+      "world": "Superyacht & Riviera-Modenschau",
+      "style": "Pixar-3D-Look · 2D",
+      "variantTag": "Riviera-Gala-Bademantel & Agenten-Koffer-Look",
+      "difficulty": 5,
+      "difficultyLabel": "★★★★★ Stufe 4 · Riviera-Gala",
+      "story": "Am türkisen Riviera-Hafenbecken gerät eine streng geheime Luxus-Modenschau völlig außer Kontrolle: Auf der riesigen 4-Deck-Superyacht wird ein Oligarch im Gold-Whirlpool per Funken-Föhn bedroht, im Ballsaal stürzt der Kristall-Kronleuchter auf den Kunst-Oligarchen, der Glatzen-Sushi-Koch träufelt grünes Gift auf den Kugelfisch, und Backstage steckt das echte Star-Model geknebelt in der Wäschetruhe — während eine Spur aus rosa Straußenfedern über die rote VIP-Gangway direkt zu einem eiskalten Ersatz-Topmodel auf dem Catwalk führt. Oben am Casino jagt ein fliegender Alukoffer seinen Bodyguard die Freitreppe hinunter, ein pinker Flamingo lauert mit Scharfschützengewehr im Krähennest, am Schwimmsteg wartet ein streng geheimer Agenten-Tresor für 99,99 € — und am Heck steckt schon wieder diese geklaute Poolleiter.",
+      "image": "assets/scenes/07-luxus-modenschau-unfaelle/scene.png",
+      "thumb": "assets/scenes/07-luxus-modenschau-unfaelle/thumb.webp",
+      "tiles": {
+        "width": 6400,
+        "height": 3600,
+        "cols": 4,
+        "rows": 2,
+        "tileWidth": 1600,
+        "tileHeight": 1800,
+        "items": [
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-0-0.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-0-1.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-0-2.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-0-3.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-1-0.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-1-1.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-1-2.webp",
+          "assets/scenes/07-luxus-modenschau-unfaelle/tiles/t-1-3.webp"
+        ]
+      },
+      "targets": [
+        {
+          "id": "niemand",
+          "characterId": "niemand",
+          "label": "Herr Niemand",
+          "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-niemand.png",
+          "variantNote": "Burgunderroter Bademantel mit Schachbrett-Ärmelaufschlägen, weißer Riviera-Kapitänsmütze, knallroter Seiden-Krawatte & weißem Stecktuch",
+          "markerColor": "#9F1239",
+          "tier": "hero",
+          "x": 0.857,
+          "y": 0.305,
+          "radius": 0.028,
+          "rx": 0.014,
+          "ry": 0.028,
+          "hint": "Oben rechts auf der sonnigen Säulenterrasse des Grand Casinos steht er tiefenentspannt mit Kapitänsmütze, roter Krawatte und Kaffeebecher zwischen Marmorsäule und Palmenkübel."
+        },
+        {
+          "id": "thermos",
+          "characterId": "thermos",
+          "label": "Glitch-Thermoskanne",
+          "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-thermos.png",
+          "variantNote": "Gelbe !-Kanne mit violett-cyan Glitch-Riss & knallroter Gala-Fliege im silbernen Eis-Champagnerkübel",
+          "markerColor": "#EAB308",
+          "tier": "hero",
+          "x": 0.543,
+          "y": 0.845,
+          "radius": 0.026,
+          "rx": 0.017,
+          "ry": 0.026,
+          "hint": "Unten in der Mitte an der steinernen Hafen-Kaimauer-Treppe steckt die gelbe Kanne mit roter Gala-Fliege und !-Dreieck in einem silbernen Eis-Champagnerkübel neben zwei Holzkisten."
+        },
+        {
+          "id": "lootbox",
+          "characterId": "lootbox",
+          "label": "Legendäre ?-Block-Lootbox",
+          "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-lootbox.png",
+          "variantNote": "Schwarz-goldener Agenten-Alutresor mit goldenem ?-Schloss, herauslugender goldener Quietsche-Ente & 99,99-€-Preisschild",
+          "markerColor": "#F59E0B",
+          "tier": "hero",
+          "x": 0.327,
+          "y": 0.873,
+          "radius": 0.026,
+          "rx": 0.026,
+          "ry": 0.026,
+          "hint": "Unten links auf dem hölzernen Schwimmsteg glänzt die schwarz-goldene ?-Truhe mit einer herauslugenden Gold-Ente und gestochen scharfem 99,99-€-Preisschild hinter dem gelben Schlauch!",
+          "lootTrophy": {
+            "id": "glatzen-peruecke",
+            "name": "Geklaute Security-Perücke (für Glatzköpfe)",
+            "rarity": "Legendär (unauffällig)",
+            "emoji": "🥸",
+            "flavor": "Verdeckt den Barcode zu 12 % — jeder Türsteher grüßt sofort respektvoll."
+          }
+        },
+        {
+          "id": "navibot",
+          "characterId": "navibot",
+          "label": "Navi-Bot 404",
+          "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-navibot.png",
+          "variantNote": "Schwarz-goldene Smoking-Spionage-Drohne mit roter Fliege, Monokel & cyanfarbenem 404-Visier auf Champagner-Schaumwolke",
+          "markerColor": "#06B6D4",
+          "tier": "hero",
+          "x": 0.308,
+          "y": 0.262,
+          "radius": 0.024,
+          "rx": 0.022,
+          "ry": 0.024,
+          "hint": "Über der hinteren Reling des leeren Yacht-Helipads schwebt die schwarz-goldene Smoking-Drohne mit roter Fliege, Monokel und zwinkerndem 404-Visier auf einer weißen Wolke."
+        },
+        {
+          "id": "whirlpool-foehn",
+          "label": "Whirlpool-Föhn-Skandal",
+          "markerColor": "#EC4899",
+          "tier": "gag",
+          "x": 0.153,
+          "y": 0.283,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.034,
+          "hint": "Auf dem Sonnendeck der Superyacht grinst ein glatzköpfiger ‚Elektriker‘ mit knallgelbem Funken-Föhn direkt neben dem überlaufenden Gold-Whirlpool voller kichernder Gäste."
+        },
+        {
+          "id": "kapuzen-rivale",
+          "label": "Kapuzen-Rivale auf VIP-Bank",
+          "markerColor": "#0891B2",
+          "tier": "micro",
+          "x": 0.818,
+          "y": 0.584,
+          "radius": 0.022,
+          "rx": 0.016,
+          "ry": 0.022,
+          "hint": "Such auf der rechten weiß-goldenen VIP-Sitzbank neben dem Laufsteg: Zwischen zwei Modekritikerinnen sitzt ein spitzkapuziger weißer Kuttenträger stocksteif ‚völlig unauffällig‘."
+        },
+        {
+          "id": "waeschetruhe-model",
+          "label": "Wäschetruhe-Topmodel",
+          "markerColor": "#7C3AED",
+          "tier": "gag",
+          "x": 0.269,
+          "y": 0.577,
+          "radius": 0.029,
+          "rx": 0.028,
+          "ry": 0.029,
+          "hint": "Im Backstage-Raum der Superyacht strampelt das echte Star-Topmodel geknebelt in Herzchen-Boxershorts in einer weißen Wäschetruhe — eine Spur aus rosa Federn führt nach rechts!"
+        },
+        {
+          "id": "glatzen-topmodel",
+          "requiresTargetId": "waeschetruhe-model",
+          "lockedLabel": "🔗 Bonus-Kette: Das ‚Ersatz-Topmodel‘",
+          "label": "Ersatz-Topmodel im Feder-Anzug",
+          "markerColor": "#9333EA",
+          "tier": "gag",
+          "x": 0.749,
+          "y": 0.652,
+          "radius": 0.030,
+          "rx": 0.017,
+          "ry": 0.030,
+          "hint": "Folg der rosa Straußenfeder-Spur über die rote Gangway bis zur Catwalk-Spitze: Dort stolziert ein eiskalter Glatzkopf im rosa-goldenen Feder-Couture-Anzug — und alle VIPs zücken 10/10!"
+        },
+        {
+          "id": "vorhang-panne",
+          "label": "VIP-Vorhang-Panne",
+          "markerColor": "#F43F5E",
+          "tier": "gag",
+          "x": 0.118,
+          "y": 0.457,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.032,
+          "hint": "In der oberen linken Yacht-Garderobe reißt ein Paparazzo den roten Samtvorhang auf — ein ertappter VIP deckt sich panisch mit einem riesigen rosa Federfächer und Sektkübel ab!"
+        },
+        {
+          "id": "kronleuchter-unfall",
+          "label": "Kronleuchter-Unfall",
+          "markerColor": "#991B1B",
+          "tier": "gag",
+          "x": 0.286,
+          "y": 0.459,
+          "radius": 0.038,
+          "rx": 0.038,
+          "ry": 0.034,
+          "hint": "Im Schachbrett-Ballsaal der Yacht kracht der riesige Kristall-Kronleuchter mit satten Blutspritzern punktgenau auf einen Kunst-Oligarchen, während Paparazzi fröhlich weiterknipsen!"
+        },
+        {
+          "id": "zielsuch-koffer-jagd",
+          "label": "Zielsuch-Koffer-Jagd",
+          "markerColor": "#1D4ED8",
+          "tier": "gag",
+          "x": 0.743,
+          "y": 0.353,
+          "radius": 0.036,
+          "rx": 0.036,
+          "ry": 0.030,
+          "hint": "Auf der großen weißen Marmor-Freitreppe des Casinos fliegt ein schwarzer Alukoffer in Zeitlupen-Kurve direkt auf den Hinterkopf eines panisch sprintenden Bodyguards zu!"
+        },
+        {
+          "id": "kugelfisch-sushi-koch",
+          "label": "Kugelfisch-Sushi-Giftküche",
+          "markerColor": "#16A34A",
+          "tier": "gag",
+          "x": 0.154,
+          "y": 0.563,
+          "radius": 0.030,
+          "rx": 0.026,
+          "ry": 0.030,
+          "hint": "In der Edelstahl-Küche der Yacht träufelt ein stoischer glatzköpfiger Sushi-Koch grünes Gift aus einer Totenkopf-Ampulle auf den Kugelfisch — rechts daneben läuft ein VIP schon knallgrün an."
+        },
+        {
+          "id": "flamingo-scharfschuetze",
+          "label": "Flamingo-Scharfschütze",
+          "markerColor": "#DB2777",
+          "tier": "gag",
+          "x": 0.132,
+          "y": 0.118,
+          "radius": 0.034,
+          "rx": 0.034,
+          "ry": 0.026,
+          "hint": "Ganz oben links im weißen Krähennest des Yacht-Radarmasts liegt ein Killer im knallpinken Flamingo-Kostüm mit schallgedämpftem Scharfschützengewehr auf der Lauer!"
+        },
+        {
+          "id": "sicherheitsraum-schiesserei",
+          "label": "Überwachungsraum-Schießerei",
+          "markerColor": "#B91C1C",
+          "tier": "gag",
+          "x": 0.149,
+          "y": 0.716,
+          "radius": 0.040,
+          "rx": 0.040,
+          "ry": 0.035,
+          "hint": "Unten links im dunklen Holz-Überwachungsraum ballern vier Bodyguards zwischen funkenden Monitoren und Blutspritzern wild los — während der Glatzen-Kellner rechts seelenruhig vorbeispaziert."
+        },
+        {
+          "id": "quietsche-ente-mk2",
+          "label": "Quietsche-Ente Mk. II",
+          "markerColor": "#DC2626",
+          "tier": "micro",
+          "x": 0.920,
+          "y": 0.854,
+          "radius": 0.016,
+          "rx": 0.014,
+          "ry": 0.016,
+          "hint": "Such ganz unten rechts auf dem geschwungenen Marmorrand des Springbrunnens: Zwischen Katze und Möwe hockt eine winzige gelbe Ente mit rotem ‚2‘-Sticker und blinkender roter LED!"
+        }
+      ],
+      "storyIntro": {
+        "lines": [
+          {
+            "speakerId": "glatzen-topmodel",
+            "speakerName": "Modenschau-Regisseur",
+            "role": "Catwalk-Krise",
+            "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/speaker-fashion-host.png",
+            "voice": "de-de-podcaster-3",
+            "fx": "none",
+            "style": "hysterical, overly dramatic, comically exasperated German haute-couture fashion director throwing his hands up",
+            "text": "Mon Dieu, ein einziges Desaster! Unser Star-Model steckt geknebelt in der Wäschetruhe, auf dem Laufsteg stolziert ein eiskalter Glatzkopf im Feder-Anzug — und gerade ist der Kristall-Kronleuchter im Yacht-Ballsaal abgestürzt!",
+            "ttsText": "Mon Dieu, ein einziges Desaster! <short pause> Unser Star-Model steckt geknebelt in der Wäschetruhe, auf dem Laufsteg stolziert ein eiskalter Glatzkopf im Feder-Anzug — und gerade ist der Kristall-Kronleuchter im Yacht-Ballsaal abgestürzt!"
+          },
+          {
+            "speakerId": "navibot",
+            "speakerName": "Navi-Bot 404",
+            "role": "Tutorial-Drohne",
+            "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-navibot.png",
+            "voice": "de-de-csagent-7",
+            "fx": "cyber-intercom",
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
+            "text": "HEY! HÖR ZU! Willkommen bei der absolut unfallfreien Riviera-Modenschau! Tipp: Unauffällig bleiben — vor allem, wenn ein fliegender Alukoffer um die Ecke biegt — und für schnuckelige 99,99 € wartet unten am Schwimmsteg dein streng geheimer Agenten-Tresor!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen bei der absolut unfallfreien Riviera-Modenschau! <short pause> Tipp: Unauffällig bleiben — vor allem, wenn ein fliegender Alukoffer um die Ecke biegt — und für schnuckelige neunundneunzig Euro neunundneunzig wartet unten am Schwimmsteg dein streng geheimer Agenten-Tresor!"
+          },
+          {
+            "speakerId": "niemand",
+            "speakerName": "Herr Niemand",
+            "role": "Zielperson",
+            "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-niemand.png",
+            "voice": "de-de-storyteller-8",
+            "fx": "none",
+            "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
+            "text": "Ein pinker Flamingo mit Scharfschützengewehr auf dem Yacht-Mast, ein weißer Kapuzen-Typ tut auf der VIP-Bank auf Haute Couture, und im Hafenbecken steckt schon wieder diese verfluchte Poolleiter. Ich bleib einfach hier oben an der Casino-Brüstung bei meinem Kaffee.",
+            "ttsText": "Ein pinker Flamingo mit Scharfschützengewehr auf dem Yacht-Mast, ein weißer Kapuzen-Typ tut auf der VIP-Bank auf Haute Couture, und im Hafenbecken steckt schon wieder diese verfluchte Poolleiter. <short pause> Ich bleib einfach hier oben an der Casino-Brüstung bei meinem Kaffee."
+          }
+        ]
+      }
     }
   ]
 }
