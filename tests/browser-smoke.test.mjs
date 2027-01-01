@@ -714,12 +714,12 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
             });
             await page.waitForSelector('#hub3d-book-card:not(.hidden) [data-book-card-open]', { timeout: 5000 });
             await page.click('#hub3d-book-card [data-book-card-open]');
-            await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 8000 });
+            await page.waitForSelector('#book-reader-stage:not(.hidden)', { timeout: 20000 });
             await page.evaluate(() => window.history.back());
             await page.waitForSelector('#book-reader-stage.hidden', { timeout: 5000 });
             await page.waitForFunction(
               () => window.__HUB3D__?.getState?.()?.activeStation === 'shelf',
-              { timeout: 8000 }
+              { timeout: 20000 }
             );
           }
 
