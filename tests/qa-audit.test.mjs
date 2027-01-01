@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { analyzeSceneTargets, scanSeamAnomalies } from '../src/scripts/qa-audit.mjs';
+import { analyzeSceneTargets, computeTargetCropRect, scanSeamAnomalies } from '../src/scripts/qa-audit.mjs';
 
 test('analyzeSceneTargets flags overlap, edge-clip, big-circle, and low-contrast accurately', () => {
   const scene = {
@@ -44,4 +44,22 @@ test('scanSeamAnomalies detects a hard synthetic vertical stitch discontinuity',
   assert.equal(anomalies[0].axis, 'vertical');
   assert.ok(Math.abs(anomalies[0].px - 1344) <= 10);
   assert.ok(anomalies[0].score > 50);
+});
+
+test('computeTargetCropRect preserves 1:1 aspect ratio across center and clamped edges', () => {
+  const W = 6400;
+  const H = 3600;
+  const imgBoxW = 408;
+  const imgBoxH = 360;
+  const cases = [
+    { x: 0.5, y: 0.5, rx: 0.025, ry: 0.032 },
+    { x: 0.01, y: 0.02, rx: 0.015, ry: 0.02 },
+    { x: 0.98, y: 0.97, rx: 0.04, ry: 0.035 }
+  ];
+  for (const c of cases) {
+    const r = computeTargetCropRect(c.x * W, c.y * H, c.rx * H, c.ry * H, W, H, imgBoxW, imgBoxH);
+    assert.ok(Math.abs(r.scaleX - r.scaleY) / r.scaleX < 0.02, `aspect drift for (${c.x},${c.y})`);
+    assert.ok(r.left >= 0 && r.top >= 0 && r.left + r.cropW <= W && r.top + r.cropH <= H);
+    assert.ok(r.ex >= 0 && r.ex <= imgBoxW && r.ey >= 0 && r.ey <= imgBoxH);
+  }
 });

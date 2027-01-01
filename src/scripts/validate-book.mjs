@@ -538,6 +538,29 @@ export async function validateBook(bookId, { web = false, throwOnError = false }
       if (t.rot !== undefined && (typeof t.rot !== 'number' || !Number.isFinite(t.rot) || t.rot < -180 || t.rot > 180)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}": rot (${t.rot}) muss in [-180, 180] liegen.`);
       }
+      if (t.contours !== undefined) {
+        if (!Array.isArray(t.contours) || t.contours.length === 0) {
+          errors.push(`Ziel "${t.id}" in "${scene.id}": contours muss ein nicht-leeres Array von Polygonen sein.`);
+        } else {
+          for (let pi = 0; pi < t.contours.length; pi++) {
+            const poly = t.contours[pi];
+            if (!Array.isArray(poly) || poly.length < 3) {
+              errors.push(`Ziel "${t.id}" in "${scene.id}": contours[${pi}] braucht mindestens 3 Punkte.`);
+              continue;
+            }
+            for (let ki = 0; ki < poly.length; ki++) {
+              const pt = poly[ki];
+              const ok = Array.isArray(pt) && pt.length === 2
+                && typeof pt[0] === 'number' && Number.isFinite(pt[0]) && pt[0] >= 0 && pt[0] <= 1
+                && typeof pt[1] === 'number' && Number.isFinite(pt[1]) && pt[1] >= 0 && pt[1] <= 1;
+              if (!ok) {
+                errors.push(`Ziel "${t.id}" in "${scene.id}": contours[${pi}][${ki}] muss [x, y] in [0, 1] sein.`);
+                break;
+              }
+            }
+          }
+        }
+      }
       if (t.characterId && !charIds.has(t.characterId)) {
         errors.push(`Ziel "${t.id}" in "${scene.id}" verweist auf unbekannte characterId "${t.characterId}".`);
       }

@@ -607,11 +607,31 @@ async function loadFullSceneImage(bookDir, scene) {
   throw new Error(`Kein Szenenbild oder Kachelset gefunden für ${scene.id}`);
 }
 
+export function computeTargetCropRect(tx, ty, rxPx, ryPx, W, H, imgBoxW, imgBoxH) {
+  const aspect = imgBoxW / imgBoxH;
+  const sideFactor = H >= 3000 ? 0.085 : H >= 2000 ? 0.115 : 0.165;
+  let cropH = Math.min(H, Math.max(150, Math.round(Math.max(ryPx * 3.8, (rxPx * 3.8) / aspect, H * sideFactor))));
+  let cropW = Math.min(W, Math.round(cropH * aspect));
+  if (cropW === W) {
+    cropH = Math.min(H, Math.round(cropW / aspect));
+  }
+  const left = Math.max(0, Math.min(W - cropW, Math.round(tx - cropW / 2)));
+  const top = Math.max(0, Math.min(H - cropH, Math.round(ty - cropH / 2)));
+  const scaleX = imgBoxW / cropW;
+  const scaleY = imgBoxH / cropH;
+  const ex = (tx - left) * scaleX;
+  const ey = (ty - top) * scaleY;
+  const erx = rxPx * scaleX;
+  const ery = ryPx * scaleY;
+  return { left, top, cropW, cropH, scaleX, scaleY, ex, ey, erx, ery };
+}
+
 async function writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, outPath) {
   const cols = 4;
   const rows = Math.max(1, Math.ceil(scene.targets.length / cols));
   const cellW = 420;
   const cellH = 472;
+  const imgBoxW = cellW - 12;
   const imgBoxH = 360;
   const pad = 12;
 
@@ -626,26 +646,47 @@ async function writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, outP
     const color = t.markerColor || ch?.markerColor || '#F97316';
     const rxPx = (t.rx ?? t.radius) * H;
     const ryPx = (t.ry ?? t.radius) * H;
-    const rPx = Math.max(rxPx, ryPx);
-    const sideFactor = H >= 3000 ? 0.085 : H >= 2000 ? 0.115 : 0.165;
-    const side = Math.min(W, H, Math.max(150, Math.round(Math.max(rPx * 3.8, H * sideFactor))));
     const tx = t.x * W;
     const ty = t.y * H;
-    let left = Math.max(0, Math.min(W - side, Math.round(tx - side / 2)));
-    let top = Math.max(0, Math.min(H - side, Math.round(ty - side / 2)));
+    const { left, top, cropW, cropH, scaleX, scaleY, ex, ey, erx, ery } = computeTargetCropRect(
+      tx, ty, rxPx, ryPx, W, H, imgBoxW, imgBoxH
+    );
 
     const cropBuf = await sharp(rgbBuf, { raw: { width: W, height: H, channels: 3 } })
-      .extract({ left, top, width: side, height: side })
-      .resize(cellW - 12, imgBoxH, { fit: 'cover' })
+      .extract({ left, top, width: cropW, height: cropH })
+      .resize(imgBoxW, imgBoxH, { fit: 'fill' })
       .png()
       .toBuffer();
 
-    const scaleX = (cellW - 12) / side;
-    const scaleY = imgBoxH / side;
-    const ex = (tx - left) * scaleX;
-    const ey = (ty - top) * scaleY;
-    const erx = rxPx * scaleX;
-    const ery = ryPx * scaleY;
+    const stepX = cropW / W <= 0.14 ? 0.005 : 0.01;
+    const stepY = cropH / H <= 0.2 ? 0.01 : 0.02;
+    const gridParts = [];
+    const xStart = Math.floor(left / W / stepX) + 1;
+    const xEnd = Math.ceil((left + cropW) / W / stepX) - 1;
+    for (let k = xStart; k <= xEnd; k++) {
+      const gx = k * stepX;
+      if (gx <= left / W || gx >= (left + cropW) / W) continue;
+      const px = (gx * W - left) * scaleX;
+      gridParts.push(`<line x1="${px.toFixed(1)}" y1="0" x2="${px.toFixed(1)}" y2="${imgBoxH}" stroke="rgba(255,255,255,0.28)" stroke-width="0.9" stroke-dasharray="3,3"/>`);
+      if (px > 34 && px < imgBoxW - 18) {
+        const lbl = gx.toFixed(3).slice(1);
+        gridParts.push(`<rect x="${(px - 14).toFixed(1)}" y="${imgBoxH - 14}" width="28" height="12" rx="2" fill="rgba(15,23,42,0.74)"/>`);
+        gridParts.push(`<text x="${px.toFixed(1)}" y="${imgBoxH - 5}" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-family="Arial, sans-serif">${lbl}</text>`);
+      }
+    }
+    const yStart = Math.floor(top / H / stepY) + 1;
+    const yEnd = Math.ceil((top + cropH) / H / stepY) - 1;
+    for (let k = yStart; k <= yEnd; k++) {
+      const gy = k * stepY;
+      if (gy <= top / H || gy >= (top + cropH) / H) continue;
+      const py = (gy * H - top) * scaleY;
+      gridParts.push(`<line x1="0" y1="${py.toFixed(1)}" x2="${imgBoxW}" y2="${py.toFixed(1)}" stroke="rgba(255,255,255,0.28)" stroke-width="0.9" stroke-dasharray="3,3"/>`);
+      if (py > 12 && py < imgBoxH - 22) {
+        const lbl = gy.toFixed(3).slice(1);
+        gridParts.push(`<rect x="2" y="${(py - 6).toFixed(1)}" width="28" height="12" rx="2" fill="rgba(15,23,42,0.74)"/>`);
+        gridParts.push(`<text x="16" y="${(py + 3).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-family="Arial, sans-serif">${lbl}</text>`);
+      }
+    }
     const rotDeg = Number(t.rot) || 0;
     const rotAttr = rotDeg !== 0 ? ` transform="rotate(${rotDeg} ${ex} ${ey})"` : '';
 
@@ -663,15 +704,25 @@ async function writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, outP
     const oy = pad + r * (cellH + pad);
     const frameBg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cellW}" height="${cellH}">
       <rect width="${cellW}" height="${cellH}" rx="12" fill="#faf6ec" stroke="${diag.flags.length ? '#dc2626' : '#1e293b'}" stroke-width="2.5"/>
-      <rect x="6" y="6" width="${cellW - 12}" height="44" rx="8" fill="${flagBg}"/>
+      <rect x="6" y="6" width="${imgBoxW}" height="44" rx="8" fill="${flagBg}"/>
       <text x="14" y="24" fill="#ffffff" font-size="13.5" font-family="Arial, sans-serif" font-weight="bold">#${idx + 1} ${escapeXml((t.label || t.id).slice(0, 36))}</text>
       <text x="14" y="42" fill="#fde68a" font-size="11" font-family="Arial, sans-serif">x=${t.x.toFixed(3)} y=${t.y.toFixed(3)} · ${dimTxt}</text>
       ${flagTxt ? `<text x="${cellW - 14}" y="42" text-anchor="end" fill="#fef08a" font-size="10.5" font-family="Arial, sans-serif" font-weight="bold">${escapeXml(flagTxt)}</text>` : ''}
-      <rect x="6" y="418" width="${cellW - 12}" height="48" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <rect x="6" y="418" width="${imgBoxW}" height="48" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
       <text x="13" y="437" fill="#1e293b" font-size="11.5" font-family="Arial, sans-serif">${escapeXml(hintLines[0] || '')}</text>
       <text x="13" y="454" fill="#475569" font-size="11.5" font-family="Arial, sans-serif">${escapeXml(hintLines[1] || '')}</text>
     </svg>`);
-    const ringOverlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cellW - 12}" height="${imgBoxH}">
+    const contourParts = [];
+    if (Array.isArray(t.contours) && t.contours.length > 0) {
+      for (const poly of t.contours) {
+        if (!Array.isArray(poly) || poly.length < 3) continue;
+        const ptsStr = poly.map((pt) => `${((pt[0] * W - left) * scaleX).toFixed(1)},${((pt[1] * H - top) * scaleY).toFixed(1)}`).join(' ');
+        contourParts.push(`<polygon points="${ptsStr}" fill="rgba(254,240,138,0.22)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>`);
+      }
+    }
+    const ringOverlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${imgBoxW}" height="${imgBoxH}">
+      ${gridParts.join('')}
+      ${contourParts.join('')}
       <ellipse cx="${ex}" cy="${ey}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="#ffffff" stroke-width="3.6" opacity="0.95"/>
       <ellipse cx="${ex}" cy="${ey}" rx="${erx}" ry="${ery}"${rotAttr} fill="none" stroke="${color}" stroke-width="2.1" stroke-dasharray="6,4"/>
       <line x1="${ex - 7}" y1="${ey}" x2="${ex + 7}" y2="${ey}" stroke="#ffffff" stroke-width="2.6"/>
@@ -813,13 +864,14 @@ async function writeInteriorGrids(rgbBuf, W, H, outDir) {
 }
 
 function parseCli(argv) {
-  const args = { book: '', scene: '', out: '', noInterior: false, strict: false, allowSoft: false };
+  const args = { book: '', scene: '', out: '', noInterior: false, targetsOnly: false, strict: false, allowSoft: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--book' && argv[i + 1]) args.book = argv[++i];
     else if (a === '--scene' && argv[i + 1]) args.scene = argv[++i];
     else if (a === '--out' && argv[i + 1]) args.out = argv[++i];
     else if (a === '--no-interior') args.noInterior = true;
+    else if (a === '--targets-only') args.targetsOnly = true;
     else if (a === '--strict') args.strict = true;
     else if (a === '--allow-soft') args.allowSoft = true;
   }
@@ -857,21 +909,21 @@ async function runCli() {
       const { rgbBuf, W, H, source } = await loadFullSceneImage(book.dir, scene);
       const contrastSampler = buildContrastSampler(rgbBuf, W, H);
       const targetDiags = analyzeSceneTargets(scene, W, H, contrastSampler);
-      const seamAnomalies = W >= 2400 ? scanSeamAnomalies(rgbBuf, W, H) : [];
-      const qualityReport = W >= 2400 ? analyzeTileQualityGrid(rgbBuf, W, H) : null;
+      const seamAnomalies = !args.targetsOnly && W >= 2400 ? scanSeamAnomalies(rgbBuf, W, H) : [];
+      const qualityReport = !args.targetsOnly && W >= 2400 ? analyzeTileQualityGrid(rgbBuf, W, H) : null;
       const basePath = scene.image ? path.join(path.dirname(path.join(book.dir, scene.image)), 'base.png') : '';
-      const baseDrift = qualityReport && basePath
+      const baseDrift = !args.targetsOnly && qualityReport && basePath
         ? await analyzeBaseDrift(basePath, rgbBuf, W, H, { cols: qualityReport.cols, rows: qualityReport.rows })
         : null;
 
       await writeTargetsSheet(rgbBuf, W, H, scene, targetDiags, charMap, path.join(sceneOut, 'targets-sheet.png'));
-      const wroteSeams = seamAnomalies.length > 0
+      const wroteSeams = !args.targetsOnly && seamAnomalies.length > 0
         ? await writeSeamsTopSheet(rgbBuf, W, H, seamAnomalies, path.join(sceneOut, 'seams-top.png'))
         : false;
-      const wroteHeatmap = qualityReport
+      const wroteHeatmap = !args.targetsOnly && qualityReport
         ? (await writeQualityHeatmap(rgbBuf, W, H, qualityReport, baseDrift, path.join(sceneOut, 'quality-heatmap.png')), true)
         : false;
-      const interiorFiles = !args.noInterior && W >= 2400
+      const interiorFiles = !args.targetsOnly && !args.noInterior && W >= 2400
         ? await writeInteriorGrids(rgbBuf, W, H, sceneOut)
         : [];
 

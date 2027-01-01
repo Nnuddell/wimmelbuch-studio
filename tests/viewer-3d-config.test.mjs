@@ -102,6 +102,15 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
       chainTarget: 'glatzen-topmodel',
       chainReq: 'waeschetruhe-model',
       forbidTpose: true
+    },
+    {
+      id: '08-goetter-pruegelei-weltenbaum',
+      variantTag: 'Nordischer Götter-Bademantel & Runen-Schmiede-Look',
+      lootId: 'quassel-kopf',
+      chainTarget: 'frostaxt-im-zuber',
+      chainReq: 'axtlose-wut',
+      forbidTpose: true,
+      targetCount: 16
     }
   ];
 
@@ -116,7 +125,7 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
     assert.equal(sc.tiles?.items?.length, 8);
     assert.equal(sc.tiles?.width, 6400);
     assert.equal(sc.tiles?.height, 3600);
-    assert.equal(sc.targets?.length, 15);
+    assert.equal(sc.targets?.length, exp.targetCount ?? 15);
     if (exp.forbidTpose) {
       assert.equal(sc.targets.some((t) => t.id === 'tpose'), false, `${exp.id} must not have tpose target`);
     }

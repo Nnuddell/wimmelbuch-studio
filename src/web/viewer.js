@@ -82,6 +82,142 @@ export function hitTestEditorTargets(targets, px, py, naturalW, naturalH, scale 
   return null;
 }
 
+export function traceSmoothPolygonPath(ctx, pts) {
+  if (!Array.isArray(pts) || pts.length < 3) return;
+  const n = pts.length;
+  const startX = (pts[n - 1][0] + pts[0][0]) * 0.5;
+  const startY = (pts[n - 1][1] + pts[0][1]) * 0.5;
+  ctx.moveTo(startX, startY);
+  for (let i = 0; i < n; i++) {
+    const cur = pts[i];
+    const next = pts[(i + 1) % n];
+    const midX = (cur[0] + next[0]) * 0.5;
+    const midY = (cur[1] + next[1]) * 0.5;
+    ctx.quadraticCurveTo(cur[0], cur[1], midX, midY);
+  }
+  ctx.closePath();
+}
+
+export function getContourBadgeAnchor(contoursPx) {
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let maxX = -Infinity;
+  let found = false;
+  for (const poly of contoursPx || []) {
+    if (!Array.isArray(poly)) continue;
+    for (const pt of poly) {
+      if (!Array.isArray(pt) || pt.length < 2) continue;
+      if (pt[0] > maxX) maxX = pt[0];
+      if (pt[1] < minY) minY = pt[1];
+      if (pt[1] > maxY) maxY = pt[1];
+      found = true;
+    }
+  }
+  if (!found) return null;
+  return { x: maxX, y: minY + 0.16 * (maxY - minY) };
+}
+
+export function drawGlowingTargetHighlight(
+  ctx,
+  { contours = null, cx = 0, cy = 0, rx = 0, ry = 0, rotRad = 0, style = 'found', strokeColor = '#FEF9C3', strokeUnit = 1, dpr = 1 }
+) {
+  const validContours = Array.isArray(contours) ? contours.filter((p) => Array.isArray(p) && p.length >= 3) : [];
+  const tracePaths = () => {
+    ctx.beginPath();
+    if (validContours.length > 0) {
+      for (const poly of validContours) {
+        traceSmoothPolygonPath(ctx, poly);
+      }
+    } else {
+      ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
+    }
+  };
+
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (style === 'found') {
+    // 1) Full-surface warm gold-white illumination (preserves underlying 3D texture)
+    tracePaths();
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = 'rgba(255, 240, 175, 0.24)';
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255, 226, 125, 0.09)';
+    ctx.fill();
+    ctx.restore();
+
+    // 2) Inner rim highlight clipped strictly to the silhouette
+    ctx.save();
+    tracePaths();
+    ctx.clip();
+    tracePaths();
+    ctx.strokeStyle = 'rgba(255, 250, 220, 0.45)';
+    ctx.shadowColor = 'rgba(254, 240, 138, 0.72)';
+    ctx.shadowBlur = Math.max(4.5 * dpr, 5.5 * strokeUnit);
+    ctx.lineWidth = Math.max(3.6 * dpr, 4.4 * strokeUnit);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3) Soft outer golden halo & crisp warm white-gold contour
+    tracePaths();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+    ctx.lineWidth = Math.max(7.0 * dpr, 8.2 * strokeUnit);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.44)';
+    ctx.lineWidth = Math.max(3.6 * dpr, 4.2 * strokeUnit);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.85)';
+    ctx.shadowBlur = Math.max(6.5 * dpr, 7.5 * strokeUnit);
+    ctx.strokeStyle = '#FEF9C3';
+    ctx.lineWidth = Math.max(1.5 * dpr, 1.8 * strokeUnit);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = Math.max(0.8 * dpr, 1.0 * strokeUnit);
+    ctx.stroke();
+  } else {
+    tracePaths();
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = Math.max(7.2 * dpr, 8.2 * strokeUnit);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.07)';
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+    ctx.lineWidth = Math.max(2.8 * dpr, 3.2 * strokeUnit);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.shadowColor = strokeColor;
+    ctx.shadowBlur = Math.max(5 * dpr, 6 * strokeUnit);
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = Math.max(1.8 * dpr, 2.1 * strokeUnit);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+export function drawGlowingTargetEllipse(
+  ctx,
+  { cx, cy, rx, ry, rotRad = 0, strokeColor = '#FEF9C3', strokeUnit = 1, dpr = 1 }
+) {
+  drawGlowingTargetHighlight(ctx, { cx, cy, rx, ry, rotRad, style: 'found', strokeColor, strokeUnit, dpr });
+}
+
 export class SceneViewer {
   constructor(container, options = {}) {
     this.container = container;
@@ -948,8 +1084,17 @@ export class SceneViewer {
       const isFound = this.foundIds.has(t.id);
       const isHint = this.hintTargetId === t.id && !isFound;
       const isSelected = this.selectedTargetId === t.id;
-      const badgeX = cx + Math.cos(rotRad) * rx * 0.72 - Math.sin(rotRad) * (-ry * 0.72);
-      const badgeY = cy + Math.sin(rotRad) * rx * 0.72 + Math.cos(rotRad) * (-ry * 0.72);
+      const contoursPx = Array.isArray(t.contours) && t.contours.length > 0
+        ? t.contours
+            .filter((poly) => Array.isArray(poly) && poly.length >= 3)
+            .map((poly) => poly.map((pt) => [
+              pt[0] * this.naturalW * effScale + destSceneX,
+              pt[1] * this.naturalH * effScale + destSceneY
+            ]))
+        : null;
+      const contourAnchor = contoursPx?.length ? getContourBadgeAnchor(contoursPx) : null;
+      const badgeX = contourAnchor ? contourAnchor.x : cx + Math.cos(rotRad) * rx * 0.72 - Math.sin(rotRad) * (-ry * 0.72);
+      const badgeY = contourAnchor ? contourAnchor.y : cy + Math.sin(rotRad) * rx * 0.72 + Math.cos(rotRad) * (-ry * 0.72);
 
       if (this.options.editMode) {
         ctx.beginPath();
@@ -996,27 +1141,33 @@ export class SceneViewer {
       }
 
       if (this.showAllSolutions || qaShowFrames) {
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
-        ctx.fillStyle = isFound ? 'rgba(22, 163, 74, 0.05)' : 'rgba(249, 115, 22, 0.08)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.lineWidth = Math.max(3 * this.dpr, 3.8 * strokeUnit);
-        ctx.setLineDash([]);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
-        ctx.strokeStyle = isFound ? '#16A34A' : color;
-        ctx.lineWidth = Math.max(1.8 * this.dpr, 2.2 * strokeUnit);
-        ctx.stroke();
+        drawGlowingTargetHighlight(ctx, {
+          contours: contoursPx,
+          cx,
+          cy,
+          rx,
+          ry,
+          rotRad,
+          style: isFound ? 'found' : 'solution',
+          strokeColor: isFound ? '#FEF9C3' : color,
+          strokeUnit,
+          dpr: this.dpr
+        });
 
         const badgeR = Math.max(8 * this.dpr, Math.min(13 * this.dpr, 11 * strokeUnit));
         const label = isFound && !qaShowFrames ? '✓' : String(idx + 1);
+        ctx.save();
+        if (isFound && !qaShowFrames) {
+          ctx.shadowColor = 'rgba(250, 204, 21, 0.72)';
+          ctx.shadowBlur = 5 * this.dpr;
+        }
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = isFound && !qaShowFrames ? '#16A34A' : color;
+        ctx.fillStyle = isFound && !qaShowFrames ? '#EAB308' : color;
         ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1.2 * this.dpr, 1.8 * strokeUnit);
         ctx.stroke();
@@ -1045,27 +1196,31 @@ export class SceneViewer {
           ctx.fillText(tag, cx, ty + th / 2 + 0.5 * this.dpr);
         }
       } else if (isFound && this.showFoundMarkers) {
-        // Ultra-slim non-obstructive contour + tiny checkmark pin
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(22, 163, 74, 0.03)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = Math.max(2.6 * this.dpr, 2.8 * strokeUnit);
-        ctx.setLineDash([]);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, rotRad, 0, Math.PI * 2);
-        ctx.strokeStyle = '#16A34A';
-        ctx.lineWidth = Math.max(1.5 * this.dpr, 1.8 * strokeUnit);
-        ctx.stroke();
+        // Warm gold-white full-silhouette illumination + golden glow outline & checkmark pin
+        drawGlowingTargetHighlight(ctx, {
+          contours: contoursPx,
+          cx,
+          cy,
+          rx,
+          ry,
+          rotRad,
+          style: 'found',
+          strokeColor: '#FEF9C3',
+          strokeUnit,
+          dpr: this.dpr
+        });
 
         const badgeR = Math.max(6.5 * this.dpr, Math.min(11 * this.dpr, 8.5 * strokeUnit));
+        ctx.save();
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.72)';
+        ctx.shadowBlur = 5 * this.dpr;
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = '#16A34A';
+        ctx.fillStyle = '#EAB308';
         ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1.2 * this.dpr, 1.4 * strokeUnit);
         ctx.stroke();

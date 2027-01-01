@@ -4,7 +4,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { findBestTargetHit, getTargetRadiiPx } from '../src/web/viewer.js';
+import {
+  drawGlowingTargetEllipse,
+  drawGlowingTargetHighlight,
+  findBestTargetHit,
+  getContourBadgeAnchor,
+  getTargetRadiiPx,
+  traceSmoothPolygonPath
+} from '../src/web/viewer.js';
 import { computeSceneContentHash } from '../src/scripts/scene-hash.mjs';
 
 test('getTargetRadiiPx supports circular radius and optional rx/ry ellipses scaled by height', () => {
@@ -103,4 +110,79 @@ test('findBestTargetHit supports rotated ellipses (rot degrees)', () => {
   assert.equal(findBestTargetHit(targets, new Set(), 0.5 * W + d, 0.5 * H + d, W, H, 1.0)?.id, 'broom');
   // Perpendicular to 45° diagonal (d, -d) has minor offset = 141px >> ry*1.25 = 50px -> miss!
   assert.equal(findBestTargetHit(targets, new Set(), 0.5 * W + d, 0.5 * H - d, W, H, 1.0), null);
+});
+
+test('drawGlowingTargetEllipse isolates shadowBlur via save/restore and renders soft halo + contour', () => {
+  const makeMockCtx = () => {
+    const stack = [];
+    const state = { shadowBlur: 0, shadowColor: '', strokeStyle: '', fillStyle: '', lineWidth: 0, globalCompositeOperation: 'source-over', globalAlpha: 1, lineJoin: 'miter', lineCap: 'butt' };
+    const calls = { save: 0, restore: 0, ellipse: [], curves: 0, clips: 0, stroke: 0, fill: 0, shadowBlurs: [], ops: [] };
+    const ctx = {
+      set shadowBlur(v) { state.shadowBlur = v; calls.shadowBlurs.push(v); },
+      get shadowBlur() { return state.shadowBlur; },
+      set shadowColor(v) { state.shadowColor = v; },
+      get shadowColor() { return state.shadowColor; },
+      set strokeStyle(v) { state.strokeStyle = v; },
+      get strokeStyle() { return state.strokeStyle; },
+      set fillStyle(v) { state.fillStyle = v; },
+      get fillStyle() { return state.fillStyle; },
+      set lineWidth(v) { state.lineWidth = v; },
+      get lineWidth() { return state.lineWidth; },
+      set globalCompositeOperation(v) { state.globalCompositeOperation = v; calls.ops.push(v); },
+      get globalCompositeOperation() { return state.globalCompositeOperation; },
+      set globalAlpha(v) { state.globalAlpha = v; },
+      get globalAlpha() { return state.globalAlpha; },
+      set lineJoin(v) { state.lineJoin = v; },
+      get lineJoin() { return state.lineJoin; },
+      set lineCap(v) { state.lineCap = v; },
+      get lineCap() { return state.lineCap; },
+      save() { calls.save++; stack.push({ ...state }); },
+      restore() { calls.restore++; Object.assign(state, stack.pop()); },
+      beginPath() {},
+      moveTo() {},
+      quadraticCurveTo() { calls.curves++; },
+      closePath() {},
+      clip() { calls.clips++; },
+      setLineDash() {},
+      ellipse(cx, cy, rx, ry, rotRad) { calls.ellipse.push([cx, cy, rx, ry, rotRad]); },
+      fill() { calls.fill++; },
+      stroke() { calls.stroke++; }
+    };
+    return { ctx, calls, state };
+  };
+
+  // Ellipse fallback via legacy wrapper
+  const e = makeMockCtx();
+  drawGlowingTargetEllipse(e.ctx, { cx: 120, cy: 200, rx: 40, ry: 60, rotRad: 0.25, strokeUnit: 1.5, dpr: 2 });
+  assert.equal(e.calls.save, e.calls.restore);
+  assert.equal(e.calls.fill, 2);
+  assert.equal(e.calls.clips, 1);
+  assert.equal(e.calls.stroke, 5);
+  assert.ok(e.calls.ops.includes('screen'));
+  assert.ok(e.calls.ops.includes('lighter'));
+  assert.deepEqual(e.calls.ellipse[0], [120, 200, 40, 60, 0.25]);
+  assert.ok(e.calls.shadowBlurs.some((b) => b > 0));
+  assert.equal(e.state.shadowBlur, 0);
+  assert.equal(e.state.globalCompositeOperation, 'source-over');
+
+  // Multi-polygon smooth contour highlight + badge anchor
+  const polys = [
+    [[10, 10], [40, 10], [40, 60], [10, 60]],
+    [[100, 20], [140, 20], [140, 80], [100, 80]]
+  ];
+  const m = makeMockCtx();
+  drawGlowingTargetHighlight(m.ctx, { contours: polys, style: 'found', strokeUnit: 1, dpr: 1 });
+  assert.equal(m.calls.save, m.calls.restore);
+  assert.equal(m.calls.ellipse.length, 0);
+  assert.ok(m.calls.curves > 0);
+  assert.equal(m.calls.clips, 1);
+  assert.equal(m.state.shadowBlur, 0);
+
+  const anchor = getContourBadgeAnchor(polys);
+  assert.equal(anchor.x, 140);
+  assert.equal(Math.round(anchor.y), Math.round(10 + 0.16 * 70));
+
+  const traceMock = makeMockCtx();
+  traceSmoothPolygonPath(traceMock.ctx, polys[0]);
+  assert.equal(traceMock.calls.curves, 4);
 });
