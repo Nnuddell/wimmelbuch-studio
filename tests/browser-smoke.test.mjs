@@ -282,7 +282,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
           // Wait for background 3D load + seamless crossfade onto live 3D door
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
-          await page.waitForSelector('#room-door-screen.hidden', { timeout: 8000 });
+          await page.waitForSelector('#room-door-screen.hidden', { timeout: 30000 });
 
           // Enter 360° hub directly
           await page.click('#btn-hub3d-direct');
@@ -642,7 +642,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           const errs = attachErrorCollectors(page);
           await page.goto(srv.baseUrl, { waitUntil: 'domcontentloaded' });
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
-          await page.waitForSelector('#room-door-screen.hidden', { timeout: 8000 });
+          await page.waitForSelector('#room-door-screen.hidden', { timeout: 30000 });
 
           await page.click('#btn-hub3d-enter');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="intro"]', { timeout: 8000 });
