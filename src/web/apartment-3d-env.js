@@ -67,6 +67,7 @@ export function disposeSceneResources(scene, renderer, pmrem) {
   const seenMats = new Set();
   const seenGeos = new Set();
   const seenTex = new Set();
+  const texKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap', 'clearcoatNormalMap', 'specularMap', 'envMap'];
   scene.traverse((obj) => {
     if (obj.geometry && !seenGeos.has(obj.geometry)) {
       seenGeos.add(obj.geometry);
@@ -76,7 +77,7 @@ export function disposeSceneResources(scene, renderer, pmrem) {
     for (const m of mats) {
       if (seenMats.has(m)) continue;
       seenMats.add(m);
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+      for (const k of texKeys) {
         if (m[k] && !seenTex.has(m[k])) {
           seenTex.add(m[k]);
           m[k].dispose?.();
@@ -85,8 +86,23 @@ export function disposeSceneResources(scene, renderer, pmrem) {
       m.dispose?.();
     }
   });
+  if (scene.environment?.isTexture && !seenTex.has(scene.environment)) {
+    seenTex.add(scene.environment);
+    scene.environment.dispose?.();
+  }
+  scene.environment = null;
+  if (scene.background?.isTexture && !seenTex.has(scene.background)) {
+    seenTex.add(scene.background);
+    scene.background.dispose?.();
+  }
+  scene.background = null;
+  scene.clear?.();
   pmrem?.dispose?.();
   renderer?.dispose?.();
+}
+
+function toLoadError(err, url, label = 'Asset') {
+  return err instanceof Error ? err : new Error(`${label} konnte nicht geladen werden: ${url}`);
 }
 
 export function loadTextureAsync(loader, url, { flipY = false, colorSpace = THREE.SRGBColorSpace, channel = 0, clampEdges = false } = {}) {
@@ -108,14 +124,14 @@ export function loadTextureAsync(loader, url, { flipY = false, colorSpace = THRE
         resolve(tex);
       },
       undefined,
-      (err) => reject(err)
+      (err) => reject(toLoadError(err, url, 'Textur'))
     );
   });
 }
 
 export function loadGlbAsync(loader, url, { onProgress = null } = {}) {
   return new Promise((resolve, reject) => {
-    loader.load(url, resolve, onProgress || undefined, reject);
+    loader.load(url, resolve, onProgress || undefined, (err) => reject(toLoadError(err, url, '3D-Modell')));
   });
 }
 
@@ -177,7 +193,7 @@ export function loadHdrWebpEnvTexture(url, hdrMax = HUB3D_ROOM_HDR_MAX) {
         reject(err);
       }
     };
-    img.onerror = (err) => reject(err);
+    img.onerror = () => reject(new Error(`Umgebungstextur konnte nicht geladen werden: ${url}`));
     img.src = url;
   });
 }
@@ -289,9 +305,15 @@ export function createCoffeeSteam(scene, anchors) {
   return { pts, geo, mat, tex, origins, phases, mugIdx, count };
 }
 
-export function createPlanarMirror(mirrorMesh) {
+export function createPlanarMirror(mirrorMesh, renderer = null) {
+  const supportsHalfFloat = Boolean(
+    !renderer ||
+    renderer.capabilities?.isWebGL2 ||
+    renderer.extensions?.has?.('EXT_color_buffer_half_float') ||
+    renderer.extensions?.has?.('OES_texture_half_float')
+  );
   const mirrorRT = new THREE.WebGLRenderTarget(512, 512, {
-    type: THREE.HalfFloatType,
+    type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter
   });
@@ -351,8 +373,14 @@ export function createPlanarMirror(mirrorMesh) {
   const q = new THREE.Vector4();
   const frustum = new THREE.Frustum();
   const projScreenMatrix = new THREE.Matrix4();
+  const lastCamPos = new THREE.Vector3();
+  const lastCamQuat = new THREE.Quaternion();
+  let lastFov = 0;
+  let lastAspect = 0;
+  let hasRendered = false;
+  let forceDirty = true;
 
-  function update(renderer, scene, camera) {
+  function update(activeRenderer, scene, camera, { force = false } = {}) {
     mirrorMesh.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
     reflectorWorldPosition.copy(mirrorPos);
@@ -363,6 +391,18 @@ export function createPlanarMirror(mirrorMesh) {
     projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projScreenMatrix);
     if (!frustum.intersectsBox(box)) return false;
+
+    if (
+      hasRendered &&
+      !forceDirty &&
+      !force &&
+      camera.fov === lastFov &&
+      camera.aspect === lastAspect &&
+      cameraWorldPosition.distanceToSquared(lastCamPos) < 1e-8 &&
+      Math.abs(camera.quaternion.dot(lastCamQuat)) > 0.9999995
+    ) {
+      return false;
+    }
 
     view.subVectors(reflectorWorldPosition, cameraWorldPosition);
     if (view.dot(normal) > 0) return false;
@@ -408,25 +448,32 @@ export function createPlanarMirror(mirrorMesh) {
     projectionMatrix.elements[10] = clipPlane.z + 1.0 - 0.004;
     projectionMatrix.elements[14] = clipPlane.w;
 
-    const prevRT = renderer.getRenderTarget();
-    const prevXr = renderer.xr.enabled;
-    const prevShadowAuto = renderer.shadowMap.autoUpdate;
+    const prevRT = activeRenderer.getRenderTarget();
+    const prevXr = activeRenderer.xr.enabled;
+    const prevShadowAuto = activeRenderer.shadowMap.autoUpdate;
     mirrorMesh.visible = false;
-    renderer.xr.enabled = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.setRenderTarget(mirrorRT);
-    renderer.state.buffers.depth.setMask(true);
-    renderer.clear();
-    renderer.render(scene, virtualCamera);
-    renderer.xr.enabled = prevXr;
-    renderer.shadowMap.autoUpdate = prevShadowAuto;
-    renderer.setRenderTarget(prevRT);
+    activeRenderer.xr.enabled = false;
+    activeRenderer.shadowMap.autoUpdate = false;
+    activeRenderer.setRenderTarget(mirrorRT);
+    activeRenderer.state.buffers.depth.setMask(true);
+    activeRenderer.clear();
+    activeRenderer.render(scene, virtualCamera);
+    activeRenderer.xr.enabled = prevXr;
+    activeRenderer.shadowMap.autoUpdate = prevShadowAuto;
+    activeRenderer.setRenderTarget(prevRT);
     mirrorMesh.visible = true;
+    lastCamPos.copy(cameraWorldPosition);
+    lastCamQuat.copy(camera.quaternion);
+    lastFov = camera.fov;
+    lastAspect = camera.aspect;
+    hasRendered = true;
+    forceDirty = false;
     return true;
   }
 
   return {
     update,
+    markDirty: () => { forceDirty = true; },
     dispose: () => {
       mirrorRT.dispose();
       mirrorMat.dispose();

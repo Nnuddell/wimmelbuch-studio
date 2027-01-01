@@ -671,11 +671,40 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
 
           // Toggle back on to 3D from 2D settings popover
           await page.click('#btn-settings-menu');
+          await page.waitForSelector('#settings-popover:not(.hidden) #btn-reset-progress', { timeout: 5000 });
+          await page.click('#btn-reset-progress');
+          await page.waitForSelector('#confirm-modal:not(.hidden)', { timeout: 5000 });
+          const confirm2dText = await page.$eval('#confirm-modal-title', (el) => el.textContent || '');
+          assert.match(confirm2dText, /zurücksetzen\?/i);
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('#confirm-modal.hidden', { timeout: 5000 });
+
+          await page.click('#btn-settings-menu');
           await page.waitForSelector('#settings-popover:not(.hidden) #btn-toggle-hub3d', { timeout: 5000 });
           await page.click('#btn-toggle-hub3d');
           await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
           const onPref = await page.evaluate((pfx) => localStorage.getItem(`${pfx}wimmelbuch_hub3d_enabled_v1`), lsPrefix);
           assert.equal(onPref, '1');
+
+          // 3D options reset opens #confirm-modal with concrete book title and Escape cancels safely
+          await page.click('.hub3d-dock-btn[data-station="bar"]');
+          await page.waitForSelector('#hub3d-options-panel:not(.hidden) [data-opt-action="reset"]', { timeout: 10000 });
+          await page.click('[data-opt-action="reset"]');
+          await page.waitForSelector('#confirm-modal:not(.hidden)', { timeout: 5000 });
+          const confirm3dText = await page.$eval('#confirm-modal-title', (el) => el.textContent || '');
+          assert.match(confirm3dText, /Herr Niemand/i);
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('#confirm-modal.hidden', { timeout: 5000 });
+
+          // 600px viewport: 3D dock fits horizontally without overflow
+          await page.setViewport({ width: 600, height: 800 });
+          await page.waitForFunction(() => {
+            const dock = document.getElementById('hub3d-dock');
+            if (!dock || dock.classList.contains('hidden')) return false;
+            const r = dock.getBoundingClientRect();
+            return r.left >= -1 && r.right <= window.innerWidth + 1 && dock.scrollWidth <= dock.clientWidth + 2;
+          }, { timeout: 5000 });
+          await page.setViewport({ width: 1280, height: 720 });
 
           // Browser/Android back while Book Reader is open over 3D hub must return camera to 'shelf' (not stranded on 'chair')
           if (distIsDev) {

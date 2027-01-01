@@ -16,6 +16,7 @@ import {
 } from './audio.js';
 import { createFullscreenController } from './fullscreen.js';
 import { createOverlayManager } from './overlay-manager.js';
+import { createConfirmModalController } from './confirm-modal.js';
 import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
 import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
@@ -145,12 +146,34 @@ function resumeHub3dFromSearch({ keepBookOpen = false } = {}) {
 async function openBossCertificateOverlay({ replaceNav = false } = {}) {
   const bossBook = (state.books || []).find((b) => b.hasBoss) || (state.bossScene ? { id: state.bookId } : null);
   if (!bossBook) return;
-  if (bossBook.id !== state.bookId) await loadBook(bossBook.id);
+  if (bossBook.id !== state.bookId) {
+    const loaded = await loadBook(bossBook.id);
+    if (!loaded) return;
+  }
   const mod = await loadBossModule();
   const bestMs = Number(readBossStorage(BOSS_BEST_TIME_PREFIX) || 0);
   const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-  if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-victory' });
-  else state.nav?.push('overlay', { id: 'boss-victory' });
+  const certOverlayOpts = {
+    allowEscape: true,
+    onClose: ({ transitioningTo = null } = {}) => {
+      if (state.bossVictoryHandle) {
+        const h = state.bossVictoryHandle;
+        state.bossVictoryHandle = null;
+        h.close();
+      }
+      if (transitioningTo) return;
+      if (state.currentView === 'search') {
+        state.nav?.popToOverviewFromUi?.();
+        switchView('overview', { fromHistory: true, keepBookOpen: false });
+      }
+    }
+  };
+  if (replaceNav) {
+    overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
+    overlays?.openOverlay?.('boss-victory', { ...certOverlayOpts, replaceNav: true });
+  } else {
+    overlays?.openOverlay?.('boss-victory', certOverlayOpts);
+  }
   state.bossVictoryHandle = mod.showBossVictoryOverlay({
     elapsedMs: bestMs || 0,
     bestMs: bestMs || 0,
@@ -159,6 +182,7 @@ async function openBossCertificateOverlay({ replaceNav = false } = {}) {
     soundEnabled: state.soundEnabled,
     onReplayFight: () => {
       state.bossVictoryHandle = null;
+      overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
       enterSearchFullscreen();
       startBossBattle({ replaceNav: true });
     },
@@ -168,6 +192,7 @@ async function openBossCertificateOverlay({ replaceNav = false } = {}) {
     },
     onBackOverview: () => {
       state.bossVictoryHandle = null;
+      overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
       state.nav?.popToOverviewFromUi?.();
       switchView('overview', { fromHistory: true, keepBookOpen: false });
     }
@@ -325,6 +350,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
   const stageEl = document.getElementById('hub3d-stage');
   if (!stageEl) return;
   setSettingsOpen(false);
+  const mySeq = ++state.hub3dOpenSeq;
   state.hub3dOpening = true;
   state.hub3dReady = false;
   state.hub3dRuntimeFallback = false;
@@ -336,6 +362,11 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
   }
   try {
     const mod = await import('./apartment-3d.js');
+    if (mySeq !== state.hub3dOpenSeq || state.currentView !== 'overview' || !state.hub3dOpening) {
+      if (mySeq === state.hub3dOpenSeq) state.hub3dOpening = false;
+      stageEl.classList.add('hidden');
+      return;
+    }
     if (!mod.isWebGlAvailable()) {
       fallbackTo2dShelf({ toastMessage: 'WebGL wird auf diesem Gerät nicht unterstützt – klassisches 2D-Regal aktiv.' });
       return;
@@ -361,7 +392,8 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
         state.bookUnlockModalOpen ||
         state.qaPinModalOpen ||
         state.qaReportModalOpen ||
-        state.settingsOpen
+        state.settingsOpen ||
+        confirmModal?.isOpen?.()
       ),
       onDoorEnter: () => {
         unlockStoryAudio();
@@ -375,6 +407,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
       },
       onOpenBook: async (b) => {
         if (!b || state.bookReaderClosing) return;
+        const openSeq = ++state.bookOpenSeq;
         if (state.freshUnlockBookId && b.id === state.freshUnlockBookId) {
           state.freshUnlockBookId = '';
         }
@@ -387,13 +420,22 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
               }
               return loadBook(b.id);
             })()
-          : Promise.resolve();
+          : Promise.resolve(true);
         const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
         const immediate = !state.sitAnimEnabled || reducedMotion;
         let bookReady = false;
         let arrived = false;
         const maybeOpen = () => {
-          if (bookReady && arrived && hub3dHandle) {
+          if (
+            bookReady &&
+            arrived &&
+            openSeq === state.bookOpenSeq &&
+            state.currentView === 'overview' &&
+            !state.bookReaderClosing &&
+            hub3dHandle &&
+            !hub3dPausedForSearch &&
+            hub3dHandle.getState?.()?.activeStation === 'chair'
+          ) {
             openBookReader({ spreadIdx: 0, fromSitVideo: true });
             syncHub3dBodyClasses();
           }
@@ -405,9 +447,16 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
             maybeOpen();
           }
         });
-        await loadPromise;
-        bookReady = true;
-        maybeOpen();
+        try {
+          const loaded = await loadPromise;
+          if (!loaded || openSeq !== state.bookOpenSeq) return;
+          bookReady = true;
+          maybeOpen();
+        } catch (err) {
+          if (openSeq !== state.bookOpenSeq) return;
+          showToast(`Buch konnte nicht geladen werden: ${err?.message || err}`, 'error');
+          hub3dHandle?.goToStation('shelf', { immediate: true });
+        }
       },
       onLockedBookTap: (_b, unlockInfo) => {
         vibrateFeedback([30, 40, 30]);
@@ -459,8 +508,17 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
           state.pwaUpdater?.toggleNotifications?.().then?.(() => syncHub3dState());
         },
         onCheckUpdate: () => state.pwaUpdater?.checkForAppUpdate?.({ manual: true }),
-        onResetProgress: () => {
-          if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen? (Bereits freigeschaltete Bücher bleiben offen.)')) return;
+        onResetProgress: async () => {
+          const bookTitle = state.config?.meta?.title || 'dieses Buch';
+          const ok = await confirmModal.confirmAction({
+            eyebrow: '🗑️ Fortschritt zurücksetzen',
+            title: `„${bookTitle}“ zurücksetzen?`,
+            message: `Alle gefundenen Suchziele in „${bookTitle}“ werden gelöscht. Bereits freigeschaltete Bücher bleiben offen.`,
+            confirmLabel: 'Zurücksetzen',
+            cancelLabel: 'Abbrechen',
+            danger: true
+          });
+          if (!ok) return;
           state.foundByScene = {};
           state.hashesByScene = {};
           saveProgress();
@@ -544,6 +602,7 @@ async function openApartmentHub3D({ startMode = 'hub', behindPoster = false } = 
 
 function closeApartmentHub3D() {
   const stageEl = document.getElementById('hub3d-stage');
+  state.hub3dOpenSeq += 1;
   hub3dPausedForSearch = false;
   state.hub3dActive = false;
   state.hub3dOpening = false;
@@ -676,6 +735,9 @@ const state = {
   bootSkipGuard: createTwoTapSkipGuard({ windowMs: 2600 }),
   bootSkipHintTimer: 0,
   sceneLoadSeq: 0,
+  bookLoadSeq: 0,
+  bookOpenSeq: 0,
+  hub3dOpenSeq: 0,
   qaUnlocked: false,
   qaEnabled: false,
   qaShowFrames: true,
@@ -725,6 +787,7 @@ const state = {
 
 const fullscreen = createFullscreenController({ respectManualExit: true });
 let overlays = null;
+let confirmModal = null;
 let settingsBackup = null;
 let bossCtrl = null;
 
@@ -772,15 +835,10 @@ function clearHudIdleTimer() {
   }
 }
 
-function wakeSearchHud() {
-  const shell = document.getElementById('search-viewer-shell');
-  if (!shell) return;
-  shell.classList.remove('hud-idle');
-  clearHudIdleTimer();
-  if (state.currentView !== 'search') return;
+function isSearchOverlayBlocking() {
   const sb = document.getElementById('search-sidebar');
   const sidebarOpen = isCompactViewport() && sb && !sb.classList.contains('collapsed');
-  const overlayBlocking =
+  return (
     sidebarOpen ||
     state.resetModalOpen ||
     state.backupModalOpen ||
@@ -792,27 +850,22 @@ function wakeSearchHud() {
     state.qaEnabled ||
     state.settingsOpen ||
     Boolean(state.introComicHandle) ||
+    Boolean(state.worldIntroHandle) ||
     Boolean(state.bossIntroHandle) ||
-    Boolean(state.bossVictoryHandle);
-  if (overlayBlocking) return;
+    Boolean(state.bossVictoryHandle) ||
+    Boolean(confirmModal?.isOpen?.())
+  );
+}
+
+function wakeSearchHud() {
+  const shell = document.getElementById('search-viewer-shell');
+  if (!shell) return;
+  shell.classList.remove('hud-idle');
+  clearHudIdleTimer();
+  if (state.currentView !== 'search') return;
+  if (isSearchOverlayBlocking()) return;
   state.hudIdleTimer = window.setTimeout(() => {
-    const sbNow = document.getElementById('search-sidebar');
-    const openNow = isCompactViewport() && sbNow && !sbNow.classList.contains('collapsed');
-    if (
-      state.currentView === 'search' &&
-      !openNow &&
-      !state.resetModalOpen &&
-      !state.backupModalOpen &&
-      !state.lootModalOpen &&
-      !state.lootRevealHandle &&
-      !state.bookUnlockModalOpen &&
-      !state.qaPinModalOpen &&
-      !state.qaReportModalOpen &&
-      !state.qaEnabled &&
-      !state.introComicHandle &&
-      !state.bossIntroHandle &&
-      !state.bossVictoryHandle
-    ) {
+    if (state.currentView === 'search' && !isSearchOverlayBlocking()) {
       shell.classList.add('hud-idle');
     }
   }, 3000);
@@ -1120,7 +1173,13 @@ function openQaReportModal() {
       row.querySelector('.qa-pin-row-body')?.addEventListener('click', async () => {
         closeQaReportModal({ fromHistory: true });
         if (p.bookId && p.bookId !== state.bookId) {
-          await loadBook(p.bookId);
+          try {
+            const loaded = await loadBook(p.bookId);
+            if (!loaded) return;
+          } catch (err) {
+            showToast(`Buch konnte nicht geladen werden: ${err?.message || err}`, 'error');
+            return;
+          }
         }
         const sIdx = getMainScenes().findIndex((s) => s.id === p.sceneId);
         if (sIdx >= 0) {
@@ -1455,7 +1514,11 @@ function closeWorldIntroIfOpen({ silent = true, fromHistory = true } = {}) {
   const h = state.worldIntroHandle;
   state.worldIntroHandle = null;
   h.close({ silent });
-  if (!fromHistory) state.nav?.popFromUi();
+  if (overlays?.isOpen?.('world-intro')) {
+    overlays.closeOverlay('world-intro', { fromHistory, invokeOnClose: false });
+  } else if (!fromHistory) {
+    state.nav?.popFromUi();
+  }
 }
 
 function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) {
@@ -1465,7 +1528,6 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
   }
   closeWorldIntroIfOpen({ silent: true, fromHistory: true });
   unlockStoryAudio();
-  state.nav?.push('overlay', { id: 'world-intro' });
 
   const finishIntro = ({ fromHistory = false } = {}) => {
     state.worldIntroHandle = null;
@@ -1473,10 +1535,31 @@ function openWorldIntroForScene(scene, { onDone = null, markSeen = true } = {}) 
       state.seenIntros = markWorldIntroSeen(state.seenIntros, state.bookId, scene.id);
       saveSeenIntros();
     }
-    if (!fromHistory) state.nav?.popFromUi();
+    if (overlays?.isOpen?.('world-intro')) {
+      overlays.closeOverlay('world-intro', { fromHistory, invokeOnClose: false });
+    } else if (!fromHistory) {
+      state.nav?.popFromUi();
+    }
     wakeSearchHud();
     if (typeof onDone === 'function') onDone();
   };
+
+  overlays?.openOverlay?.('world-intro', {
+    allowEscape: true,
+    onClose: () => {
+      if (state.worldIntroHandle) {
+        const h = state.worldIntroHandle;
+        state.worldIntroHandle = null;
+        h.close({ silent: true });
+      }
+      if (markSeen) {
+        state.seenIntros = markWorldIntroSeen(state.seenIntros, state.bookId, scene.id);
+        saveSeenIntros();
+      }
+      wakeSearchHud();
+      if (typeof onDone === 'function') onDone();
+    }
+  });
 
   state.worldIntroHandle = showWorldIntroBriefing({
     scene,
@@ -1902,8 +1985,8 @@ function switchView(viewName, { fromHistory = false, keepBookOpen = false } = {}
     state.storyExpanded = false;
     applyStoryDrawerUi();
     requestAnimationFrame(() => {
-      activateViewerMode(false);
-      state.viewer?.handleResize();
+      if (state.currentView !== 'search') return;
+      state.viewer?.handleResize?.();
       syncFullscreenButtonVisibility();
     });
     openScene(state.currentSceneIdx);
@@ -2038,25 +2121,43 @@ function openLootboxReveal(entry, { onAfterClose = null } = {}) {
   closeLootboxReveal({ fromHistory: true });
   let closedByNav = false;
   let afterCalled = false;
+  let wrapper = null;
+  const finishAfter = () => {
+    if (afterCalled) return;
+    afterCalled = true;
+    if (typeof onAfterClose === 'function') onAfterClose();
+  };
   const handle = showLootboxRevealOverlay(entry, {
     thumbUrl: resolveLootThumbUrl(entry.id),
     onClose: () => {
-      if (state.lootRevealHandle === handle) state.lootRevealHandle = null;
-      if (!closedByNav) state.nav?.popFromUi();
-      wakeSearchHud();
-      if (!afterCalled) {
-        afterCalled = true;
-        if (typeof onAfterClose === 'function') onAfterClose();
+      if (state.lootRevealHandle === wrapper) state.lootRevealHandle = null;
+      if (overlays?.isOpen?.('loot-reveal')) {
+        overlays.closeOverlay('loot-reveal', { fromHistory: closedByNav, invokeOnClose: false });
+      } else if (!closedByNav) {
+        state.nav?.popFromUi();
       }
+      wakeSearchHud();
+      finishAfter();
     }
   });
-  state.lootRevealHandle = {
+  wrapper = {
+    close: () => handle.close(),
     closeFromHistory: () => {
       closedByNav = true;
       handle.close();
     }
   };
-  state.nav?.push('overlay', { id: 'loot-reveal' });
+  state.lootRevealHandle = wrapper;
+  overlays?.openOverlay?.('loot-reveal', {
+    allowEscape: true,
+    onClose: () => {
+      closedByNav = true;
+      if (state.lootRevealHandle === wrapper) state.lootRevealHandle = null;
+      handle.close({ silent: true });
+      wakeSearchHud();
+      finishAfter();
+    }
+  });
   wakeSearchHud();
 }
 
@@ -2066,6 +2167,8 @@ function closeLootboxReveal({ fromHistory = false } = {}) {
   state.lootRevealHandle = null;
   if (fromHistory) {
     h.closeFromHistory();
+  } else {
+    h.close();
   }
   wakeSearchHud();
 }
@@ -2331,8 +2434,27 @@ function renderCurrentBookReader() {
     onShowBossCert: async ({ replaceNav = false } = {}) => {
       const mod = await loadBossModule();
       const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-      if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-victory' });
-      else state.nav?.push('overlay', { id: 'boss-victory' });
+      const certOverlayOpts = {
+        allowEscape: true,
+        onClose: ({ transitioningTo = null } = {}) => {
+          if (state.bossVictoryHandle) {
+            const h = state.bossVictoryHandle;
+            state.bossVictoryHandle = null;
+            h.close();
+          }
+          if (transitioningTo) return;
+          if (state.currentView === 'search') {
+            state.nav?.popToOverviewFromUi?.();
+            switchView('overview', { fromHistory: true, keepBookOpen: false });
+          }
+        }
+      };
+      if (replaceNav) {
+        overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
+        overlays?.openOverlay?.('boss-victory', { ...certOverlayOpts, replaceNav: true });
+      } else {
+        overlays?.openOverlay?.('boss-victory', certOverlayOpts);
+      }
       state.bossVictoryHandle = mod.showBossVictoryOverlay({
         elapsedMs: bestMs || 0,
         bestMs: bestMs || 0,
@@ -2341,6 +2463,7 @@ function renderCurrentBookReader() {
         soundEnabled: state.soundEnabled,
         onReplayFight: () => {
           state.bossVictoryHandle = null;
+          overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
           enterSearchFullscreen();
           startBossBattle({ replaceNav: true });
         },
@@ -2350,6 +2473,7 @@ function renderCurrentBookReader() {
         },
         onBackOverview: () => {
           state.bossVictoryHandle = null;
+          overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
           state.nav?.popToOverviewFromUi?.();
           switchView('overview', { fromHistory: true, keepBookOpen: false });
         }
@@ -2562,7 +2686,12 @@ function renderBooksShelf() {
           })()
         : Promise.resolve();
 
-      await loadPromise;
+      try {
+        await loadPromise;
+      } catch (err) {
+        showToast(`Buch konnte nicht geladen werden: ${err?.message || err}`, 'error');
+        return;
+      }
       openBookReader({ spreadIdx: 0 });
     }
   });
@@ -2764,6 +2893,10 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
       stopTimer();
       document.getElementById('scene-complete-banner').classList.remove('hidden');
       document.getElementById('complete-stats').textContent = 'Du hast hier bereits alle Ziele entdeckt!';
+      const nextBtn = document.getElementById('btn-complete-next');
+      if (nextBtn) {
+        nextBtn.textContent = state.currentSceneIdx < getMainScenes().length - 1 ? 'Nächste Szene →' : 'Zur Übersicht';
+      }
     } else {
       startTimer();
     }
@@ -2774,6 +2907,7 @@ async function openScene(idx, { skipResetPrompt = false, skipIntro = false } = {
   if (
     hasVoiceIntro &&
     !skipIntro &&
+    !state.resetModalOpen &&
     !window.__OFFLINE_BUNDLE__ &&
     !hasSeenWorldIntro(state.seenIntros, state.bookId, scene.id)
   ) {
@@ -3085,9 +3219,7 @@ async function triggerBuildPdf() {
 }
 
 async function loadBook(bookId) {
-  teardownBossMode();
-  state.bossArenaUrl = null;
-  state.bookId = bookId;
+  const mySeq = ++state.bookLoadSeq;
   const cfgUrl = state.staticMultiBook
     ? `./books/${encodeURIComponent(bookId)}/book.config.json`
     : state.staticMode
@@ -3095,7 +3227,12 @@ async function loadBook(bookId) {
       : `/api/books/${encodeURIComponent(bookId)}/config`;
   const res = await fetch(cfgUrl);
   if (!res.ok) throw new Error('Buch konnte nicht geladen werden.');
-  state.config = await res.json();
+  const nextConfig = await res.json();
+  if (mySeq !== state.bookLoadSeq) return false;
+  teardownBossMode();
+  state.bossArenaUrl = null;
+  state.bookId = bookId;
+  state.config = nextConfig;
   state.currentSceneIdx = 0;
   loadProgress();
   state.bossScene = resolveBossScene(state.bookId, state.config?.scenes);
@@ -3111,6 +3248,7 @@ async function loadBook(bookId) {
   } else if (state.currentView === 'search') {
     openScene(0);
   }
+  return true;
 }
 
 async function refreshBookSwitcher() {
@@ -3157,6 +3295,14 @@ async function init() {
           hub3dHandle?.closeCollectiblesArchive?.({ fromHistory: true });
           return;
         }
+        if (oid === 'hub3d-trophy-inspector') {
+          hub3dHandle?.closeTrophyInspector?.({ fromHistory: true });
+          return;
+        }
+        if (oid === 'confirm-modal') {
+          confirmModal?.cancelFromHistory?.();
+          return;
+        }
         if (oid === 'qa-pin') {
           closeQaPinModal({ fromHistory: true });
           return;
@@ -3168,6 +3314,7 @@ async function init() {
         if (oid === 'world-intro' && state.worldIntroHandle) {
           state.worldIntroHandle.close({ silent: false, fromHistory: true });
           state.worldIntroHandle = null;
+          overlays?.closeOverlay?.('world-intro', { fromHistory: true, invokeOnClose: false });
           wakeSearchHud();
           return;
         }
@@ -3191,12 +3338,14 @@ async function init() {
         if (oid === 'boss-intro' && state.bossIntroHandle) {
           state.bossIntroHandle.close();
           state.bossIntroHandle = null;
+          overlays?.closeOverlay?.('boss-intro', { fromHistory: true, invokeOnClose: false });
           wakeSearchHud();
           return;
         }
         if (oid === 'boss-victory' && state.bossVictoryHandle) {
           state.bossVictoryHandle.close();
           state.bossVictoryHandle = null;
+          overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
           wakeSearchHud();
           return;
         }
@@ -3228,6 +3377,11 @@ async function init() {
   state.nav.init('overview', null);
   overlays = createOverlayManager({ nav: state.nav });
   overlays.bindGlobalEscape();
+  confirmModal = createConfirmModalController({
+    modalEl: document.getElementById('confirm-modal'),
+    overlays,
+    onStateChange: () => wakeSearchHud()
+  });
   settingsBackup = createSettingsBackupController({
     state,
     overlays,
@@ -3267,6 +3421,7 @@ async function init() {
   });
   bossCtrl = createBossController({
     state,
+    overlays,
     assetUrl,
     mediaAssetUrl,
     getMainScenes,
@@ -3539,6 +3694,7 @@ async function init() {
     let swipeStartY = null;
     let swipeStartTarget = null;
     bookStageBody.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
       if (e.target.closest?.('.book-nav-arrow')) return;
       swipeStartX = e.clientX;
       swipeStartY = e.clientY;
@@ -3585,6 +3741,10 @@ async function init() {
     if (state.currentView !== 'overview' || !state.bookReaderOpen) return;
     if (
       state.introComicHandle ||
+      state.worldIntroHandle ||
+      state.bossIntroHandle ||
+      state.bossVictoryHandle ||
+      confirmModal?.isOpen?.() ||
       state.settingsOpen ||
       state.backupModalOpen ||
       state.lootModalOpen ||
@@ -3636,13 +3796,22 @@ async function init() {
       toggleHub3dFrom2dSettings();
     },
     onOpenLoot: () => openLootInventoryModal(),
-    onResetProgress: () => {
-      if (!window.confirm('Fortschritt für dieses Buch wirklich komplett zurücksetzen? (Bereits freigeschaltete Bücher bleiben offen.)')) return;
+    onResetProgress: async () => {
+      const bookTitle = state.config?.meta?.title || 'dieses Buch';
+      const ok = await confirmModal.confirmAction({
+        eyebrow: '🗑️ Fortschritt zurücksetzen',
+        title: `„${bookTitle}“ zurücksetzen?`,
+        message: `Alle gefundenen Suchziele in „${bookTitle}“ werden gelöscht. Bereits freigeschaltete Bücher bleiben offen.`,
+        confirmLabel: 'Zurücksetzen',
+        cancelLabel: 'Abbrechen',
+        danger: true,
+        fromOverlayId: 'settings-popover'
+      });
+      if (!ok) return;
       state.foundByScene = {};
       state.hashesByScene = {};
       saveProgress();
       saveHashes();
-      setSettingsOpen(false);
       renderOverview();
       showToast('Fortschritt zurückgesetzt.');
     }
@@ -3657,7 +3826,13 @@ async function init() {
       } catch {
         // Storage optional
       }
-      await loadBook(targetId);
+      try {
+        const loaded = await loadBook(targetId);
+        if (!loaded) return;
+      } catch (err) {
+        showToast(`Buch konnte nicht geladen werden: ${err?.message || err}`, 'error');
+        return;
+      }
       switchView('overview', { keepBookOpen: false });
       if (hub3dHandle && !hub3dPausedForSearch) {
         hub3dHandle.goToStation('chair', { immediate: true });
@@ -3693,17 +3868,39 @@ async function init() {
   const dragHandle = document.getElementById('sheet-drag-handle');
   if (dragHandle) {
     let startY = null;
+    let activeHandlePointerId = null;
     dragHandle.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
       startY = e.clientY;
+      activeHandlePointerId = e.pointerId;
+      try {
+        dragHandle.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Optional
+      }
     });
     dragHandle.addEventListener('pointerup', (e) => {
+      if (activeHandlePointerId !== null && e.pointerId !== activeHandlePointerId) return;
+      try {
+        if (activeHandlePointerId !== null) dragHandle.releasePointerCapture?.(activeHandlePointerId);
+      } catch {
+        // Optional
+      }
       if (startY !== null && e.clientY - startY > 44) {
         setSidebarCollapsed(true);
       }
       startY = null;
+      activeHandlePointerId = null;
     });
-    dragHandle.addEventListener('pointercancel', () => {
+    dragHandle.addEventListener('pointercancel', (e) => {
+      if (activeHandlePointerId !== null && e.pointerId !== activeHandlePointerId) return;
+      try {
+        if (activeHandlePointerId !== null) dragHandle.releasePointerCapture?.(activeHandlePointerId);
+      } catch {
+        // Optional
+      }
       startY = null;
+      activeHandlePointerId = null;
     });
   }
 
@@ -3783,6 +3980,12 @@ async function init() {
       verLabel.removeAttribute('tabindex');
     } else {
       verLabel.addEventListener('click', () => handleDevVersionTap());
+      verLabel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleDevVersionTap();
+        }
+      });
     }
   }
 
@@ -3886,9 +4089,18 @@ async function init() {
       showToast('Bericht ist lang – komplette Pin-Liste in die Zwischenablage kopiert! Im Issue einfach einfügen.', 'info');
     }
   });
-  document.getElementById('btn-qa-clear-pins')?.addEventListener('click', () => {
+  document.getElementById('btn-qa-clear-pins')?.addEventListener('click', async () => {
     if (!state.qaPins.length) return;
-    if (!window.confirm(`Alle ${state.qaPins.length} Fehler-Pins wirklich löschen?`)) return;
+    const count = state.qaPins.length;
+    const ok = await confirmModal.confirmAction({
+      eyebrow: '🛠️ Prüf-Modus',
+      title: 'Alle Fehler-Pins löschen?',
+      message: `Alle ${count} gespeicherten Fehler-Pins wirklich unwiderruflich löschen?`,
+      confirmLabel: 'Alle löschen',
+      cancelLabel: 'Abbrechen',
+      danger: true
+    });
+    if (!ok) return;
     state.qaPins = [];
     saveQaPins();
     syncQaUi();
@@ -3904,7 +4116,7 @@ async function init() {
   });
   fullscreen.initFullscreenLifecycle({
     autoOnPointerDown: true,
-    ignoreSelector: '#btn-fullscreen, #btn-toggle-fullscreen'
+    ignoreSelector: '#btn-fullscreen, #btn-toggle-fullscreen, [data-opt-action="fullscreen"]'
   });
 
   const fsBtn = document.getElementById('btn-fullscreen');
@@ -3925,6 +4137,9 @@ async function init() {
   window.addEventListener('resize', () => {
     applyStoryDrawerUi();
     syncBookshelfCoverLayout();
+    if (!isCompactViewport()) {
+      document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    }
     if (state.bookReaderOpen && state.config) {
       const nextSingle = getReaderSinglePageMode();
       if (nextSingle !== state.bookReaderSinglePage) {

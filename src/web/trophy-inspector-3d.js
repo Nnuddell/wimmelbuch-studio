@@ -79,6 +79,7 @@ export function createTrophyInspector3D({
   let phase = 'idle'; // 'idle' | 'opening' | 'open' | 'closing'
   let activeItemId = '';
   let cloneRoot = null;
+  let ownedResources = [];
   let onCloseCallback = null;
   let animStartAt = 0;
   let stageDist = 0.48;
@@ -121,6 +122,10 @@ export function createTrophyInspector3D({
       spinPivot.remove(cloneRoot);
       cloneRoot = null;
     }
+    for (const res of ownedResources) {
+      res.dispose?.();
+    }
+    ownedResources = [];
     spinPivot.position.set(0, 0, 0);
     spinPivot.rotation.set(0, 0, 0);
     spinPivot.scale.setScalar(1);
@@ -160,8 +165,33 @@ export function createTrophyInspector3D({
     activeItemId = String(item.id || '');
     onCloseCallback = typeof onClose === 'function' ? onClose : null;
 
-    // Clone visual hierarchy without mutating or ever disposing shared GLB resources
+    // Clone visual hierarchy without mutating shared GLB resources; deep-clone dynamic plaque meshes
+    // so subsequent collectibles3d.rebuild() calls never dispose active inspector plaques.
     const cloned = sourceGroup.clone(true);
+    cloned.traverse((obj) => {
+      if (!obj.isMesh || !obj.userData?.isDynamicSlotMesh) return;
+      if (obj.geometry) {
+        const gClone = obj.geometry.clone();
+        obj.geometry = gClone;
+        ownedResources.push(gClone);
+      }
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      const nextMats = mats.map((m) => {
+        if (!m) return m;
+        const mClone = m.clone();
+        if (m.map?.image && typeof HTMLCanvasElement !== 'undefined' && m.map.image instanceof HTMLCanvasElement) {
+          const tClone = new THREE.CanvasTexture(m.map.image);
+          tClone.colorSpace = m.map.colorSpace;
+          tClone.anisotropy = m.map.anisotropy;
+          tClone.needsUpdate = true;
+          mClone.map = tClone;
+          ownedResources.push(tClone);
+        }
+        ownedResources.push(mClone);
+        return mClone;
+      });
+      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+    });
     cloned.visible = true;
     cloned.position.set(0, 0, 0);
     cloned.rotation.set(0, 0, 0);
@@ -350,10 +380,17 @@ export function createTrophyInspector3D({
     phase = 'idle';
   }
 
+  function shiftTimestamps(deltaMs) {
+    const d = Number(deltaMs) || 0;
+    if (d <= 0) return;
+    if (phase === 'opening' || phase === 'closing') animStartAt += d;
+  }
+
   return {
     open,
     close,
     rotateByDelta,
+    shiftTimestamps,
     update,
     isActive: () => phase === 'opening' || phase === 'open',
     getActiveItemId: () => activeItemId,

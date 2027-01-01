@@ -1,4 +1,4 @@
-import { escapeHtml as esc, renderAllowedBoldHtml, sanitizeHexColor } from './utils/html.js';
+import { escapeHtml as esc, renderAllowedBoldHtml, sanitizeHexColor, stripLeadingStars } from './utils/html.js';
 
 function renderStars(count) {
   const n = Math.max(0, Math.min(5, Math.round(Number(count) || 0)));
@@ -404,7 +404,7 @@ export function renderBookReaderContent({
           </div>
           <div class="book-scene-stars">
             <span class="stars">${renderStars(sc.difficulty)}</span>
-            <span>${esc(String(sc.difficultyLabel || '').replace(/^[★☆\s]+/, ''))}</span>
+            <span>${esc(stripLeadingStars(sc.difficultyLabel || ''))}</span>
           </div>
           <p class="book-scene-story">${esc(sc.story || '')}</p>
           <div class="book-page-prog-block">
@@ -508,6 +508,8 @@ export function renderBookReaderContent({
   if (closeBtn) closeBtn.onclick = () => onClose();
 }
 
+const pageTurnTimers = new WeakMap();
+
 export function triggerBookPageTurnFx(stageEl, direction = 'forward') {
   if (!stageEl) return;
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
@@ -515,10 +517,17 @@ export function triggerBookPageTurnFx(stageEl, direction = 'forward') {
   }
   const leaf = stageEl.querySelector('#book-turn-leaf');
   if (!leaf) return;
+  const prevTimer = pageTurnTimers.get(leaf);
+  if (prevTimer) {
+    clearTimeout(prevTimer);
+    pageTurnTimers.delete(leaf);
+  }
   leaf.classList.remove('is-turning-forward', 'is-turning-backward');
   void leaf.offsetWidth;
   leaf.classList.add(direction === 'backward' ? 'is-turning-backward' : 'is-turning-forward');
-  window.setTimeout(() => {
+  const timer = setTimeout(() => {
+    pageTurnTimers.delete(leaf);
     leaf.classList.remove('is-turning-forward', 'is-turning-backward');
   }, 460);
+  pageTurnTimers.set(leaf, timer);
 }

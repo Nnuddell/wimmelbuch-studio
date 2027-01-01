@@ -83,6 +83,7 @@ jobs:
             test -f "$DIR/apartment-3d-env.js"
             test -f "$DIR/apartment-bookshelf-3d.js"
             test -f "$DIR/storage.js"
+            test -f "$DIR/confirm-modal.js"
             test -f "$DIR/icons/icon-maskable-192.png"
             test -f "$DIR/icons/icon-maskable-512.png"
             test -f "$DIR/apartment-collectibles-3d.js"

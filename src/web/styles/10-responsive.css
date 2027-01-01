@@ -135,6 +135,10 @@
     padding: 6px 10px;
   }
 
+  body.in-search-view.in-boss-mode .floating-hint-chip {
+    top: calc(128px + env(safe-area-inset-top, 0px));
+  }
+
   body.in-search-view .sidebar-toggle-btn {
     background: rgba(15, 23, 42, 0.86);
     color: #fff;
@@ -160,6 +164,7 @@
     top: calc(58px + env(safe-area-inset-top, 0px));
     left: 12px;
     right: 12px;
+    margin-top: 0;
     border: 1.5px solid #d97706;
     border-radius: 14px;
     padding: 8px 12px;
@@ -272,18 +277,6 @@
 
 /* Overlay Left-Drawer (Handy-Querformat) */
 @media (max-height: 540px) {
-  body.in-search-view .update-banner {
-    position: fixed;
-    top: calc(58px + env(safe-area-inset-top, 0px));
-    left: 12px;
-    right: 12px;
-    border: 1.5px solid #d97706;
-    border-radius: 14px;
-    padding: 8px 12px;
-    font-size: 12.5px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
-  }
-
   body.in-search-view .viewer-controls {
     bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     right: calc(16px + env(safe-area-inset-right, 0px));
@@ -429,7 +422,8 @@
   .book-reader-backdrop::before,
   .book-reader-backdrop::after,
   .book-turn-leaf.is-turning-forward,
-  .book-turn-leaf.is-turning-backward {
+  .book-turn-leaf.is-turning-backward,
+  .boss-hp-seg.is-flash {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -669,6 +663,23 @@
     min-width: 40px;
     padding-left: 12px;
     padding-right: 12px;
+  }
+
+  .hint-chip-close,
+  .modal-head > button,
+  .modal-close-btn,
+  .hub3d-card-close,
+  .intro-dot,
+  .world-intro-dot {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .world-intro-dot.is-active {
+    min-width: 40px;
   }
 
   .book-page-dot {

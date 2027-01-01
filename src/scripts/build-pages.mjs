@@ -386,6 +386,7 @@ async function buildPages() {
     './audio.js',
     './fullscreen.js',
     './overlay-manager.js',
+    './confirm-modal.js',
     './settings-backup-ui.js',
     './boss-controller.js',
     './updates.js',

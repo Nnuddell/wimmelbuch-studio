@@ -1,13 +1,16 @@
 import { escapeHtml } from './utils/html.js';
-import { getSharedAudioCtx, unlockStoryAudio } from './audio.js';
+import { getSharedAudioCtx, unlockStoryAudio, vibrateFeedback } from './audio.js';
 import { formatBossDuration } from './boss-logic.js';
 import { createStoryVoicePlayer } from './story-intro.js';
 
-export function vibrateSafe(pattern) {
+let activeBossIntroCleanup = null;
+let activeBossVictoryCleanup = null;
+
+export function vibrateSafe(pattern, enabled = true) {
+  if (!enabled) return;
   try {
-    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    navigator.vibrate(pattern);
+    if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    vibrateFeedback(pattern, { enabled });
   } catch {
     // Vibration optional
   }
@@ -569,7 +572,7 @@ export class BossCounterAttackLayer {
         removed = true;
         e.stopPropagation();
         playBossSfx('wipe', this.soundEnabled());
-        vibrateSafe(18);
+        vibrateSafe(18, this.soundEnabled());
         const pop = document.createElement('span');
         pop.className = 'boss-wipe-pop';
         pop.textContent = 'WISCH!';
@@ -642,8 +645,14 @@ export function runBlackHoleIntro({
   onStartBoss = null,
   onClose = null
 } = {}) {
+  if (activeBossIntroCleanup) {
+    activeBossIntroCleanup();
+    activeBossIntroCleanup = null;
+  }
   document.getElementById('boss-intro-overlay')?.remove();
 
+  const reducedMotion = typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
   const bossVoicePlayer = createStoryVoicePlayer({ resolveUrl: resolveAsset });
   const bossVoiceLines = Array.isArray(storyIntro?.lines) ? storyIntro.lines : [];
   let bossVoiceIdx = 0;
@@ -652,6 +661,9 @@ export function runBlackHoleIntro({
   const overlay = document.createElement('div');
   overlay.id = 'boss-intro-overlay';
   overlay.className = 'boss-intro-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Bosskampf-Intro: MECHA-TAUBE 4700');
   overlay.innerHTML = `
     <canvas class="boss-intro-canvas" id="boss-intro-canvas"></canvas>
     <button type="button" class="btn-ghost btn-xs boss-intro-skip-top hidden" id="btn-boss-cutscene-skip">Überspringen ⏭</button>
@@ -746,18 +758,31 @@ export function runBlackHoleIntro({
   window.addEventListener('resize', onResize);
 
   const cleanup = () => {
+    if (disposed) return;
     disposed = true;
+    if (activeBossIntroCleanup === cleanup) activeBossIntroCleanup = null;
     bossVoicePlayer.stop();
     if (bossVoiceTimer) {
       clearTimeout(bossVoiceTimer);
       bossVoiceTimer = 0;
     }
-    if (rafId) cancelAnimationFrame(rafId);
-    if (alarmTimer) clearInterval(alarmTimer);
-    if (crackTimer) clearInterval(crackTimer);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (alarmTimer) {
+      clearInterval(alarmTimer);
+      alarmTimer = 0;
+    }
+    if (crackTimer) {
+      clearInterval(crackTimer);
+      crackTimer = 0;
+    }
     window.removeEventListener('resize', onResize);
+    document.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
+  activeBossIntroCleanup = cleanup;
 
   const playBossRevealDialogue = (idx = 0) => {
     if (disposed || !bossVoiceLines.length) return;
@@ -851,23 +876,29 @@ export function runBlackHoleIntro({
     drawAct1Bg(now);
     rafId = requestAnimationFrame(act1Loop);
   };
-  rafId = requestAnimationFrame(act1Loop);
+  if (reducedMotion) {
+    drawAct1Bg(performance.now());
+  } else {
+    rafId = requestAnimationFrame(act1Loop);
+  }
 
   // Rhythmic alarm pulse & spreading cracks during Act 1
-  vibrateSafe([40, 80, 40]);
+  vibrateSafe([40, 80, 40], soundEnabled);
   playBossSfx('alarm', soundEnabled);
-  alarmTimer = window.setInterval(() => {
-    if (!disposed && act === 'wait') {
-      vibrateSafe([30, 70, 30]);
-    }
-  }, 2400);
-  crackTimer = window.setInterval(() => {
-    if (!disposed && act === 'wait' && revealedCracks < crackPaths.length) {
-      revealedCracks += 1;
-      playBossSfx('crack', soundEnabled);
-      vibrateSafe(18);
-    }
-  }, 900);
+  if (!reducedMotion) {
+    alarmTimer = window.setInterval(() => {
+      if (!disposed && act === 'wait') {
+        vibrateSafe([30, 70, 30], soundEnabled);
+      }
+    }, 2400);
+    crackTimer = window.setInterval(() => {
+      if (!disposed && act === 'wait' && revealedCracks < crackPaths.length) {
+        revealedCracks += 1;
+        playBossSfx('crack', soundEnabled);
+        vibrateSafe(18, soundEnabled);
+      }
+    }, 900);
+  }
 
   const captureSnapshot = () => {
     try {
@@ -917,6 +948,14 @@ export function runBlackHoleIntro({
 
   const startRevealFxLoop = () => {
     if (!fxCanvas || !fxCtx || !artWrap) return;
+    if (reducedMotion) {
+      if (stampEl) {
+        stampSlammed = true;
+        stampBurned = true;
+        stampEl.classList.add('is-burned');
+      }
+      return;
+    }
     const lx = Array.isArray(revealEyes?.left) ? revealEyes.left[0] : 0.45;
     const ly = Array.isArray(revealEyes?.left) ? revealEyes.left[1] : 0.36;
     const rx = Array.isArray(revealEyes?.right) ? revealEyes.right[0] : 0.55;
@@ -954,7 +993,7 @@ export function runBlackHoleIntro({
         if (!laserTriggered) {
           laserTriggered = true;
           playBossSfx('laser-charge', soundEnabled);
-          vibrateSafe([60, 30, 140]);
+          vibrateSafe([60, 30, 140], soundEnabled);
         }
         const charge = Math.min(1, (t - 0.55) / 0.95);
         const pulse = 0.85 + 0.25 * Math.sin(now * 0.032);
@@ -1021,7 +1060,7 @@ export function runBlackHoleIntro({
         if (t >= 1.0 && !stampSlammed) {
           stampSlammed = true;
           stampEl.classList.add('is-slammed');
-          vibrateSafe(35);
+          vibrateSafe(35, soundEnabled);
         }
         if (t >= 1.72 && !stampBurned) {
           stampBurned = true;
@@ -1042,6 +1081,12 @@ export function runBlackHoleIntro({
         }
         fxCtx.fillStyle = em.life > 0.5 ? `rgba(254, 240, 138, ${em.life})` : `rgba(249, 115, 22, ${em.life})`;
         fxCtx.fillRect(em.x, em.y, em.size, em.size);
+      }
+
+      if ((t >= 2.45 && embers.length === 0) || t >= 3.0) {
+        fxCtx.clearRect(0, 0, fw, fh);
+        rafId = 0;
+        return;
       }
 
       rafId = requestAnimationFrame(fxFrame);
@@ -1091,6 +1136,10 @@ export function runBlackHoleIntro({
 
   const startAct2Vortex = () => {
     if (act !== 'wait') return;
+    if (reducedMotion) {
+      enterAct3Reveal();
+      return;
+    }
     act = 'vortex';
     if (alarmTimer) {
       clearInterval(alarmTimer);
@@ -1109,7 +1158,7 @@ export function runBlackHoleIntro({
     topSkipBtn?.classList.remove('hidden');
     playBossSfx('pop-boom', soundEnabled);
     playBossSfx('vortex-riser', soundEnabled);
-    vibrateSafe([120, 40, 200]);
+    vibrateSafe([120, 40, 200], soundEnabled);
 
     const snapshot = captureSnapshot();
     const icons = ['🏛️', '🪓', '🏊', '🚂', '🧙', '🦖', '🌕', '🤖', '∞', '📄'];
@@ -1285,10 +1334,15 @@ export function runBlackHoleIntro({
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    if (reducedMotion) {
+      cleanup();
+      if (typeof onStartBoss === 'function') onStartBoss();
+      return;
+    }
     revealStage.classList.add('hidden');
     topSkipBtn?.classList.add('hidden');
     playBossSfx('arena-dive', soundEnabled);
-    vibrateSafe([50, 30, 90]);
+    vibrateSafe([50, 30, 90], soundEnabled);
 
     const tStart = performance.now();
     const DIVE_MS = 760;
@@ -1347,6 +1401,18 @@ export function runBlackHoleIntro({
     rafId = requestAnimationFrame(diveFrame);
   };
 
+  const onKeyDown = (e) => {
+    if (disposed || e.defaultPrevented || e.key !== 'Escape') return;
+    e.preventDefault();
+    if (act === 'vortex') {
+      enterAct3Reveal();
+    } else {
+      cleanup();
+      if (typeof onClose === 'function') onClose();
+    }
+  };
+  document.addEventListener('keydown', onKeyDown);
+
   lidBtn?.addEventListener('click', () => {
     unlockStoryAudio();
     startAct2Vortex();
@@ -1377,15 +1443,23 @@ export function showBossVictoryOverlay({
   onReplayIntro = null,
   onBackOverview = null
 } = {}) {
+  if (activeBossVictoryCleanup) {
+    activeBossVictoryCleanup();
+    activeBossVictoryCleanup = null;
+  }
   document.getElementById('boss-victory-modal')?.remove();
   playBossSfx('victory', soundEnabled);
-  vibrateSafe([80, 60, 120, 60, 220]);
+  vibrateSafe([80, 60, 120, 60, 220], soundEnabled);
+
+  const reducedMotion = typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
 
   const modal = document.createElement('div');
   modal.id = 'boss-victory-modal';
   modal.className = 'boss-victory-modal';
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Sieger-Urkunde: MECHA-TAUBE 4700');
   modal.innerHTML = `
     <canvas class="boss-victory-confetti" id="boss-victory-confetti"></canvas>
     <div class="boss-certificate-card">
@@ -1435,36 +1509,57 @@ export function showBossVictoryOverlay({
     size: (6 + Math.random() * 8) * dpr,
     rot: Math.random() * Math.PI
   }));
-  const start = performance.now();
   let raf = 0;
-  const tick = (now) => {
-    const dt = now - start;
-    if (dt > 2400 || !modal.isConnected) {
+  let closed = false;
+  if (!reducedMotion && ctx) {
+    const start = performance.now();
+    const tick = (now) => {
+      const dt = now - start;
+      if (closed || dt > 2400 || !modal.isConnected) {
+        ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+        raf = 0;
+        return;
+      }
       ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
-      return;
-    }
-    ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
-    for (const p of pieces) {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.35 * dpr;
-      p.rot += 0.09;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - dt / 2400);
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
-      ctx.restore();
-    }
+      for (const p of pieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35 * dpr;
+        p.rot += 0.09;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - dt / 2400);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
+  }
 
   const close = () => {
-    if (raf) cancelAnimationFrame(raf);
+    if (closed) return;
+    closed = true;
+    if (activeBossVictoryCleanup === close) activeBossVictoryCleanup = null;
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    document.removeEventListener('keydown', onKeyDown);
     modal.remove();
   };
+  activeBossVictoryCleanup = close;
+
+  const onKeyDown = (e) => {
+    if (closed || e.defaultPrevented || e.key !== 'Escape') return;
+    e.preventDefault();
+    close();
+    if (typeof onBackOverview === 'function') onBackOverview();
+  };
+  document.addEventListener('keydown', onKeyDown);
+
   modal.querySelector('#btn-cert-replay')?.addEventListener('click', () => {
     close();
     if (typeof onReplayFight === 'function') onReplayFight();

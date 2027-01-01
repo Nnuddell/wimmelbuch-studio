@@ -836,6 +836,28 @@
   font-size: clamp(2rem, 6vw, 3.4rem);
 }
 
+.secret-boss-record {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #7c4d0f;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.92), rgba(246, 224, 152, 0.88));
+  border: 1px solid rgba(196, 146, 52, 0.65);
+  box-shadow: 0 2px 8px rgba(132, 92, 24, 0.14);
+}
+
+.book-reader-stage.is-dark-paper .secret-boss-record {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(253, 230, 138, 0.45);
+}
+
 .book-folio {
   position: absolute;
   bottom: 8px;

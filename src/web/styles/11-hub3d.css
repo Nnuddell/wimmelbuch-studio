@@ -1046,6 +1046,11 @@ html.hub3d-direct-boot #hub3d-stage.hidden {
 /* ============================================================================
    Stacking-Context & Live-3D-Cloud-Sessel-Leser-Hierarchie
    ============================================================================ */
+body.in-hub3d-mode {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 body.in-hub3d-mode .library-room-stage,
 body.in-hub3d-mode #bookshelf-cabinet,
 body.in-hub3d-mode #whats-new-panel {
@@ -1102,14 +1107,96 @@ body.in-hub3d-mode .update-banner {
   left: 50%;
   transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px));
+  margin-top: 0;
   z-index: 260;
   border-radius: 14px;
 }
 
 body.in-hub3d-mode .toast-container {
   z-index: 270;
+  top: auto;
   bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 78px));
   pointer-events: none;
+}
+
+@media (min-width: 541px) and (max-width: 720px) {
+  .hub3d-dock {
+    gap: 3px;
+    padding: 5px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .hub3d-dock-btn {
+    padding: 0 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+}
+
+@media (max-height: 500px) {
+  .hub3d-topbar {
+    top: max(8px, env(safe-area-inset-top, 0px));
+  }
+
+  .hub3d-pill-btn {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 0.74rem;
+  }
+
+  .hub3d-dock {
+    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+    padding: 4px;
+    gap: 3px;
+  }
+
+  .hub3d-dock-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.74rem;
+  }
+
+  .hub3d-options-panel {
+    top: max(50px, calc(env(safe-area-inset-top, 0px) + 46px));
+    bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 52px));
+    width: min(350px, calc(100vw - 24px));
+  }
+
+  .hub3d-opt-head {
+    padding: 9px 14px 8px;
+  }
+
+  .hub3d-opt-scroll {
+    padding: 9px 12px 12px;
+    gap: 10px;
+  }
+
+  .hub3d-opt-tile {
+    min-height: 60px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+
+  .hub3d-book-card,
+  .hub3d-collectible-card {
+    bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 52px));
+    padding: 10px 13px;
+  }
+
+  .hub3d-inspect-hint {
+    top: max(50px, calc(env(safe-area-inset-top, 0px) + 44px));
+    font-size: 0.7rem;
+    padding: 4px 11px;
+  }
+
+  body.in-hub3d-mode .toast-container {
+    top: max(10px, calc(env(safe-area-inset-top, 0px) + 8px));
+    bottom: auto;
+  }
+
+  body.is-dev-channel.in-hub3d-mode .toast-container {
+    top: calc(env(safe-area-inset-top, 0px) + 34px);
+  }
 }
 
 @media (max-width: 540px) {

@@ -23,6 +23,7 @@ import { getAppStorage } from './storage.js';
 
 export function createBossController({
   state,
+  overlays = null,
   assetUrl,
   mediaAssetUrl = assetUrl,
   getMainScenes,
@@ -78,6 +79,7 @@ export function createBossController({
 
   function teardownBossMode() {
     state.inBossMode = false;
+    document.body.classList.remove('in-boss-mode');
     stopBossTimer();
     state.bossSplatLayer?.stop();
     document.getElementById('boss-hud')?.classList.add('hidden');
@@ -141,8 +143,34 @@ export function createBossController({
       .filter(Boolean);
     const bossRevealImgUrl = state.bossScene.revealImage ? assetUrl(state.bossScene.revealImage) : '';
     const bossArenaThumbUrl = state.bossScene.thumb ? assetUrl(state.bossScene.thumb) : '';
-    if (replaceNav) state.nav?.replaceCurrent('overlay', { id: 'boss-intro' });
-    else state.nav?.push('overlay', { id: 'boss-intro' });
+    const closeIntroOverlay = ({ fromHistory = false } = {}) => {
+      state.bossIntroHandle = null;
+      if (overlays?.isOpen?.('boss-intro')) {
+        overlays.closeOverlay('boss-intro', { fromHistory, invokeOnClose: false });
+      } else if (!fromHistory) {
+        state.nav?.popFromUi?.();
+      }
+      wakeSearchHud();
+    };
+    const introOverlayOpts = {
+      allowEscape: true,
+      onClose: () => {
+        if (state.bossIntroHandle) {
+          const h = state.bossIntroHandle;
+          state.bossIntroHandle = null;
+          h.close();
+        }
+        wakeSearchHud();
+      }
+    };
+    if (replaceNav && overlays?.isOpen?.('boss-victory')) {
+      overlays.transitionOverlay('boss-victory', 'boss-intro', introOverlayOpts);
+    } else if (replaceNav) {
+      overlays?.closeOverlay?.('boss-intro', { fromHistory: true, invokeOnClose: false });
+      overlays?.openOverlay?.('boss-intro', { ...introOverlayOpts, replaceNav: true });
+    } else {
+      overlays?.openOverlay?.('boss-intro', introOverlayOpts);
+    }
     state.bossIntroHandle = mod.runBlackHoleIntro({
       sourceCanvas: state.viewer?.getCanvasElement?.() || null,
       thermosImgUrl,
@@ -155,13 +183,14 @@ export function createBossController({
       soundEnabled: state.soundEnabled,
       onStartBoss: () => {
         state.bossIntroHandle = null;
+        if (overlays?.isOpen?.('boss-intro')) {
+          overlays.closeOverlay('boss-intro', { fromHistory: true, invokeOnClose: false });
+        }
         enterSearchFullscreen();
         startBossBattle({ replaceNav: true });
       },
       onClose: () => {
-        state.bossIntroHandle = null;
-        state.nav?.popFromUi();
-        wakeSearchHud();
+        closeIntroOverlay({ fromHistory: false });
       }
     });
   }
@@ -256,6 +285,7 @@ export function createBossController({
     else setSidebarCollapsed(false, { fromHistory: true });
 
     state.inBossMode = true;
+    document.body.classList.add('in-boss-mode');
     state.showSolutions = false;
     state.hintStages = {};
     state.storyExpanded = false;
@@ -359,7 +389,7 @@ export function createBossController({
       window.setTimeout(() => shell.classList.remove('boss-shake'), 190);
     }
     showBossBurstWord(res.burstText);
-    mod.vibrateSafe(45);
+    mod.vibrateSafe(45, state.soundEnabled);
     mod.playBossSfx('hit', state.soundEnabled);
     updateBossHud(true);
 
@@ -377,7 +407,23 @@ export function createBossController({
       state.viewer.updateState({ foundIds: new Set(res.state.destroyedIds), hintTargetId: null });
       renderSecretBossSlot();
       const { total } = computeMainProgress(state.config?.scenes, state.foundByScene);
-      state.nav?.push('overlay', { id: 'boss-victory' });
+      const victoryOverlayOpts = {
+        allowEscape: true,
+        onClose: ({ transitioningTo = null } = {}) => {
+          if (state.bossVictoryHandle) {
+            const h = state.bossVictoryHandle;
+            state.bossVictoryHandle = null;
+            h.close();
+          }
+          if (transitioningTo) return;
+          state.nav?.popToOverviewFromUi?.();
+          switchView('overview', { fromHistory: true, keepBookOpen: false });
+          if (unlockAfterCertId) {
+            window.setTimeout(() => openBookUnlockModal(unlockAfterCertId), 220);
+          }
+        }
+      };
+      overlays?.openOverlay?.('boss-victory', victoryOverlayOpts);
       state.bossVictoryHandle = mod.showBossVictoryOverlay({
         elapsedMs: res.state.elapsedMs,
         bestMs: rec.bestMs,
@@ -386,6 +432,7 @@ export function createBossController({
         soundEnabled: state.soundEnabled,
         onReplayFight: () => {
           state.bossVictoryHandle = null;
+          overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
           enterSearchFullscreen();
           startBossBattle({ replaceNav: true });
         },
@@ -395,6 +442,7 @@ export function createBossController({
         },
         onBackOverview: () => {
           state.bossVictoryHandle = null;
+          overlays?.closeOverlay?.('boss-victory', { fromHistory: true, invokeOnClose: false });
           state.nav?.popToOverviewFromUi?.();
           switchView('overview', { fromHistory: true, keepBookOpen: false });
           if (unlockAfterCertId) {
@@ -411,7 +459,7 @@ export function createBossController({
       const info = phases.find((p) => p.phase === res.newPhase);
       flashBossPhaseBanner(info?.name || `PHASE ${res.newPhase}!`);
       mod.playBossSfx('phase', state.soundEnabled);
-      mod.vibrateSafe([80, 40, 120]);
+      mod.vibrateSafe([80, 40, 120], state.soundEnabled);
       state.bossSplatLayer?.spawnWave(3);
       renderBossChecklist(res.newPhase);
       state.viewer.updateState({

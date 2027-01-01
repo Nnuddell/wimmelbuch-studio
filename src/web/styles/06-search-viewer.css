@@ -156,8 +156,16 @@
   opacity: 0.45;
 }
 
-.boss-hp-track.is-flash .boss-hp-seg:not(.is-lost) {
+.boss-hp-seg.is-flash {
   background: #ffffff;
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  animation: bossHpFlash 0.35s ease-out forwards;
+}
+
+@keyframes bossHpFlash {
+  0% { background: #ffffff; opacity: 1; transform: scaleY(1.25); }
+  100% { background: rgba(255, 255, 255, 0.14); opacity: 0.45; transform: scaleY(1); }
 }
 
 .boss-hud-sub {
@@ -1199,6 +1207,10 @@ html[data-book-season="2"] .target-item:not(.found) {
   transition: opacity 0.35s ease;
 }
 
+body.in-boss-mode .floating-hint-chip {
+  top: 86px;
+}
+
 .hint-chip-body {
   flex: 1;
   min-width: 0;
@@ -1294,6 +1306,12 @@ html[data-book-season="2"] .target-item:not(.found) {
   inset: 0;
   background: rgba(15, 23, 42, 0.54);
   z-index: 30;
+}
+
+@media (min-width: 921px) and (min-height: 541px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
 }
 
 .sidebar-toggle-btn {

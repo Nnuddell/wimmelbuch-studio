@@ -193,10 +193,13 @@ function makeInvestigationStatusCard(status, width = 0.40, height = 0.36, maxAni
   const g = new THREE.Group();
   g.name = 'Pinboard_StatusCard';
   const paperEdge = new THREE.MeshStandardMaterial({ color: 0xe6dac0, roughness: 0.92 });
-  g.add(new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, 0.005),
-    [paperEdge, paperEdge, paperEdge, paperEdge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }), paperEdge]
-  ));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.005), paperEdge));
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 })
+  );
+  face.position.z = 0.0026;
+  g.add(face);
   const topTack = new THREE.Mesh(
     new THREE.SphereGeometry(0.0085, 12, 10),
     new THREE.MeshStandardMaterial({ color: 0xd5ab59, metalness: 0.72, roughness: 0.28 })
@@ -339,10 +342,13 @@ function makeBossDossierCard(cert, width = 0.30, height = 0.25, maxAnisotropy = 
   const g = new THREE.Group();
   g.name = 'Pinboard_BossDossier';
   const kraftEdge = new THREE.MeshStandardMaterial({ color: cert.unlocked ? 0xd9c28a : 0xb39463, roughness: 0.9 });
-  g.add(new THREE.Mesh(
-    new THREE.BoxGeometry(width, height, 0.005),
-    [kraftEdge, kraftEdge, kraftEdge, kraftEdge, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.76 }), kraftEdge]
-  ));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.005), kraftEdge));
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.76 })
+  );
+  face.position.z = 0.0026;
+  g.add(face);
   const tack = new THREE.Mesh(
     new THREE.SphereGeometry(0.0085, 12, 10),
     new THREE.MeshStandardMaterial({ color: cert.unlocked ? 0xd5ab59 : 0xb82d22, metalness: 0.4, roughness: 0.32 })
@@ -405,6 +411,11 @@ export function createCollectibles3D({
   const s1Templates = new Map();
   const s2Templates = new Map();
   const sharedResources = new Set();
+  const canonicalMaterials = new Map();
+  const plaqueGeoStd = new THREE.PlaneGeometry(0.094, 0.017);
+  const plaqueGeoBoss = new THREE.PlaneGeometry(0.132, 0.020);
+  sharedResources.add(plaqueGeoStd);
+  sharedResources.add(plaqueGeoBoss);
 
   let s1Loaded = false;
   let s1Promise = null;
@@ -419,14 +430,68 @@ export function createCollectibles3D({
   let lightIntensity = 0.42;
 
   const pickables = []; // { mesh, item, group, baseY }
+  const trophyPickMeshes = [];
+  const pinboardPickMeshes = [];
   const trophyGroups = new Map(); // item.id -> { group, item }
+
+  function disposeDetachedGltf(gltfScene) {
+    if (!gltfScene) return;
+    const geos = new Set();
+    const mats = new Set();
+    const texs = new Set();
+    gltfScene.traverse((obj) => {
+      if (obj.geometry && !sharedResources.has(obj.geometry) && !geos.has(obj.geometry)) {
+        geos.add(obj.geometry);
+        obj.geometry.dispose?.();
+      }
+      const list = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of list) {
+        if (!m || sharedResources.has(m) || mats.has(m)) continue;
+        mats.add(m);
+        for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap']) {
+          if (m[k] && !sharedResources.has(m[k]) && !texs.has(m[k])) {
+            texs.add(m[k]);
+            m[k].dispose?.();
+          }
+        }
+        m.dispose?.();
+      }
+    });
+  }
+
+  function getUntexturedMatKey(m) {
+    if (!m || !m.isMeshStandardMaterial) return '';
+    if (m.map || m.emissiveMap || m.normalMap || m.roughnessMap || m.metalnessMap || m.alphaMap) return '';
+    const colorHex = m.color?.getHexString?.() || '';
+    const emHex = m.emissive?.getHexString?.() || '';
+    return [
+      colorHex,
+      emHex,
+      Number(m.emissiveIntensity ?? 1).toFixed(3),
+      Number(m.roughness ?? 1).toFixed(3),
+      Number(m.metalness ?? 0).toFixed(3),
+      Boolean(m.transparent),
+      Number(m.opacity ?? 1).toFixed(3),
+      m.side ?? 0
+    ].join('|');
+  }
 
   function registerPackTemplates(gltf, targetMap) {
     gltf.scene.traverse((obj) => {
       if (obj.isMesh) {
         if (obj.geometry) sharedResources.add(obj.geometry);
-        const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
-        for (const m of mats) {
+        const origMats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+        const dedupedMats = origMats.map((m) => {
+          if (!m) return m;
+          const sig = getUntexturedMatKey(m);
+          if (sig) {
+            const existing = canonicalMaterials.get(sig);
+            if (existing && existing !== m) {
+              if (!sharedResources.has(m)) m.dispose?.();
+              return existing;
+            }
+            canonicalMaterials.set(sig, m);
+          }
           sharedResources.add(m);
           if (typeof m.metalness === 'number') {
             m.envMapIntensity = m.metalness > 0.5 ? 1.35 : 0.95;
@@ -437,7 +502,9 @@ export function createCollectibles3D({
               sharedResources.add(m[k]);
             }
           }
-        }
+          return m;
+        });
+        obj.material = Array.isArray(obj.material) ? dedupedMats : dedupedMats[0];
       }
       if (obj.name && obj.parent === gltf.scene) {
         targetMap.set(obj.name, obj);
@@ -449,13 +516,17 @@ export function createCollectibles3D({
     if (s1Promise || disposed) return s1Promise;
     s1Promise = loadGlbAsync(gltfLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.trophiesS1))
       .then((gltf) => {
-        if (disposed) return;
+        if (disposed) {
+          disposeDetachedGltf(gltf?.scene);
+          return;
+        }
         registerPackTemplates(gltf, s1Templates);
         s1Loaded = true;
         if (lastModel) rebuild(lastModel);
       })
       .catch(() => {
         s1Loaded = false;
+        s1Promise = null;
       });
     return s1Promise;
   }
@@ -464,13 +535,17 @@ export function createCollectibles3D({
     if (s2Promise || disposed) return s2Promise;
     s2Promise = loadGlbAsync(gltfLoader, resolveHub3dAssetUrl(HUB3D_ASSETS.trophiesS2))
       .then((gltf) => {
-        if (disposed) return;
+        if (disposed) {
+          disposeDetachedGltf(gltf?.scene);
+          return;
+        }
         registerPackTemplates(gltf, s2Templates);
         s2Loaded = true;
         if (lastModel) rebuild(lastModel);
       })
       .catch(() => {
         s2Loaded = false;
+        s2Promise = null;
       });
     return s2Promise;
   }
@@ -550,13 +625,12 @@ export function createCollectibles3D({
     const plaqueLabel = item.unlocked
       ? (item.isBoss ? 'MECHA-TAUBE 4700' : item.title)
       : (item.isBoss ? '🔒 ???' : (item.kind === 'book-trophy' ? (item.subtitle?.split('·')[0]?.trim() || item.title) : '?'));
-    const plaqueW = isBossSlot ? 0.132 : 0.094;
-    const plaqueH = isBossSlot ? 0.020 : 0.017;
     const pTex = makeEngravedPlaqueTex(plaqueLabel, item.unlocked, maxAnisotropy);
     const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(plaqueW, plaqueH),
+      isBossSlot ? plaqueGeoBoss : plaqueGeoStd,
       new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.40, metalness: 0.25 })
     );
+    plaque.userData.isDynamicSlotMesh = true;
     plaque.position.set(0, isBossSlot ? 0.014 : 0.0115, plaqueFrontZ);
     g.add(plaque);
 
@@ -568,10 +642,12 @@ export function createCollectibles3D({
     if (item.category === 'trophy') {
       trophyGroups.set(item.id, { group, item });
     }
+    const targetBucket = item.category === 'trophy' ? trophyPickMeshes : pinboardPickMeshes;
     group.traverse((child) => {
       if (child.isMesh) {
         child.userData.collectibleId = item.id;
         pickables.push({ mesh: child, item, group, baseY });
+        targetBucket.push(child);
       }
     });
   }
@@ -581,6 +657,8 @@ export function createCollectibles3D({
     lastModel = model;
     clearDynamicGroup(root);
     pickables.length = 0;
+    trophyPickMeshes.length = 0;
+    pinboardPickMeshes.length = 0;
     trophyGroups.clear();
     if (!model) return;
 
@@ -678,22 +756,39 @@ export function createCollectibles3D({
     }
   }
 
+  function getCandidatesForStation(activeStation) {
+    const src = activeStation === 'vitrine'
+      ? trophyPickMeshes
+      : activeStation === 'desk'
+        ? pinboardPickMeshes
+        : null;
+    if (!src || !src.length) return null;
+    return activeStation === 'vitrine'
+      ? src.filter((m) => {
+          let cur = m;
+          while (cur && cur !== root) {
+            if (!cur.visible) return false;
+            cur = cur.parent;
+          }
+          return true;
+        })
+      : src;
+  }
+
   function handlePointerMove(raycaster, activeStation) {
-    const allowed = activeStation === 'vitrine' ? 'trophy' : activeStation === 'desk' ? 'pinboard' : '';
-    if (!allowed) {
+    const candidates = getCandidatesForStation(activeStation);
+    if (!candidates || !candidates.length) {
       hoveredItemId = '';
       return false;
     }
-    const candidates = pickables.filter((p) => p.item.category === allowed && p.group.visible).map((p) => p.mesh);
     const hits = raycaster.intersectObjects(candidates, false);
     hoveredItemId = hits.length > 0 ? hits[0].object.userData.collectibleId || '' : '';
     return Boolean(hoveredItemId);
   }
 
   function handlePointerTap(raycaster, activeStation) {
-    const allowed = activeStation === 'vitrine' ? 'trophy' : activeStation === 'desk' ? 'pinboard' : '';
-    if (!allowed) return false;
-    const candidates = pickables.filter((p) => p.item.category === allowed && p.group.visible).map((p) => p.mesh);
+    const candidates = getCandidatesForStation(activeStation);
+    if (!candidates || !candidates.length) return false;
     const hits = raycaster.intersectObjects(candidates, false);
     if (!hits.length) {
       selectedItemId = '';
@@ -769,10 +864,13 @@ export function createCollectibles3D({
       res.dispose?.();
     }
     sharedResources.clear();
+    canonicalMaterials.clear();
     s1Templates.clear();
     s2Templates.clear();
     trophyGroups.clear();
     pickables.length = 0;
+    trophyPickMeshes.length = 0;
+    pinboardPickMeshes.length = 0;
   }
 
   return {

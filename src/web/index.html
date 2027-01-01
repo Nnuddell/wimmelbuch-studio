@@ -625,6 +625,23 @@
     </div>
   </div>
 
+  <div class="modal-backdrop confirm-modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
+    <div class="modal-card confirm-modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow" id="confirm-modal-eyebrow">⚠️ Bestätigung</span>
+          <h2 id="confirm-modal-title">Wirklich ausführen?</h2>
+        </div>
+        <button class="btn-ghost btn-xs modal-close-btn" id="btn-confirm-close" type="button" aria-label="Abbrechen">✕</button>
+      </div>
+      <p class="modal-intro confirm-modal-message" id="confirm-modal-message"></p>
+      <div class="confirm-modal-actions">
+        <button type="button" class="btn-ghost btn-sm" id="btn-confirm-cancel">Abbrechen</button>
+        <button type="button" class="btn-primary btn-sm confirm-modal-ok" id="btn-confirm-ok">Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>

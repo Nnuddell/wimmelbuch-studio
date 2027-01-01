@@ -62,7 +62,7 @@ export function playPigeonCooSfx(enabled = true) {
   if (!enabled) return [];
   try {
     const ctx = unlockStoryAudio();
-    if (!ctx) return [];
+    if (!ctx || ctx.state !== 'running') return [];
     const now = ctx.currentTime;
     // Two-syllable playful pigeon "Gurr-guuu!"
     return [
@@ -451,6 +451,8 @@ export function createStoryVoicePlayer({ resolveUrl = (u) => u } = {}) {
   return { playLine, preload, stop };
 }
 
+let activeWorldIntroCleanup = null;
+
 export function showWorldIntroBriefing({
   scene,
   bookId = '',
@@ -460,6 +462,10 @@ export function showWorldIntroBriefing({
   onFinish = null,
   onClose = null
 } = {}) {
+  if (activeWorldIntroCleanup) {
+    activeWorldIntroCleanup();
+    activeWorldIntroCleanup = null;
+  }
   document.getElementById('world-intro-overlay')?.remove();
 
   const lines = Array.isArray(scene?.storyIntro?.lines) ? scene.storyIntro.lines : [];
@@ -656,6 +662,7 @@ export function showWorldIntroBriefing({
   const cleanup = () => {
     if (closed) return;
     closed = true;
+    if (activeWorldIntroCleanup === cleanup) activeWorldIntroCleanup = null;
     clearTimers();
     player.stop();
     setSpeaking(false);
@@ -663,6 +670,7 @@ export function showWorldIntroBriefing({
     overlay.classList.add('is-closing');
     window.setTimeout(() => overlay.remove(), 170);
   };
+  activeWorldIntroCleanup = cleanup;
 
   const complete = () => {
     if (closed) return;
@@ -677,7 +685,7 @@ export function showWorldIntroBriefing({
   };
 
   const onKeyDown = (e) => {
-    if (closed) return;
+    if (closed || e.defaultPrevented) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       dismiss();

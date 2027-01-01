@@ -92,6 +92,8 @@ function playIntroSfx(kind, enabled = true) {
   }
 }
 
+let activeIntroComicCleanup = null;
+
 export function showIntroComic({
   panelUrls = [],
   voiceUrls = [],
@@ -102,6 +104,10 @@ export function showIntroComic({
   onFinish = null,
   onClose = null
 } = {}) {
+  if (activeIntroComicCleanup) {
+    activeIntroComicCleanup();
+    activeIntroComicCleanup = null;
+  }
   document.getElementById('intro-comic-overlay')?.remove();
 
   const overlay = document.createElement('div');
@@ -287,12 +293,14 @@ export function showIntroComic({
   const cleanup = () => {
     if (closed) return;
     closed = true;
+    if (activeIntroComicCleanup === cleanup) activeIntroComicCleanup = null;
     disarmSkip();
     voicePlayer.stop();
     document.removeEventListener('keydown', onKeyDown);
     overlay.classList.add('is-closing');
     window.setTimeout(() => overlay.remove(), 180);
   };
+  activeIntroComicCleanup = cleanup;
 
   const finish = () => {
     if (closed) return;

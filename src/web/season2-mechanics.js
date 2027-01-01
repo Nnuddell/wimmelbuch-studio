@@ -55,8 +55,14 @@ export function listCollectedLootTrophies(inventoryMap) {
     .sort((a, b) => String(b.collectedAt || '').localeCompare(String(a.collectedAt || '')));
 }
 
+let activeLootboxRevealCleanup = null;
+
 export function showLootboxRevealOverlay(trophy, { onClose = null, thumbUrl = '' } = {}) {
   if (!trophy || typeof document === 'undefined') return { close: () => {} };
+  if (activeLootboxRevealCleanup) {
+    activeLootboxRevealCleanup();
+    activeLootboxRevealCleanup = null;
+  }
   document.getElementById('lootbox-reveal-overlay')?.remove();
 
   const overlay = document.createElement('div');
@@ -92,16 +98,20 @@ export function showLootboxRevealOverlay(trophy, { onClose = null, thumbUrl = ''
   }
 
   let closed = false;
-  const close = () => {
+  const close = ({ silent = false } = {}) => {
     if (closed) return;
     closed = true;
+    if (activeLootboxRevealCleanup === cleanup) activeLootboxRevealCleanup = null;
     document.removeEventListener('keydown', onKey);
     overlay.classList.add('is-closing');
     window.setTimeout(() => overlay.remove(), 160);
-    if (typeof onClose === 'function') onClose();
+    if (!silent && typeof onClose === 'function') onClose();
   };
+  const cleanup = () => close({ silent: true });
+  activeLootboxRevealCleanup = cleanup;
 
   const onKey = (e) => {
+    if (closed || e.defaultPrevented) return;
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       close();

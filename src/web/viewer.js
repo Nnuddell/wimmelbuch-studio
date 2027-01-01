@@ -1628,9 +1628,11 @@ export class SceneViewer {
 
     window.addEventListener('resize', () => this.handleResize());
     window.visualViewport?.addEventListener('resize', () => this.handleResize());
-    document.addEventListener('fullscreenchange', () => {
+    const onFullscreenChange = () => {
       this.handleResize();
       requestAnimationFrame(() => this.handleResize());
-    });
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   }
 }

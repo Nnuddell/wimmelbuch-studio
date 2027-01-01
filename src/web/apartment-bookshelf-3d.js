@@ -552,6 +552,8 @@ export function createBookshelf3D({
           (snapshot?.whatsNewItems || []).some((w) => w.bookId === b.id) ||
           (b.id === snapshot?.activeBookId && Object.keys(snapshot?.badgesByScene || {}).length > 0)
         );
+        const baseEmissiveHex = isFresh ? 0x2d6a4f : isDone ? 0x6b4b12 : 0x000000;
+        const baseEmissiveIntensity = isFresh ? 0.35 : isDone ? 0.22 : 0.0;
 
         const canvas = document.createElement('canvas');
         canvas.width = 256;
@@ -576,8 +578,8 @@ export function createBookshelf3D({
           map: spineTex,
           roughness: isLocked ? 0.82 : isDone ? 0.36 : 0.54,
           metalness: isDone ? 0.14 : 0.04,
-          emissive: new THREE.Color(isFresh ? 0x2d6a4f : isDone ? 0x6b4b12 : 0x000000),
-          emissiveIntensity: isFresh ? 0.35 : isDone ? 0.22 : 0.0
+          emissive: new THREE.Color(baseEmissiveHex),
+          emissiveIntensity: baseEmissiveIntensity
         });
         const coverMat = coverEdgeMatBase(b.primaryColor);
 
@@ -611,6 +613,8 @@ export function createBookshelf3D({
           group,
           body,
           spineMat,
+          baseEmissiveHex,
+          baseEmissiveIntensity,
           lockGroup,
           isLocked,
           unlockInfo,
@@ -722,12 +726,15 @@ export function createBookshelf3D({
           const sc = Math.max(0.01, 1 - Math.max(0, p - 0.5) * 2.0);
           e.lockGroup.scale.setScalar(sc);
           if (e.unlockAnimTimer === 0) {
+            clearGroup(e.lockGroup);
             e.group.remove(e.lockGroup);
             e.lockGroup = null;
           }
         }
-        e.spineMat.emissive.setHex(0xf1c761);
-        e.spineMat.emissiveIntensity = Math.sin(p * Math.PI) * 0.65;
+        e.spineMat.emissive.setHex(e.unlockAnimTimer === 0 ? e.baseEmissiveHex : 0xf1c761);
+        e.spineMat.emissiveIntensity = e.unlockAnimTimer === 0
+          ? e.baseEmissiveIntensity
+          : Math.max(e.baseEmissiveIntensity, Math.sin(p * Math.PI) * 0.65);
       }
     }
   }

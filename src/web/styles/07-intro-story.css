@@ -199,7 +199,9 @@
 
 @media (max-width: 440px) {
   .intro-comic-nav {
-    gap: 6px;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .intro-nav-btn {
@@ -208,10 +210,14 @@
   }
 
   .intro-dots {
-    gap: 5px;
+    gap: 2px;
   }
 
   .intro-dot {
+    margin: 0 -6px;
+  }
+
+  .intro-dot::before {
     width: 9px;
     height: 9px;
   }
@@ -234,17 +240,29 @@
 }
 
 .intro-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.intro-dot::before {
+  content: '';
   width: 11px;
   height: 11px;
-  padding: 0;
   border-radius: 50%;
   border: 2px solid #1e293b;
   background: #e2e8f0;
-  cursor: pointer;
   transition: transform 0.15s, background 0.15s;
 }
 
-.intro-dot.is-active {
+.intro-dot.is-active::before {
   background: #9f1239;
   transform: scale(1.25);
 }
@@ -782,20 +800,33 @@
 }
 
 .world-intro-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  border: 1.5px solid #475569;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
 }
 
-.world-intro-dot.is-done {
+.world-intro-dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid #475569;
+  background: transparent;
+  transition: width 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.world-intro-dot.is-done::before {
   background: #64748b;
 }
 
-.world-intro-dot.is-active {
+.world-intro-dot.is-active::before {
   width: 24px;
   background: #9f1239;
   border-color: #9f1239;
@@ -964,8 +995,6 @@
   }
 
   .scene-update-badge {
-    bottom: 6px;
-    left: 6px;
     font-size: 9px;
     padding: 2px 6px;
   }

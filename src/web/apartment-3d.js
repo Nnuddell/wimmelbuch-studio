@@ -193,6 +193,11 @@ export function createApartmentHub3D({
 
   let disposed = false;
   let paused = false;
+  let hiddenPaused = false;
+  let hiddenAt = 0;
+  let contextLost = false;
+  let contextLostTimer = 0;
+  let contextResumeCheckTimer = 0;
   let rafId = 0;
   let mode = 'loading'; // 'loading' | 'door' | 'intro' | 'outro' | 'hub' | 'travel' | 'station'
   let activeStation = 'hub';
@@ -200,6 +205,13 @@ export function createApartmentHub3D({
   let outroStartAt = 0;
   let skipHintTimer = 0;
   let loadingFadeTimer = 0;
+  let stageW = 1280;
+  let stageH = 720;
+  let activePointerId = null;
+  let lastBookshelfSig = '';
+  let lastCollectiblesSig = '';
+  let mirrorDynamicDirty = true;
+  const uiCleanups = [];
   const skipGuard = createTwoTapSkipGuard({ windowMs: 2600 });
 
   // Orbit look state for 360 hub & all stations (YXZ yaw/pitch)
@@ -256,6 +268,7 @@ export function createApartmentHub3D({
   pmrem.compileEquirectangularShader();
 
   const anchors = new Map();
+  let roomRoot = null;
   let doorPivot = null;
   let handlePivot = null;
   let handleLever = null;
@@ -287,22 +300,41 @@ export function createApartmentHub3D({
   const pointerNdc = new THREE.Vector2();
   const hotspotButtons = new Map();
   const projVec = new THREE.Vector3();
+  const tmpHotspotPos = new THREE.Vector3();
+  const HOTSPOT_FALLBACK = new THREE.Vector3(0, 1.5, -4.5);
   const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   // Dynamic Etappe-2 subsystems
   let bookshelf3d = null;
   let collectibles3d = null;
   let trophyInspector = null;
-  const closeTrophyInspector = ({ immediate = false } = {}) => {
+  const closeTrophyInspector = ({ immediate = false, fromHistory = false, fromOverlay = false } = {}) => {
     trophyInspector?.close({ immediate });
     collectiblesArchive.hideDetail();
     collectibles3d?.clearSelection();
+    if (!fromOverlay && overlays?.isOpen?.('hub3d-trophy-inspector')) {
+      overlays.closeOverlay('hub3d-trophy-inspector', { fromHistory, invokeOnClose: false });
+    }
+  };
+  const openTrophyInspectorOverlay = ({ fromArchive = false } = {}) => {
+    const opts = {
+      allowEscape: true,
+      onClose: () => closeTrophyInspector({ fromOverlay: true })
+    };
+    if (fromArchive && overlays?.isOpen?.('hub3d-collectibles')) {
+      overlays.transitionOverlay('hub3d-collectibles', 'hub3d-trophy-inspector', opts);
+    } else {
+      overlays?.openOverlay?.('hub3d-trophy-inspector', opts);
+    }
   };
   const inspectTrophyById = (trophyId) => {
     if (!collectibles3d || !trophyInspector) return false;
     const entry = collectibles3d.getTrophyEntry(trophyId);
     if (!entry?.item?.unlocked || !entry?.group) return false;
-    collectiblesArchive.closeModal({ fromHistory: false });
+    const fromArchive = Boolean(overlays?.isOpen?.('hub3d-collectibles'));
+    if (!fromArchive) {
+      collectiblesArchive.closeModal({ fromHistory: false });
+    }
     const started = trophyInspector.open(entry.group, entry.item, {
       onClose: () => {
         collectibles3d?.clearSelection();
@@ -310,6 +342,7 @@ export function createApartmentHub3D({
     });
     if (started) {
       collectiblesArchive.showDetail(entry.item, { inspecting: true });
+      openTrophyInspectorOverlay({ fromArchive });
     }
     return started;
   };
@@ -447,6 +480,8 @@ export function createApartmentHub3D({
   function resize() {
     if (disposed) return;
     const { w, h } = getStageSize();
+    stageW = w;
+    stageH = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     if (mode === 'door') {
@@ -455,10 +490,40 @@ export function createApartmentHub3D({
       camera.position.copy(pose.pos);
       camera.quaternion.copy(pose.quat);
       camera.fov = doorPose.fov;
+    } else if (mode === 'intro') {
+      const doorPose = resolveDoorPose();
+      introStartFov = doorPose.fov;
+      introEndFov = getCameraFov(w, h);
+    } else if (mode === 'outro') {
+      const doorPose = resolveDoorPose();
+      outroStartFov = getCameraFov(w, h);
+      outroEndFov = doorPose.fov;
+      outroDoorPos.copy(doorPose.pos);
+      outroDoorTgt.copy(doorPose.tgt);
+      outroEndQuat.copy(makePose(outroDoorPos, outroDoorTgt).quat);
+    } else if (mode === 'station' && STATION_MAP.has(activeStation)) {
+      camera.fov = getCameraFov(w, h);
+      const st = STATION_MAP.get(activeStation);
+      const relYaw = targetYaw - stationRestYaw;
+      const relPitch = targetPitch - stationRestPitch;
+      const rawPos = getWorldPos(st.anchor, camera.position);
+      const rawTgt = getWorldPos(st.targetAnchor, new THREE.Vector3(0, 1.2, -4.97));
+      const resolved = resolveStationPose(st.id, rawPos, rawTgt);
+      const pose = makePose(resolved.pos, resolved.tgt);
+      camera.position.copy(pose.pos);
+      tmpEuler.setFromQuaternion(pose.quat, 'YXZ');
+      stationRestYaw = tmpEuler.y;
+      stationRestPitch = clamp(tmpEuler.x, -0.58, 0.48);
+      targetYaw = stationRestYaw + relYaw;
+      targetPitch = clamp(stationRestPitch + relPitch, -0.58, 0.48);
+      curYaw = targetYaw;
+      curPitch = targetPitch;
+      camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
     } else {
       camera.fov = getCameraFov(w, h);
     }
     camera.updateProjectionMatrix();
+    planarMirror?.markDirty?.();
   }
 
   function getWorldPos(name, fallback) {
@@ -527,10 +592,50 @@ export function createApartmentHub3D({
     if (reducedMotion) turntableSpeed = 0.0;
   }
 
+  function buildBookshelfSig(snap) {
+    const books = Array.isArray(snap?.books) ? snap.books : [];
+    const unlockMap = snap?.unlockMap || {};
+    const progMap = snap?.progressByBook || {};
+    const badgesKey = Object.keys(snap?.badgesByScene || {}).sort().join(',');
+    const whatsNewKey = (snap?.whatsNewItems || []).map((w) => `${w.bookId || ''}:${w.sceneId || ''}`).sort().join(',');
+    const bookKeys = books.map((b) => {
+      const unlocked = unlockMap[b.id]?.unlocked === false ? 0 : 1;
+      const p = snap?.getBookProgress
+        ? snap.getBookProgress(b)
+        : (() => {
+            const bm = progMap[b.id] || {};
+            let f = 0;
+            for (const sc of b.scenes || []) {
+              if (Array.isArray(bm[sc.id])) f += bm[sc.id].length;
+            }
+            return { found: f, total: Number(b.totalTargets) || 0, isComplete: false };
+          })();
+      return `${b.id}:${unlocked}:${p.found}/${p.total}:${p.isComplete ? 1 : 0}`;
+    }).join('|');
+    return `${snap?.activeBookId || ''}|${snap?.starterBookId || ''}|${snap?.freshUnlockBookId || ''}|${badgesKey}|${whatsNewKey}|${bookKeys}`;
+  }
+
+  function buildCollectiblesSig(model) {
+    const tKey = (model?.trophies || []).map((t) => `${t.id}:${t.unlocked ? 1 : 0}:${t.bestText || ''}:${t.subtitle || ''}`).join('|');
+    const mKey = (model?.pinboard?.murals || []).map((m) => `${m.id}:${m.doneCount}/${m.totalSlots}`).join('|');
+    const cKey = (model?.pinboard?.certificates || []).map((c) => `${c.id}:${c.unlocked ? 1 : 0}:${c.bestText || ''}`).join('|');
+    const sc = model?.pinboard?.statusCard;
+    const sKey = sc ? `${sc.foundTargets}/${sc.totalTargets}:${sc.booksCompleted}/${sc.booksTotal}:${sc.trophiesCollected}/${sc.trophiesTotal}:${sc.archiveCollected}/${sc.archiveTotal}` : '';
+    return `${tKey}#${mKey}#${cKey}#${sKey}`;
+  }
+
   function syncState(nextSnapshot = null) {
+    if (disposed) return;
     const snap = nextSnapshot || getSnapshot() || {};
     const soundOn = snap.soundEnabled !== false;
     setSoundVisualState(soundOn);
+    const shelfSig = buildBookshelfSig(snap);
+    if (bookshelf3d && shelfSig !== lastBookshelfSig) {
+      lastBookshelfSig = shelfSig;
+      bookshelf3d.rebuild(snap);
+      mirrorDynamicDirty = true;
+      planarMirror?.markDirty?.();
+    }
     const model = buildCollectiblesModel({
       books: snap.books,
       progressByBook: snap.progressByBook,
@@ -539,9 +644,14 @@ export function createApartmentHub3D({
       lootInventory: snap.lootInventory,
       unlockMap: snap.unlockMap
     });
-    bookshelf3d?.rebuild(snap);
-    collectibles3d?.rebuild(model);
-    collectiblesArchive.update(model);
+    const colSig = buildCollectiblesSig(model);
+    if (colSig !== lastCollectiblesSig) {
+      lastCollectiblesSig = colSig;
+      collectibles3d?.rebuild(model);
+      collectiblesArchive.update(model);
+      mirrorDynamicDirty = true;
+      planarMirror?.markDirty?.();
+    }
     optionsUi.update(snap.optionsState || { soundEnabled: soundOn });
   }
 
@@ -551,6 +661,7 @@ export function createApartmentHub3D({
     stationRestYaw = curYaw = targetYaw = tmpEuler.y;
     stationRestPitch = curPitch = targetPitch = clamp(tmpEuler.x, -0.58, 0.48);
     camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
+    camera.updateMatrixWorld();
   }
 
   function recenterCurrentView() {
@@ -592,6 +703,7 @@ export function createApartmentHub3D({
   }
 
   function enterDoorImmediate() {
+    if (disposed) return;
     mode = 'door';
     activeStation = 'door';
     vitrineDoorTargetDeg = 0;
@@ -609,6 +721,7 @@ export function createApartmentHub3D({
   }
 
   function enterHubImmediate() {
+    if (disposed) return;
     mode = 'hub';
     activeStation = 'hub';
     vitrineDoorTargetDeg = 0;
@@ -627,6 +740,11 @@ export function createApartmentHub3D({
   }
 
   function startIntro() {
+    if (disposed) return;
+    if (reducedMotion) {
+      enterHubImmediate();
+      return;
+    }
     mode = 'intro';
     activeStation = 'intro';
     vitrineDoorTargetDeg = 0;
@@ -652,7 +770,11 @@ export function createApartmentHub3D({
   function startExitToStairwell() {
     if (disposed || mode === 'loading' || mode === 'door' || mode === 'intro' || mode === 'outro') return false;
     hideSkipHint();
-    trophyInspector?.close({ immediate: true });
+    closeTrophyInspector({ immediate: true });
+    if (reducedMotion) {
+      enterDoorImmediate();
+      return true;
+    }
     vitrineDoorTargetDeg = 0;
     travelOnArrive = null;
     setDoorPose(0, 0);
@@ -693,7 +815,7 @@ export function createApartmentHub3D({
     const { w, h } = getStageSize();
     applyFov(getCameraFov(w, h));
     hideSkipHint();
-    trophyInspector?.close({ immediate: true });
+    closeTrophyInspector({ immediate: true });
     bookshelf3d?.clearSelection();
     collectibles3d?.clearSelection();
     collectiblesArchive.hideDetail();
@@ -792,12 +914,13 @@ export function createApartmentHub3D({
 
   function updateHotspotPositions() {
     if (mode !== 'hub' || !hotspotButtons.size) return;
-    const rect = stageEl.getBoundingClientRect();
-    const w = rect.width || window.innerWidth;
-    const h = rect.height || window.innerHeight;
+    const w = stageW || window.innerWidth;
+    const h = stageH || window.innerHeight;
     for (const { btn, anchorName } of hotspotButtons.values()) {
-      const worldPos = getWorldPos(anchorName, new THREE.Vector3(0, 1.5, -4.5));
-      projVec.copy(worldPos).project(camera);
+      const anchorObj = anchors.get(anchorName);
+      if (anchorObj) anchorObj.getWorldPosition(tmpHotspotPos);
+      else tmpHotspotPos.copy(HOTSPOT_FALLBACK);
+      projVec.copy(tmpHotspotPos).project(camera);
       const visible = projVec.z >= -1 && projVec.z <= 1 && Math.abs(projVec.x) <= 1.08 && Math.abs(projVec.y) <= 1.08;
       if (!visible) {
         btn.style.opacity = '0';
@@ -898,6 +1021,9 @@ export function createApartmentHub3D({
 
   function onPointerDown(e) {
     if (paused || isExternalOverlayOpen()) return;
+    if (e.isPrimary === false) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (dragging && activePointerId !== null && activePointerId !== e.pointerId) return;
     if (mode === 'intro' || mode === 'outro') {
       handleIntroTapSkip(e);
       return;
@@ -905,14 +1031,20 @@ export function createApartmentHub3D({
     if (mode !== 'hub' && mode !== 'station') return;
     if (e.target.closest?.('button, .hub3d-book-card, .hub3d-collectible-card, .hub3d-options-panel, .modal-backdrop')) return;
     dragging = true;
+    activePointerId = e.pointerId;
     dragMoved = 0;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    renderer.domElement.setPointerCapture?.(e.pointerId);
+    try {
+      renderer.domElement.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Optional
+    }
   }
 
   function onPointerMove(e) {
     if (paused) return;
+    if (dragging && activePointerId !== null && e.pointerId !== activePointerId) return;
     if (dragging && trophyInspector?.isActive()) {
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
@@ -920,6 +1052,11 @@ export function createApartmentHub3D({
       dragStartY = e.clientY;
       dragMoved += Math.hypot(dx, dy);
       trophyInspector.rotateByDelta(dx, dy);
+      renderer.domElement.style.cursor = 'grabbing';
+      return;
+    }
+    if (trophyInspector?.isActive()) {
+      renderer.domElement.style.cursor = 'grab';
       return;
     }
     if (dragging && (mode === 'hub' || mode === 'station')) {
@@ -944,9 +1081,34 @@ export function createApartmentHub3D({
     }
   }
 
+  function isDescendantOf(obj, ancestor) {
+    let cur = obj;
+    while (cur) {
+      if (cur === ancestor) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  function onPointerCancel(e) {
+    if (!dragging) return;
+    if (activePointerId !== null && e?.pointerId !== undefined && e.pointerId !== activePointerId) return;
+    const pid = activePointerId;
+    dragging = false;
+    activePointerId = null;
+    dragMoved = 0;
+    try {
+      if (pid !== null) renderer.domElement.releasePointerCapture?.(pid);
+    } catch {
+      // Optional
+    }
+  }
+
   function onPointerUp(e) {
     if (!dragging) return;
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
     dragging = false;
+    activePointerId = null;
     try {
       renderer.domElement.releasePointerCapture?.(e.pointerId);
     } catch {
@@ -981,9 +1143,13 @@ export function createApartmentHub3D({
         return;
       }
     }
-    if ((mode === 'hub' || mode === 'station') && doorPivot) {
-      const hits = raycaster.intersectObject(doorPivot, true);
-      if (hits.length > 0 && hits[0].distance < 7.5) {
+    if ((mode === 'hub' || mode === 'station') && activeStation !== 'vitrine' && doorPivot) {
+      const roomHits = roomRoot ? raycaster.intersectObject(roomRoot, true) : raycaster.intersectObject(doorPivot, true);
+      const firstOpaque = roomHits.find((hit) => {
+        const mats = Array.isArray(hit.object?.material) ? hit.object.material : hit.object?.material ? [hit.object.material] : [];
+        return !mats.length || mats.some((m) => !m?.transparent || (m.opacity ?? 1) >= 0.5);
+      });
+      if (firstOpaque && firstOpaque.distance < 7.5 && isDescendantOf(firstOpaque.object, doorPivot)) {
         lastEmptyTapAt = 0;
         startExitToStairwell();
         return;
@@ -1019,7 +1185,7 @@ export function createApartmentHub3D({
   }
 
   function animate(now) {
-    if (disposed || paused) {
+    if (disposed || paused || hiddenPaused || contextLost) {
       rafId = 0;
       return;
     }
@@ -1027,56 +1193,60 @@ export function createApartmentHub3D({
     const dt = Math.min(0.08, Math.max(0.001, (now - lastFrameAt) / 1000));
     lastFrameAt = now;
 
-    // Smooth turntable spin/coast coupled to Sound & Haptik
-    turntableSpeed += (turntableTargetSpeed - turntableSpeed) * (1 - Math.exp(-dt * 4.5));
-    if (Math.abs(turntableSpeed) > 0.004) {
-      for (const m of turntableMeshes) {
-        m.rotation.y += dt * turntableSpeed;
+    if (mode !== 'door') {
+      // Smooth turntable spin/coast coupled to Sound & Haptik
+      turntableSpeed += (turntableTargetSpeed - turntableSpeed) * (1 - Math.exp(-dt * 4.5));
+      if (Math.abs(turntableSpeed) > 0.004) {
+        for (const m of turntableMeshes) {
+          m.rotation.y += dt * turntableSpeed;
+        }
       }
-    }
 
-    // Smooth double vitrine door swing (0° <-> ±105°)
-    if (vitrineDoorL || vitrineDoorR) {
-      const nextDeg = reducedMotion
-        ? vitrineDoorTargetDeg
-        : vitrineDoorDeg + (vitrineDoorTargetDeg - vitrineDoorDeg) * (1 - Math.exp(-dt * 5.2));
-      setVitrineDoorPose(Math.abs(vitrineDoorTargetDeg - nextDeg) < 0.05 ? vitrineDoorTargetDeg : nextDeg);
-    }
-
-    bookshelf3d?.update(dt);
-    collectibles3d?.setVitrineFocus((mode === 'station' && activeStation === 'vitrine') || vitrineDoorTargetDeg > 1);
-    collectibles3d?.update(dt);
-    trophyInspector?.update(dt);
-
-    if (dustMotes && !reducedMotion) {
-      const t = now * 0.00045;
-      const arr = dustMotes.geo.attributes.position.array;
-      for (let i = 0; i < dustMotes.count; i += 1) {
-        const ph = dustMotes.phases[i];
-        arr[i * 3] = dustMotes.baseX[i] + Math.sin(t + ph) * 0.045;
-        arr[i * 3 + 1] = dustMotes.baseY[i] + Math.sin(t * 0.72 + ph * 1.3) * 0.06;
+      // Smooth double vitrine door swing (0° <-> ±105°)
+      if (vitrineDoorL || vitrineDoorR) {
+        const nextDeg = reducedMotion
+          ? vitrineDoorTargetDeg
+          : vitrineDoorDeg + (vitrineDoorTargetDeg - vitrineDoorDeg) * (1 - Math.exp(-dt * 5.2));
+        const clampedDeg = Math.abs(vitrineDoorTargetDeg - nextDeg) < 0.05 ? vitrineDoorTargetDeg : nextDeg;
+        if (Math.abs(clampedDeg - vitrineDoorDeg) > 0.01) mirrorDynamicDirty = true;
+        setVitrineDoorPose(clampedDeg);
       }
-      dustMotes.geo.attributes.position.needsUpdate = true;
-    }
-    if (coffeeSteam && !reducedMotion) {
-      const arr = coffeeSteam.geo.attributes.position.array;
-      for (let i = 0; i < coffeeSteam.count; i += 1) {
-        const ph = (coffeeSteam.phases[i] + now * 0.00022) % 1;
-        const o = coffeeSteam.origins[coffeeSteam.mugIdx[i]];
-        arr[i * 3] = o.x + Math.sin(ph * Math.PI * 2.5 + i * 0.9) * (0.012 + ph * 0.022);
-        arr[i * 3 + 1] = o.y + 0.095 + ph * 0.17;
-        arr[i * 3 + 2] = o.z + Math.cos(ph * Math.PI * 2.0 + i * 0.7) * (0.008 + ph * 0.016);
+
+      bookshelf3d?.update(dt);
+      collectibles3d?.setVitrineFocus((mode === 'station' && activeStation === 'vitrine') || vitrineDoorTargetDeg > 1);
+      collectibles3d?.update(dt);
+      trophyInspector?.update(dt);
+
+      if (dustMotes && !reducedMotion) {
+        const t = now * 0.00045;
+        const arr = dustMotes.geo.attributes.position.array;
+        for (let i = 0; i < dustMotes.count; i += 1) {
+          const ph = dustMotes.phases[i];
+          arr[i * 3] = dustMotes.baseX[i] + Math.sin(t + ph) * 0.045;
+          arr[i * 3 + 1] = dustMotes.baseY[i] + Math.sin(t * 0.72 + ph * 1.3) * 0.06;
+        }
+        dustMotes.geo.attributes.position.needsUpdate = true;
       }
-      coffeeSteam.geo.attributes.position.needsUpdate = true;
-    }
-    if (candleFlames.length && !reducedMotion) {
-      const t = now * 0.0075;
-      for (let i = 0; i < candleFlames.length; i += 1) {
-        const fl = candleFlames[i];
-        const ph = fl.phase;
-        const sy = 1.0 + Math.sin(t + ph) * 0.08 + Math.sin(t * 2.3 + ph * 1.7) * 0.05;
-        const sxz = 1.0 + Math.cos(t * 1.4 + ph * 0.9) * 0.05;
-        fl.mesh.scale.set(sxz, clamp(sy, 0.88, 1.15), sxz);
+      if (coffeeSteam && !reducedMotion) {
+        const arr = coffeeSteam.geo.attributes.position.array;
+        for (let i = 0; i < coffeeSteam.count; i += 1) {
+          const ph = (coffeeSteam.phases[i] + now * 0.00022) % 1;
+          const o = coffeeSteam.origins[coffeeSteam.mugIdx[i]];
+          arr[i * 3] = o.x + Math.sin(ph * Math.PI * 2.5 + i * 0.9) * (0.012 + ph * 0.022);
+          arr[i * 3 + 1] = o.y + 0.095 + ph * 0.17;
+          arr[i * 3 + 2] = o.z + Math.cos(ph * Math.PI * 2.0 + i * 0.7) * (0.008 + ph * 0.016);
+        }
+        coffeeSteam.geo.attributes.position.needsUpdate = true;
+      }
+      if (candleFlames.length && !reducedMotion) {
+        const t = now * 0.0075;
+        for (let i = 0; i < candleFlames.length; i += 1) {
+          const fl = candleFlames[i];
+          const ph = fl.phase;
+          const sy = 1.0 + Math.sin(t + ph) * 0.08 + Math.sin(t * 2.3 + ph * 1.7) * 0.05;
+          const sxz = 1.0 + Math.cos(t * 1.4 + ph * 0.9) * 0.05;
+          fl.mesh.scale.set(sxz, clamp(sy, 0.88, 1.15), sxz);
+        }
       }
     }
 
@@ -1112,7 +1282,11 @@ export function createApartmentHub3D({
       if (mode === 'hub') updateHotspotPositions();
     }
 
-    if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
+    if (mode !== 'door') {
+      const forceMirror = mirrorDynamicDirty || mode === 'intro' || mode === 'outro';
+      planarMirror?.update(renderer, scene, camera, { force: forceMirror });
+      mirrorDynamicDirty = false;
+    }
     renderer.render(scene, camera);
 
     fpsFrames += 1;
@@ -1128,8 +1302,16 @@ export function createApartmentHub3D({
   }
 
   function pause() {
-    if (paused) return;
+    if (disposed || paused) return;
     paused = true;
+    if (contextLostTimer) {
+      clearTimeout(contextLostTimer);
+      contextLostTimer = 0;
+    }
+    if (contextResumeCheckTimer) {
+      clearTimeout(contextResumeCheckTimer);
+      contextResumeCheckTimer = 0;
+    }
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1141,7 +1323,47 @@ export function createApartmentHub3D({
     paused = false;
     lastFrameAt = performance.now();
     resize();
-    if (!rafId && mode !== 'loading') {
+    if (contextLost || renderer.getContext?.()?.isContextLost?.()) {
+      contextLost = true;
+      if (contextResumeCheckTimer) clearTimeout(contextResumeCheckTimer);
+      contextResumeCheckTimer = setTimeout(() => {
+        contextResumeCheckTimer = 0;
+        if (!disposed && !paused && contextLost) {
+          onError(new Error('WebGL-Kontext verloren.'));
+        }
+      }, 400);
+      return;
+    }
+    if (!hiddenPaused && !rafId && mode !== 'loading') {
+      rafId = requestAnimationFrame(animate);
+    }
+  }
+
+  function onVisibilityChange() {
+    if (disposed) return;
+    if (document.hidden) {
+      if (!hiddenPaused) {
+        hiddenPaused = true;
+        hiddenAt = performance.now();
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      return;
+    }
+    if (!hiddenPaused) return;
+    const delta = Math.max(0, performance.now() - hiddenAt);
+    hiddenPaused = false;
+    hiddenAt = 0;
+    introStartAt += delta;
+    outroStartAt += delta;
+    travelStartAt += delta;
+    trophyInspector?.shiftTimestamps?.(delta);
+    lastFrameAt = performance.now();
+    fpsLastAt = lastFrameAt;
+    fpsFrames = 0;
+    if (!paused && !contextLost && !rafId && mode !== 'loading') {
       rafId = requestAnimationFrame(animate);
     }
   }
@@ -1154,25 +1376,60 @@ export function createApartmentHub3D({
 
   function onContextLost(e) {
     e?.preventDefault?.();
-    if (!disposed) {
-      onError(new Error('WebGL-Kontext verloren.'));
+    contextLost = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (disposed || paused) return;
+    if (contextLostTimer) clearTimeout(contextLostTimer);
+    contextLostTimer = setTimeout(() => {
+      contextLostTimer = 0;
+      if (!disposed && !paused && contextLost) {
+        onError(new Error('WebGL-Kontext verloren.'));
+      }
+    }, 1500);
+  }
+
+  function onContextRestored() {
+    if (contextLostTimer) {
+      clearTimeout(contextLostTimer);
+      contextLostTimer = 0;
+    }
+    if (contextResumeCheckTimer) {
+      clearTimeout(contextResumeCheckTimer);
+      contextResumeCheckTimer = 0;
+    }
+    contextLost = false;
+    if (disposed) return;
+    planarMirror?.markDirty?.();
+    resize();
+    if (!paused && !hiddenPaused && !rafId && mode !== 'loading') {
+      lastFrameAt = performance.now();
+      rafId = requestAnimationFrame(animate);
     }
   }
 
+  function listen(target, type, fn, opts) {
+    if (!target?.addEventListener) return;
+    target.addEventListener(type, fn, opts);
+    uiCleanups.push(() => target.removeEventListener(type, fn, opts));
+  }
+
   function bindUi() {
-    enterBtn?.addEventListener('click', (e) => {
+    listen(enterBtn, 'click', (e) => {
       e.stopPropagation();
       onDoorEnter?.();
       startIntro();
     });
-    directBtn?.addEventListener('click', (e) => {
+    listen(directBtn, 'click', (e) => {
       e.stopPropagation();
       onDoorDirect?.();
       enterHubImmediate();
     });
-    backHubBtn?.addEventListener('click', () => goToStation('hub'));
+    listen(backHubBtn, 'click', () => goToStation('hub'));
     dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      listen(btn, 'click', () => {
         const sid = btn.dataset.station;
         if (!sid) return;
         if (sid === activeStation && (mode === 'hub' || mode === 'station')) {
@@ -1182,12 +1439,43 @@ export function createApartmentHub3D({
         }
       });
     });
-    stageEl.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
-    window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('keydown', onKeyDown, false);
+    listen(stageEl, 'pointerdown', onPointerDown);
+    listen(renderer.domElement, 'webglcontextlost', onContextLost, false);
+    listen(renderer.domElement, 'webglcontextrestored', onContextRestored, false);
+    listen(window, 'pointermove', onPointerMove, { passive: true });
+    listen(window, 'pointerup', onPointerUp, { passive: true });
+    listen(window, 'pointercancel', onPointerCancel, { passive: true });
+    listen(window, 'resize', resize, { passive: true });
+    listen(window, 'keydown', onKeyDown, false);
+    listen(document, 'visibilitychange', onVisibilityChange, false);
+  }
+
+  function disposeDetachedLoad(gltf, textures) {
+    for (const tex of textures) {
+      tex?.dispose?.();
+    }
+    if (!gltf?.scene) return;
+    const geos = new Set();
+    const mats = new Set();
+    const texs = new Set();
+    gltf.scene.traverse((obj) => {
+      if (obj.geometry && !geos.has(obj.geometry)) {
+        geos.add(obj.geometry);
+        obj.geometry.dispose?.();
+      }
+      const list = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of list) {
+        if (!m || mats.has(m)) continue;
+        mats.add(m);
+        for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+          if (m[k] && !texs.has(m[k])) {
+            texs.add(m[k]);
+            m[k].dispose?.();
+          }
+        }
+        m.dispose?.();
+      }
+    });
   }
 
   function dispose() {
@@ -1195,14 +1483,24 @@ export function createApartmentHub3D({
     disposed = true;
     paused = true;
     if (rafId) cancelAnimationFrame(rafId);
+    if (contextLostTimer) {
+      clearTimeout(contextLostTimer);
+      contextLostTimer = 0;
+    }
+    if (contextResumeCheckTimer) {
+      clearTimeout(contextResumeCheckTimer);
+      contextResumeCheckTimer = 0;
+    }
     clearLoadingFadeTimer();
     hideSkipHint();
-    stageEl.removeEventListener('pointerdown', onPointerDown);
-    renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('resize', resize);
-    window.removeEventListener('keydown', onKeyDown, false);
+    while (uiCleanups.length) {
+      uiCleanups.pop()();
+    }
+    if (hotspotLayer) hotspotLayer.innerHTML = '';
+    hotspotButtons.clear();
+    if (overlays?.isOpen?.('hub3d-trophy-inspector')) {
+      overlays.closeOverlay('hub3d-trophy-inspector', { fromHistory: true, invokeOnClose: false });
+    }
     bookshelf3d?.dispose();
     trophyInspector?.dispose();
     trophyInspector = null;
@@ -1217,6 +1515,7 @@ export function createApartmentHub3D({
       coffeeSteam.tex?.dispose?.();
       coffeeSteam = null;
     }
+    roomRoot = null;
     disposeSceneResources(scene, renderer, pmrem);
     canvasHost.innerHTML = '';
   }
@@ -1260,11 +1559,15 @@ export function createApartmentHub3D({
       .then((tex) => { progress.markAssetDone('envSunset'); return tex; })
   ])
     .then(([gltf, lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]) => {
-      if (disposed) return;
+      if (disposed) {
+        disposeDetachedLoad(gltf, [lmArchMain, lmArchTrim, lmFurnHero, lmFurnProps, roomHdrTex, envSkyTex]);
+        return;
+      }
       loadTimeMs = Math.round(performance.now() - t0);
       progress.setStage(92, 'setup');
 
       const envMap = pmrem.fromEquirectangular(roomHdrTex).texture;
+      roomHdrTex.dispose();
       scene.environment = envMap;
       if (scene.environmentRotation) scene.environmentRotation.y = 0;
 
@@ -1280,6 +1583,7 @@ export function createApartmentHub3D({
         furn_props: lmFurnProps
       };
       const root = gltf.scene;
+      roomRoot = root;
       scene.add(root);
 
       const matVariants = new Map();
@@ -1307,7 +1611,7 @@ export function createApartmentHub3D({
         computeTightIndexedBounds(obj.geometry);
         if (/CandleFlame/i.test(obj.name)) candleFlames.push({ mesh: obj, phase: candleFlames.length * 1.73 });
         if (obj.name === 'HallMirror_Glass') {
-          planarMirror = createPlanarMirror(obj);
+          planarMirror = createPlanarMirror(obj, renderer);
           return;
         }
         const lmGroup = obj.userData?.lightmapGroup || obj.parent?.userData?.lightmapGroup || '';
@@ -1395,6 +1699,7 @@ export function createApartmentHub3D({
               onClose: () => collectibles3d?.clearSelection()
             });
             collectiblesArchive.showDetail(item, { inspecting: started });
+            if (started) openTrophyInspectorOverlay({ fromArchive: false });
           } else {
             collectiblesArchive.showDetail(item, { inspecting: false });
           }
@@ -1525,6 +1830,7 @@ export function createApartmentHub3D({
     if (!obj) return false;
     const wp = new THREE.Vector3();
     obj.getWorldPosition(wp);
+    camera.updateMatrixWorld();
     const ndc = wp.clone().project(camera);
     raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
     return bookshelf3d?.handlePointerTap(raycaster) || false;

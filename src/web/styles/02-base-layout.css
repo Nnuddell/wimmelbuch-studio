@@ -24,7 +24,7 @@ body:not(.in-studio-mode) #app-main {
   min-height: 100dvh;
 }
 
-#update-banner {
+body:not(.in-search-view):not(.in-hub3d-mode) #update-banner {
   margin-top: env(safe-area-inset-top, 0px);
 }
 
@@ -288,16 +288,16 @@ body.in-search-view .viewer-hud-top-left {
 }
 
 .scene-update-badge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
 }
 
 .scene-update-badge.is-new {
@@ -346,7 +346,7 @@ body.in-search-view .viewer-hud-top-left {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: 270;
   display: flex;
   flex-direction: column;
   gap: 8px;
