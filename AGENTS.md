@@ -1,6 +1,6 @@
 # AGENTS.md — Projekt-Leitplanken `wimmelbuch-studio`
 
-> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Issue #11, abgestimmt zwischen Owner & PO).
+> **Status:** Verbindliche Projekt-Leitplanken, Architektur-Landkarte und Quality Gates (Stand nach Gesamt-Sanierung Paket C, abgestimmt zwischen Owner & PO).
 
 ## 1. Projekt & Rollengrenzen
 
@@ -15,13 +15,15 @@
 ## 2. Architektur-Landkarte
 
 ### Web-App (`src/web/`)
-- `index.html` — App-Shell inkl. frühem synchronem Boot-Guard (`room-door-boot` & `hub3d-direct-boot`), Lazy-Laden des viewport-passenden `#room-door-poster` (`door-poster-mobile.webp` vs. `door-poster-desktop.webp`, 0 unnötige Poster-Requests bei `direct_shelf=1`, 2D-Fallback oder `prefers-reduced-motion`), Three.js-Importmap, `#hub3d-stage` (ohne Beta-Text/Exit; `#hub3d-perf` strikt `DEV-ONLY`), `#hub3d-collectibles-modal` und `#btn-toggle-hub3d`.
-- `app.js` — Zentraler Einstiegspunkt, App-State, Buch-/Szenen-Orchestrierung, `mediaAssetUrl()`/`sceneAssetUrl()`-Versioning, paralleler 3D-Hub-Start mit automatischem 2D-Fallback & View-Routing.
+- `index.html` — App-Shell inkl. frühem synchronem Boot-Guard (`room-door-boot` & `hub3d-direct-boot`), Start-Ladebildschirm (`#room-door-loader` & `#hub3d-loading`), Lazy-Laden des viewport-passenden `#room-door-poster` (`door-poster-mobile.webp` vs. `door-poster-desktop.webp`, 0 unnötige Poster-Requests bei `direct_shelf=1`, 2D-Fallback oder `prefers-reduced-motion`), Three.js-Importmap, `#hub3d-stage` (ohne Beta-Text/Exit; `#hub3d-perf` strikt `DEV-ONLY`), `#hub3d-collectibles-modal`, `#confirm-modal` und `#btn-toggle-hub3d`.
+- `app.js` — Zentraler Einstiegspunkt, App-State, Buch-/Szenen-Orchestrierung, `mediaAssetUrl()`/`sceneAssetUrl()`-Versioning, früher Startup-Auto-Update-Hook, paralleler 3D-Hub-Start mit automatischem 2D-Fallback & View-Routing.
+- `storage.js` — Zentraler, kanal-isolierter Speicher-Adapter (`dev:`-Key-Präfix für `localStorage` & `sessionStorage` im DEV-Kanal; `PROD` ignoriert `dev:*`, `WB1-`-Backup bleibt kanalflexibel unpräfixt).
+- `confirm-modal.js` — Einheitliches In-App-Bestätigungs-Modal (`#confirm-modal`, über `overlay-manager.js`, Vollbild-/Escape-/Android-Back-sicher, ersetzt `window.confirm()`).
 - `utils/html.js` — Zentrales `escapeHtml()`, `stripLeadingStars()`, sicheres `renderAllowedBoldHtml()` (ausschließlich literale `<b>...</b>`-Tags) und `sanitizeHexColor()` (Hex-Validierung für Inline-Farben).
 - `audio.js` — **Einziger gemeinsamer `AudioContext`-Hub** (`getSharedAudioCtx`, `unlockStoryAudio`, `playShortTone`, `playChime`, `playCelebrationFanfare`, `vibrateFeedback`).
 - `fullscreen.js` — Zentraler Vollbild-Controller (`isFullscreenSupported`, `isFullscreenActive`, `createFullscreenController` inkl. Respektierung manueller Vollbild-Ausstiege via `fullscreenchange`).
 - `overlay-manager.js` — Zentraler Modal-/Popover-Stack auf Basis von `nav-history.js` (`openOverlay`, `closeOverlay`, `transitionOverlay` ohne Ghost-History, globales `Escape`, Fokus-Management, `suppressNextClick`).
-- `settings-backup-ui.js` — Einstellungs-Popover (inkl. `3D-Wohnzimmer`-Umschalter, Raumfahrt-Optionen & Vollbild-Schalter), Backup-Modal (Replace-Import & v3-Auto-Backup-Wiederherstellung), Reset-Modal, Was-ist-neu-Panel und PWA-Update-Lifecycle (`initPwaUpdater`).
+- `settings-backup-ui.js` — Einstellungs-Popover (inkl. `3D-Wohnzimmer`-Umschalter, Raumfahrt-Optionen & Vollbild-Schalter), Backup-Modal (Replace-Import & v3-Auto-Backup-Wiederherstellung), Reset-Modal, Was-ist-neu-Panel, automatisches Startup-Update beim Laden (`runStartupAutoUpdate` mit Loop-Guard) und Waiting-SW-PWA-Update-Lifecycle (`initPwaUpdater`, `MEDIA_CACHE v2` bleibt erhalten).
 - `boss-controller.js` — Bosskampf-Orchestrierung (HUD, Phasenwechsel, Intro, Sieg-Zertifikat, Speicherzustand, `contentHash`-versionierte Boss-Kacheln & Media-Hashes für Boss-TTS).
 - `boss-logic.js` / `boss-mode.js` — Pure Boss-Spiellogik sowie Black-Hole-Intro, Gegenangriffe & Sieg-Overlay.
 - `bookshelf-ui.js` (~522 Z.) — Bücherregal-Rendering (2D-Fallback: Staffel-Ebenen, Sammelbild-Buchrücken inkl. schlanker `1:2,3`-Spines & Stahl-Buchstützen/Props, Cover-Lock-Layout, Boot-Controller).
@@ -51,15 +53,15 @@
 - `06-search-viewer.css` — Suchansicht, Canvas-Viewer, Auto-Fade-HUD, Boss-HUD, 3D-Viewer.
 - `07-intro-story.css` — 4-Seiten-Comic-Intro, Tutorial-Coach, Welt-Briefings.
 - `08-modals-settings.css` — Einstellungs-Popover, Backup-Dialog (inkl. Auto-Backup), Was-ist-neu, Reset-, Freischalt- & Loot-Modals.
-- `09-editor-qa.css` — Studio-Editor & In-App-QA-Prüf-Modus.
+- `09-editor-qa.css` — Studio-Editor & In-App-QA-Prüf-Modus (strikt `dev`/Studio, in `--channel prod` ausgeschlossen).
 - `10-responsive.css` — Breakpoints inkl. Mobile Portrait (`390×844`), Mobile Landscape (`844×390`), `pointer: coarse` Touch-Targets & `prefers-reduced-motion`.
 - `11-hub3d.css` — 3D-Wohnzimmer-Hub, 6-Slot-Dock, Optionen-Bar, 360°-Trophäen-Inspektor & Sammel-Archiv (`prod` & `dev`).
 
 ### Build-, QA- & Pipeline-Skripte (`src/scripts/`)
-- `build-pages.mjs` — Multi-Book-PWA-Build (`--channel prod|dev`), CSS-Bundling (inkl. `11-hub3d.css`), Asset-Optimierung, minimaler Three.js-Kern in `prod` (`PROD_VENDOR_THREE_FILES`), `DEV_ONLY_ROOM_HUB_FILES` (`trophies-s2.glb`), `mediaVersions`-Hashing (`?v=<hash>` für `room-hub`, `trophies` & `storyIntro`-MP3s + `contentHash` für Szenen-/Boss-Kacheln & GLB), synchrones `bootMediaVersions` in `index.html`, Static-Import-Precache-Prüfung, Service-Worker-Generierung (`SHELL_CACHE`, `MEDIA_CACHE v2` inkl. `?v=`-Pruning & On-Demand-Caching für `room-hub`).
-- `discover-books.mjs`, `validate-all.mjs`, `validate-book.mjs`, `scene-hash.mjs` — Dynamische Buch-Erkennung (inkl. 5 Staffel-2-Welten in `herr-niemand-gaming-1`), Web/Full-Validierung inkl. nicht-blockierender Asset-Soft-Warnings (`> 6,5 MB` Kachel-Summe, `> 950 KB` Einzeltile, `> 400 KB` Roh-Avatar-/Speaker-PNG) & Content-Hashing.
+- `build-pages.mjs` — Multi-Book-PWA-Build (`--channel prod|dev`), CSS-Bundling (inkl. `11-hub3d.css`, exkl. `09-editor-qa.css` in `prod`), Asset-Optimierung, minimaler Three.js-Kern in `prod` (`PROD_VENDOR_THREE_FILES`), `DEV_ONLY_ROOM_HUB_FILES` (`trophies-s2.glb`), `mediaVersions`-Hashing (`?v=<hash>` für `room-hub`, `trophies` & `storyIntro`-MP3s + `contentHash` für Szenen-/Boss-Kacheln & GLB), synchrones `bootMediaVersions` in `index.html`, Static-Import-Precache-Prüfung, Waiting-Service-Worker (`GET_VERSION`/`SKIP_WAITING`, `SHELL_CACHE`, `MEDIA_CACHE v2` inkl. `?v=`-Pruning & On-Demand-Caching für `room-hub`).
+- `discover-books.mjs`, `validate-all.mjs`, `validate-book.mjs`, `scene-hash.mjs` — Dynamische Buch-Erkennung (inkl. 6 Staffel-2-Welten in `herr-niemand-gaming-1`), Web/Full-Validierung inkl. nicht-blockierender Asset-Soft-Warnings (`> 6,5 MB` Kachel-Summe, `> 950 KB` Einzeltile, `> 400 KB` Roh-Avatar-/Speaker-PNG) & Content-Hashing.
 - `qa-audit.mjs`, `verify-crops.mjs`, `analyze-diff.mjs`, `patch-blend.mjs`, `slice-viewer-tiles.mjs`, `tile-upscale.mjs`, `generate-story-audio.mjs` — Bild-, Kachel-, Naht-, Audio- & QA-Werkzeuge.
-- `blender/` — Blender-Asset- & `room_tour`-Render-Skripte (strikte Plattform- & PII-Freiheit).
+- `blender/` — Blender-Asset-, `room_tour`- (inkl. Plain-glTF-Export & `BVHTree`-Physics-Audit) & `trophies/`-Skripte (strikte Plattform- & PII-Freiheit).
 
 ## 3. Verbindliche technische Konventionen & Modul-Leitplanken
 
@@ -100,7 +102,7 @@ Vor jedem Commit/PR alle Gates ausführen und echte Ausgaben prüfen:
 3. **Unit-Tests:**
    - `npm run test:unit` (Kernlogik, Geometrie, Progression, Migration, Audio/Overlay/Fullscreen, PWA-Cache-Invalidierung, dynamische `storyIntro`-Prüfung für Prod vs. `devOnly`, Security, Build-Isolierung)
 4. **PWA-Build, Dual-Channel-CI & Headless-Browser-Smoke-Tests:**
-   - `node src/scripts/build-pages.mjs --channel prod` + `node src/scripts/build-pages.mjs --channel dev` (auf `dev`-PRs/Pushes läuft in CI zusätzlich ein vollständiger PROD-Leak-Check + Prüfung aller 5 `herr-niemand-gaming-1`-Welten)
+   - `node src/scripts/build-pages.mjs --channel prod` + `node src/scripts/build-pages.mjs --channel dev` (auf `dev`-PRs/Pushes läuft in CI zusätzlich ein vollständiger PROD-Leak-Check + Prüfung aller 6 `herr-niemand-gaming-1`-Welten)
    - `npm run test:smoke` (prüft Desktop `1280×720` & Mobile Portrait `390×844` inkl. nahtlosem Tür-Poster-Boot → 3D-Hub, 3D↔2D-Schalter & automatischen 2D-Fallbacks, exakter `343×570 px`-Reader-Größe, `>= 40 px` Touch-Targets & Lazy-Door-Poster, Mobile Landscape `844×390` inkl. nicht-blockierender Info-Toasts, True-Offline `MEDIA_CACHE v2` für 3D-Hub & 8/8 Kacheln bei gestopptem Server, Staffel-2 WCAG-Kontrast `>= 4,5:1` auf `.target-name` & `.story-toggle-btn`, Boot-2-Tip-Skip, v2→v3 Auto-Backup-Migration, Escape-Verhalten & Studio-Server 0 × 404)
 5. **3-Stufen-Bild- & Rahmen-Kontrolle (bei neuen oder geänderten Welten):**
    - `npm run qa:audit -- --book <id> --scene <sceneId>` (`targets-sheet.png`, `seams-top.png`, `interior-grid-1/2.jpg`).

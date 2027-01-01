@@ -199,4 +199,5 @@ def run(mode="build"):
     raise ValueError(f"Unknown mode: {mode}")
 
 
-result = run(globals().get("BUILD_MODE", "build"))
+if __name__ == "__main__":
+    result = run(globals().get("BUILD_MODE", "build"))

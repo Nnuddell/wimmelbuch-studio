@@ -7,14 +7,7 @@ import bmesh
 from mathutils import Vector
 from .architecture import link_obj
 from .furniture import _make_cylinder, _add_tapered_leg
-from .polyhaven import import_polyhaven_model
-
-
-def _model_path(polyhaven_cache, asset_id, res="1k"):
-    if not polyhaven_cache:
-        return None
-    p = os.path.join(polyhaven_cache, "models", asset_id, f"{asset_id}_{res}.blend")
-    return p if os.path.isfile(p) else None
+from .polyhaven import import_polyhaven_model, resolve_model_path as _model_path
 
 
 def _make_fluted_pot(name, r_bot, r_top, height, location, mat_pot, mat_soil, col, parent=None, fluted=True):

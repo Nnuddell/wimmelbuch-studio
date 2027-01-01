@@ -9,11 +9,10 @@ PROJECT_ROOT = os.environ.get("WIMMELBUCH_ROOT") or os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
 )
 LIB_DIR = os.path.join(PROJECT_ROOT, "assets-3d", "library", "core")
-PREVIEW_ASSET_DIR = os.path.join(PROJECT_ROOT, "previews", "trilogie2-3d-core", "assets")
 SCRATCH_DIR = os.environ.get("WIMMELBUCH_SCRATCH_DIR") or os.path.join(PROJECT_ROOT, "scratch")
+PREVIEW_ASSET_DIR = os.path.join(SCRATCH_DIR, "trilogie2-3d-core-assets")
 
 os.makedirs(LIB_DIR, exist_ok=True)
-os.makedirs(PREVIEW_ASSET_DIR, exist_ok=True)
 os.makedirs(SCRATCH_DIR, exist_ok=True)
 
 

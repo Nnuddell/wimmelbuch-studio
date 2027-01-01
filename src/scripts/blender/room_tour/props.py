@@ -6,14 +6,7 @@ import bpy
 import bmesh
 from .architecture import link_obj, make_box
 from .furniture import _make_cylinder, _make_soft_cushion, _build_pillar_candle
-from .polyhaven import import_polyhaven_model
-
-
-def _model_path(polyhaven_cache, asset_id, res="1k"):
-    if not polyhaven_cache:
-        return None
-    p = os.path.join(polyhaven_cache, "models", asset_id, f"{asset_id}_{res}.blend")
-    return p if os.path.isfile(p) else None
+from .polyhaven import import_polyhaven_model, resolve_model_path as _model_path
 
 
 def _build_sunglasses(name, location, rotation, scale, mats, col, parent=None, folded=False):
@@ -88,7 +81,6 @@ def build_solid_burgundy_bathrobe(mats, col):
     segs = 38
     nz = 24
     rings = []
-    pin_verts = []
     for iz in range(nz + 1):
         fz = iz / nz  # 0 at shoulder hanger line -> 1 at knee hem
         z = -0.082 - fz * 0.99  # hangs from -0.08 down to -1.07 (well above bench top Z=0.42 => local -1.30!)
@@ -113,8 +105,6 @@ def build_solid_burgundy_bathrobe(mats, col):
                 vy -= 0.009 * (1.0 - fz * 0.4)
             v = bm.verts.new((vx, vy, z + sh_drop * sh_blend))
             ring.append(v)
-            if iz == 0 or (iz == 1 and abs(math.cos(ang)) > 0.35):
-                pin_verts.append(v.index)
         rings.append(ring)
 
     bm.verts.ensure_lookup_table()

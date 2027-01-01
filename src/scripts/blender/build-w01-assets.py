@@ -22,9 +22,7 @@ import packs.w01_pilzkoenigreich_assets as w01_pack
 importlib.reload(w01_pack)
 
 W01_LIB_DIR = os.path.join(core_assets.PROJECT_ROOT, "assets-3d", "library", "w01-pilzkoenigreich")
-PREVIEW_W01_DIR = os.path.join(core_assets.PROJECT_ROOT, "previews", "trilogie2-w01-assets", "assets")
-os.makedirs(W01_LIB_DIR, exist_ok=True)
-os.makedirs(PREVIEW_W01_DIR, exist_ok=True)
+PREVIEW_W01_DIR = os.path.join(core_assets.SCRATCH_DIR, "trilogie2-w01-assets")
 
 
 def _render_cam(cam, filename):
@@ -69,6 +67,8 @@ def _export_parade(col_assets, col_stage, out_glb):
 
 
 def main():
+    os.makedirs(W01_LIB_DIR, exist_ok=True)
+    os.makedirs(PREVIEW_W01_DIR, exist_ok=True)
     ctx = w01_pack.build_w01_pack_parade()
     blend_path = os.path.join(W01_LIB_DIR, "w01-pack-parade.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
@@ -107,4 +107,5 @@ def main():
     }
 
 
-result = main()
+if __name__ == "__main__":
+    result = main()

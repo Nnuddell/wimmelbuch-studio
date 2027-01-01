@@ -157,16 +157,6 @@ def setup_cycles_video_render(scene, width=720, height=1280, samples=48, fps=30)
     cy.sample_clamp_indirect = 5.0
 
 
-def _set_obj_tree_hide_render(root_obj, frame, hidden):
-    """Keyframe hide_render on an Empty AND all of its descendants (Blender doesn't inherit hide_render!)."""
-    stack = [root_obj]
-    while stack:
-        node = stack.pop()
-        node.hide_render = hidden
-        node.keyframe_insert(data_path="hide_render", frame=frame)
-        stack.extend(list(node.children))
-
-
 def _ensure_door_and_mug_animation():
     """Keyframes for entry door open/close cycle, downward handle press & grounded hero coffee mug."""
     door_pivot = bpy.data.objects.get("Door_Pivot")

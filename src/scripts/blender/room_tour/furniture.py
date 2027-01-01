@@ -6,7 +6,7 @@ import bpy
 import bmesh
 from mathutils import Vector
 from .architecture import link_obj, make_box, _make_uv_quad, _add_area_light, assign_box_uvs
-from .polyhaven import import_polyhaven_model
+from .polyhaven import import_polyhaven_model, resolve_model_path as _model_path
 from mathutils.bvhtree import BVHTree
 
 
@@ -61,11 +61,32 @@ def _separate_obj_from_colliders(target_root, collider_objs, push_local_vec=(0.0
     bpy.context.view_layer.update()
 
 
-def _model_path(polyhaven_cache, asset_id, res="1k"):
-    if not polyhaven_cache:
-        return None
-    p = os.path.join(polyhaven_cache, "models", asset_id, f"{asset_id}_{res}.blend")
-    return p if os.path.isfile(p) else None
+def _make_uv_disc(name, radius, mat, col, location, rotation=(0.0, 0.0, 0.0), parent=None, segs=36):
+    """Planar circular disc in local X-Z facing -Y (matching _make_uv_quad) with [0..1] planar UVs."""
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.verify()
+    verts = []
+    for i in range(segs):
+        a = (i / segs) * math.tau
+        x = math.cos(a) * radius
+        z = math.sin(a) * radius
+        verts.append(bm.verts.new((x, 0.0, z)))
+    f = bm.faces.new(verts)
+    for lp in f.loops:
+        co = lp.vert.co
+        lp[uv_layer].uv = (0.5 + co.x / (2.0 * radius), 0.5 + co.z / (2.0 * radius))
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = location
+    obj.rotation_euler = rotation
+    if mat is not None:
+        obj.data.materials.append(mat)
+    link_obj(obj, col)
+    if parent is not None:
+        obj.parent = parent
+    return obj
 
 
 def _build_pillar_candle(name, radius, height, location, wax_mat, mats, col, parent=None, dish_radius=None, light_energy=4.0):
@@ -988,10 +1009,10 @@ def build_coffee_vinyl_bar(mats, col, polyhaven_cache=None):
     sw_obj.parent = root
     link_obj(sw_obj, col)
     _make_cylinder("Espresso_SteamKnob", 0.022, 0.026, (-0.092, em_y - 0.098, top_z + 0.278), mats["steel_black"], col, vertices=18, rotation=(0.0, math.pi * 0.5, 0.0), parent=root)
-    # Two circular recessed pressure gauges (brass bezel + gauge_face dial!)
+    # Two circular recessed pressure gauges (brass bezel + circular gauge_face dial!)
     for gi, gy in enumerate((em_y - 0.072, em_y + 0.072)):
         _make_cylinder(f"Espresso_GaugeRim_{gi}", 0.028, 0.012, (-0.084, gy, top_z + 0.305), mats["brass"], col, vertices=24, rotation=(0.0, math.pi * 0.5, 0.0), parent=root)
-        _make_uv_quad(f"Espresso_GaugeDial_{gi}", 0.044, 0.044, mats["gauge_face"], col, location=(-0.091, gy, top_z + 0.305), rotation=(0.0, 0.0, math.radians(-90.0)), parent=root)
+        _make_uv_disc(f"Espresso_GaugeDial_{gi}", 0.025, mats["gauge_face"], col, location=(-0.0908, gy, top_z + 0.305), rotation=(0.0, 0.0, math.radians(-90.0)), parent=root, segs=32)
     # Toggle switches & warm amber pilot lamp
     for ti, ty in enumerate((em_y + 0.082, em_y + 0.112)):
         _make_cylinder(f"Espresso_Toggle_{ti}", 0.004, 0.020, (-0.090, ty, top_z + 0.205), mats["steel_brushed"], col, vertices=8, rotation=(0.0, math.radians(65.0), 0.0), parent=root)
@@ -1509,7 +1530,7 @@ def build_passage_wall_decor(mats, col, polyhaven_cache=None):
     link_obj(cr, col)
     _make_cylinder("PassageWall_ClockBody", 0.19, 0.036, (0.0, 0.0, 0.0), mats["brass"], col, vertices=44, parent=cr)
     _make_cylinder("PassageWall_ClockRim", 0.196, 0.016, (0.0, 0.0, 0.016), mats["brass"], col, vertices=44, parent=cr)
-    _make_uv_quad("PassageWall_ClockDial", 0.35, 0.35, mats["clock_face"], col, location=(0.0, 0.0, 0.0248), rotation=(-math.pi * 0.5, 0.0, 0.0), parent=cr)
+    _make_uv_disc("PassageWall_ClockDial", 0.184, mats["clock_face"], col, location=(0.0, 0.0, 0.0248), rotation=(-math.pi * 0.5, 0.0, 0.0), parent=cr, segs=48)
     # Clock hands set to cozy 18:10 Golden Hour!
     make_box("PassageWall_ClockHour", (0.014, 0.095, 0.005), (-0.036, 0.012, 0.028), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(72.0)), parent=cr)
     make_box("PassageWall_ClockMin", (0.010, 0.135, 0.005), (0.046, 0.034, 0.0305), mats["steel_black"], col, bevel=0.001, rotation=(0.0, 0.0, math.radians(-58.0)), parent=cr)

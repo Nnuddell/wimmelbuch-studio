@@ -209,6 +209,8 @@ def _export_pack_glb(objs, out_path, webp_quality=82):
 
 def _convert_png_to_webp(png_path, webp_path, quality=84):
     node = shutil.which("node")
+    if not node:
+        raise RuntimeError("Node.js ('node') executable not found in PATH.")
     os.makedirs(os.path.dirname(webp_path), exist_ok=True)
     js = (
         "import sharp from 'sharp';"

@@ -11,23 +11,38 @@ _USER_AGENT = "WimmelbuchStudio/1.0"
 _API_BASE = "https://api.polyhaven.com/files/"
 
 CURATED_DECOR_MODELS = (
-    "vintage_electric_kettle",
-    "tea_set_01",
-    "decorative_book_set_01",
+    "anthurium_botany_01",
     "binder_notebook",
-    "stationery_supplies",
-    "round_spectacles",
-    "mantel_clock_01",
+    "brass_candleholders",
+    "calathea_orbifolia_01",
     "Camera_01",
+    "carved_wooden_plate",
+    "ceramic_vase_01",
     "ceramic_vase_03",
     "ceramic_vase_04",
+    "fern_02",
+    "mantel_clock_01",
+    "pachira_aquatica_01",
+    "potted_plant_01",
+    "potted_plant_02",
+    "potted_plant_04",
+    "round_spectacles",
     "standing_picture_frame_01",
     "standing_picture_frame_02",
-    "hanging_picture_frame_01",
-    "hanging_picture_frame_02",
-    "carved_wooden_plate",
-    "tree_small_02",
+    "stationery_supplies",
+    "tea_set_01",
+    "throw_pillows_01",
+    "vintage_electric_kettle",
+    "wicker_basket_01",
+    "wicker_basket_02",
 )
+
+
+def resolve_model_path(polyhaven_cache, asset_id, res="1k"):
+    if not polyhaven_cache:
+        return None
+    p = os.path.join(polyhaven_cache, "models", asset_id, f"{asset_id}_{res}.blend")
+    return p if os.path.isfile(p) else None
 
 
 def ensure_curated_room_models(cache_dir, res="1k"):

@@ -571,7 +571,7 @@ def build_clock_face_material(name="Mat_ClockFace"):
     bsdf = _bsdf_of(mat)
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img
-    tex.extension = "CLIP"
+    tex.extension = "EXTEND"
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     _set_input(bsdf, "Roughness", 0.72)
     return mat
@@ -602,7 +602,7 @@ def build_gauge_face_material(name="Mat_GaugeFace"):
     bsdf = _bsdf_of(mat)
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img
-    tex.extension = "CLIP"
+    tex.extension = "EXTEND"
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     _set_input(bsdf, "Roughness", 0.25)
     _set_input(bsdf, ("Coat Weight", "Clearcoat"), 0.85)

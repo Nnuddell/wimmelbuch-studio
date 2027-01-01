@@ -149,7 +149,8 @@ def main():
         wallpaper_tex_path=wallpaper_tex,
     )
 
-    if ph_cache and os.path.isdir(ph_cache):
+    if ph_cache:
+        os.makedirs(ph_cache, exist_ok=True)
         ensure_curated_room_models(ph_cache, res="1k")
     build_architecture(mats, col_arch)
     build_armchair_and_lounge(mats, col_furn, polyhaven_cache=ph_cache)

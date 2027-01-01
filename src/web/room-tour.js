@@ -18,12 +18,12 @@ export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
 ]);
 
 export const HUB3D_ASSET_FALLBACK_BYTES = Object.freeze({
-  glb: 16318436,
-  lmArchMain: 140982,
-  lmArchTrim: 191422,
-  lmFurnHero: 571672,
-  lmFurnProps: 755086,
-  envRoomHdr: 29112,
+  glb: 15666028,
+  lmArchMain: 140478,
+  lmArchTrim: 190606,
+  lmFurnHero: 573118,
+  lmFurnProps: 759684,
+  envRoomHdr: 29118,
   envSunset: 38598
 });
 

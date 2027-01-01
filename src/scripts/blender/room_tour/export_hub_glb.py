@@ -7,8 +7,8 @@ Outputs into --out-dir:
   - hub-lm-arch-trim.webp (1024x1024 sRGB, OIDN-denoised irradiance for trims/frames/radiator/switches)
   - hub-lm-furn-hero.webp (2048x2048 sRGB, OIDN-denoised irradiance for hero furniture & bathrobe)
   - hub-lm-furn-props.webp (2048x2048 sRGB, OIDN-denoised irradiance for props/lamps/chairs/frames)
-  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=24.0)
-  - hub-env-sunset.webp   (1024x512 HDR-encoded sunset sky background outside the window, SKY_HDR_MAX=8.0)
+  - hub-env-room-hdr.webp (1024x512 HDR-encoded equirectangular Cycles interior probe, HDR_MAX=32.0)
+  - hub-env-sunset.webp   (2048x1024 HDR-encoded sunset sky background outside the window, SKY_HDR_MAX=8.0)
 """
 
 import argparse
@@ -234,7 +234,7 @@ def _reset_scene_to_frame1(scene):
 
     mug = bpy.data.objects.get("Coffee_Mug_Hero_Root")
     if mug is not None:
-        mug.location = (2.26, 0.72, 0.852)
+        mug.location = (2.25, 0.62, 0.852)
         mug.rotation_euler = (0.0, 0.0, 0.0)
         for node in [mug] + list(mug.children_recursive):
             if node.animation_data is not None:
@@ -1075,7 +1075,7 @@ def _deduplicate_identical_images():
     remapped = {}
     saved = 0
     for img in list(bpy.data.images):
-        if img.users == 0 or img.source != "FILE":
+        if img.users == 0 or img.source not in ("FILE", "GENERATED"):
             continue
         w, h = img.size[0], img.size[1]
         if w <= 0 or h <= 0:
@@ -1084,7 +1084,7 @@ def _deduplicate_identical_images():
             px = np.empty(w * h * 4, dtype=np.float32)
             img.pixels.foreach_get(px)
             full_digest = hashlib.sha1(px.tobytes()).hexdigest()
-            key = (w, h, full_digest)
+            key = (w, h, img.colorspace_settings.name, full_digest)
         except Exception:
             continue
         if key in canonical:
@@ -1099,6 +1099,12 @@ def _deduplicate_identical_images():
             for n in mat.node_tree.nodes:
                 if n.type == "TEX_IMAGE" and n.image in remapped:
                     n.image = remapped[n.image]
+        for dup in list(remapped.keys()):
+            if dup.users == 0:
+                try:
+                    bpy.data.images.remove(dup)
+                except Exception:
+                    pass
         print(f"[export_hub_glb] Deduplicated {saved} identical images", flush=True)
 
 
@@ -1505,6 +1511,13 @@ def _simplify_materials_for_gltf(tex_max=512):
         const_bc = tuple(float(x) for x in bc_sock.default_value[:4]) if bc_sock is not None else (0.7, 0.7, 0.7, 1.0)
         alpha_sock = bsdf.inputs.get("Alpha")
         alpha_val = float(alpha_sock.default_value) if alpha_sock is not None else 1.0
+        tw_sock = bsdf.inputs.get("Transmission Weight")
+        had_transmission = False
+        if tw_sock is not None:
+            had_transmission = bool(tw_sock.is_linked) or float(tw_sock.default_value) > 0.25
+            for lk in list(tw_sock.links):
+                nt.links.remove(lk)
+            tw_sock.default_value = 0.0
         orig_bc_tex = _find_upstream_tex_image(bc_sock)
         orig_bc_img_name = orig_bc_tex.image.name if (orig_bc_tex is not None and orig_bc_tex.image is not None) else None
 
@@ -1645,6 +1658,12 @@ def _simplify_materials_for_gltf(tex_max=512):
                 bsdf.inputs["Sheen Weight"].default_value = 0.20
             if "Sheen Roughness" in bsdf.inputs:
                 bsdf.inputs["Sheen Roughness"].default_value = 0.78
+        elif had_transmission and mat.name not in ("Mat_ClearAcrylic", "Mat_MagnifierGlass", "Mat_WindowGlass"):
+            if alpha_val >= 0.99:
+                alpha_val = 0.24
+            rough_val = min(rough_val, 0.10)
+            coat_w = max(coat_w, 0.85)
+            coat_r = min(coat_r, 0.08)
 
         # 2) Official glTF Alpha Modes: OPAQUE for mirror, fast clearcoat BLEND for glass/acrylic, Math(ROUND) MASK for foliage
         if alpha_sock is not None:
@@ -1967,9 +1986,10 @@ def main():
     env_sky_path = os.path.join(out_dir, "hub-env-sunset.webp")
     env_sky_bytes = _export_sunset_env(scene, env_sky_path, width=2048, height=1024)
 
-    # 5) Dedup images, flatten materials preserving roughness & clearcoat, merge static groups & add anchors
+    # 5) Dedup images before & after material bake, flatten materials preserving roughness & clearcoat, merge static groups & add anchors
     _deduplicate_identical_images()
     _simplify_materials_for_gltf(tex_max=args.tex_max)
+    _deduplicate_identical_images()
     plant_objs = [
         obj for obj in list(bpy.data.objects)
         if obj.type == "MESH" and not obj.hide_render and _collection_name_of(obj) == "Plants" and obj.name not in dynamic_names

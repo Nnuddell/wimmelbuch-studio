@@ -49,10 +49,15 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
   const scene = cfg.scenes?.[0];
   assert.ok(scene, 'missing first scene');
   assert.equal(scene.type, undefined);
+  assert.equal(scene.variantTag, 'Pilzkönigreich-Kart-Look');
   assert.equal(scene.tiles?.items?.length, 8);
   assert.equal(scene.tiles?.width, 6400);
   assert.equal(scene.tiles?.height, 3600);
   assert.equal(scene.targets?.length, 15);
+  for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
+    const hero = scene.targets.find((t) => t.id === heroId);
+    assert.ok(hero?.avatar?.includes('01-pilzkoenigreich-kart-stau/avatar-'), `missing world-1 avatar for ${heroId}`);
+  }
 
   const lootbox = scene.targets.find((t) => t.id === 'lootbox');
   assert.equal(lootbox?.lootTrophy?.id, 'sternen-tuev');
@@ -73,7 +78,7 @@ test('herr-niemand-gaming-1 config defines Season 2 2D Pixar-look world accurate
   assert.equal(lootbox2?.lootTrophy?.id, 'kronkorken-quittung');
 
   const thief = scene2.targets.find((t) => t.id === 'fusionskern-dieb');
-  assert.equal(thief?.requiresTargetId, 'powerrustung-panne');
+  assert.equal(thief?.requiresTargetId, 'powerruestung-panne');
 
   for (const heroId of ['niemand', 'thermos', 'lootbox', 'navibot']) {
     const hero = scene2.targets.find((t) => t.id === heroId);

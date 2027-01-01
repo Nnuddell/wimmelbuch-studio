@@ -17,7 +17,7 @@ import {
 import { createFullscreenController } from './fullscreen.js';
 import { createOverlayManager } from './overlay-manager.js';
 import { createConfirmModalController } from './confirm-modal.js';
-import { initPwaUpdater, createSettingsBackupController } from './settings-backup-ui.js';
+import { initPwaUpdater, createSettingsBackupController, runStartupAutoUpdate } from './settings-backup-ui.js';
 import { createBossController } from './boss-controller.js';
 import { escapeHtml, stripLeadingStars, sanitizeHexColor } from './utils/html.js';
 import { getAppStorage, getAppSessionStorage } from './storage.js';
@@ -3531,7 +3531,22 @@ async function init() {
   } else {
     // Studio-Modus erkennen, sonst statischen Export laden (auf GitHub Pages ohne /api/health-404)
     const forcedStatic = document.querySelector('meta[name="wimmelbuch-mode"]')?.content === 'static';
+    const currentAppVersion = document.querySelector('meta[name="wimmelbuch-version"]')?.getAttribute('content') || '';
+    const updateStartupLoaderText = (msg) => {
+      state.roomDoor?.setProgress?.(12, msg);
+      setHub3dDirectSplashProgress(12, msg);
+      const doorLbl = document.getElementById('room-door-progress-label');
+      if (doorLbl) doorLbl.textContent = msg;
+    };
+    let startupPwa = null;
     if (forcedStatic) {
+      if (currentAppVersion) {
+        startupPwa = await runStartupAutoUpdate({
+          currentVersion: currentAppVersion,
+          onStatus: updateStartupLoaderText
+        });
+        if (startupPwa.reloading) return;
+      }
       await startHub3dIfEnabled({ isStudio: false });
     } else {
       try {
@@ -3653,7 +3668,16 @@ async function init() {
         processStartupSnapshot(staticMeta);
         state.pwaUpdater = initPwaUpdater(staticMeta, {
           getCurrentSnapshot: () => state.currentSnapshot,
-          showToast
+          showToast,
+          initialRegistration: startupPwa?.registration || null,
+          isStartupLoading: () => Boolean(
+            (state.hub3dOpening || state.roomTourWaitingForDoor) &&
+            !state.hub3dReady &&
+            state.currentView === 'overview' &&
+            !state.bookReaderOpen &&
+            !overlays?.hasAnyOpen?.()
+          ),
+          onStartupAutoUpdating: updateStartupLoaderText
         });
       }
     }

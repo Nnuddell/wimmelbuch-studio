@@ -104,4 +104,5 @@ def main():
     return summary
 
 
-result = main()
+if __name__ == "__main__":
+    result = main()

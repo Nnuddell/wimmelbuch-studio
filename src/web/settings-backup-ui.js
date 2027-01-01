@@ -5,7 +5,7 @@
 
 import { escapeHtml } from './utils/html.js';
 import { setSoundEnabled } from './audio.js';
-import { getAppStorage } from './storage.js';
+import { getAppStorage, getAppSessionStorage } from './storage.js';
 import {
   NOTIFY_OPTIN_KEY,
   SEEN_SNAPSHOT_KEY,
@@ -48,7 +48,231 @@ export function formatBuiltAt(iso) {
   }
 }
 
-export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
+export const AUTO_UPDATE_GUARD_KEY = 'wimmelbuch_auto_update_guard_v1';
+export const AUTO_UPDATE_COOLDOWN_MS = 60_000;
+
+export function queryServiceWorkerVersion(worker, timeoutMs = 400) {
+  if (!worker || typeof worker.postMessage !== 'function' || typeof MessageChannel === 'undefined') {
+    return Promise.resolve('');
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    let channel = null;
+    const finish = (ver) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        channel?.port1?.close?.();
+        channel?.port2?.close?.();
+      } catch {
+        // Port cleanup optional
+      }
+      resolve(typeof ver === 'string' ? ver : '');
+    };
+    const timer = setTimeout(() => finish(''), timeoutMs);
+    try {
+      channel = new MessageChannel();
+      channel.port1.onmessage = (event) => finish(event?.data?.version || '');
+      worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+    } catch {
+      finish('');
+    }
+  });
+}
+
+export function canAttemptStartupAutoUpdate(
+  sessionStore,
+  fromVersion,
+  targetVersion,
+  now = Date.now(),
+  cooldownMs = AUTO_UPDATE_COOLDOWN_MS
+) {
+  if (!fromVersion || !targetVersion || fromVersion === targetVersion) return false;
+  if (!sessionStore || typeof sessionStore.getItem !== 'function') return true;
+  try {
+    const raw = sessionStore.getItem(AUTO_UPDATE_GUARD_KEY);
+    if (!raw) return true;
+    const prev = JSON.parse(raw);
+    if (!prev || typeof prev !== 'object') return true;
+    if (prev.from === fromVersion && prev.to === targetVersion) return false;
+    const age = Number(now) - Number(prev.ts || 0);
+    if (Number.isFinite(age) && age >= 0 && age < cooldownMs) return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function markStartupAutoUpdateAttempt(
+  sessionStore,
+  fromVersion,
+  targetVersion,
+  now = Date.now()
+) {
+  if (!sessionStore || typeof sessionStore.setItem !== 'function') return;
+  try {
+    sessionStore.setItem(
+      AUTO_UPDATE_GUARD_KEY,
+      JSON.stringify({ from: String(fromVersion || ''), to: String(targetVersion || ''), ts: Number(now) })
+    );
+  } catch {
+    // Session storage optional
+  }
+}
+
+function waitForWorkerInstalled(worker, timeoutMs = 4000) {
+  if (!worker || worker.state === 'installed' || worker.state === 'activated') {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      worker.removeEventListener?.('statechange', onState);
+      resolve();
+    };
+    const onState = () => {
+      if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
+        finish();
+      }
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    worker.addEventListener?.('statechange', onState);
+  });
+}
+
+function activateWaitingWorkerAndWait(swContainer, worker, timeoutMs = 2000) {
+  if (!worker || typeof worker.postMessage !== 'function') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (changed) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      swContainer?.removeEventListener?.('controllerchange', onControllerChange);
+      resolve(changed);
+    };
+    const onControllerChange = () => finish(true);
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    swContainer?.addEventListener?.('controllerchange', onControllerChange);
+    try {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+function defaultIsSecureSwOrigin() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.protocol === 'https:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1'
+  );
+}
+
+export async function runStartupAutoUpdate({
+  currentVersion = '',
+  swContainer = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker : null,
+  sessionStore = getAppSessionStorage(),
+  fetchFn = typeof fetch !== 'undefined' ? fetch : null,
+  onStatus = () => {},
+  reloadFn = () => {
+    if (typeof window !== 'undefined') window.location.reload();
+  },
+  queryVersionFn = queryServiceWorkerVersion,
+  timeoutMs = 1500,
+  installWaitMs = 4500,
+  controllerWaitMs = 2000,
+  isOnline = typeof navigator !== 'undefined' ? navigator.onLine !== false : false,
+  isSecureSwOrigin = defaultIsSecureSwOrigin()
+} = {}) {
+  if (!currentVersion || !isOnline || !isSecureSwOrigin) {
+    return { reloading: false, registration: null, remote: null, silentActivated: false };
+  }
+
+  const registerPromise =
+    swContainer && typeof swContainer.register === 'function'
+      ? swContainer.register('./sw.js', { updateViaCache: 'none' }).catch(() => null)
+      : Promise.resolve(null);
+
+  const remotePromise =
+    typeof fetchFn === 'function'
+      ? (async () => {
+          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ac ? setTimeout(() => ac.abort(), timeoutMs) : 0;
+          try {
+            const res = await fetchFn(`./version.json?ts=${Date.now()}`, {
+              cache: 'no-store',
+              ...(ac ? { signal: ac.signal } : {})
+            });
+            return res && res.ok ? await res.json().catch(() => null) : null;
+          } catch {
+            return null;
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        })()
+      : Promise.resolve(null);
+
+  const [reg, remote] = await Promise.all([registerPromise, remotePromise]);
+  const remoteVersion = typeof remote?.version === 'string' ? remote.version : '';
+
+  if (remoteVersion && remoteVersion !== currentVersion) {
+    if (canAttemptStartupAutoUpdate(sessionStore, currentVersion, remoteVersion)) {
+      markStartupAutoUpdateAttempt(sessionStore, currentVersion, remoteVersion);
+      onStatus('Neue Version wird geladen …');
+      try {
+        await reg?.update?.().catch(() => {});
+        if (reg?.installing) {
+          await waitForWorkerInstalled(reg.installing, installWaitMs);
+        }
+        if (reg?.waiting) {
+          await activateWaitingWorkerAndWait(swContainer, reg.waiting, controllerWaitMs);
+        }
+      } catch {
+        // Reload pulls fresh Network-First shell while keeping MEDIA_CACHE v2 intact
+      }
+      reloadFn();
+      return { reloading: true, registration: reg, remote, silentActivated: false };
+    }
+    return { reloading: false, registration: reg, remote, silentActivated: false };
+  }
+
+  if (reg?.waiting) {
+    const waitingVer = await queryVersionFn(reg.waiting);
+    if ((waitingVer && waitingVer === currentVersion) || (!waitingVer && remoteVersion && remoteVersion === currentVersion)) {
+      await activateWaitingWorkerAndWait(swContainer, reg.waiting, 500);
+      return { reloading: false, registration: reg, remote, silentActivated: true };
+    }
+    if (waitingVer && waitingVer !== currentVersion && canAttemptStartupAutoUpdate(sessionStore, currentVersion, waitingVer)) {
+      markStartupAutoUpdateAttempt(sessionStore, currentVersion, waitingVer);
+      onStatus('Neue Version wird geladen …');
+      await activateWaitingWorkerAndWait(swContainer, reg.waiting, controllerWaitMs);
+      reloadFn();
+      return { reloading: true, registration: reg, remote, silentActivated: false };
+    }
+  }
+
+  return { reloading: false, registration: reg, remote, silentActivated: false };
+}
+
+export function initPwaUpdater(
+  initialMeta,
+  {
+    getCurrentSnapshot,
+    showToast,
+    initialRegistration = null,
+    isStartupLoading = () => false,
+    onStartupAutoUpdating = () => {}
+  }
+) {
   const appChannel =
     document.querySelector('meta[name="wimmelbuch-channel"]')?.getAttribute('content') ||
     initialMeta?.channel ||
@@ -97,9 +321,10 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
     }
   }
 
-  let swRegistration = null;
+  let swRegistration = initialRegistration || null;
   let isCheckingUpdate = false;
   let isApplyingUpdate = false;
+  let isSilentSelfActivation = false;
   let lastAutoCheckAt = 0;
   let dismissedVersion = null;
   let lastHiddenNotifiedVersion = null;
@@ -240,30 +465,7 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
     }
   }
 
-  function waitForWorkerInstalled(worker, timeoutMs = 4000) {
-    if (!worker || worker.state === 'installed' || worker.state === 'activated') {
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        worker.removeEventListener?.('statechange', onState);
-        resolve();
-      };
-      const onState = () => {
-        if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') {
-          finish();
-        }
-      };
-      const timer = setTimeout(finish, timeoutMs);
-      worker.addEventListener?.('statechange', onState);
-    });
-  }
-
-  async function applyAppUpdate({ forceClear = false } = {}) {
+  async function applyAppUpdate({ forceClear = false, silentToast = false } = {}) {
     if (isApplyingUpdate) return;
     isApplyingUpdate = true;
     try {
@@ -271,11 +473,15 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
       if (!probe.ok) throw new Error(`HTTP ${probe.status}`);
     } catch {
       isApplyingUpdate = false;
-      showToast('Keine Verbindung – Offline-Daten bleiben geschützt.', 'error');
+      if (!silentToast) {
+        showToast('Keine Verbindung – Offline-Daten bleiben geschützt.', 'error');
+      }
       return;
     }
 
-    showToast(forceClear ? 'Cache wird geleert & App neu geladen…' : 'App wird aktualisiert…', 'info');
+    if (!silentToast) {
+      showToast(forceClear ? 'Cache wird geleert & App neu geladen…' : 'App wird aktualisiert…', 'info');
+    }
     try {
       await swRegistration?.update().catch(() => {});
       if (forceClear) {
@@ -345,6 +551,16 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
       if (versionChanged || hasWaitingWorker) {
         if (manual) {
           await applyAppUpdate({ forceClear: false });
+        } else if (
+          versionChanged &&
+          isStartupLoading() &&
+          canAttemptStartupAutoUpdate(getAppSessionStorage(), currentVersion, remote.version)
+        ) {
+          markStartupAutoUpdateAttempt(getAppSessionStorage(), currentVersion, remote.version);
+          onStartupAutoUpdating('Neue Version wird geladen …');
+          await applyAppUpdate({ forceClear: false, silentToast: true });
+        } else if (!versionChanged && hasWaitingWorker) {
+          await handleWaitingWorker(swRegistration.waiting);
         } else {
           showUpdateBanner(remote);
           await maybeNotifyHiddenUpdate(remote);
@@ -369,33 +585,71 @@ export function initPwaUpdater(initialMeta, { getCurrentSnapshot, showToast }) {
     banner?.classList.add('hidden');
   });
 
+  async function handleWaitingWorker(worker) {
+    if (!worker) return;
+    const workerVer = await queryServiceWorkerVersion(worker);
+    if (workerVer && currentVersion && workerVer === currentVersion) {
+      isSilentSelfActivation = true;
+      try {
+        worker.postMessage({ type: 'SKIP_WAITING' });
+      } catch {
+        isSilentSelfActivation = false;
+      }
+      return;
+    }
+    const targetVer = workerVer || 'waiting';
+    if (
+      isStartupLoading() &&
+      canAttemptStartupAutoUpdate(getAppSessionStorage(), currentVersion, targetVer)
+    ) {
+      markStartupAutoUpdateAttempt(getAppSessionStorage(), currentVersion, targetVer);
+      onStartupAutoUpdating('Neue Version wird geladen …');
+      await applyAppUpdate({ forceClear: false, silentToast: true });
+      return;
+    }
+    if (hadController) {
+      showUpdateBanner();
+    }
+  }
+
+  function bindRegistration(reg) {
+    if (!reg) return;
+    swRegistration = reg;
+    if (isNotifyOptedIn()) {
+      syncPeriodicRegistration(true);
+    }
+    if (reg.waiting) {
+      handleWaitingWorker(reg.waiting);
+    }
+    reg.addEventListener?.('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener?.('statechange', () => {
+        if (nw.state === 'installed') {
+          handleWaitingWorker(nw);
+        }
+      });
+    });
+  }
+
   if (
     'serviceWorker' in navigator &&
     (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ) {
-    navigator.serviceWorker
-      .register('./sw.js', { updateViaCache: 'none' })
-      .then((reg) => {
-        swRegistration = reg;
-        if (isNotifyOptedIn()) {
-          syncPeriodicRegistration(true);
-        }
-        if (reg.waiting && hadController) {
-          showUpdateBanner();
-        }
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && hadController) {
-              showUpdateBanner();
-            }
-          });
-        });
-      })
-      .catch(() => {});
+    if (swRegistration) {
+      bindRegistration(swRegistration);
+    } else {
+      navigator.serviceWorker
+        .register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => bindRegistration(reg))
+        .catch(() => {});
+    }
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (isSilentSelfActivation) {
+        isSilentSelfActivation = false;
+        return;
+      }
       if (hadController && !isApplyingUpdate) {
         showUpdateBanner();
       }

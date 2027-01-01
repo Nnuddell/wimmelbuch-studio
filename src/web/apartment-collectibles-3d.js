@@ -51,10 +51,44 @@ function makeEngravedPlaqueTex(text, unlocked, maxAnisotropy = 4) {
   ctx.lineWidth = 3;
   ctx.strokeRect(1.5, 1.5, 253, 45);
   ctx.fillStyle = unlocked ? '#221406' : '#b8aa95';
-  ctx.font = '800 18px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(text || '').slice(0, 18), 128, 25);
+
+  const raw = String(text || '').trim();
+  const maxWidth = 236;
+  let chosenFont = '800 12.5px Georgia, serif';
+  for (const size of [18, 16, 14, 12.5]) {
+    const font = `800 ${size}px Georgia, serif`;
+    ctx.font = font;
+    if (ctx.measureText(raw).width <= maxWidth) {
+      chosenFont = font;
+      break;
+    }
+  }
+  ctx.font = chosenFont;
+  let display = raw;
+  if (ctx.measureText(display).width > 250) {
+    const words = raw.split(/\s+/).filter(Boolean);
+    let trimmed = '';
+    for (const w of words) {
+      const candidate = trimmed ? `${trimmed} ${w}` : w;
+      if (ctx.measureText(`${candidate}…`).width <= maxWidth) {
+        trimmed = candidate;
+      } else {
+        break;
+      }
+    }
+    if (trimmed) {
+      display = `${trimmed}…`;
+    } else {
+      display = raw;
+      while (display.length > 1 && ctx.measureText(`${display}…`).width > maxWidth) {
+        display = display.slice(0, -1);
+      }
+      display = `${display}…`;
+    }
+  }
+  ctx.fillText(display, 128, 25, maxWidth);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;
