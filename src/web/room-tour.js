@@ -154,6 +154,31 @@ export function parseHub3dQueryOverride(search = '') {
   }
 }
 
+export function computeHotspotScreenPlacement({
+  ndcX = 0,
+  ndcY = 0,
+  ndcZ = 0,
+  width = 1280,
+  height = 720,
+  pillWidth = 132,
+  minMarginX = 68,
+  topMargin = 68,
+  bottomMargin = 88
+} = {}) {
+  const w = Math.max(1, Number(width) || 1280);
+  const h = Math.max(1, Number(height) || 720);
+  if (ndcZ < -1 || ndcZ > 1) {
+    return { visible: false, x: 0, y: 0 };
+  }
+  const x = (ndcX * 0.5 + 0.5) * w;
+  const y = (-ndcY * 0.5 + 0.5) * h;
+  const marginX = Math.max(minMarginX, Math.ceil((Number(pillWidth) || 0) * 0.5) + 8);
+  const maxX = w - marginX;
+  const maxY = h - bottomMargin;
+  const visible = maxX >= marginX && maxY >= topMargin && x >= marginX && x <= maxX && y >= topMargin && y <= maxY;
+  return { visible, x, y };
+}
+
 export function detectWebGlSupport(
   doc = typeof document !== 'undefined' ? document : null,
   win = typeof window !== 'undefined' ? window : null

@@ -610,23 +610,62 @@ function toFloat32Attr(attr) {
 }
 
 /**
- * Merges an array of single-material meshes into one merged THREE.Mesh per unique material,
+ * Merges an array of single-material meshes into one merged THREE.Mesh per unique material
+ * (or per PBR roughness/metalness bucket using vertex colors when `bucketUntexturedByPbr` is enabled),
  * safely de-normalizing quantized vertex attributes before applying relative transforms.
- * Never disposes input geometries or materials (caller controls lifecycle).
+ * Never disposes input geometries or materials (caller controls lifecycle; any newly created
+ * vertex-color materials are tagged `userData.isOwnedBatchMaterial = true`).
  */
-export function buildMergedMeshesByMaterial(meshes, { targetInvMatrix = null, namePrefix = 'Merged' } = {}) {
+export function buildMergedMeshesByMaterial(
+  meshes,
+  { targetInvMatrix = null, namePrefix = 'Merged', bucketUntexturedByPbr = false } = {}
+) {
   const buckets = new Map();
   for (const mesh of meshes) {
     if (!mesh?.isMesh || !mesh.geometry || !mesh.material || Array.isArray(mesh.material)) continue;
     const mat = mesh.material;
     const geo = mesh.geometry;
     if (!geo.attributes?.position) continue;
+    const usesTex = Boolean(
+      mat.map || mat.normalMap || mat.roughnessMap || mat.metalnessMap ||
+      mat.emissiveMap || mat.alphaMap || mat.lightMap || mat.aoMap
+    );
     const hasNormal = Boolean(geo.attributes.normal);
-    const hasUv = Boolean(geo.attributes.uv);
-    const hasUv1 = Boolean(geo.attributes.uv1);
-    const key = `${mat.uuid}|${hasNormal ? 1 : 0}|${hasUv ? 1 : 0}|${hasUv1 ? 1 : 0}`;
-    if (!buckets.has(key)) {
-      buckets.set(key, { mat, hasNormal, hasUv, hasUv1, entries: [] });
+    const hasUv = usesTex && Boolean(geo.attributes.uv);
+    const hasUv1 = Boolean(mat.lightMap || mat.aoMap) && Boolean(geo.attributes.uv1);
+    const canVColorBucket = Boolean(
+      bucketUntexturedByPbr &&
+      !usesTex &&
+      mat.isMeshStandardMaterial &&
+      !mat.transparent &&
+      !mat.vertexColors
+    );
+    let key;
+    if (canVColorBucket) {
+      const rBin = Math.round((Number(mat.roughness ?? 1) || 0) * 6) / 6;
+      const mBin = Math.round((Number(mat.metalness ?? 0) || 0) * 5) / 5;
+      const emHex = mat.emissive?.getHexString?.() || '000000';
+      const emInt = emHex === '000000' ? '0' : Number(mat.emissiveIntensity ?? 1).toFixed(2);
+      key = `vc|${rBin.toFixed(2)}|${mBin.toFixed(2)}|${emHex}|${emInt}|${mat.side ?? 0}|${hasNormal ? 1 : 0}`;
+      if (!buckets.has(key)) {
+        const batchMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          vertexColors: true,
+          roughness: rBin,
+          metalness: mBin,
+          emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+          emissiveIntensity: Number(mat.emissiveIntensity ?? 1),
+          envMapIntensity: Number(mat.envMapIntensity ?? (mBin > 0.5 ? 1.15 : 0.72)),
+          side: mat.side ?? THREE.FrontSide
+        });
+        batchMat.userData.isOwnedBatchMaterial = true;
+        buckets.set(key, { mat: batchMat, hasNormal, hasUv: false, hasUv1: false, useVertexColor: true, entries: [] });
+      }
+    } else {
+      key = `${mat.uuid}|${hasNormal ? 1 : 0}|${hasUv ? 1 : 0}|${hasUv1 ? 1 : 0}`;
+      if (!buckets.has(key)) {
+        buckets.set(key, { mat, hasNormal, hasUv, hasUv1, useVertexColor: false, entries: [] });
+      }
     }
     buckets.get(key).entries.push(mesh);
   }
@@ -640,10 +679,22 @@ export function buildMergedMeshesByMaterial(meshes, { targetInvMatrix = null, na
     for (const mesh of bucket.entries) {
       const src = mesh.geometry;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', toFloat32Attr(src.attributes.position));
+      const posAttr = toFloat32Attr(src.attributes.position);
+      g.setAttribute('position', posAttr);
       if (bucket.hasNormal) g.setAttribute('normal', toFloat32Attr(src.attributes.normal));
       if (bucket.hasUv) g.setAttribute('uv', toFloat32Attr(src.attributes.uv));
       if (bucket.hasUv1) g.setAttribute('uv1', toFloat32Attr(src.attributes.uv1));
+      if (bucket.useVertexColor) {
+        const col = mesh.material?.color || new THREE.Color(0xffffff);
+        const count = posAttr.count;
+        const colors = new Float32Array(count * 3);
+        for (let i = 0; i < count; i += 1) {
+          colors[i * 3] = col.r;
+          colors[i * 3 + 1] = col.g;
+          colors[i * 3 + 2] = col.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(colors, 3, false));
+      }
       if (allIndexed && src.index) {
         g.setIndex(src.index.clone());
       } else if (src.index) {
@@ -665,7 +716,10 @@ export function buildMergedMeshesByMaterial(meshes, { targetInvMatrix = null, na
     if (prepared.length > 1) {
       for (const pg of prepared) pg.dispose();
     }
-    if (!mergedGeo) continue;
+    if (!mergedGeo) {
+      if (bucket.mat?.userData?.isOwnedBatchMaterial) bucket.mat.dispose?.();
+      continue;
+    }
     computeTightIndexedBounds(mergedGeo);
     if (!mergedGeo.boundingSphere) mergedGeo.computeBoundingSphere();
     const outMesh = new THREE.Mesh(mergedGeo, bucket.mat);

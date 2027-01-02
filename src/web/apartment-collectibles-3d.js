@@ -701,9 +701,14 @@ export function createCollectibles3D({
   }
 
   function disposeBatchGroup() {
+    const seenMat = new Set();
     vitrineBatchGroup.traverse((obj) => {
       if (obj.geometry && !sharedResources.has(obj.geometry)) {
         obj.geometry.dispose?.();
+      }
+      if (obj.material?.userData?.isOwnedBatchMaterial && !seenMat.has(obj.material)) {
+        seenMat.add(obj.material);
+        obj.material.dispose?.();
       }
     });
     vitrineBatchGroup.clear();
@@ -750,7 +755,10 @@ export function createCollectibles3D({
     }
 
     if (staticMeshes.length > 0) {
-      const merged = buildMergedMeshesByMaterial(staticMeshes, { namePrefix: 'VitrineBatch' });
+      const merged = buildMergedMeshesByMaterial(staticMeshes, {
+        namePrefix: 'VitrineBatch',
+        bucketUntexturedByPbr: true
+      });
       for (const m of merged) vitrineBatchGroup.add(m);
     }
   }

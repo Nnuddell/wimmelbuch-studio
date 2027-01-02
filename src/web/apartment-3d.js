@@ -5,6 +5,7 @@ import { createTwoTapSkipGuard } from './intro-comic.js';
 import { escapeHtml } from './utils/html.js';
 import {
   HUB3D_ASSET_FALLBACK_BYTES,
+  computeHotspotScreenPlacement,
   createHub3dProgressTracker,
   detectWebGlSupport
 } from './room-tour.js';
@@ -97,30 +98,7 @@ export function isHub3dRequested(search = typeof window !== 'undefined' ? window
   }
 }
 
-export function computeHotspotScreenPlacement({
-  ndcX = 0,
-  ndcY = 0,
-  ndcZ = 0,
-  width = 1280,
-  height = 720,
-  pillWidth = 132,
-  minMarginX = 68,
-  topMargin = 68,
-  bottomMargin = 88
-} = {}) {
-  const w = Math.max(1, Number(width) || 1280);
-  const h = Math.max(1, Number(height) || 720);
-  if (ndcZ < -1 || ndcZ > 1) {
-    return { visible: false, x: 0, y: 0 };
-  }
-  const x = (ndcX * 0.5 + 0.5) * w;
-  const y = (-ndcY * 0.5 + 0.5) * h;
-  const marginX = Math.max(minMarginX, Math.ceil((Number(pillWidth) || 0) * 0.5) + 8);
-  const maxX = w - marginX;
-  const maxY = h - bottomMargin;
-  const visible = maxX >= marginX && maxY >= topMargin && x >= marginX && x <= maxX && y >= topMargin && y <= maxY;
-  return { visible, x, y };
-}
+export { computeHotspotScreenPlacement };
 
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
@@ -1789,6 +1767,16 @@ export function createApartmentHub3D({
       mergeStaticPivotChildren(vitrineDoorR, {
         excludeFn: (n) => n.name === 'Vitrine_DoorR_Glass',
         namePrefix: 'VitrineDoorR_Merged'
+      });
+      // Merge remaining small static room meshes (LED strips, sunglasses, lamp globes, espresso fittings)
+      const dynamicSubtrees = new Set([doorPivot, handlePivot, vitrineDoorL, vitrineDoorR, heroMug, ...turntableMeshes].filter(Boolean));
+      mergeStaticPivotChildren(root, {
+        excludeFn: (n) =>
+          dynamicSubtrees.has(n) ||
+          n.name.startsWith('Static_') ||
+          n.name === 'HallMirror_Glass' ||
+          /CandleFlame/i.test(n.name),
+        namePrefix: 'Static_RoomExtras_Merged'
       });
 
       const doorPose = rebuildIntroSplines();

@@ -47,13 +47,17 @@ export function createTrophyInspector3D({
 
   const inspectGroup = new THREE.Group();
   inspectGroup.name = 'Hub3D_TrophyInspector';
-  inspectGroup.visible = false;
+  // Keep inspectGroup visible with zero-intensity lights when idle so opening
+  // the 360° inspector never changes scene PointLight count / triggers shader recompile.
+  inspectGroup.visible = true;
   scene.add(inspectGroup);
 
-  const keyLight = new THREE.PointLight(0xfff4e0, 2.2, 2.6, 1.5);
+  const KEY_LIGHT_INTENSITY = 2.2;
+  const RIM_LIGHT_INTENSITY = 1.15;
+  const keyLight = new THREE.PointLight(0xfff4e0, 0, 2.6, 1.5);
   keyLight.position.set(-0.34, 0.28, 0.42);
   keyLight.castShadow = false;
-  const rimLight = new THREE.PointLight(0xcfe8ff, 1.15, 2.6, 1.5);
+  const rimLight = new THREE.PointLight(0xcfe8ff, 0, 2.6, 1.5);
   rimLight.position.set(0.36, 0.22, -0.34);
   rimLight.castShadow = false;
   inspectGroup.add(keyLight, rimLight);
@@ -69,11 +73,13 @@ export function createTrophyInspector3D({
   });
   const vignetteQuad = new THREE.Mesh(vignetteGeo, vignetteMat);
   vignetteQuad.renderOrder = -1;
+  vignetteQuad.visible = false;
   inspectGroup.add(vignetteQuad);
 
   // Spin pivot sits in inspectGroup's camera-facing local frame (+Z points straight at camera)
   const spinPivot = new THREE.Group();
   spinPivot.rotation.order = 'YXZ';
+  spinPivot.visible = false;
   inspectGroup.add(spinPivot);
 
   let phase = 'idle'; // 'idle' | 'opening' | 'open' | 'closing'
@@ -231,7 +237,10 @@ export function createTrophyInspector3D({
     sourceGroup.getWorldQuaternion(originWorldQuat);
     originNearVitrine = camDist <= 2.8;
     computeStagePlacement();
-    inspectGroup.visible = true;
+    vignetteQuad.visible = true;
+    spinPivot.visible = true;
+    keyLight.intensity = KEY_LIGHT_INTENSITY;
+    rimLight.intensity = RIM_LIGHT_INTENSITY;
     setChromeVisible(true);
     onSetHiddenTrophy(activeItemId);
 
@@ -272,7 +281,10 @@ export function createTrophyInspector3D({
     const cb = onCloseCallback;
     onCloseCallback = null;
     clearClone();
-    inspectGroup.visible = false;
+    vignetteQuad.visible = false;
+    spinPivot.visible = false;
+    keyLight.intensity = 0;
+    rimLight.intensity = 0;
     vignetteMat.opacity = 0.0;
     phase = 'idle';
     activeItemId = '';
