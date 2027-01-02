@@ -6,9 +6,9 @@
     "order": 1,
     "devOnly": true,
     "title": "Herr Niemand – Spieler Eins (Ohne Handbuch)",
-    "subtitle": "8 Gaming-Welten zwischen Retro-Rennstrecke & Götter-Prügelei",
+    "subtitle": "8 verbuggte Gaming-Welten zwischen Regenbogen-Stau & Götter-Prügelei",
     "author": "Wimmelbuch Studio · Patch 01",
-    "dedication": "Für alle, die schon auf der ersten Regenbogen-Kurve den blauen Panzer abbekommen.",
+    "dedication": "Für alle, die ihr Handbuch nie gelesen, bei 99 % die Geduld verloren und trotzdem noch eine Runde gestartet haben.",
     "language": "de"
   },
   "theme": {
@@ -24,9 +24,9 @@
     "spineTag": "PATCH 01"
   },
   "intro": {
-    "heading": "Willkommen im Spielmodul!",
-    "rulesTitle": "Spielanleitung (ohne Handbuch):",
-    "rules": "In jeder Welt warten <b>genau einmal</b> alle 4 Stammgäste – immer <b>passend zum Spiel verkleidet</b> – plus jede Menge <b>Gaming-Gags</b>, versteckte <b>Bonus-Ketten</b> und nutzlose <b>Lootbox-Trophäen</b>!"
+    "heading": "Willkommen in Patch 01!",
+    "rulesTitle": "Neues Spiel gestartet – ohne Handbuch:",
+    "rules": "Seit dem Gefecht mit MECHA-TAUBE 4700 hat die gelbe Thermoskanne einen fiesen Pixel-Riss – und zieht Herr Niemand quer durch acht völlig verbuggte Videospiel-Welten. In jeder Welt warten <b>alle vier Stammgäste</b> im passenden Genre-Look, <b>eine zweistufige Bonus-Kette</b> und eine herrlich nutzlose <b>Lootbox-Trophäe</b>."
   },
   "characters": [
     {
@@ -34,7 +34,7 @@
       "role": "protagonist",
       "name": "Herr Niemand",
       "shortLabel": "Zielperson",
-      "description": "Burgunderroter Frottee-Bademantel, Kaffee, Sonnenbrille & Badelatschen – passt sich in jeder Gaming-Welt mit neuen Accessoires dem jeweiligen Genre an!",
+      "description": "Burgunderroter Frottee-Bademantel, heißer Kaffee, Badelatschen – und null Bock auf Tutorials. Passt sich mit kleinen Genre-Accessoires jeder Spielwelt an, bleibt aber überall tiefenentspannt.",
       "avatar": "assets/characters/niemand-avatar.png",
       "markerColor": "#9F1239"
     },
@@ -43,7 +43,7 @@
       "role": "companion",
       "name": "Navi-Bot 404",
       "shortLabel": "Tutorial-Drohne",
-      "description": "Hyperaktive Tutorial-Drohne auf einer schwebenden Wolke. Schwatzt pausenlos Tipps, wechselt in jeder Welt Chassis & Look – und schielt auffällig oft auf Lootboxen.",
+      "description": "Hyperaktive Helfer-Drohne auf einer schwebenden Wolke, die ohne Pause ungefragte Tipps verteilt. Wechselt von Welt zu Welt den Look – und hat ein verdächtig großes Interesse an jeder einzelnen Lootbox.",
       "avatar": "assets/characters/navibot-avatar.png",
       "markerColor": "#06B6D4"
     },
@@ -52,7 +52,7 @@
       "role": "recurring_item",
       "name": "Glitch-Thermoskanne",
       "shortLabel": "Beweisstück",
-      "description": "Gelbe Metallkanne mit !-Warndreieck und einem violett-cyanfarbenen Pixel-Riss. Taucht in jeder Spielwelt mit neuem Welt-Detail wieder auf – bloß nicht öffnen!",
+      "description": "Die berüchtigte gelbe Kanne mit !-Warndreieck – seit dem letzten Zeitriss von einem lila Pixel-Sprung gezeichnet. Schleicht sich getarnt in jedes Level und funkt munter neue Bugs in die Welt.",
       "avatar": "assets/characters/thermos-avatar.png",
       "markerColor": "#EAB308"
     },
@@ -61,7 +61,7 @@
       "role": "recurring_item",
       "name": "Legendäre ?-Block-Lootbox",
       "shortLabel": "Schatztruhe",
-      "description": "Prunkvolle ?-Truhe mit scharfem 99,99-€-Preisschild im jeweiligen Genre-Design. Beim Finden schenkt sie dir eine streng limitierte, herrlich nutzlose Trophäe!",
+      "description": "Verdächtig prunkvolle Schatztruhe im jeweiligen Spiel-Design samt dreistem 99,99-€-Preisschild. Wer sie findet, schaltet eine streng limitierte – und herrlich nutzlose – Sammler-Trophäe für die Vitrine frei.",
       "avatar": "assets/characters/lootbox-avatar.png",
       "markerColor": "#F59E0B"
     }
@@ -76,7 +76,7 @@
       "variantTag": "Pilzkönigreich-Kart-Look",
       "difficulty": 2,
       "difficultyLabel": "★★☆☆☆ Staffel-Auftakt",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt ins völlig überdrehte Pilzkönigreich gesaugt: Unten blockiert eine 99-%-Baustelle die Startgerade, oben jagt ein schillernder Regenbogen-Glasmosaik-Looping ins ausverkaufte Stadion, eine Warp-Röhre spuckt Fahrer quer über die Lagune, in der Waschstraße wütet ein Tintenfisch, und am Power-Up-Schwarzmarkt blüht der Handel.",
+      "story": "Kaum im Spielmodul gelandet, steckt Herr Niemand mitten im Pilzkönigreich-Chaos: Eine 99-%-Baustelle legt die Startgerade lahm, über der Lagune glüht der Regenbogen-Looping, in der Waschstraße tobt ein Tintenfisch – und am Schwarzmarkt blüht der Power-Up-Handel.",
       "image": "assets/scenes/01-pilzkoenigreich-kart-stau/scene.png",
       "thumb": "assets/scenes/01-pilzkoenigreich-kart-stau/thumb.webp",
       "tiles": {
@@ -5320,9 +5320,10 @@
             "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/speaker-toad.png",
             "voice": "de-de-podcaster-3",
             "fx": "none",
-            "style": "cheeky, high-energy, slightly sheepish mischievous young cartoon racer grinning proudly, fast and playful",
-            "text": "Tschuldigung, 99-%-Baustelle! Ein Kart steckt kopfüber in der Warp-Röhre — und in der Waschstraße randaliert wieder ein Tintenfisch…",
-            "ttsText": "Tschuldigung, 99-%-Baustelle! <short pause> Ein Kart steckt kopfüber in der Warp-Röhre — und in der Waschstraße randaliert wieder ein Tintenfisch…"
+            "style": "cheeky, high-energy, slightly sheepish mischievous young cartoon mechanic talking fast and playfully",
+            "text": "Tschuldigung, Baustelle bei 99 %! In der Warp-Röhre klemmt ein Kart – und in der Waschstraße randaliert schon wieder ein Tintenfisch!",
+            "ttsText": "Tschuldigung, Baustelle bei 99 %! <short pause> In der Warp-Röhre klemmt ein Kart – und in der Waschstraße randaliert schon wieder ein Tintenfisch!",
+            "audio": "assets/scenes/01-pilzkoenigreich-kart-stau/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -5331,9 +5332,10 @@
             "avatar": "assets/scenes/01-pilzkoenigreich-kart-stau/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im verbuggten Spielmodul! Tipp: Finger weg von der roten ¿-Box — und schnapp dir unbedingt diese goldene Lootbox!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im verbuggten Spielmodul! <short pause> Tipp: Finger weg von der roten Box — und schnapp dir unbedingt diese goldene Lootbox!"
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly",
+            "text": "HEY! HÖR ZU! Ich bin Navi-Bot 404 – dein neuer Guide! Finger weg von verdächtigen Item-Boxen, aber schnapp dir unbedingt die goldene Lootbox!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Ich bin Navi-Bot 404 – dein neuer Guide! <short pause> Finger weg von verdächtigen Item-Boxen, aber schnapp dir unbedingt die goldene Lootbox!",
+            "audio": "assets/scenes/01-pilzkoenigreich-kart-stau/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -5343,8 +5345,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Mir egal, wer hier aus welcher Röhre fliegt. Ich trinke erstmal meinen Kaffee im Bademantel aus.",
-            "ttsText": "Mir egal, wer hier aus welcher Röhre fliegt. <short pause> Ich trinke erstmal meinen Kaffee im Bademantel aus."
+            "text": "Keine Ahnung, wo Taube 47 abgeblieben ist – dafür hab ich jetzt eine quasselnde Tutorial-Lampe. Ich trink erstmal meinen Kaffee aus.",
+            "ttsText": "Keine Ahnung, wo Taube 47 abgeblieben ist – <sigh> dafür hab ich jetzt eine quasselnde Tutorial-Lampe. <short pause> Ich trink erstmal meinen Kaffee aus.",
+            "audio": "assets/scenes/01-pilzkoenigreich-kart-stau/intro-03.mp3"
           }
         ]
       }
@@ -5358,7 +5361,7 @@
       "variantTag": "Ödland-Bürokratie-Look",
       "difficulty": 3,
       "difficultyLabel": "★★★☆☆ Bunker-Bürokratie",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt vor eine bei 99 % klemmende Bunker-Zahnradtür gespuckt: Im aufgeschnittenen Schaltertrakt 404 pennt der Stempel-Beamte mitten im bewaffneten Aufruhr, draußen liefern sich Stachel-Raider mit Schrotflinten, Rohrgewehren und Laserwaffen, eine blutrünstige Riesen-Maulwurfsratte und ein Skorpion Dauer-Chaos, an der Tankstelle steht eine stromlose Powerrüstung samt abgelegter Minigun, am Grillplatz hacken zwei olivgrüne Metzger-Riesen unter vollen Fleischhaken drauf los, im Chrom-Diner eskaliert die blutige Kneipenschlägerei, und am Kronkorken-Basar zerfetzt eine gehörnte Bestie mit blutigen Klauen die Markise.",
+      "story": "Willkommen im strahlenden Ödland: Die Bunker-Zahnradtür klemmt bei 99 %, am Schalter 404 regiert der Amts-Schlaf, draußen liefern sich Raider, Mutanten-Metzger und eine gehörnte Bestie Dauer-Chaos – und irgendeiner hat die Powerrüstung trocken gelegt.",
       "image": "assets/scenes/02-atom-oedland-bunker-buerokratie/scene.png",
       "thumb": "assets/scenes/02-atom-oedland-bunker-buerokratie/thumb.webp",
       "tiles": {
@@ -8529,11 +8532,12 @@
             "speakerName": "Bunker-Beamter",
             "role": "Schalter 404",
             "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/speaker-bureaucrat.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "grumpy, exhausted, pedantic German desk bureaucrat sighing heavily and complaining sharply",
-            "text": "Ohne gestempeltes Formular A38-R geht die Zahnradtür bei 99 % keinen Millimeter auf! Und warum fehlt der Fusionskern aus der Hebebühne?",
-            "ttsText": "Ohne gestempeltes Formular A 38 R geht die Zahnradtür bei 99 Prozent keinen Millimeter auf! <short pause> Und warum fehlt der Fusionskern aus der Hebebühne?"
+            "voice": "de-de-concierge-10",
+            "fx": "pa-intercom",
+            "style": "grumpy, exhausted, pedantic German desk bureaucrat speaking flatly into a counter intercom, sighing heavily",
+            "text": "Ohne gestempeltes Formular A38-R geht die Bunker-Tür bei 99 % keinen Millimeter auf! Und wer bitte hat schon wieder die Powerrüstung lahmgelegt?",
+            "ttsText": "<sigh> Ohne gestempeltes Formular A38-R geht die Bunker-Tür bei 99 % keinen Millimeter auf! <short pause> Und wer bitte hat schon wieder die Powerrüstung lahmgelegt?",
+            "audio": "assets/scenes/02-atom-oedland-bunker-buerokratie/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -8542,9 +8546,10 @@
             "avatar": "assets/scenes/02-atom-oedland-bunker-buerokratie/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im Ödland! Tipp: Nicht aus dem grünen Tümpel trinken — und sicher dir schnell die goldene Lootbox am Kronkorken-Basar!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im Ödland! <short pause> Tipp: Nicht aus dem grünen Tümpel trinken — und sicher dir schnell die goldene Lootbox am Kronkorken-Basar!"
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly",
+            "text": "HEY! HÖR ZU! Ödland-Regel Nummer eins: Nichts aus dem grünen Tümpel trinken – und vergiss auf keinen Fall die goldene Lootbox für deinen Fortschritt!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Ödland-Regel Nummer eins: Nichts aus dem grünen Tümpel trinken – <short pause> und vergiss auf keinen Fall die goldene Lootbox für deinen Fortschritt!",
+            "audio": "assets/scenes/02-atom-oedland-bunker-buerokratie/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -8554,8 +8559,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Ich hab Nummer vierhundertvier gezogen und mein Kaffee ist kalt. Wer hier einen Stempel braucht, darf mich erst wecken.",
-            "ttsText": "Ich hab Nummer vierhundertvier gezogen und mein Kaffee ist kalt. <short pause> Wer hier einen Stempel braucht, darf mich erst wecken."
+            "text": "Ich hab Wartenummer 404 gezogen und mein Kaffee wird langsam radioaktiv. Wenn der Beamte aufwacht, soll er mich wecken.",
+            "ttsText": "Ich hab Wartenummer 404 gezogen und mein Kaffee wird langsam radioaktiv. <short pause> Wenn der Beamte aufwacht, soll er mich wecken.",
+            "audio": "assets/scenes/02-atom-oedland-bunker-buerokratie/intro-03.mp3"
           }
         ]
       }
@@ -8569,7 +8575,7 @@
       "variantTag": "Vorstadt-Lebenssim-Look",
       "difficulty": 3,
       "difficultyLabel": "★★★☆☆ Vorstadt-Chaos",
-      "story": "Die gerissene Thermoskanne hat Herr Niemand direkt in eine völlig eskalierte Vorstadt-Puppenhaus-Villa gebeamt: Unten fackelt der Hobbykoch beim Salatschneiden die Küche ab, die Feuerwehr verzweifelt an einem einzelnen Kuchenteller, im himmelblauen Bad schwebt die 3D-Zensur-Wolke, oben malt ein Künstler im türlosen 1×1-Raum, im Pool rudern alle ohne Leiter, ein Einbrecher schleppt die einzige Chrom-Leiter in einen Glitch-Riss, im Beet lockt eine Kuhpflanze mit Erdbeertorte — und am Briefkasten saugt der Gerichtsvollzieher gleich das ganze Sofa weg.",
+      "story": "Vorstadt-Idylle im Bau-Modus: Unten fackelt der Hobbykoch beim Salatschneiden die Küche ab, die Feuerwehr kapituliert vor einem einzelnen Kuchenteller, im Pool rudern alle verzweifelt im Kreis – und im Garten lockt eine verdächtig hungrige Kuhpflanze.",
       "image": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/scene.png",
       "thumb": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/thumb.webp",
       "tiles": {
@@ -8800,11 +8806,12 @@
             "speakerName": "Panischer Schwimmer",
             "role": "Pool-Notruf",
             "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/speaker-swimmer.png",
-            "voice": "de-de-podcaster-3",
+            "voice": "de-de-training-1",
             "fx": "none",
-            "style": "panicked, breathless, comically dramatic German cartoon swimmer splashing desperately and shouting for help",
-            "text": "Hilfe! Irgendwer hat die Poolleiter geklaut, in der Küche brennt der Salat — und die Feuerwehr steht wegen einem Kuchenteller im Flur fest!",
-            "ttsText": "Hilfe! <short pause> Irgendwer hat die Poolleiter geklaut, in der Küche brennt der Salat — und die Feuerwehr steht wegen einem Kuchenteller im Flur fest!"
+            "style": "panicked, breathless, comically dramatic young German man splashing desperately in a pool and shouting for help",
+            "text": "Hilfe! Unsere Poolleiter ist spurlos verschwunden, in der Küche brennt der Salat – und die Feuerwehr kommt nicht an einem Kuchenteller vorbei!",
+            "ttsText": "Hilfe! <breath> Unsere Poolleiter ist spurlos verschwunden, in der Küche brennt der Salat – und die Feuerwehr kommt nicht an einem Kuchenteller vorbei!",
+            "audio": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -8813,9 +8820,10 @@
             "avatar": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im Vorstadt-Paradies! Tipp: Nicht der Kuhpflanze den Kuchen klauen — und schnapp dir schnell diese super-exklusive DLC-Lootbox für läppische 99,99 €!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im Vorstadt-Paradies! <short pause> Tipp: Nicht der Kuhpflanze den Kuchen klauen — und schnapp dir schnell diese super-exklusive DLC-Lootbox für läppische neunundneunzig Euro neunundneunzig!"
+            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone pitching a microtransaction cheerfully",
+            "text": "HEY! HÖR ZU! Alles läuft nach Plan im Vorstadt-Paradies! Bleib bloß von der Kuhpflanze weg – und gönn dir unsere exklusive DLC-Lootbox für läppische 99,99 €!",
+            "ttsText": "HEY! HÖR ZU! <short pause> Alles läuft nach Plan im Vorstadt-Paradies! <short pause> Bleib bloß von der Kuhpflanze weg – und gönn dir unsere exklusive DLC-Lootbox für läppische 99,99 €!",
+            "audio": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -8825,8 +8833,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. Solange niemand meinen Balkon einmauert, bleibe ich genau hier stehen.",
-            "ttsText": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. <short pause> Solange niemand meinen Balkon einmauert, bleibe ich genau hier stehen."
+            "text": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. Solange mich niemand in ein Zimmer ohne Tür einmauert, bleib ich entspannt.",
+            "ttsText": "Mein Bedürfnis-Balken steht auf hundert Prozent Kaffee. <short pause> Solange mich niemand in ein Zimmer ohne Tür einmauert, bleib ich entspannt.",
+            "audio": "assets/scenes/03-pool-ohne-leiter-kuechenbrand/intro-03.mp3"
           }
         ]
       }
@@ -8840,7 +8849,7 @@
       "variantTag": "Monster-Trainer & Fabrik-Inspektor-Look",
       "difficulty": 4,
       "difficultyLabel": "★★★★☆ Stufe 3 · Eskalation",
-      "story": "Oben strahlt die perfekte Arena-Fassade mit Heilzentrum, VIP-Loge und 99-%-Anzeigetafel — doch unterhalb der Stadtmauer brennt endgültig die Sicherung durch: Im roten Samt-Whirlpool herrscht verschämtes Herzchen-Chaos, ein aufgepumptes Mini-Monster zerlegt per Mega-Bonbons einen fünfmal größeren Drachen, am Fließband montieren übermüdete Plüsch-Arbeiter echte Sturmgewehre, im Metzger-Schuppen spritzt echtes tiefrotes Blut über Hackblock und Fleischerbeil, ein wütender Bär jagt seinen Trainer mit einer feuernden Stahl-Minigun — und ein Wildwest-Outlaw versucht tatsächlich, ein Elektro-Monster per Lasso einzufangen.",
+      "story": "Oben glänzt die perfekte Arena-Fassade, doch hinter der Stadtmauer brennt die Sicherung durch: Plüsch-Arbeiter schrauben am Waffen-Fließband, ein aufgepumptes Mini-Monster zerlegt den Arena-Drachen – und in der Samt-Scheune geht es reichlich unjugendfrei zu.",
       "image": "assets/scenes/04-taschenmonster-arena-zucht-skandal/scene.png",
       "thumb": "assets/scenes/04-taschenmonster-arena-zucht-skandal/thumb.webp",
       "tiles": {
@@ -9071,11 +9080,12 @@
             "speakerName": "Fabrik-Vorarbeiter",
             "role": "Schichtleitung",
             "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/speaker-foreman.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "furious, choleric, loudly barking German factory foreman shouting into a megaphone with comedic desperation",
-            "text": "Achtung, Schichtwechsel! Wer die 99-Prozent-Fangball-Quote nicht schafft, landet direkt in der Zucht-Scheune — und hört endlich auf, dem Mini-Monster rote Mega-Bonbons zuzuwerfen!",
-            "ttsText": "Achtung, Schichtwechsel! <short pause> Wer die neunundneunzig-Prozent-Fangball-Quote nicht schafft, landet direkt in der Zucht-Scheune — und hört endlich auf, dem Mini-Monster rote Mega-Bonbons zuzuwerfen!"
+            "voice": "de-de-tutor-11",
+            "fx": "megaphone",
+            "style": "furious, choleric, loudly barking German factory foreman shouting furiously through a megaphone",
+            "text": "Schichtwechsel, ihr lahmen Plüschhaufen! Wer die 99-%-Quote reißt, macht Überstunden – und wie zur Hölle hat dieses winzige Arena-Monster plötzlich solche Muskeln?!",
+            "ttsText": "Schichtwechsel, ihr lahmen Plüschhaufen! <short pause> Wer die 99-%-Quote reißt, macht Überstunden – und wie zur Hölle hat dieses winzige Arena-Monster plötzlich solche Muskeln?!",
+            "audio": "assets/scenes/04-taschenmonster-arena-zucht-skandal/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -9084,9 +9094,10 @@
             "avatar": "assets/scenes/04-taschenmonster-arena-zucht-skandal/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im absolut artgerechten Monster-Paradies! Tipp: Nicht in die Samt-Scheune gucken — und sicher dir lieber sofort unsere streng limitierte 0,001-Prozent-Gacha-Lootbox für läppische 99,99 €!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im absolut artgerechten Monster-Paradies! <short pause> Tipp: Nicht in die Samt-Scheune gucken — und sicher dir lieber sofort unsere streng limitierte null-Komma-null-null-eins-Prozent-Gacha-Lootbox für läppische neunundneunzig Euro neunundneunzig!"
+            "style": "hyperactive, overly salesy, slightly pushy upbeat German tutorial helper drone pitching excitedly",
+            "text": "HÖR ZU! Alles hundertprozentig artgerecht hier! Schau lieber nicht in die VIP-Scheune – hol mir… äh, hol DIR lieber sofort diese 0,001-%-Gacha-Truhe!",
+            "ttsText": "HÖR ZU! <short pause> Alles hundertprozentig artgerecht hier! <short pause> Schau lieber nicht in die VIP-Scheune – hol mir… <short pause> äh, hol DIR lieber sofort diese 0,001-%-Gacha-Truhe!",
+            "audio": "assets/scenes/04-taschenmonster-arena-zucht-skandal/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -9096,8 +9107,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Ein halbes Dutzend Arbeitsrechtsverstöße, ein erröteter Stein-Koloss im Schaumbad-Whirlpool und ein Cowboy mit Lasso. Wenn mich eins von den Viechern in so eine rote Kugel sperrt, bin ich raus.",
-            "ttsText": "Ein halbes Dutzend Arbeitsrechtsverstöße, ein erröteter Stein-Koloss im Schaumbad-Whirlpool und ein Cowboy mit Lasso. <short pause> Wenn mich eins von den Viechern in so eine rote Kugel sperrt, bin ich raus."
+            "text": "Fließband-Monster mit Sturmgewehren, streikende Gewerkschaftler und ein Cowboy mit Lasso. Wenn mich hier eins in so eine rote Kugel sperrt, kündige ich.",
+            "ttsText": "Fließband-Monster mit Sturmgewehren, streikende Gewerkschaftler und ein Cowboy mit Lasso. <short pause> Wenn mich hier eins in so eine rote Kugel sperrt, kündige ich.",
+            "audio": "assets/scenes/04-taschenmonster-arena-zucht-skandal/intro-03.mp3"
           }
         ]
       }
@@ -9111,7 +9123,7 @@
       "variantTag": "Nord-Drachenblut & Zwergen-Look",
       "difficulty": 4,
       "difficultyLabel": "★★★★☆ Stufe 3 · Glitch-Berg",
-      "story": "Im aufgeschnittenen Nord-Bergdorf brennt die Luft: In der Drachenschrei-Taverne niest ein Abenteurer die Bänke samt Brathuhn quer durch den Schankraum, im Obergeschoss erwischt die Zofe den Baron mit einer Echsen-Dienstmagd im Schaumbad und nebenan seilt sich ein Barde in Herz-Unterhose vom Balkon ab. Draußen klebt ein Pferd gravitationslos an der Granit-Steilwand, am Wasserfall steckt plötzlich die geklaute Poolleiter, an den 7000 Stufen klemmt ein 99-%-Steintor — und ein Kratos-ähnlicher Krieger starrt fassungslos auf den Berg aus tausend Mini-Dolchen.",
+      "story": "Im tief verschneiten Nord-Bergdorf klemmt die Physik gewaltig: In der Taverne niest ein Held ganze Bänke quer durch den Saal, draußen parkt ein Pferd senkrecht an der Felswand, ein blinder Käsehändler hat ein Kopf-Problem – und am Gipfel hängt ein Drache fest.",
       "image": "assets/scenes/05-drachenschrei-taverne-glitch-berg/scene.png",
       "thumb": "assets/scenes/05-drachenschrei-taverne-glitch-berg/thumb.webp",
       "tiles": {
@@ -9345,11 +9357,12 @@
             "speakerName": "Genervter Nord-Wirt",
             "role": "Tavernen-Krise",
             "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/speaker-innkeeper.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "exasperated, booming, comically desperate German medieval tavern innkeeper throwing his hands up in disbelief",
-            "text": "Bei allen neunundneunzig Käserädern! Drinnen niest der Held die Bänke durch die Wand, draußen steht mein Pferd senkrecht am Felsen — und irgendein Schlawiner hat dem Käsehändler schon wieder einen Eimer über den Kopf gestülpt!",
-            "ttsText": "Bei allen neunundneunzig Käserädern! <short pause> Drinnen niest der Held die Bänke durch die Wand, draußen steht mein Pferd senkrecht am Felsen — und irgendein Schlawiner hat dem Käsehändler schon wieder einen Eimer über den Kopf gestülpt!"
+            "voice": "de-de-storyteller-5",
+            "fx": "hall",
+            "style": "exasperated, booming, comically desperate rough German medieval tavern innkeeper throwing his hands up",
+            "text": "Himmelherrgott, mein schöner Schankraum! Drinnen niest der Held die Tische durch die Wand, draußen klebt mein Gaul senkrecht am Berg – und der Käsehändler steht wieder mit einem Eimer auf dem Kopf da!",
+            "ttsText": "Himmelherrgott, mein schöner Schankraum! <short pause> Drinnen niest der Held die Tische durch die Wand, draußen klebt mein Gaul senkrecht am Berg – und der Käsehändler steht wieder mit einem Eimer auf dem Kopf da!",
+            "audio": "assets/scenes/05-drachenschrei-taverne-glitch-berg/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -9358,9 +9371,10 @@
             "avatar": "assets/scenes/05-drachenschrei-taverne-glitch-berg/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen im absolut fehlerfreien Nord-Abenteuer! Tipp: Tritt niemals ein Huhn — und gönn dir lieber gleich unsere streng limitierte Drachenklauen-Lootbox für schnuckelige 99,99 €!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen im absolut fehlerfreien Nord-Abenteuer! <short pause> Tipp: Tritt niemals ein Huhn — und gönn dir lieber gleich unsere streng limitierte Drachenklauen-Lootbox für schnuckelige neunundneunzig Euro neunundneunzig!"
+            "style": "hyperactive, overly cheerful, slightly scheming upbeat German tutorial helper drone chattering quickly",
+            "text": "HEY! Willkommen im völlig bugfreien Nord-Abenteuer! Tipp: Leg dich niemals mit einem Huhn an – und sammel brav die Drachenklauen-Lootbox für deine optimale Spielerfahrung!",
+            "ttsText": "HEY! <short pause> Willkommen im völlig bugfreien Nord-Abenteuer! <short pause> Tipp: Leg dich niemals mit einem Huhn an – und sammel brav die Drachenklauen-Lootbox für deine optimale Spielerfahrung!",
+            "audio": "assets/scenes/05-drachenschrei-taverne-glitch-berg/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -9370,8 +9384,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm und eine Chrom-Poolleiter mitten im Gletscherbach. Wenn mir jetzt noch ein Drache in den Kaffee niest, geh ich zurück in die Taverne.",
-            "ttsText": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm und eine Chrom-Poolleiter mitten im Gletscherbach. <short pause> Wenn mir jetzt noch ein Drache in den Kaffee niest, geh ich zurück in die Taverne."
+            "text": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm – und steckt da im Wasserfall ernsthaft die geklaute Poolleiter? Na prost.",
+            "ttsText": "Vier Wachen mit Pfeil im Knie, ein Riese mit Raumfahrtprogramm – <short pause> und steckt da im Wasserfall ernsthaft die geklaute Poolleiter? <sigh> Na prost.",
+            "audio": "assets/scenes/05-drachenschrei-taverne-glitch-berg/intro-03.mp3"
           }
         ]
       }
@@ -9385,7 +9400,7 @@
       "variantTag": "Outlaw-Bademantel & Messing-Dampflok-Look",
       "difficulty": 4,
       "difficultyLabel": "★★★★☆ Stufe 3 · Canyon-Express",
-      "story": "Im staubigen Western-Städtchen am roten Monument-Canyon fliegt alles gleichzeitig in die Luft: Im riesigen aufgeschnittenen Saloon eskaliert eine Schießerei neben einem stoisch Karten spielenden Hexer, oben genießt ein Outlaw das Deluxe-Bad für 50¢ und nebenan flüchtet ein Liebhaber im roten Po-Klappen-Einteiler vorm Ehemann mit Schrotflinte. Draußen wird der Falschspieler geteert und gefedert auf dem Esel durch die Mainstreet gejagt, ein Pferd stolpert über einen Kieselstein, ein blutbespritzter Zahnarzt zieht mit Eisenzange, im Canyon-Fluss steckt schon wieder die geklaute Poolleiter — und auf der hohen Holz-Trestle-Brücke sprengen Banditen den Gold-Tresorwagen samt 1.-Klasse-Speisewagen.",
+      "story": "Pulverdampf über dem roten Canyon: Im Saloon eskaliert ein Poker-Spiel mit verdächtig vielen Pik-Assen, ein weißhaariger Schwertkämpfer zockt stoisch im Kugelhagel weiter, draußen fliegt ein Pferd über einen Kieselstein – und oben auf der Brücke wackelt der Goldzug.",
       "image": "assets/scenes/06-wildwest-saloon-zugueberfall/scene.png",
       "thumb": "assets/scenes/06-wildwest-saloon-zugueberfall/thumb.webp",
       "tiles": {
@@ -9616,11 +9631,12 @@
             "speakerName": "Genervter Saloon-Wirt",
             "role": "Saloon-Krise",
             "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/speaker-bartender.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "exasperated, booming, comically desperate German Wild West saloon bartender throwing his hands up in disbelief",
-            "text": "Bei tausend verrosteten Hufeisen! Drinnen fliegen fünf Pik-Asse durch die Kugel-Löcher, draußen haben sie den Falschspieler geteert und gefedert — und auf der Brücke sprengen die Banditen schon wieder meinen Whisky-Zug!",
-            "ttsText": "Bei tausend verrosteten Hufeisen! <short pause> Drinnen fliegen fünf Pik-Asse durch die Kugel-Löcher, draußen haben sie den Falschspieler geteert und gefedert — und auf der Brücke sprengen die Banditen schon wieder meinen Whisky-Zug!"
+            "voice": "de-de-podcaster-1",
+            "fx": "hall",
+            "style": "exasperated, gritty, comically fed-up German Wild West saloon bartender wiping his counter in disbelief",
+            "text": "Verdammt nochmal, schon wieder Einschusslöcher im Tresen! Am Pokertisch liegen fünf Pik-Asse, die Banditen sprengen meinen Whisky-Zug – und im Obergeschoss rennt schon wieder einer ohne Hose rum!",
+            "ttsText": "Verdammt nochmal, schon wieder Einschusslöcher im Tresen! <short pause> Am Pokertisch liegen fünf Pik-Asse, die Banditen sprengen meinen Whisky-Zug – und im Obergeschoss rennt schon wieder einer ohne Hose rum!",
+            "audio": "assets/scenes/06-wildwest-saloon-zugueberfall/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -9629,9 +9645,10 @@
             "avatar": "assets/scenes/06-wildwest-saloon-zugueberfall/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HOWDY! HÖR ZU! Willkommen im hundertprozentig friedlichen Wilden Westen! Tipp: Einmal höflich grüßen bringt sofort Plus-Fünfhundert-Prozent Ehre — und für schnuckelige 99,99 € gibt’s an der Goldmine unsere streng limitierte Tresor-Lootbox!",
-            "ttsText": "HOWDY! HÖR ZU! <short pause> Willkommen im hundertprozentig friedlichen Wilden Westen! <short pause> Tipp: Einmal höflich grüßen bringt sofort Plus-Fünfhundert-Prozent Ehre — und für schnuckelige neunundneunzig Euro neunundneunzig gibt es an der Goldmine unsere streng limitierte Tresor-Lootbox!"
+            "style": "hyperactive, overly slick, fast-talking German tutorial helper drone doing a cheeky cowboy pitch",
+            "text": "HOWDY, Partner! Einmal nett grüßen gibt sofort plus fünfhundert Prozent Ehre! Und wenn dir eine goldene Tresor-Truhe begegnet – sofort einsacken, ich zähl mit!",
+            "ttsText": "HOWDY, Partner! <short pause> Einmal nett grüßen gibt sofort plus fünfhundert Prozent Ehre! <short pause> Und wenn dir eine goldene Tresor-Truhe begegnet – sofort einsacken, ich zähl mit!",
+            "audio": "assets/scenes/06-wildwest-saloon-zugueberfall/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -9641,8 +9658,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Ein Pferd stolpert über einen Kieselstein, ein weißhaariger Schwertkämpfer spielt mitten im Kugelhagel Karten, und im Canyon-Fluss steckt schon wieder diese verfluchte Poolleiter. Ich warte einfach hier mit meinem Kaffee auf den nächsten Zug.",
-            "ttsText": "Ein Pferd stolpert über einen Kieselstein, ein weißhaariger Schwertkämpfer spielt mitten im Kugelhagel Karten, und im Canyon-Fluss steckt schon wieder diese verfluchte Poolleiter. <short pause> Ich warte einfach hier mit meinem Kaffee auf den nächsten Zug."
+            "text": "Ein Pferd macht Salto über einen Kieselstein und ein Monsterjäger spielt mitten in der Schießerei Karten. Ich trink meinen Kaffee, bis der nächste Zug kommt.",
+            "ttsText": "Ein Pferd macht Salto über einen Kieselstein und ein Monsterjäger spielt mitten in der Schießerei Karten. <short pause> Ich trink meinen Kaffee, bis der nächste Zug kommt.",
+            "audio": "assets/scenes/06-wildwest-saloon-zugueberfall/intro-03.mp3"
           }
         ]
       }
@@ -9656,7 +9674,7 @@
       "variantTag": "Riviera-Gala-Bademantel & Agenten-Koffer-Look",
       "difficulty": 5,
       "difficultyLabel": "★★★★★ Stufe 4 · Riviera-Gala",
-      "story": "Am türkisen Riviera-Hafenbecken gerät eine streng geheime Luxus-Modenschau völlig außer Kontrolle: Auf der riesigen 4-Deck-Superyacht wird ein Oligarch im Gold-Whirlpool per Funken-Föhn bedroht, im Ballsaal stürzt der Kristall-Kronleuchter auf den Kunst-Oligarchen, der Glatzen-Sushi-Koch träufelt grünes Gift auf den Kugelfisch, und Backstage steckt das echte Star-Model geknebelt in der Wäschetruhe — während eine Spur aus rosa Straußenfedern über die rote VIP-Gangway direkt zu einem eiskalten Ersatz-Topmodel auf dem Catwalk führt. Oben am Casino jagt ein fliegender Alukoffer seinen Bodyguard die Freitreppe hinunter, ein pinker Flamingo lauert mit Scharfschützengewehr im Krähennest, am Schwimmsteg wartet ein streng geheimer Agenten-Tresor für 99,99 € — und am Heck steckt schon wieder diese geklaute Poolleiter.",
+      "story": "Glamour, Champagner und verdächtig viele „Unfälle“ an der Riviera: Auf der Superyacht droht ein Föhn-Debakel, in der Küche schimmert der Kugelfisch giftgrün, am Casino verfolgt ein fliegender Alukoffer sein Ziel – und Backstage fehlt plötzlich das Star-Model.",
       "image": "assets/scenes/07-luxus-modenschau-unfaelle/scene.png",
       "thumb": "assets/scenes/07-luxus-modenschau-unfaelle/thumb.webp",
       "tiles": {
@@ -9888,11 +9906,12 @@
             "speakerName": "Modenschau-Regisseur",
             "role": "Catwalk-Krise",
             "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/speaker-fashion-host.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "hysterical, overly dramatic, comically exasperated German haute-couture fashion director throwing his hands up",
-            "text": "Mon Dieu, ein einziges Desaster! Unser Star-Model steckt geknebelt in der Wäschetruhe, auf dem Laufsteg stolziert ein eiskalter Glatzkopf im Feder-Anzug — und gerade ist der Kristall-Kronleuchter im Yacht-Ballsaal abgestürzt!",
-            "ttsText": "Mon Dieu, ein einziges Desaster! <short pause> Unser Star-Model steckt geknebelt in der Wäschetruhe, auf dem Laufsteg stolziert ein eiskalter Glatzkopf im Feder-Anzug — und gerade ist der Kristall-Kronleuchter im Yacht-Ballsaal abgestürzt!"
+            "voice": "de-de-concierge-9",
+            "fx": "outdoor-stage",
+            "style": "hysterical, theatrical, overly dramatic German haute-couture fashion director gasping into his stage headset",
+            "text": "Mon Dieu, was für ein Fiasko! Unser Star-Model ist spurlos verschwunden, im Ballsaal stürzt der Kronleuchter ab – und der neue Sushi-Koch schaut mir deutlich zu eiskalt drein!",
+            "ttsText": "Mon Dieu, was für ein Fiasko! <short pause> Unser Star-Model ist spurlos verschwunden, im Ballsaal stürzt der Kronleuchter ab – und der neue Sushi-Koch schaut mir deutlich zu eiskalt drein!",
+            "audio": "assets/scenes/07-luxus-modenschau-unfaelle/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -9901,9 +9920,10 @@
             "avatar": "assets/scenes/07-luxus-modenschau-unfaelle/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, bubbly upbeat German tutorial helper drone chattering excitedly and urgently",
-            "text": "HEY! HÖR ZU! Willkommen bei der absolut unfallfreien Riviera-Modenschau! Tipp: Unauffällig bleiben — vor allem, wenn ein fliegender Alukoffer um die Ecke biegt — und für schnuckelige 99,99 € wartet unten am Schwimmsteg dein streng geheimer Agenten-Tresor!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Willkommen bei der absolut unfallfreien Riviera-Modenschau! <short pause> Tipp: Unauffällig bleiben — vor allem, wenn ein fliegender Alukoffer um die Ecke biegt — und für schnuckelige neunundneunzig Euro neunundneunzig wartet unten am Schwimmsteg dein streng geheimer Agenten-Tresor!"
+            "style": "hyperactive, overly glossy, subtly sneaky German tutorial helper drone letting its greed peek through",
+            "text": "Achtung, VIP-Tipp! Schön unauffällig bleiben – besonders, wenn dir ein fliegender Alukoffer folgt. Und bring mir bloß diesen Agenten-Tresor… für deine Sammlung, natürlich!",
+            "ttsText": "Achtung, VIP-Tipp! <short pause> Schön unauffällig bleiben – besonders, wenn dir ein fliegender Alukoffer folgt. <short pause> Und bring mir bloß diesen Agenten-Tresor… <short pause> für deine Sammlung, natürlich!",
+            "audio": "assets/scenes/07-luxus-modenschau-unfaelle/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -9913,8 +9933,9 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Ein pinker Flamingo mit Scharfschützengewehr auf dem Yacht-Mast, ein weißer Kapuzen-Typ tut auf der VIP-Bank auf Haute Couture, und im Hafenbecken steckt schon wieder diese verfluchte Poolleiter. Ich bleib einfach hier oben an der Casino-Brüstung bei meinem Kaffee.",
-            "ttsText": "Ein pinker Flamingo mit Scharfschützengewehr auf dem Yacht-Mast, ein weißer Kapuzen-Typ tut auf der VIP-Bank auf Haute Couture, und im Hafenbecken steckt schon wieder diese verfluchte Poolleiter. <short pause> Ich bleib einfach hier oben an der Casino-Brüstung bei meinem Kaffee."
+            "text": "Ein pinker Flamingo mit Scharfschützengewehr, ein Typ in weißer Kapuze zwischen den VIPs – und die Drohne wird langsam verdächtig. Ich bleib bei Kaffee statt Schampus.",
+            "ttsText": "Ein pinker Flamingo mit Scharfschützengewehr, ein Typ in weißer Kapuze zwischen den VIPs – <short pause> und die Drohne wird langsam verdächtig. <short pause> Ich bleib bei Kaffee statt Schampus.",
+            "audio": "assets/scenes/07-luxus-modenschau-unfaelle/intro-03.mp3"
           }
         ]
       }
@@ -9928,7 +9949,7 @@
       "variantTag": "Nordischer Götter-Bademantel & Runen-Schmiede-Look",
       "difficulty": 5,
       "difficultyLabel": "★★★★★ Stufe 4 · Buch-1-Finale",
-      "story": "Im großen Finale von Patch 01 landet Herr Niemand zwischen klirrendem Eis, glühender Lava und einem gewaltigen goldenen Weltenbaum: Oben im Geäst prügelt sich Walhall durch die Tische, der Donner-Gott steckt samt zweier kichernder Walküren im Met-Badezuber — genau dort, wo die vermisste Frost-Axt am falschen Hintern klebt! Nebenan wird der einäugige Göttervater im Seidenbett ertappt, auf der Eis-Brücke rollt ein Steintroll-Kopf durch die Luft, in den Wurzeln zoffen sich die Schmiede-Zwergenbrüder, im See klagt die Weltschlange über Zahnweh, ein grüner Zipfelmützen-Held zerdeppert heilige Krüge, am Steg steckt schon wieder die geklaute Poolleiter — und hinter einem lila 404-Riss kündigt sich längst Patch 02 an.",
+      "story": "Finale von Patch 01 zwischen Eis und Vulkan-Lava: Im Geäst des Weltenbaums zerlegt Walhall das Mobiliar, ein tobender Krieger vermisst seine Frost-Axt, die Weltschlange leidet an Zahnweh – und hinter einem flackernden 404-Riss lauert längst Patch 02.",
       "image": "assets/scenes/08-goetter-pruegelei-weltenbaum/scene.png",
       "thumb": "assets/scenes/08-goetter-pruegelei-weltenbaum/thumb.webp",
       "tiles": {
@@ -19003,11 +19024,12 @@
             "speakerName": "Schroffer Schmiede-Zwerg",
             "role": "Wurzel-Schmiede",
             "avatar": "assets/scenes/08-goetter-pruegelei-weltenbaum/speaker-dwarf-smith.png",
-            "voice": "de-de-podcaster-3",
-            "fx": "none",
-            "style": "grumpy, booming, exasperated German dwarf master blacksmith shouting over hammer clangs with comedic fury",
-            "text": "Bei allen verkorksten Schmiedehämmern! Oben im Met-Zuber hängt eine Frost-Axt am falschen Hintern, die Weltschlange hat Zahnweh — und mein feiner Bruder desinfiziert schon wieder den Amboss!",
-            "ttsText": "Bei allen verkorksten Schmiedehämmern! <short pause> Oben im Met-Zuber hängt eine Frost-Axt am falschen Hintern, die Weltschlange hat Zahnweh — und mein feiner Bruder desinfiziert schon wieder den Amboss!"
+            "voice": "de-de-storyteller-3",
+            "fx": "hall",
+            "style": "grumpy, gruff, booming exasperated German dwarf master blacksmith grumbling loudly in an echoing forge",
+            "text": "Na großartig! Oben fliegen Äxte durch Walhall, die Weltschlange brüllt vor Zahnweh, irgendein Krieger tobt ohne Waffe – und mein feiner Bruder desinfiziert schon wieder den Amboss!",
+            "ttsText": "Na großartig! <short pause> Oben fliegen Äxte durch Walhall, die Weltschlange brüllt vor Zahnweh, irgendein Krieger tobt ohne Waffe – und mein feiner Bruder desinfiziert schon wieder den Amboss!",
+            "audio": "assets/scenes/08-goetter-pruegelei-weltenbaum/intro-01.mp3"
           },
           {
             "speakerId": "navibot",
@@ -19016,9 +19038,10 @@
             "avatar": "assets/scenes/08-goetter-pruegelei-weltenbaum/avatar-navibot.png",
             "voice": "de-de-csagent-7",
             "fx": "cyber-intercom",
-            "style": "hyperactive, overly enthusiastic, slightly sneaky upbeat German tutorial helper drone chattering excitedly",
-            "text": "HEY! HÖR ZU! Finale von Patch eins — endlich! Schnapp dir die letzte goldene 3-Runen-Truhe für schnuckelige 99,99 € … äh, keine Sorge wegen dem lila 404-Riss an der Obsidian-Treppe, ich lad nur schnell ein winziges Nebenquest-Update runter!",
-            "ttsText": "HEY! HÖR ZU! <short pause> Finale von Patch eins — endlich! <short pause> Schnapp dir die letzte goldene Drei-Runen-Truhe für schnuckelige neunundneunzig Euro neunundneunzig … äh, keine Sorge wegen dem lila vierhundertvier-Riss an der Obsidian-Treppe, ich lad nur schnell ein winziges Nebenquest-Update runter!"
+            "style": "hyperactive, triumphant, thinly veiled sneaky German tutorial helper drone buzzing with excitement",
+            "text": "JA! FINALE VON PATCH EINS! Nur noch diese eine goldene Runen-Truhe – und ignorier bloß den lila 404-Riss da drüben, ich lad nur schnell ein winziges Nebenquest-Update runter!",
+            "ttsText": "JA! <short pause> FINALE VON PATCH EINS! <short pause> Nur noch diese eine goldene Runen-Truhe – und ignorier bloß den lila 404-Riss da drüben, <chuckle> ich lad nur schnell ein winziges Nebenquest-Update runter!",
+            "audio": "assets/scenes/08-goetter-pruegelei-weltenbaum/intro-02.mp3"
           },
           {
             "speakerId": "niemand",
@@ -19028,8 +19051,8 @@
             "voice": "de-de-storyteller-8",
             "fx": "none",
             "style": "dry, utterly unfazed, wryly resigned deadpan German baritone, unhurried",
-            "text": "Ein grüner Zipfelmützen-Kerl zerdeppert hier heilige Krüge, im Wurzel-See steckt wieder diese verdammte Poolleiter, und mein Kaffee ist halb gefroren, halb gekocht. Wenn gleich ein Riese an meine Badewanne klopft, sag ich ab.",
-            "ttsText": "Ein grüner Zipfelmützen-Kerl zerdeppert hier heilige Krüge, im Wurzel-See steckt wieder diese verdammte Poolleiter, und mein Kaffee ist halb gefroren, halb gekocht. <short pause> Wenn gleich ein Riese an meine Badewanne klopft, sag ich ab."
+            "text": "Ein grüner Zipfelmützen-Kerl haut heilige Krüge kurz und klein, mein Kaffee ist halb Eis, halb Lava – und selbst bis zu den Göttern ist uns diese verfluchte Poolleiter gefolgt.",
+            "ttsText": "Ein grüner Zipfelmützen-Kerl haut heilige Krüge kurz und klein, mein Kaffee ist halb Eis, halb Lava – <sigh> und selbst bis zu den Göttern ist uns diese verfluchte Poolleiter gefolgt."
           }
         ]
       }
