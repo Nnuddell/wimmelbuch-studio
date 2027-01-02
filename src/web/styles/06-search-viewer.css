@@ -872,7 +872,7 @@
 .filter-tab {
   border: none;
   background: transparent;
-  color: var(--muted);
+  color: #475569;
   font: inherit;
   font-size: 11.5px;
   font-weight: 800;

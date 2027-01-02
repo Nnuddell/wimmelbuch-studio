@@ -378,10 +378,10 @@
 
   .book-spine-title,
   .book-spine.has-mural .book-spine-title {
-    font-size: 0.45rem;
+    font-size: 0.58rem;
     line-height: 1.05;
-    letter-spacing: 0.015em;
-    padding: 2.5px 1.5px;
+    letter-spacing: 0.01em;
+    padding: 2px 1px;
   }
 
   .book-spine-lock-svg {
@@ -468,18 +468,18 @@
 
 @media (max-height: 500px) and (orientation: landscape) {
   .book-reader-stage {
-    --book-spread-h: calc(100dvh - 76px);
-    padding: 4px 8px;
+    --book-spread-h: calc(100dvh - 104px);
+    padding: 6px 12px;
   }
 
   .book-reader-shell {
-    gap: 4px;
-    max-height: calc(100dvh - 8px);
+    gap: 8px;
+    max-height: calc(100dvh - 12px);
   }
 
   .book-reader-topbar {
-    padding: 2px 4px;
-    min-height: 30px;
+    padding: 0 4px;
+    min-height: 34px;
   }
 
   .book-reader-title {
@@ -565,12 +565,12 @@
 
   .book-art-frame {
     min-height: 0;
-    max-height: calc(100dvh - 148px);
+    max-height: calc(100dvh - 172px);
   }
 
   .book-page-strip {
     padding: 2px 6px;
-    min-height: 26px;
+    min-height: 28px;
   }
 }
 
@@ -639,8 +639,8 @@
 
   .book-spine-title,
   .book-spine.has-mural .book-spine-title {
-    font-size: 0.39rem;
-    line-height: 1.02;
+    font-size: 0.5625rem;
+    line-height: 1.03;
   }
 
   .bookshelf-base {
@@ -653,13 +653,14 @@
   #btn-book-play-scene,
   #btn-book-start-resume,
   #btn-book-browse-worlds,
+  .book-open-scene-btn,
   #btn-close-settings,
   .intro-comic-skip,
   .intro-comic-mini-btn,
   .coach-action-btn,
   .coach-skip-btn {
-    min-height: 40px;
-    min-width: 40px;
+    min-height: 44px;
+    min-width: 44px;
     padding-left: 12px;
     padding-right: 12px;
   }
@@ -670,26 +671,26 @@
   .hub3d-card-close,
   .intro-dot,
   .world-intro-dot {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
   .world-intro-dot.is-active {
-    min-width: 40px;
+    min-width: 44px;
   }
 
   .book-page-dot {
-    min-width: 40px;
-    min-height: 40px;
-    height: 40px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
   }
 
   .ctrl-btn {
-    min-width: 42px;
-    min-height: 42px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
@@ -697,11 +698,48 @@
   .book-nav-arrow {
     display: none;
   }
+
+  body.in-search-view .viewer-hud-top-left .hud-pill-btn,
+  body.in-search-view .viewer-hud-top-left .sidebar-toggle-btn {
+    min-height: 44px;
+    min-width: 44px;
+    height: auto;
+  }
+
+  .search-sidebar #btn-back-overview,
+  .search-sidebar .mobile-close-sidebar,
+  .search-sidebar .story-toggle-btn,
+  .search-sidebar .story-drawer-replay,
+  .search-sidebar .filter-tab,
+  .search-sidebar .hint-btn,
+  .search-sidebar .targets-list.is-dense .hint-btn,
+  .search-sidebar .sidebar-footer button,
+  .hint-chip-next {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .search-sidebar .hint-btn,
+  .search-sidebar .targets-list.is-dense .hint-btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+
+  .search-sidebar .filter-tab {
+    padding: 8px 12px;
+  }
+
+  .search-sidebar .target-item {
+    min-height: 52px;
+  }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .book-page-dot {
-    min-width: 40px;
+    min-width: 44px;
     min-height: 28px;
     height: 28px;
   }
@@ -709,6 +747,6 @@
   .book-page-dot::after {
     content: '';
     position: absolute;
-    inset: -6px 0;
+    inset: -8px 0;
   }
 }
