@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from './vendor/three/addons/utils/BufferGeometryUtils.js';
 import { withAssetVersion } from './updates.js';
 
 export const HUB3D_ASSETS = Object.freeze({
@@ -588,4 +589,88 @@ export function createSunDustMotes(scene) {
   pts.frustumCulled = false;
   scene.add(pts);
   return { pts, geo, phases, baseX, baseY, count };
+}
+
+function toFloat32Attr(attr) {
+  if (!attr) return null;
+  if (attr.array instanceof Float32Array && !attr.normalized) {
+    return attr.clone();
+  }
+  const count = attr.count;
+  const itemSize = attr.itemSize;
+  const out = new Float32Array(count * itemSize);
+  for (let i = 0; i < count; i += 1) {
+    const base = i * itemSize;
+    out[base] = attr.getX(i);
+    if (itemSize > 1) out[base + 1] = attr.getY(i);
+    if (itemSize > 2) out[base + 2] = attr.getZ(i);
+    if (itemSize > 3) out[base + 3] = attr.getW(i);
+  }
+  return new THREE.BufferAttribute(out, itemSize, false);
+}
+
+/**
+ * Merges an array of single-material meshes into one merged THREE.Mesh per unique material,
+ * safely de-normalizing quantized vertex attributes before applying relative transforms.
+ * Never disposes input geometries or materials (caller controls lifecycle).
+ */
+export function buildMergedMeshesByMaterial(meshes, { targetInvMatrix = null, namePrefix = 'Merged' } = {}) {
+  const buckets = new Map();
+  for (const mesh of meshes) {
+    if (!mesh?.isMesh || !mesh.geometry || !mesh.material || Array.isArray(mesh.material)) continue;
+    const mat = mesh.material;
+    const geo = mesh.geometry;
+    if (!geo.attributes?.position) continue;
+    const hasNormal = Boolean(geo.attributes.normal);
+    const hasUv = Boolean(geo.attributes.uv);
+    const hasUv1 = Boolean(geo.attributes.uv1);
+    const key = `${mat.uuid}|${hasNormal ? 1 : 0}|${hasUv ? 1 : 0}|${hasUv1 ? 1 : 0}`;
+    if (!buckets.has(key)) {
+      buckets.set(key, { mat, hasNormal, hasUv, hasUv1, entries: [] });
+    }
+    buckets.get(key).entries.push(mesh);
+  }
+
+  const mergedMeshes = [];
+  const tmpMat = new THREE.Matrix4();
+  let idx = 0;
+  for (const bucket of buckets.values()) {
+    const prepared = [];
+    const allIndexed = bucket.entries.every((m) => Boolean(m.geometry.index));
+    for (const mesh of bucket.entries) {
+      const src = mesh.geometry;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', toFloat32Attr(src.attributes.position));
+      if (bucket.hasNormal) g.setAttribute('normal', toFloat32Attr(src.attributes.normal));
+      if (bucket.hasUv) g.setAttribute('uv', toFloat32Attr(src.attributes.uv));
+      if (bucket.hasUv1) g.setAttribute('uv1', toFloat32Attr(src.attributes.uv1));
+      if (allIndexed && src.index) {
+        g.setIndex(src.index.clone());
+      } else if (src.index) {
+        const nonIdx = g.toNonIndexed();
+        g.dispose();
+        tmpMat.copy(mesh.matrixWorld);
+        if (targetInvMatrix) tmpMat.premultiply(targetInvMatrix);
+        nonIdx.applyMatrix4(tmpMat);
+        prepared.push(nonIdx);
+        continue;
+      }
+      tmpMat.copy(mesh.matrixWorld);
+      if (targetInvMatrix) tmpMat.premultiply(targetInvMatrix);
+      g.applyMatrix4(tmpMat);
+      prepared.push(g);
+    }
+    if (!prepared.length) continue;
+    const mergedGeo = prepared.length === 1 ? prepared[0] : mergeGeometries(prepared, false);
+    if (prepared.length > 1) {
+      for (const pg of prepared) pg.dispose();
+    }
+    if (!mergedGeo) continue;
+    computeTightIndexedBounds(mergedGeo);
+    if (!mergedGeo.boundingSphere) mergedGeo.computeBoundingSphere();
+    const outMesh = new THREE.Mesh(mergedGeo, bucket.mat);
+    outMesh.name = `${namePrefix}_${idx++}`;
+    mergedMeshes.push(outMesh);
+  }
+  return mergedMeshes;
 }

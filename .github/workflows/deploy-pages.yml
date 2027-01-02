@@ -95,6 +95,7 @@ jobs:
             test -f "$DIR/hub3d-options-ui.js"
             test -f "$DIR/vendor/three/three.core.js"
             test -f "$DIR/vendor/three/three.module.js"
+            test -f "$DIR/vendor/three/addons/libs/meshopt_decoder.module.js"
             test -f "$DIR/vendor/three/addons/loaders/GLTFLoader.js"
             test -f "$DIR/vendor/three/addons/utils/BufferGeometryUtils.js"
             test -f "$DIR/vendor/three/addons/utils/SkeletonUtils.js"

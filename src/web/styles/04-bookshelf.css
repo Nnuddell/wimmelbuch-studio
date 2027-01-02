@@ -21,12 +21,16 @@
 .library-room-pan {
   position: absolute;
   inset: 0;
-  background: url('../assets/shelf/apartment-bg.webp') center center / cover no-repeat;
   transform: none;
 }
 
+/* 2D-Wohnungs-Hintergrund erst im echten 2D-Regalmodus laden (0 KB Transfer im 3D-Boot) */
+html:not(.room-door-boot):not(.hub3d-direct-boot) body:not(.in-hub3d-mode) #view-overview.active .library-room-pan {
+  background: url('../assets/shelf/apartment-bg.webp') center center / cover no-repeat;
+}
+
 @media (orientation: portrait) {
-  .library-room-pan {
+  html:not(.room-door-boot):not(.hub3d-direct-boot) body:not(.in-hub3d-mode) #view-overview.active .library-room-pan {
     background-image: url('../assets/shelf/apartment-bg-mobile.webp');
   }
 }

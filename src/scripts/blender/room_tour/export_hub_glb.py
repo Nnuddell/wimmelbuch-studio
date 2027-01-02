@@ -198,6 +198,7 @@ def _parse_args():
     parser.add_argument("--tex-max", type=int, default=512)
     parser.add_argument("--webp-quality", type=int, default=78)
     parser.add_argument("--skip-bake", action="store_true")
+    parser.add_argument("--skip-meshopt", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -2140,6 +2141,40 @@ def _create_hub_anchors(scene):
     print(f"[export_hub_glb] Created {created} HubAnchors empties", flush=True)
 
 
+def _post_optimize_hub_glb(glb_path):
+    """Run Node EXT_meshopt_compression post-export hook when node & devDependencies are available."""
+    node = shutil.which("node")
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+    opt_script = os.path.join(repo_root, "src", "scripts", "optimize-hub-glb.mjs")
+    gltf_core = os.path.join(repo_root, "node_modules", "@gltf-transform", "core")
+    if not node:
+        print(
+            "[export_hub_glb] INFO: 'node' not found in PATH — skipping EXT_meshopt_compression. "
+            "Run 'npm run optimize:hub3d' after export to shrink apartment-hub.glb.",
+            flush=True,
+        )
+        return False
+    if not os.path.isfile(opt_script) or not os.path.isdir(gltf_core):
+        print(
+            "[export_hub_glb] INFO: optimize-hub-glb.mjs or @gltf-transform/core not installed — skipping EXT_meshopt_compression. "
+            "Run 'npm ci && npm run optimize:hub3d' to shrink apartment-hub.glb.",
+            flush=True,
+        )
+        return False
+    before_mb = os.path.getsize(glb_path) / 1048576.0
+    res = subprocess.run([node, opt_script, glb_path], cwd=repo_root, capture_output=True, text=True)
+    if res.returncode != 0:
+        err_msg = (res.stderr or res.stdout or "").strip()[:300]
+        print(
+            f"[export_hub_glb] WARN: meshopt post-optimization failed (keeping uncompressed GLB): {err_msg}",
+            flush=True,
+        )
+        return False
+    after_mb = os.path.getsize(glb_path) / 1048576.0
+    print(f"[export_hub_glb] Post-optimized GLB with EXT_meshopt_compression: {before_mb:.2f} MB -> {after_mb:.2f} MB", flush=True)
+    return True
+
+
 def main():
     t_start = time.time()
     args = _parse_args()
@@ -2283,6 +2318,9 @@ def main():
         export_lights=False,
         export_cameras=False,
     )
+
+    if not args.skip_meshopt:
+        _post_optimize_hub_glb(glb_path)
 
     glb_bytes = os.path.getsize(glb_path)
     lm_total = sum(lm_bytes_map.values())

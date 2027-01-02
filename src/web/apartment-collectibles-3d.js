@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
-import { HUB3D_ASSETS, loadGlbAsync, resolveHub3dAssetUrl } from './apartment-3d-env.js';
+import { MeshoptDecoder } from './vendor/three/addons/libs/meshopt_decoder.module.js';
+import {
+  HUB3D_ASSETS,
+  buildMergedMeshesByMaterial,
+  loadGlbAsync,
+  resolveHub3dAssetUrl
+} from './apartment-3d-env.js';
 
 const DEFAULT_VITRINE_TIERS = [
   new THREE.Vector3(-1.52, 1.695, -0.255),
@@ -45,16 +51,14 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function makeEngravedPlaqueTex(text, unlocked, maxAnisotropy = 4) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 48;
-  const ctx = c.getContext('2d');
+function drawEngravedPlaqueToCtx(ctx, ox, oy, cellW, cellH, text, unlocked) {
+  ctx.save();
+  ctx.translate(ox, oy);
   ctx.fillStyle = unlocked ? '#cf9f44' : '#3a322b';
-  ctx.fillRect(0, 0, 256, 48);
+  ctx.fillRect(0, 0, cellW, cellH);
   ctx.strokeStyle = unlocked ? '#4e3512' : '#1b1612';
   ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, 253, 45);
+  ctx.strokeRect(1.5, 1.5, cellW - 3, cellH - 3);
   ctx.fillStyle = unlocked ? '#221406' : '#b8aa95';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -72,7 +76,7 @@ function makeEngravedPlaqueTex(text, unlocked, maxAnisotropy = 4) {
   }
   ctx.font = chosenFont;
   let display = raw;
-  if (ctx.measureText(display).width > 250) {
+  if (ctx.measureText(display).width > cellW - 6) {
     const words = raw.split(/\s+/).filter(Boolean);
     let trimmed = '';
     for (const w of words) {
@@ -93,11 +97,57 @@ function makeEngravedPlaqueTex(text, unlocked, maxAnisotropy = 4) {
       display = `${display}…`;
     }
   }
-  ctx.fillText(display, 128, 25, maxWidth);
-  const tex = new THREE.CanvasTexture(c);
+  ctx.fillText(display, cellW / 2, cellH / 2 + 1, maxWidth);
+  ctx.restore();
+}
+
+function createPlaqueAtlas(slotCount, maxAnisotropy = 4) {
+  const cols = 4;
+  const cellW = 256;
+  const cellH = 48;
+  const pad = 4;
+  const strideW = cellW + pad * 2;
+  const strideH = cellH + pad * 2;
+  const rows = Math.max(1, Math.ceil(Math.max(1, slotCount) / cols));
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * strideW;
+  canvas.height = rows * strideH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#3a322b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;
-  return tex;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.40, metalness: 0.25 });
+  let nextIdx = 0;
+
+  function allocatePlaqueGeometry(baseGeo, text, unlocked) {
+    const idx = nextIdx++;
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const ox = col * strideW + pad;
+    const oy = row * strideH + pad;
+    drawEngravedPlaqueToCtx(ctx, ox, oy, cellW, cellH, text, unlocked);
+    tex.needsUpdate = true;
+
+    const geo = baseGeo.clone();
+    const uv = geo.attributes.uv;
+    const u0 = (ox + 0.5) / canvas.width;
+    const u1 = (ox + cellW - 0.5) / canvas.width;
+    // Canvas Y=0 is top; CanvasTexture flipY=true maps v=1 to top
+    const vTop = 1 - (oy + 0.5) / canvas.height;
+    const vBot = 1 - (oy + cellH - 0.5) / canvas.height;
+    for (let i = 0; i < uv.count; i += 1) {
+      const u = uv.getX(i);
+      const v = uv.getY(i);
+      uv.setXY(i, u0 + u * (u1 - u0), vBot + v * (vTop - vBot));
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }
+
+  return { mat, tex, allocatePlaqueGeometry };
 }
 
 function makeInvestigationStatusCard(status, width = 0.40, height = 0.36, maxAnisotropy = 4) {
@@ -448,6 +498,7 @@ export function createCollectibles3D({
   scene.add(lightTop, lightMid);
 
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
   const s1Templates = new Map();
   const s2Templates = new Map();
   const sharedResources = new Set();
@@ -473,6 +524,11 @@ export function createCollectibles3D({
   const trophyPickMeshes = [];
   const pinboardPickMeshes = [];
   const trophyGroups = new Map(); // item.id -> { group, item }
+  const vitrineDecorGroups = [];
+  const vitrineBatchGroup = new THREE.Group();
+  vitrineBatchGroup.name = 'Hub3D_VitrineMergedBatch';
+  let activePlaqueAtlas = null;
+  let lastBatchKey = '__init__';
 
   function disposeDetachedGltf(gltfScene) {
     if (!gltfScene) return;
@@ -644,6 +700,61 @@ export function createCollectibles3D({
     return null;
   }
 
+  function disposeBatchGroup() {
+    vitrineBatchGroup.traverse((obj) => {
+      if (obj.geometry && !sharedResources.has(obj.geometry)) {
+        obj.geometry.dispose?.();
+      }
+    });
+    vitrineBatchGroup.clear();
+  }
+
+  function rebuildVitrineBatch() {
+    const excludeSet = new Set();
+    if (hiddenTrophyId) excludeSet.add(hiddenTrophyId);
+    if (selectedItemId && trophyGroups.has(selectedItemId)) excludeSet.add(selectedItemId);
+    if (hoveredItemId && trophyGroups.has(hoveredItemId)) excludeSet.add(hoveredItemId);
+    const batchKey = [...excludeSet].sort().join('|');
+    if (batchKey === lastBatchKey && vitrineBatchGroup.parent === root) return;
+    lastBatchKey = batchKey;
+
+    disposeBatchGroup();
+    if (vitrineBatchGroup.parent !== root) root.add(vitrineBatchGroup);
+    root.updateMatrixWorld(true);
+
+    const staticMeshes = [];
+    for (const decor of vitrineDecorGroups) {
+      decor.visible = false;
+      decor.traverse((child) => {
+        if (child.isMesh) staticMeshes.push(child);
+      });
+    }
+    for (const [tid, entry] of trophyGroups.entries()) {
+      const isHidden = tid === hiddenTrophyId;
+      const isActive = !isHidden && (tid === selectedItemId || tid === hoveredItemId);
+      if (isHidden) {
+        entry.group.visible = false;
+        continue;
+      }
+      if (isActive) {
+        entry.group.visible = true;
+        continue;
+      }
+      entry.group.position.y = entry.baseY;
+      entry.group.scale.setScalar(1.0);
+      entry.group.updateMatrixWorld(true);
+      entry.group.visible = false;
+      entry.group.traverse((child) => {
+        if (child.isMesh) staticMeshes.push(child);
+      });
+    }
+
+    if (staticMeshes.length > 0) {
+      const merged = buildMergedMeshesByMaterial(staticMeshes, { namePrefix: 'VitrineBatch' });
+      for (const m of merged) vitrineBatchGroup.add(m);
+    }
+  }
+
   function makeSlotGroup(item, { isBossSlot = false, isHeroScale = false } = {}) {
     const g = new THREE.Group();
     g.name = `Trophy3D_${item.id}`;
@@ -667,11 +778,12 @@ export function createCollectibles3D({
     const plaqueLabel = item.unlocked
       ? (item.isBoss ? 'MECHA-TAUBE 4700' : item.title)
       : (item.isBoss ? '🔒 ???' : (item.kind === 'book-trophy' ? (item.subtitle?.split('·')[0]?.trim() || item.title) : '?'));
-    const pTex = makeEngravedPlaqueTex(plaqueLabel, item.unlocked, maxAnisotropy);
-    const plaque = new THREE.Mesh(
+    const plaqueGeo = activePlaqueAtlas.allocatePlaqueGeometry(
       isBossSlot ? plaqueGeoBoss : plaqueGeoStd,
-      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.40, metalness: 0.25 })
+      plaqueLabel,
+      item.unlocked
     );
+    const plaque = new THREE.Mesh(plaqueGeo, activePlaqueAtlas.mat);
     plaque.userData.isDynamicSlotMesh = true;
     plaque.position.set(0, isBossSlot ? 0.014 : 0.0115, plaqueFrontZ);
     g.add(plaque);
@@ -682,7 +794,7 @@ export function createCollectibles3D({
 
   function registerPickable(group, item, baseY) {
     if (item.category === 'trophy') {
-      trophyGroups.set(item.id, { group, item });
+      trophyGroups.set(item.id, { group, item, baseY });
     }
     const targetBucket = item.category === 'trophy' ? trophyPickMeshes : pinboardPickMeshes;
     group.traverse((child) => {
@@ -697,7 +809,11 @@ export function createCollectibles3D({
   function rebuild(model) {
     if (disposed) return;
     lastModel = model;
+    disposeBatchGroup();
     clearDynamicGroup(root);
+    activePlaqueAtlas = null;
+    vitrineDecorGroups.length = 0;
+    lastBatchKey = '__init__';
     pickables.length = 0;
     trophyPickMeshes.length = 0;
     pinboardPickMeshes.length = 0;
@@ -707,6 +823,7 @@ export function createCollectibles3D({
     ensureS1Loaded();
     const hasSeason2 = (model.trophies || []).some((t) => Number(t.season) >= 2);
     if (hasSeason2) ensureS2Loaded();
+    activePlaqueAtlas = createPlaqueAtlas((model.trophies || []).length, maxAnisotropy);
 
     const tiersMap = new Map();
     for (let i = 0; i < 4; i += 1) tiersMap.set(i, []);
@@ -741,6 +858,7 @@ export function createCollectibles3D({
           decor.rotation.y = Math.PI;
           decor.position.set(anchor.x, anchor.y + SHELF_GLASS_EPSILON, anchor.z);
           root.add(decor);
+          vitrineDecorGroups.push(decor);
         }
       } else {
         // Occupied tier 2-4: slim 2-step walnut/brass riser (back 4 elevated, front 4 staggered)
@@ -749,6 +867,7 @@ export function createCollectibles3D({
           riser.rotation.y = Math.PI;
           riser.position.set(anchor.x, anchor.y + SHELF_GLASS_EPSILON, anchor.z + RISER_Z_OFFSET);
           root.add(riser);
+          vitrineDecorGroups.push(riser);
         }
         const backItems = items.slice(0, 4);
         const frontItems = items.slice(4, 8);
@@ -797,6 +916,7 @@ export function createCollectibles3D({
     if (model.pinboard?.statusCard || bossCert) {
       root.add(makePinboardRedString());
     }
+    rebuildVitrineBatch();
   }
 
   function getCandidatesForStation(activeStation) {
@@ -807,25 +927,25 @@ export function createCollectibles3D({
         : null;
     if (!src || !src.length) return null;
     return activeStation === 'vitrine'
-      ? src.filter((m) => {
-          let cur = m;
-          while (cur && cur !== root) {
-            if (!cur.visible) return false;
-            cur = cur.parent;
-          }
-          return true;
-        })
+      ? src.filter((m) => m.userData.collectibleId !== hiddenTrophyId)
       : src;
   }
 
   function handlePointerMove(raycaster, activeStation) {
     const candidates = getCandidatesForStation(activeStation);
     if (!candidates || !candidates.length) {
-      hoveredItemId = '';
+      if (hoveredItemId) {
+        hoveredItemId = '';
+        rebuildVitrineBatch();
+      }
       return false;
     }
     const hits = raycaster.intersectObjects(candidates, false);
-    hoveredItemId = hits.length > 0 ? hits[0].object.userData.collectibleId || '' : '';
+    const nextHover = hits.length > 0 ? hits[0].object.userData.collectibleId || '' : '';
+    if (nextHover !== hoveredItemId) {
+      hoveredItemId = nextHover;
+      rebuildVitrineBatch();
+    }
     return Boolean(hoveredItemId);
   }
 
@@ -834,22 +954,24 @@ export function createCollectibles3D({
     if (!candidates || !candidates.length) return false;
     const hits = raycaster.intersectObjects(candidates, false);
     if (!hits.length) {
-      selectedItemId = '';
+      if (selectedItemId) {
+        selectedItemId = '';
+        rebuildVitrineBatch();
+      }
       return false;
     }
     const id = hits[0].object.userData.collectibleId;
     const hit = pickables.find((p) => p.item.id === id);
     if (!hit) return false;
     selectedItemId = id;
+    rebuildVitrineBatch();
     onSelectItem(hit.item, hit.group);
     return true;
   }
 
   function setHiddenTrophyId(id) {
     hiddenTrophyId = String(id || '');
-    for (const [tid, entry] of trophyGroups.entries()) {
-      entry.group.visible = tid !== hiddenTrophyId;
-    }
+    rebuildVitrineBatch();
   }
 
   function getTrophyEntry(id) {
@@ -891,14 +1013,27 @@ export function createCollectibles3D({
   }
 
   function clearSelection() {
+    const hadSel = Boolean(selectedItemId || hoveredItemId);
     selectedItemId = '';
     hoveredItemId = '';
+    if (hadSel && !disposed) {
+      for (const p of pickables) {
+        if (p.item.category === 'trophy') {
+          p.group.position.y = p.baseY;
+          p.group.scale.setScalar(1.0);
+        }
+      }
+      rebuildVitrineBatch();
+    }
   }
 
   function dispose() {
     disposed = true;
     clearSelection();
+    disposeBatchGroup();
     clearDynamicGroup(root);
+    activePlaqueAtlas = null;
+    vitrineDecorGroups.length = 0;
     scene.remove(root);
     scene.remove(lightTop, lightMid);
     lightTop.dispose?.();

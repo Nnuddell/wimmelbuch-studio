@@ -52,6 +52,7 @@ export const HUB3D_WEB_FILES = new Set([
 export const PROD_VENDOR_THREE_FILES = new Set([
   'vendor/three/three.core.js',
   'vendor/three/three.module.js',
+  'vendor/three/addons/libs/meshopt_decoder.module.js',
   'vendor/three/addons/loaders/GLTFLoader.js',
   'vendor/three/addons/utils/BufferGeometryUtils.js',
   'vendor/three/addons/utils/SkeletonUtils.js'
@@ -375,6 +376,14 @@ async function buildPages() {
   }
 
   // 2) Alle Bücher schlank nach dist/pages/books/<id>/ kopieren & Precache-Liste sammeln
+  //    WICHTIG: Dynamische Hub3D-Module & vendor/three/* liegen NICHT in PRECACHE_URLS
+  //    (2D-Geräte laden 0 KB 3D-Engine), sondern werden für 3D-Geräte in MEDIA_CACHE v2 gehalten.
+  const hub3dRuntimeUrls = new Set([
+    ...[...HUB3D_WEB_FILES].map((f) => `./${f}`),
+    ...copiedVendorJs.map((p) => `./${p}`),
+    ...(isDev ? ['./viewer-3d.js'] : [])
+  ]);
+
   const booksMeta = [];
   let totalScenes = 0;
   const precacheUrls = new Set([
@@ -397,9 +406,7 @@ async function buildPages() {
     './story-intro.js',
     './season2-mechanics.js',
     './tutorial-coach.js',
-    ...[...HUB3D_WEB_FILES].map((f) => `./${f}`),
-    ...copiedVendorJs.map((p) => `./${p}`),
-    ...(isDev ? [...DEV_ONLY_WEB_FILES].map((f) => `./${f}`) : []),
+    ...(isDev ? ['./qa-mode.js'] : []),
     './nav-history.js',
     './bookshelf-ui.js',
     './book-reader-ui.js',
@@ -679,20 +686,47 @@ async function buildPages() {
     'utf8'
   );
 
-  // 5b) Sicherstellen, dass jeder statische relative ESM-Import der PWA-Laufzeit existiert und in PRECACHE_URLS steht
+  // 5b) Sicherstellen, dass jeder statische relative ESM-Import der 2D-/Core-App in PRECACHE_URLS steht
+  //     und sämtliche dynamischen 3D-/Vendor-Module vollständig in dist/pages/ & HUB3D_RUNTIME_URLS liegen.
+  const staticAppGraph = new Set();
+  const importQueue = ['app.js'];
+  while (importQueue.length > 0) {
+    const relJs = importQueue.shift();
+    if (staticAppGraph.has(relJs)) continue;
+    staticAppGraph.add(relJs);
+    const code = await fs.readFile(path.join(OUT_DIR, relJs), 'utf8');
+    for (const relImport of extractStaticRelativeImports(code)) {
+      const normalized = path.posix.normalize(path.posix.join(path.posix.dirname(relJs), relImport));
+      const precacheEntry = normalized.startsWith('./') ? normalized : `./${normalized}`;
+      if (!(await exists(path.join(OUT_DIR, normalized)))) {
+        throw new Error(`PWA-Build-Fehler: Statischer Import "${relImport}" aus "${relJs}" fehlt in dist/pages/.`);
+      }
+      if (!precacheUrls.has(precacheEntry)) {
+        throw new Error(
+          `PWA-Build-Fehler: Statischer Core-Import "${relImport}" aus "${relJs}" fehlt in PRECACHE_URLS (${precacheEntry}).`
+        );
+      }
+      if (!staticAppGraph.has(normalized)) importQueue.push(normalized);
+    }
+  }
+  for (const dynUrl of hub3dRuntimeUrls) {
+    if (precacheUrls.has(dynUrl)) {
+      throw new Error(`PWA-Build-Fehler: Dynamisches 3D-/Vendor-Modul "${dynUrl}" darf nicht in PRECACHE_URLS stehen.`);
+    }
+  }
   for (const jsFile of [...copiedWebJs, ...copiedVendorJs]) {
     const jsPath = path.join(OUT_DIR, jsFile);
     const code = await fs.readFile(jsPath, 'utf8');
     for (const relImport of extractStaticRelativeImports(code)) {
       const normalized = path.posix.normalize(path.posix.join(path.posix.dirname(jsFile), relImport));
-      const precacheEntry = normalized.startsWith('./') ? normalized : `./${normalized}`;
+      const entry = normalized.startsWith('./') ? normalized : `./${normalized}`;
       const targetPath = path.join(OUT_DIR, normalized);
       if (!(await exists(targetPath))) {
         throw new Error(`PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in dist/pages/.`);
       }
-      if (!precacheUrls.has(precacheEntry)) {
+      if (!precacheUrls.has(entry) && !hub3dRuntimeUrls.has(entry)) {
         throw new Error(
-          `PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in PRECACHE_URLS (${precacheEntry}).`
+          `PWA-Build-Fehler: Statischer Import "${relImport}" aus "${jsFile}" fehlt in PRECACHE_URLS und HUB3D_RUNTIME_URLS (${entry}).`
         );
       }
     }
@@ -716,7 +750,47 @@ const MEDIA_CACHE = ${JSON.stringify(mediaCacheName)};
 const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';
 const PRECACHE_URLS = ${JSON.stringify([...precacheUrls], null, 2)};
+const HUB3D_RUNTIME_URLS = ${JSON.stringify([...hub3dRuntimeUrls], null, 2)};
+const HUB3D_RUNTIME_PATHNAMES = new Set(HUB3D_RUNTIME_URLS.map((u) => new URL(u, self.location.href).pathname));
 const INSTALL_BATCH_SIZE = 8;
+
+function isHub3dRuntimeRequest(url) {
+  return HUB3D_RUNTIME_PATHNAMES.has(url.pathname);
+}
+
+async function warmHub3dRuntimeCache(extraAssets) {
+  try {
+    const media = await caches.open(MEDIA_CACHE);
+    const candidates = [...HUB3D_RUNTIME_URLS];
+    for (const rel of Array.isArray(extraAssets) ? extraAssets : []) {
+      if (typeof rel !== 'string' || !rel.startsWith('./')) continue;
+      candidates.push(rel);
+    }
+    const unique = [...new Set(candidates)];
+    for (let i = 0; i < unique.length; i += INSTALL_BATCH_SIZE) {
+      const batch = unique.slice(i, i + INSTALL_BATCH_SIZE);
+      await Promise.all(
+        batch.map(async (rel) => {
+          try {
+            const full = new URL(rel, self.location.href);
+            if (full.origin !== self.location.origin) return;
+            const hit = await media.match(full.href);
+            if (hit && hit.status === 200) return;
+            const res = await fetch(new Request(full.href, { cache: 'default' }));
+            if (res && res.status === 200) {
+              await media.put(full.href, res);
+              await pruneStaleVersionedMedia(media, full);
+            }
+          } catch {
+            // Optional warm item
+          }
+        })
+      );
+    }
+  } catch {
+    // Ignore cache warm errors
+  }
+}
 
 function isNetworkFirstRequest(req, url) {
   if (req.mode === 'navigate') return true;
@@ -816,6 +890,8 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   } else if (event.data && event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
     event.ports[0].postMessage({ version: APP_VERSION, channel: CHANNEL });
+  } else if (event.data && event.data.type === 'CACHE_HUB3D_RUNTIME') {
+    event.waitUntil(warmHub3dRuntimeCache(event.data.assets));
   }
 });
 
@@ -869,6 +945,26 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.endsWith('/version.json')) {
     event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
+
+  if (isHub3dRuntimeRequest(url)) {
+    event.respondWith(
+      fetch(new Request(req, { cache: 'no-cache' }))
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            const store = caches.open(MEDIA_CACHE).then((c) => c.put(req, copy));
+            event.waitUntil(store);
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.open(MEDIA_CACHE)
+            .then((c) => c.match(req))
+            .then((hit) => hit || caches.open(SHELL_CACHE).then((s) => s.match(req)))
+        )
+    );
     return;
   }
 

@@ -8,7 +8,6 @@ export const ROOM_DOOR_CROSSFADE_MS = 420;
 
 export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
   './assets/room-hub/apartment-hub.glb',
-  './assets/room-hub/trophies-s1.glb',
   './assets/room-hub/hub-lm-arch-main.webp',
   './assets/room-hub/hub-lm-arch-trim.webp',
   './assets/room-hub/hub-lm-furn-hero.webp',
@@ -17,8 +16,16 @@ export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
   './assets/room-hub/hub-env-sunset.webp'
 ]);
 
+export const HUB3D_REQUIRED_OFFLINE_MODULES = Object.freeze([
+  './apartment-3d.js',
+  './vendor/three/three.module.js',
+  './vendor/three/three.core.js',
+  './vendor/three/addons/loaders/GLTFLoader.js',
+  './vendor/three/addons/libs/meshopt_decoder.module.js'
+]);
+
 export const HUB3D_ASSET_FALLBACK_BYTES = Object.freeze({
-  glb: 14748784,
+  glb: 7691176,
   lmArchMain: 136506,
   lmArchTrim: 300922,
   lmFurnHero: 477628,
@@ -212,7 +219,8 @@ export function shouldPlaySitAnimation({
 export async function isHub3dCachedOffline({
   cachesApi = typeof caches !== 'undefined' ? caches : null,
   mediaVersions = null,
-  baseHref = typeof window !== 'undefined' ? window.location.href : 'http://localhost/'
+  baseHref = typeof window !== 'undefined' ? window.location.href : 'http://localhost/',
+  requireModules = true
 } = {}) {
   if (!cachesApi || typeof cachesApi.match !== 'function') return false;
   const versions = mediaVersions && typeof mediaVersions === 'object' ? mediaVersions : null;
@@ -222,6 +230,13 @@ export async function isHub3dCachedOffline({
       const fullUrl = new URL(versioned, baseHref).href;
       const hit = await cachesApi.match(fullUrl);
       if (!hit || hit.status !== 200) return false;
+    }
+    if (requireModules) {
+      for (const modRel of HUB3D_REQUIRED_OFFLINE_MODULES) {
+        const fullUrl = new URL(modRel, baseHref).href;
+        const hit = await cachesApi.match(fullUrl);
+        if (!hit || hit.status !== 200) return false;
+      }
     }
     return true;
   } catch {

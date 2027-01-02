@@ -11,6 +11,7 @@ import {
   ROOM_TOUR_PLAYED_SESSION_KEY,
   HUB3D_ENABLED_KEY,
   ROOM_DOOR_CROSSFADE_MS,
+  HUB3D_REQUIRED_OFFLINE_ASSETS,
   detectWebGlSupport,
   parseHub3dQueryOverride,
   resolveHub3dMode,
@@ -18,6 +19,7 @@ import {
   shouldPlaySitAnimation,
   isHub3dCachedOffline
 } from './room-tour.js';
+import { withAssetVersion } from './updates.js';
 
 export function createHub3dController({
   state,
@@ -46,6 +48,21 @@ export function createHub3dController({
 } = {}) {
   let handle = null;
   let pausedForSearch = false;
+
+  function warmHub3dOfflineCache() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const versions = (typeof window !== 'undefined' && window.__WIMMEL_MEDIA_VERSIONS__) || state.mediaVersions || {};
+    const assets = [...HUB3D_REQUIRED_OFFLINE_ASSETS, './assets/room-hub/trophies-s1.glb']
+      .map((rel) => (versions[rel] ? withAssetVersion(rel, versions[rel]) : rel));
+    if (versions['./assets/room-hub/trophies-s2.glb']) {
+      assets.push(withAssetVersion('./assets/room-hub/trophies-s2.glb', versions['./assets/room-hub/trophies-s2.glb']));
+    }
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        reg?.active?.postMessage?.({ type: 'CACHE_HUB3D_RUNTIME', assets });
+      })
+      .catch(() => {});
+  }
 
   function clearBootClasses() {
     document.documentElement.classList.remove('room-door-boot', 'hub3d-direct-boot');
@@ -441,15 +458,16 @@ export function createHub3dController({
           }
           state.roomTourWaitingForDoor = false;
           clearBootClasses();
+          warmHub3dOfflineCache();
         },
         onError: () => {
           fallbackTo2dShelf({ toastMessage: '3D-Wohnzimmer konnte nicht geladen werden – klassisches 2D-Regal aktiv.' });
         }
       });
+      syncBodyClasses();
       if (!behindPoster) {
         document.documentElement.classList.remove('hub3d-direct-boot');
       }
-      syncBodyClasses();
       if (handle && isQaAllowed()) {
         window.__HUB3D__ = handle;
       }

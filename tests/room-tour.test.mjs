@@ -11,6 +11,7 @@ import {
   HUB3D_ENABLED_KEY,
   ROOM_DOOR_CROSSFADE_MS,
   HUB3D_REQUIRED_OFFLINE_ASSETS,
+  HUB3D_REQUIRED_OFFLINE_MODULES,
   HUB3D_ASSET_FALLBACK_BYTES,
   getHub3dLoadingPhaseLabel,
   createHub3dProgressTracker,
@@ -54,8 +55,9 @@ test('room-tour variant & asset selection returns WebP stills only (no MP4s)', a
 
   assert.ok(ROOM_TOUR_DIRECT_SHELF_KEY && ROOM_TOUR_SIT_ANIM_KEY && ROOM_TOUR_PLAYED_SESSION_KEY && HUB3D_ENABLED_KEY);
   assert.ok(ROOM_DOOR_CROSSFADE_MS > 0);
-  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 8);
-  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.includes('./assets/room-hub/trophies-s1.glb'), true);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 7);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.includes('./assets/room-hub/trophies-s1.glb'), false);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_MODULES.includes('./vendor/three/addons/libs/meshopt_decoder.module.js'), true);
 
   const files = await fs.readdir(path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour'));
   assert.equal(files.some((f) => f.toLowerCase().endsWith('.mp4')), false, `Unexpected MP4 files left behind: ${files.join(', ')}`);
@@ -100,24 +102,31 @@ test('shouldShowDoorStartscreen and shouldPlaySitAnimation honor hub3dEnabled, s
   assert.equal(shouldPlaySitAnimation({ fromHistory: true }), false);
 });
 
-test('isHub3dCachedOffline verifies all 7 versioned room-hub assets in Cache API', async () => {
+test('isHub3dCachedOffline verifies all 7 versioned room-hub assets and 3D runtime modules in Cache API', async () => {
   const baseHref = 'https://example.com/app/';
   const mediaVersions = Object.fromEntries(
     HUB3D_REQUIRED_OFFLINE_ASSETS.map((rel, idx) => [rel, `hash0000000${idx}`])
   );
-  const fullUrls = HUB3D_REQUIRED_OFFLINE_ASSETS.map(
-    (rel) => new URL(`${rel}?v=${mediaVersions[rel]}`, baseHref).href
-  );
+  const fullUrls = [
+    ...HUB3D_REQUIRED_OFFLINE_ASSETS.map((rel) => new URL(`${rel}?v=${mediaVersions[rel]}`, baseHref).href),
+    ...HUB3D_REQUIRED_OFFLINE_MODULES.map((rel) => new URL(rel, baseHref).href)
+  ];
 
   const fullCache = {
     match: async (url) => (fullUrls.includes(url) ? { status: 200 } : undefined)
   };
   assert.equal(await isHub3dCachedOffline({ cachesApi: fullCache, mediaVersions, baseHref }), true);
 
-  const missingOneCache = {
+  const missingOneAssetCache = {
     match: async (url) => (url === fullUrls[3] ? undefined : { status: 200 })
   };
-  assert.equal(await isHub3dCachedOffline({ cachesApi: missingOneCache, mediaVersions, baseHref }), false);
+  assert.equal(await isHub3dCachedOffline({ cachesApi: missingOneAssetCache, mediaVersions, baseHref }), false);
+
+  const missingModuleCache = {
+    match: async (url) => (url.includes('meshopt_decoder.module.js') ? undefined : { status: 200 })
+  };
+  assert.equal(await isHub3dCachedOffline({ cachesApi: missingModuleCache, mediaVersions, baseHref }), false);
+  assert.equal(await isHub3dCachedOffline({ cachesApi: missingModuleCache, mediaVersions, baseHref, requireModules: false }), true);
 
   const throwingCache = {
     match: async () => {
@@ -268,9 +277,9 @@ test('createHub3dProgressTracker & getHub3dLoadingPhaseLabel stay monotonic and 
   tracker.reportByteProgress('glb', 1000, 16318436);
   assert.equal(tracker.getState().percent, midPct);
 
-  // Fallback bytes when total=0
-  tracker.reportByteProgress('glb', 16318436 * 2, 0);
-  assert.ok(tracker.getState().percent >= 78 && tracker.getState().percent < 90);
+  // Fallback bytes when total=0 (compressed GLB is ~85% of total weight -> ~76%)
+  tracker.reportByteProgress('glb', HUB3D_ASSET_FALLBACK_BYTES.glb * 2, 0);
+  assert.ok(tracker.getState().percent >= 74 && tracker.getState().percent < 90);
 
   for (const key of Object.keys(HUB3D_ASSET_FALLBACK_BYTES)) {
     tracker.markAssetDone(key);

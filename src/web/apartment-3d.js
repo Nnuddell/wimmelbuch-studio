@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './vendor/three/addons/libs/meshopt_decoder.module.js';
 import { createTwoTapSkipGuard } from './intro-comic.js';
 import { escapeHtml } from './utils/html.js';
 import {
@@ -23,6 +24,7 @@ import {
   createCoffeeSteam,
   createPlanarMirror,
   createSunDustMotes,
+  buildMergedMeshesByMaterial,
   disposeSceneResources
 } from './apartment-3d-env.js';
 import { createBookshelf3D } from './apartment-bookshelf-3d.js';
@@ -1551,6 +1553,7 @@ export function createApartmentHub3D({
 
   const t0 = performance.now();
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
   const texLoader = new THREE.TextureLoader();
 
   Promise.all([
@@ -1693,6 +1696,47 @@ export function createApartmentHub3D({
           return matVariants.get(key);
         });
         obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+      });
+
+      // Merge redundant static sub-meshes inside moving door pivots by material (cuts ~35+ draw calls)
+      const mergeStaticPivotChildren = (pivotObj, { excludeFn = () => false, namePrefix = 'PivotMerged' } = {}) => {
+        if (!pivotObj) return;
+        pivotObj.updateWorldMatrix(true, true);
+        const pivotInv = pivotObj.matrixWorld.clone().invert();
+        const candidates = [];
+        const walk = (node) => {
+          if (excludeFn(node)) return;
+          if (node.isMesh && !Array.isArray(node.material) && !node.material?.normalMap) {
+            candidates.push(node);
+          }
+          for (const child of node.children) walk(child);
+        };
+        for (const child of [...pivotObj.children]) walk(child);
+        if (candidates.length < 3) return;
+        const merged = buildMergedMeshesByMaterial(candidates, { targetInvMatrix: pivotInv, namePrefix });
+        if (!merged.length || merged.length >= candidates.length) {
+          for (const m of merged) m.geometry?.dispose?.();
+          return;
+        }
+        const replacedGeos = new Set();
+        for (const oldMesh of candidates) {
+          if (oldMesh.geometry) replacedGeos.add(oldMesh.geometry);
+          oldMesh.parent?.remove(oldMesh);
+        }
+        for (const g of replacedGeos) g.dispose?.();
+        for (const m of merged) pivotObj.add(m);
+      };
+      mergeStaticPivotChildren(doorPivot, {
+        excludeFn: (n) => n === handlePivot || n === handleLever || n.name === 'Door_Handle_Pivot',
+        namePrefix: 'DoorPivot_Merged'
+      });
+      mergeStaticPivotChildren(vitrineDoorL, {
+        excludeFn: (n) => n.name === 'Vitrine_DoorL_Glass',
+        namePrefix: 'VitrineDoorL_Merged'
+      });
+      mergeStaticPivotChildren(vitrineDoorR, {
+        excludeFn: (n) => n.name === 'Vitrine_DoorR_Glass',
+        namePrefix: 'VitrineDoorR_Merged'
       });
 
       const doorPose = rebuildIntroSplines();

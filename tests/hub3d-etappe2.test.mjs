@@ -196,6 +196,7 @@ test('bundleCssImports includes 11-hub3d.css and build channel sets isolate dev-
   assert.deepEqual(
     [...PROD_VENDOR_THREE_FILES].sort(),
     [
+      'vendor/three/addons/libs/meshopt_decoder.module.js',
       'vendor/three/addons/loaders/GLTFLoader.js',
       'vendor/three/addons/utils/BufferGeometryUtils.js',
       'vendor/three/addons/utils/SkeletonUtils.js',
