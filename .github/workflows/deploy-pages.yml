@@ -142,6 +142,8 @@ jobs:
             test -f ./dist/pages/assets/room-hub/trophies-s2.glb
             test -f ./dist/pages/assets/trophies/s1/mecha-taube.webp
             test -f ./dist/pages/assets/trophies/s2/ehren-bohnen.webp
+            test -f ./dist/pages/assets/trophies/s2/glatzen-peruecke.webp
+            test -f ./dist/pages/assets/trophies/s2/quassel-kopf.webp
             test -f ./dist/pages/vendor/three/three.core.js
             test -f ./dist/pages/assets/shelf/season2-spines.webp
             test -f ./dist/pages/books/herr-niemand-3d-prototyp/assets/scenes/01-pilzkoenigreich-kart-stau/world.glb

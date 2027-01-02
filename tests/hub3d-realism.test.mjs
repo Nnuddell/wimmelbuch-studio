@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { TROPHY_THUMB_MAP } from '../src/web/collectibles-ui.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -103,4 +104,56 @@ test('Hub3D guards collectibles3d rebuild signature until collectibles3d exists 
     aptCode,
     /onPackLoaded:\s*\(\)\s*=>\s*\{[\s\S]*?mirrorDynamicDirty = true;[\s\S]*?planarMirror\?\.markDirty\?\.\(\);[\s\S]*?\}/
   );
+});
+
+test('Exported trophies-s2.glb covers all 8 Book-1 loot trophies with 0 duplicate images and all 12 WebP thumbnails exist', async () => {
+  const glbPath = path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-hub', 'trophies-s2.glb');
+  const glbBuf = await fs.readFile(glbPath);
+  assert.ok(glbBuf.length < 1_500_000, `trophies-s2.glb exceeds 1.5 MB budget (${glbBuf.length} bytes)`);
+  const { json, bin } = parseGlbJson(glbBuf);
+
+  const seen = new Set();
+  let dupes = 0;
+  for (const img of json.images || []) {
+    if (img.bufferView === undefined) continue;
+    const bv = json.bufferViews[img.bufferView];
+    const start = bv.byteOffset || 0;
+    const slice = bin.subarray(start, start + bv.byteLength);
+    const hash = crypto.createHash('sha1').update(slice).digest('hex');
+    if (seen.has(hash)) dupes += 1;
+    seen.add(hash);
+  }
+  assert.equal(dupes, 0, `Expected 0 duplicate embedded images in trophies-s2.glb, found ${dupes}`);
+
+  const nodeNames = new Set((json.nodes || []).map((n) => n.name).filter(Boolean));
+  assert.equal(nodeNames.has('Fallback_Lootbox'), true, 'Missing Fallback_Lootbox node in trophies-s2.glb');
+
+  const colCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'apartment-collectibles-3d.js'), 'utf8');
+  const mapMatch = colCode.match(/const S2_TROPHY_MESH_MAP = \{([\s\S]*?)\};/);
+  assert.ok(mapMatch, 'S2_TROPHY_MESH_MAP not found in apartment-collectibles-3d.js');
+  const meshEntries = [...mapMatch[1].matchAll(/'([^']+)':\s*'([^']+)'/g)].map((m) => [m[1], m[2]]);
+  const meshMap = Object.fromEntries(meshEntries);
+
+  const gamingCfg = JSON.parse(
+    await fs.readFile(path.join(PROJECT_ROOT, 'books', 'herr-niemand-gaming-1', 'book.config.json'), 'utf8')
+  );
+  const lootIds = [];
+  for (const sc of gamingCfg.scenes || []) {
+    for (const t of sc.targets || []) {
+      if (t?.lootTrophy?.id) lootIds.push(t.lootTrophy.id);
+    }
+  }
+  assert.equal(lootIds.length, 8, `Expected 8 lootTrophy ids in herr-niemand-gaming-1, found ${lootIds.length}`);
+
+  for (const id of lootIds) {
+    assert.ok(meshMap[id], `Missing S2_TROPHY_MESH_MAP entry for ${id}`);
+    assert.equal(nodeNames.has(meshMap[id]), true, `Missing GLB node ${meshMap[id]} for ${id}`);
+    assert.ok(TROPHY_THUMB_MAP[id], `Missing TROPHY_THUMB_MAP entry for ${id}`);
+  }
+
+  for (const [key, relPath] of Object.entries(TROPHY_THUMB_MAP)) {
+    const full = path.join(PROJECT_ROOT, 'src', 'web', relPath.replace(/^\.\//, ''));
+    const stat = await fs.stat(full);
+    assert.ok(stat.size > 0, `Thumbnail for ${key} is empty: ${full}`);
+  }
 });

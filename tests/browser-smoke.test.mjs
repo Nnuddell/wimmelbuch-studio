@@ -893,7 +893,7 @@ test('Headless browser responsive, UX, migration, contrast, Hub3D boot/fallback,
           if (distIsDev) {
             await page.waitForFunction(() => {
               const v = window.__HUB3D__?.getVitrineSummary?.();
-              return Boolean(v && v.s1Loaded && v.s2Loaded && v.trophyCount >= 10 && v.tierCounts?.[0] > 0 && v.tierCounts?.[1] > 0);
+              return Boolean(v && v.s1Loaded && v.s2Loaded && v.trophyCount >= 12 && v.tierCounts?.[0] >= 4 && v.tierCounts?.[1] >= 8);
             }, { timeout: 15000 });
           }
 

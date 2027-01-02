@@ -379,6 +379,56 @@ def _svg_boss_seal():
 </svg>"""
 
 
+def _svg_barcode_nape():
+    bars = [
+        (24, 6), (34, 3), (41, 8), (53, 3), (60, 5), (69, 9), (82, 3), (89, 4),
+        (97, 7), (108, 3), (115, 6), (125, 3), (132, 8), (144, 4), (152, 3),
+        (159, 6), (169, 9), (182, 3), (189, 5), (198, 4), (206, 7), (217, 3), (224, 8),
+    ]
+    rects = "".join(
+        f'<rect x="{x}" y="14" width="{w}" height="68" fill="#181210"/>'
+        for x, w in bars
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+  <rect width="256" height="128" fill="#e7b497"/>
+  {rects}
+  <text x="128" y="112" text-anchor="middle" font-family="Courier New,monospace" font-weight="900" font-size="26" fill="#181210" letter-spacing="4">470404</text>
+</svg>"""
+
+
+def _svg_security_badge():
+    return """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+  <defs>
+    <linearGradient id="secBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#172f5c"/>
+      <stop offset="100%" stop-color="#0b162d"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="128" rx="14" fill="url(#secBg)"/>
+  <rect x="6" y="6" width="244" height="116" rx="10" fill="none" stroke="#f5c542" stroke-width="5"/>
+  <rect x="13" y="13" width="230" height="102" rx="6" fill="none" stroke="#d4a44a" stroke-width="1.5" opacity="0.7"/>
+  <g transform="translate(46,64)">
+    <polygon points="0,-24 6,-7 24,-7 9,4 15,21 0,11 -15,21 -9,4 -24,-7 -6,-7" fill="#f5c542" stroke="#78490a" stroke-width="2.5"/>
+  </g>
+  <text x="155" y="64" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="31" fill="#fff7db" letter-spacing="1.2">SECURITY</text>
+  <line x1="78" y1="77" x2="232" y2="77" stroke="#f5c542" stroke-width="2.5"/>
+  <text x="155" y="105" text-anchor="middle" font-family="Courier New,monospace" font-weight="900" font-size="24" fill="#fde047" letter-spacing="1.2">VIP · 12%</text>
+</svg>"""
+
+
+def _svg_battery_empty():
+    return """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+  <rect width="256" height="128" rx="10" fill="#181e26"/>
+  <rect x="6" y="6" width="244" height="116" rx="7" fill="none" stroke="#94a3b8" stroke-width="5"/>
+  <rect x="20" y="30" width="84" height="68" rx="8" fill="#271419" stroke="#ff4d4d" stroke-width="6"/>
+  <rect x="104" y="48" width="11" height="32" rx="3" fill="#ff4d4d"/>
+  <rect x="31" y="41" width="14" height="46" rx="3" fill="#ff4d4d"/>
+  <text x="75" y="77" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="38" fill="#fecaca">!</text>
+  <text x="182" y="63" text-anchor="middle" font-family="Courier New,monospace" font-weight="900" font-size="48" fill="#ff5c5c">0%</text>
+  <text x="182" y="101" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="34" fill="#ffffff" letter-spacing="1.5">LEER</text>
+</svg>"""
+
+
 def create_trophy_materials(tmp_dir):
     mats = {
         # Shared collector architecture (deep linear-calibrated PBR colors for rich AgX saturation!)
@@ -420,11 +470,18 @@ def create_trophy_materials(tmp_dir):
         "bean_brown": make_pbr_material("Mat_Trophy_BeanBrown", (0.20, 0.048, 0.018), roughness=0.18, coat=0.84, coat_rough=0.07),
         "tin_metal": make_pbr_material("Mat_Trophy_TinMetal", (0.66, 0.68, 0.72), roughness=0.24, metallic=0.94),
         "clipboard_brown": make_pbr_material("Mat_Trophy_Clipboard", (0.28, 0.14, 0.055), roughness=0.50),
+        "navy_security": make_pbr_material("Mat_Trophy_NavySecurity", (0.018, 0.042, 0.12), roughness=0.20, coat=0.75, coat_rough=0.08),
+        "wig_brown": make_pbr_material("Mat_Trophy_WigBrown", (0.095, 0.036, 0.014), roughness=0.34, coat=0.35, coat_rough=0.18),
+        "sage_skin": make_pbr_material("Mat_Trophy_SageSkin", (0.58, 0.36, 0.24), roughness=0.38, coat=0.18, coat_rough=0.26),
+        "beard_grey": make_pbr_material("Mat_Trophy_BeardGrey", (0.62, 0.62, 0.60), roughness=0.52, sheen=0.45, sheen_rough=0.55),
+        "horn_bone": make_pbr_material("Mat_Trophy_HornBone", (0.48, 0.40, 0.28), roughness=0.34, coat=0.25, coat_rough=0.18),
+        "tongue_pink": make_pbr_material("Mat_Trophy_TonguePink", (0.58, 0.10, 0.12), roughness=0.22, coat=0.65, coat_rough=0.08),
         # Emissive accents (rich ruby laser-red without AgX salmon washout)
         "laser_red": make_pbr_material("Mat_Trophy_LaserRed", (0.85, 0.015, 0.02), roughness=0.10, emission_color=(1.0, 0.015, 0.02), emission_strength=1.45),
         "portal_cyan": make_pbr_material("Mat_Trophy_PortalCyan", (0.06, 0.80, 0.94), roughness=0.10, emission_color=(0.06, 0.82, 1.0), emission_strength=3.0),
         "plumbob_green": make_pbr_material("Mat_Trophy_PlumbobGreen", (0.06, 0.82, 0.10), roughness=0.08, coat=0.92, coat_rough=0.04, emission_color=(0.08, 0.88, 0.14), emission_strength=2.2),
         "loot_glow": make_pbr_material("Mat_Trophy_LootGlow", (1.0, 0.76, 0.16), roughness=0.16, emission_color=(1.0, 0.74, 0.14), emission_strength=2.8),
+        "rune_gold": make_pbr_material("Mat_Trophy_RuneGold", (1.0, 0.72, 0.14), roughness=0.10, emission_color=(1.0, 0.68, 0.12), emission_strength=2.6),
         # SVG-rendered sharp German labels
         "lbl_tuev": make_image_material("Mat_Lbl_Tuev", render_svg_to_image("Tex_Label_Tuev", _svg_tuev_badge(), 512, 512, tmp_dir), roughness=0.24, coat=0.45, alpha_blend=False, double_sided=True),
         "lbl_passierschein": make_image_material("Mat_Lbl_Passierschein", render_svg_to_image("Tex_Label_Passierschein", _svg_passierschein(), 384, 512, tmp_dir), roughness=0.68, coat=0.0, double_sided=True),
@@ -434,6 +491,9 @@ def create_trophy_materials(tmp_dir):
         "lbl_wartemarke": make_image_material("Mat_Lbl_Wartemarke", render_svg_to_image("Tex_Label_Wartemarke", _svg_wartemarke(), 256, 384, tmp_dir), roughness=0.64, coat=0.0, double_sided=True),
         "lbl_reserved": make_image_material("Mat_Lbl_Reserved", render_svg_to_image("Tex_Label_ReservedPlaque", _svg_reserved_plaque(), 512, 128, tmp_dir), roughness=0.26, metallic=0.72, coat=0.25, double_sided=False),
         "lbl_boss_seal": make_image_material("Mat_Lbl_BossSeal", render_svg_to_image("Tex_Label_BossSeal", _svg_boss_seal(), 256, 256, tmp_dir), roughness=0.28, metallic=0.25, coat=0.45, double_sided=True),
+        "lbl_barcode_nape": make_image_material("Mat_Lbl_BarcodeNape", render_svg_to_image("Tex_Label_BarcodeNape", _svg_barcode_nape(), 256, 128, tmp_dir), roughness=0.38, coat=0.16, double_sided=False),
+        "lbl_security_badge": make_image_material("Mat_Lbl_SecurityBadge", render_svg_to_image("Tex_Label_SecurityBadge", _svg_security_badge(), 256, 128, tmp_dir), roughness=0.22, metallic=0.18, coat=0.50, double_sided=False),
+        "lbl_battery_empty": make_image_material("Mat_Lbl_BatteryEmpty", render_svg_to_image("Tex_Label_BatteryEmpty", _svg_battery_empty(), 256, 128, tmp_dir), roughness=0.18, coat=0.60, double_sided=False),
     }
     return mats
 

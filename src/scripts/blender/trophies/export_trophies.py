@@ -1,4 +1,4 @@
-"""Blender 5.3 exporter for Hub3D vitrine trophies: 2 GLB packs, 10 WebP studio thumbs & contact sheet.
+"""Blender 5.3 exporter for Hub3D vitrine trophies: 2 GLB packs, 12 WebP studio thumbs & contact sheet.
 
 Usage (from repo root):
   blender --background --factory-startup --python src/scripts/blender/trophies/export_trophies.py -- \
@@ -33,8 +33,10 @@ from trophies.build_s2_trophies import (
     build_trophy_dlc_staubsauger_pack,
     build_trophy_ehren_bohnen,
     build_trophy_gacha_fangball_defekt,
+    build_trophy_glatzen_peruecke,
     build_trophy_kronkorken_quittung,
     build_trophy_pfeil_fuers_knie,
+    build_trophy_quassel_kopf,
     build_trophy_sternen_tuev,
 )
 from trophies.materials_and_labels import create_trophy_materials
@@ -63,6 +65,9 @@ def _parse_args():
     p.add_argument("--thumb-size", type=int, default=256)
     p.add_argument("--webp-quality", type=int, default=84)
     p.add_argument("--skip-thumbs", action="store_true")
+    p.add_argument("--pack", choices=["all", "s1", "s2"], default="all")
+    p.add_argument("--only-thumbs", default="")
+    p.add_argument("--include-back", action="store_true")
     return p.parse_args(argv)
 
 
@@ -234,9 +239,10 @@ def _compose_contact_sheet(items, out_png):
 import fs from 'node:fs';
 import sharp from 'sharp';
 const { items, out } = JSON.parse(fs.readFileSync(0, 'utf8'));
-const cellW = 240, cellH = 266, cols = 4, gap = 12, pad = 20;
-const pairs = items.length;
-const totalTiles = pairs * 2;
+const hasBack = items.some((it) => Boolean(it.back));
+const cellW = 240, cellH = 266, cols = hasBack ? 3 : 4, gap = 12, pad = 20;
+const viewsPerItem = hasBack ? 3 : 2;
+const totalTiles = items.length * viewsPerItem;
 const rows = Math.ceil(totalTiles / cols);
 const W = pad * 2 + cols * cellW + (cols - 1) * gap;
 const H = pad * 2 + rows * cellH + (rows - 1) * gap + 42;
@@ -244,7 +250,9 @@ const composites = [];
 const labelsSvg = [];
 let idx = 0;
 for (const it of items) {
-  for (const [viewName, imgPath] of [['FRONT', it.front], ['3/4', it.threeQ]]) {
+  const viewList = [['FRONT', it.front], ['3/4', it.threeQ]];
+  if (hasBack && it.back) viewList.push(['BACK', it.back]);
+  for (const [viewName, imgPath] of viewList) {
     const r = Math.floor(idx / cols);
     const c = idx % cols;
     const x = pad + c * (cellW + gap);
@@ -276,11 +284,18 @@ def _validate_objects(objs):
             raise RuntimeError(f"Non-mesh trophy object: {obj.name}")
         if obj.modifiers:
             raise RuntimeError(f"Unapplied modifier on {obj.name}: {[m.name for m in obj.modifiers]}")
-        min_z = min(v.co.z for v in obj.data.vertices)
-        max_z = max(v.co.z for v in obj.data.vertices)
+        xs = [v.co.x for v in obj.data.vertices]
+        ys = [v.co.y for v in obj.data.vertices]
+        zs = [v.co.z for v in obj.data.vertices]
+        min_z, max_z = min(zs), max(zs)
+        w = max(xs) - min(xs)
+        d = max(ys) - min(ys)
         if abs(min_z) > 0.002:
             raise RuntimeError(f"Object {obj.name} not grounded: min_z={min_z:.4f}")
-        print(f"  [mesh] {obj.name:28s} tris={_mesh_tris(obj):5d}  h={max_z - min_z:.3f}m  min_z={min_z:.4f}", flush=True)
+        print(
+            f"  [mesh] {obj.name:28s} tris={_mesh_tris(obj):5d}  w={w:.3f}m  d={d:.3f}m  h={max_z - min_z:.3f}m  min_z={min_z:.4f}",
+            flush=True,
+        )
 
 
 def main():
@@ -294,44 +309,59 @@ def main():
     scene = bpy.context.scene
     col = scene.collection
 
+    only_thumb_ids = {s.strip() for s in args.only_thumbs.split(",") if s.strip()}
+
     with tempfile.TemporaryDirectory(prefix="wb_trophies_") as tmp_dir:
         mats = create_trophy_materials(tmp_dir)
 
-        print("[trophies] Building Season I + shared collector props...", flush=True)
-        pedestal_base = build_pedestal_base(mats, col)
-        pedestal_boss = build_pedestal_boss(mats, col)
-        boss_shroud = build_boss_shroud(mats, col)
-        riser = build_vitrine_riser(mats, col)
-        reserved = build_reserved_tier_decor(mats, col)
-        s1_trophies = [
-            ("akte-00", build_trophy_akte_00(mats, col)),
-            ("akte-01", build_trophy_akte_01(mats, col)),
-            ("akte-02", build_trophy_akte_02(mats, col)),
-            ("mecha-taube", build_trophy_mecha_taube(mats, col)),
-        ]
-        s1_pack = [pedestal_base, pedestal_boss, boss_shroud, riser, reserved] + [o for _, o in s1_trophies]
+        s1_trophies = []
+        s1_pack = []
+        boss_shroud = None
+        reserved = None
+        if args.pack in ("all", "s1"):
+            print("[trophies] Building Season I + shared collector props...", flush=True)
+            pedestal_base = build_pedestal_base(mats, col)
+            pedestal_boss = build_pedestal_boss(mats, col)
+            boss_shroud = build_boss_shroud(mats, col)
+            riser = build_vitrine_riser(mats, col)
+            reserved = build_reserved_tier_decor(mats, col)
+            s1_trophies = [
+                ("akte-00", build_trophy_akte_00(mats, col)),
+                ("akte-01", build_trophy_akte_01(mats, col)),
+                ("akte-02", build_trophy_akte_02(mats, col)),
+                ("mecha-taube", build_trophy_mecha_taube(mats, col)),
+            ]
+            s1_pack = [pedestal_base, pedestal_boss, boss_shroud, riser, reserved] + [o for _, o in s1_trophies]
 
-        print("[trophies] Building Season II Book 1 + fallback lootbox...", flush=True)
-        fallback_lootbox = build_fallback_lootbox(mats, col)
-        s2_trophies = [
-            ("sternen-tuev", build_trophy_sternen_tuev(mats, col)),
-            ("kronkorken-quittung", build_trophy_kronkorken_quittung(mats, col)),
-            ("dlc-staubsauger-pack", build_trophy_dlc_staubsauger_pack(mats, col)),
-            ("gacha-fangball-defekt", build_trophy_gacha_fangball_defekt(mats, col)),
-            ("pfeil-fuers-knie", build_trophy_pfeil_fuers_knie(mats, col)),
-            ("ehren-bohnen", build_trophy_ehren_bohnen(mats, col)),
-        ]
-        s2_pack = [fallback_lootbox] + [o for _, o in s2_trophies]
+        s2_trophies = []
+        s2_pack = []
+        fallback_lootbox = None
+        if args.pack in ("all", "s2"):
+            print("[trophies] Building Season II Book 1 + fallback lootbox...", flush=True)
+            fallback_lootbox = build_fallback_lootbox(mats, col)
+            s2_trophies = [
+                ("sternen-tuev", build_trophy_sternen_tuev(mats, col)),
+                ("kronkorken-quittung", build_trophy_kronkorken_quittung(mats, col)),
+                ("dlc-staubsauger-pack", build_trophy_dlc_staubsauger_pack(mats, col)),
+                ("gacha-fangball-defekt", build_trophy_gacha_fangball_defekt(mats, col)),
+                ("pfeil-fuers-knie", build_trophy_pfeil_fuers_knie(mats, col)),
+                ("ehren-bohnen", build_trophy_ehren_bohnen(mats, col)),
+                ("glatzen-peruecke", build_trophy_glatzen_peruecke(mats, col)),
+                ("quassel-kopf", build_trophy_quassel_kopf(mats, col)),
+            ]
+            s2_pack = [fallback_lootbox] + [o for _, o in s2_trophies]
 
         all_objs = s1_pack + s2_pack
         _validate_objects(all_objs)
 
-        s1_glb = os.path.join(out_glb_dir, "trophies-s1.glb")
-        s2_glb = os.path.join(out_glb_dir, "trophies-s2.glb")
-        s1_bytes = _export_pack_glb(s1_pack, s1_glb, webp_quality=82)
-        s2_bytes = _export_pack_glb(s2_pack, s2_glb, webp_quality=82)
-        print(f"[trophies] EXPORTED trophies-s1.glb = {s1_bytes / 1024:.1f} KB ({s1_bytes / 1048576:.3f} MB)", flush=True)
-        print(f"[trophies] EXPORTED trophies-s2.glb = {s2_bytes / 1024:.1f} KB ({s2_bytes / 1048576:.3f} MB)", flush=True)
+        if s1_pack:
+            s1_glb = os.path.join(out_glb_dir, "trophies-s1.glb")
+            s1_bytes = _export_pack_glb(s1_pack, s1_glb, webp_quality=82)
+            print(f"[trophies] EXPORTED trophies-s1.glb = {s1_bytes / 1024:.1f} KB ({s1_bytes / 1048576:.3f} MB)", flush=True)
+        if s2_pack:
+            s2_glb = os.path.join(out_glb_dir, "trophies-s2.glb")
+            s2_bytes = _export_pack_glb(s2_pack, s2_glb, webp_quality=82)
+            print(f"[trophies] EXPORTED trophies-s2.glb = {s2_bytes / 1024:.1f} KB ({s2_bytes / 1048576:.3f} MB)", flush=True)
 
         if not args.skip_thumbs:
             _enable_cycles_hip(scene)
@@ -351,8 +381,10 @@ def main():
                 scene.render.filepath = png_path
                 bpy.ops.render.render(write_still=True)
 
-            # Render all 10 trophy studio thumbs (front-3/4 for crisp readability)
+            # Render selected (or all) trophy studio thumbs (front-3/4 for crisp readability)
             thumb_jobs = [("s1", tid, obj) for tid, obj in s1_trophies] + [("s2", tid, obj) for tid, obj in s2_trophies]
+            if only_thumb_ids:
+                thumb_jobs = [j for j in thumb_jobs if j[1] in only_thumb_ids]
             for season_dir, tid, obj in thumb_jobs:
                 png_3q = os.path.join(tmp_dir, f"{tid}_3q.png")
                 render_view([obj], png_3q, yaw_deg=18.0, pitch_deg=12.0, pad=1.20)
@@ -363,20 +395,34 @@ def main():
                 if args.contact_sheet:
                     png_fr = os.path.join(tmp_dir, f"{tid}_front.png")
                     render_view([obj], png_fr, yaw_deg=0.0, pitch_deg=6.0, pad=1.20)
-                    contact_items.append({"label": tid, "front": png_fr, "threeQ": png_3q})
+                    item = {"label": tid, "front": png_fr, "threeQ": png_3q}
+                    if args.include_back:
+                        png_bk = os.path.join(tmp_dir, f"{tid}_back.png")
+                        render_view([obj], png_bk, yaw_deg=180.0, pitch_deg=10.0, pad=1.20)
+                        item["back"] = png_bk
+                    contact_items.append(item)
 
-            if args.contact_sheet:
-                for extra_label, extra_obj in [
-                    ("Boss_Shroud", boss_shroud),
-                    ("Fallback_Lootbox", fallback_lootbox),
-                    ("Reserved_Tier_Decor", reserved),
-                ]:
+            if args.contact_sheet and not only_thumb_ids:
+                extras = []
+                if boss_shroud is not None:
+                    extras.append(("Boss_Shroud", boss_shroud))
+                if fallback_lootbox is not None:
+                    extras.append(("Fallback_Lootbox", fallback_lootbox))
+                if reserved is not None:
+                    extras.append(("Reserved_Tier_Decor", reserved))
+                for extra_label, extra_obj in extras:
                     ef = os.path.join(tmp_dir, f"{extra_label}_front.png")
                     e3 = os.path.join(tmp_dir, f"{extra_label}_3q.png")
                     render_view([extra_obj], ef, yaw_deg=0.0, pitch_deg=10.0, pad=1.18)
                     render_view([extra_obj], e3, yaw_deg=28.0, pitch_deg=16.0, pad=1.18)
-                    contact_items.append({"label": extra_label, "front": ef, "threeQ": e3})
+                    item = {"label": extra_label, "front": ef, "threeQ": e3}
+                    if args.include_back:
+                        eb = os.path.join(tmp_dir, f"{extra_label}_back.png")
+                        render_view([extra_obj], eb, yaw_deg=180.0, pitch_deg=10.0, pad=1.18)
+                        item["back"] = eb
+                    contact_items.append(item)
 
+            if args.contact_sheet and contact_items:
                 _compose_contact_sheet(contact_items, os.path.abspath(args.contact_sheet))
 
     print("[trophies] DONE", flush=True)

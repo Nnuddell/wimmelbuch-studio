@@ -209,15 +209,17 @@ test('bundleCssImports includes 11-hub3d.css and build channel sets isolate dev-
   assert.equal(DEV_ONLY_ROOM_HUB_FILES.has('trophies-s1.glb'), false);
 });
 
-test('getTrophyThumbPath strictly hides locked/boss thumbs and maps all 4 S1 + 6 S2 WebP assets with emoji fallback', () => {
+test('getTrophyThumbPath strictly hides locked/boss thumbs and maps all 4 S1 + 8 S2 WebP assets with emoji fallback', () => {
   // Locked boss & locked loot must never expose thumbnail path (spoiler-free)
   assert.equal(getTrophyThumbPath({ id: 'boss-mecha-taube', isBoss: true, unlocked: false }), '');
   assert.equal(getTrophyThumbPath({ id: 'book-trophy:herr-niemand-tutorial', unlocked: false }), '');
   assert.equal(getTrophyThumbPath({ id: 'loot:b:s:sternen-tuev', trophyId: 'sternen-tuev', unlocked: false }), '');
+  assert.equal(getTrophyThumbPath({ id: 'loot:b:w7:glatzen-peruecke', trophyId: 'glatzen-peruecke', unlocked: false }), '');
+  assert.equal(getTrophyThumbPath({ id: 'loot:b:w8:quassel-kopf', trophyId: 'quassel-kopf', unlocked: false }), '');
   assert.equal(getTrophyThumbPath(null), '');
 
   // Unlocked S1 + S2 trophies map cleanly
-  assert.equal(Object.keys(TROPHY_THUMB_MAP).length, 10);
+  assert.equal(Object.keys(TROPHY_THUMB_MAP).length, 12);
   const expectedPairs = [
     [{ id: 'book-trophy:herr-niemand-tutorial', unlocked: true }, './assets/trophies/s1/akte-00.webp'],
     [{ id: 'book-trophy:herr-niemand', unlocked: true }, './assets/trophies/s1/akte-01.webp'],
@@ -228,14 +230,16 @@ test('getTrophyThumbPath strictly hides locked/boss thumbs and maps all 4 S1 + 6
     [{ id: 'loot:b:w3:dlc-staubsauger-pack', trophyId: 'dlc-staubsauger-pack', unlocked: true }, './assets/trophies/s2/dlc-staubsauger-pack.webp'],
     [{ id: 'loot:b:w4:gacha-fangball-defekt', trophyId: 'gacha-fangball-defekt', unlocked: true }, './assets/trophies/s2/gacha-fangball-defekt.webp'],
     [{ id: 'loot:b:w5:pfeil-fuers-knie', trophyId: 'pfeil-fuers-knie', unlocked: true }, './assets/trophies/s2/pfeil-fuers-knie.webp'],
-    [{ id: 'loot:b:w6:ehren-bohnen', trophyId: 'ehren-bohnen', unlocked: true }, './assets/trophies/s2/ehren-bohnen.webp']
+    [{ id: 'loot:b:w6:ehren-bohnen', trophyId: 'ehren-bohnen', unlocked: true }, './assets/trophies/s2/ehren-bohnen.webp'],
+    [{ id: 'loot:b:w7:glatzen-peruecke', trophyId: 'glatzen-peruecke', unlocked: true }, './assets/trophies/s2/glatzen-peruecke.webp'],
+    [{ id: 'loot:b:w8:quassel-kopf', trophyId: 'quassel-kopf', unlocked: true }, './assets/trophies/s2/quassel-kopf.webp']
   ];
   for (const [item, expected] of expectedPairs) {
     assert.equal(getTrophyThumbPath(item), expected);
   }
 
-  // Future unknown world 7 loot trophy falls back cleanly to empty string (emoji fallback)
-  assert.equal(getTrophyThumbPath({ id: 'loot:b:w7:future-item', trophyId: 'future-item', unlocked: true }), '');
+  // Future unknown world 9 loot trophy falls back cleanly to empty string (emoji fallback)
+  assert.equal(getTrophyThumbPath({ id: 'loot:b:w9:future-item', trophyId: 'future-item', unlocked: true }), '');
 
   // buildCollectiblesModel attaches thumbPath only when unlocked
   const m = buildCollectiblesModel({

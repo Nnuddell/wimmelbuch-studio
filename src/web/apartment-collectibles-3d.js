@@ -30,7 +30,9 @@ const S2_TROPHY_MESH_MAP = {
   'dlc-staubsauger-pack': 'Trophy_dlc_staubsauger_pack',
   'gacha-fangball-defekt': 'Trophy_gacha_fangball_defekt',
   'pfeil-fuers-knie': 'Trophy_pfeil_fuers_knie',
-  'ehren-bohnen': 'Trophy_ehren_bohnen'
+  'ehren-bohnen': 'Trophy_ehren_bohnen',
+  'glatzen-peruecke': 'Trophy_glatzen_peruecke',
+  'quassel-kopf': 'Trophy_quassel_kopf'
 };
 
 function roundRect(ctx, x, y, w, h, r) {

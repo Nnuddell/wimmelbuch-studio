@@ -13,7 +13,9 @@ export const TROPHY_THUMB_MAP = Object.freeze({
   'dlc-staubsauger-pack': './assets/trophies/s2/dlc-staubsauger-pack.webp',
   'gacha-fangball-defekt': './assets/trophies/s2/gacha-fangball-defekt.webp',
   'pfeil-fuers-knie': './assets/trophies/s2/pfeil-fuers-knie.webp',
-  'ehren-bohnen': './assets/trophies/s2/ehren-bohnen.webp'
+  'ehren-bohnen': './assets/trophies/s2/ehren-bohnen.webp',
+  'glatzen-peruecke': './assets/trophies/s2/glatzen-peruecke.webp',
+  'quassel-kopf': './assets/trophies/s2/quassel-kopf.webp'
 });
 
 export function getTrophyThumbPath(item) {
