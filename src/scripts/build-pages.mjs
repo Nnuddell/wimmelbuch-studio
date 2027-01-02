@@ -734,6 +734,7 @@ async function buildPages() {
 
   // 6) Service Worker (Zweistufiger Cache: SHELL_CACHE wird bei Updates erneuert, MEDIA_CACHE für Kacheln/MP3/GLB bleibt erhalten)
   const cachePrefix = isDev ? 'wimmelbuch-pwa-dev-' : 'wimmelbuch-pwa-';
+  const shellCacheName = `${cachePrefix}${rawVersion}`;
   const mediaCacheName = isDev ? 'wimmelbuch-media-dev-v2' : 'wimmelbuch-media-v2';
   const notifyStateCacheName = isDev ? 'wimmelbuch-notify-state-dev-v1' : 'wimmelbuch-notify-state-v1';
   const notifyTitlePrefix = isDev ? 'Wimmelbuch Studio DEV · Update' : 'Wimmelbuch Studio · Update';
@@ -745,7 +746,7 @@ async function buildPages() {
   const swSource = `const CHANNEL = ${JSON.stringify(channel)};
 const APP_VERSION = ${JSON.stringify(appVersion)};
 const CACHE_PREFIX = ${JSON.stringify(cachePrefix)};
-const SHELL_CACHE = CACHE_PREFIX + APP_VERSION;
+const SHELL_CACHE = ${JSON.stringify(shellCacheName)};
 const MEDIA_CACHE = ${JSON.stringify(mediaCacheName)};
 const NOTIFY_STATE_CACHE = ${JSON.stringify(notifyStateCacheName)};
 const LAST_NOTIFIED_KEY = './__last_notified_version';

@@ -97,6 +97,31 @@ export function isHub3dRequested(search = typeof window !== 'undefined' ? window
   }
 }
 
+export function computeHotspotScreenPlacement({
+  ndcX = 0,
+  ndcY = 0,
+  ndcZ = 0,
+  width = 1280,
+  height = 720,
+  pillWidth = 132,
+  minMarginX = 68,
+  topMargin = 68,
+  bottomMargin = 88
+} = {}) {
+  const w = Math.max(1, Number(width) || 1280);
+  const h = Math.max(1, Number(height) || 720);
+  if (ndcZ < -1 || ndcZ > 1) {
+    return { visible: false, x: 0, y: 0 };
+  }
+  const x = (ndcX * 0.5 + 0.5) * w;
+  const y = (-ndcY * 0.5 + 0.5) * h;
+  const marginX = Math.max(minMarginX, Math.ceil((Number(pillWidth) || 0) * 0.5) + 8);
+  const maxX = w - marginX;
+  const maxY = h - bottomMargin;
+  const visible = maxX >= marginX && maxY >= topMargin && x >= marginX && x <= maxX && y >= topMargin && y <= maxY;
+  return { visible, x, y };
+}
+
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
 }
@@ -551,9 +576,7 @@ export function createApartmentHub3D({
       bookshelf3d?.clearSelection();
     }
     if (!(inStation && (activeStation === 'vitrine' || activeStation === 'desk'))) {
-      trophyInspector?.close({ immediate: true });
-      collectibles3d?.clearSelection();
-      collectiblesArchive.hideDetail();
+      closeTrophyInspector({ immediate: true });
     }
     dockEl?.querySelectorAll('.hub3d-dock-btn').forEach((btn) => {
       const sid = btn.dataset.station;
@@ -931,17 +954,22 @@ export function createApartmentHub3D({
       if (anchorObj) anchorObj.getWorldPosition(tmpHotspotPos);
       else tmpHotspotPos.copy(HOTSPOT_FALLBACK);
       projVec.copy(tmpHotspotPos).project(camera);
-      const visible = projVec.z >= -1 && projVec.z <= 1 && Math.abs(projVec.x) <= 1.08 && Math.abs(projVec.y) <= 1.08;
-      if (!visible) {
+      const placement = computeHotspotScreenPlacement({
+        ndcX: projVec.x,
+        ndcY: projVec.y,
+        ndcZ: projVec.z,
+        width: w,
+        height: h,
+        pillWidth: btn.offsetWidth || 132
+      });
+      if (!placement.visible) {
         btn.style.opacity = '0';
         btn.style.pointerEvents = 'none';
         continue;
       }
-      const x = (projVec.x * 0.5 + 0.5) * w;
-      const y = (-projVec.y * 0.5 + 0.5) * h;
       btn.style.opacity = '1';
       btn.style.pointerEvents = 'auto';
-      btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      btn.style.transform = `translate3d(${placement.x.toFixed(1)}px, ${placement.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
   }
 
@@ -1605,6 +1633,8 @@ export function createApartmentHub3D({
       scene.add(root);
 
       const matVariants = new Map();
+      const origMatsSeen = new Set();
+      const assignedMats = new Set();
       root.traverse((obj) => {
         if (obj.name.startsWith('Anchor_')) anchors.set(obj.name, obj);
         if (obj.name === 'Door_Pivot') doorPivot = obj;
@@ -1629,6 +1659,8 @@ export function createApartmentHub3D({
         computeTightIndexedBounds(obj.geometry);
         if (/CandleFlame/i.test(obj.name)) candleFlames.push({ mesh: obj, phase: candleFlames.length * 1.73 });
         if (obj.name === 'HallMirror_Glass') {
+          const prevMats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+          for (const pm of prevMats) origMatsSeen.add(pm);
           planarMirror = createPlanarMirror(obj, renderer);
           return;
         }
@@ -1645,6 +1677,7 @@ export function createApartmentHub3D({
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         const nextMats = mats.map((origMat) => {
           if (!origMat) return origMat;
+          origMatsSeen.add(origMat);
           const variantKey = isVitrineGlass ? 'vitrine_glass' : variant;
           const key = `${origMat.uuid}:${variantKey}`;
           if (!matVariants.has(key)) {
@@ -1693,10 +1726,29 @@ export function createApartmentHub3D({
             mat.needsUpdate = true;
             matVariants.set(key, mat);
           }
-          return matVariants.get(key);
+          const finalMat = matVariants.get(key);
+          assignedMats.add(finalMat);
+          return finalMat;
         });
         obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
       });
+
+      // Dispose original GLB materials that were replaced (e.g. HallMirror_Glass, cloned vitrine glass)
+      const activeTextures = new Set();
+      for (const m of assignedMats) {
+        for (const tk of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+          if (m?.[tk]) activeTextures.add(m[tk]);
+        }
+      }
+      for (const origMat of origMatsSeen) {
+        if (!origMat || assignedMats.has(origMat)) continue;
+        for (const tk of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'lightMap', 'aoMap', 'alphaMap']) {
+          if (origMat[tk] && !activeTextures.has(origMat[tk])) {
+            origMat[tk].dispose?.();
+          }
+        }
+        origMat.dispose?.();
+      }
 
       // Merge redundant static sub-meshes inside moving door pivots by material (cuts ~35+ draw calls)
       const mergeStaticPivotChildren = (pivotObj, { excludeFn = () => false, namePrefix = 'PivotMerged' } = {}) => {
@@ -1886,7 +1938,7 @@ export function createApartmentHub3D({
     curYaw = targetYaw = stationRestYaw + THREE.MathUtils.degToRad(yawOffsetDeg);
     curPitch = targetPitch = clamp(stationRestPitch + THREE.MathUtils.degToRad(pitchOffsetDeg), -0.58, 0.48);
     camera.rotation.set(curPitch, curYaw, 0, 'YXZ');
-    if (mode === 'hub') updateHotspotPositions();
+    if (areHotspotsActive()) updateHotspotPositions();
     if (mode !== 'door') planarMirror?.update(renderer, scene, camera);
     renderer.render(scene, camera);
     return true;

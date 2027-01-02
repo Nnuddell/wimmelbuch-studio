@@ -273,7 +273,8 @@ export function initPwaUpdater(
     showToast,
     initialRegistration = null,
     isStartupLoading = () => false,
-    onStartupAutoUpdating = () => {}
+    onStartupAutoUpdating = () => {},
+    onStateChange = () => {}
   }
 ) {
   const appChannel =
@@ -357,6 +358,7 @@ export function initPwaUpdater(
     notifyBtn.title = enabled
       ? 'Update-Benachrichtigungen aktiv (zum Deaktivieren tippen)'
       : 'Update-Benachrichtigungen aktivieren';
+    onStateChange();
   }
 
   async function syncPeriodicRegistration(enable) {

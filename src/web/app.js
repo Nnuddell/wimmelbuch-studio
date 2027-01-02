@@ -3210,8 +3210,10 @@ async function init() {
             !state.bookReaderOpen &&
             !overlays?.hasAnyOpen?.()
           ),
-          onStartupAutoUpdating: updateStartupLoaderText
+          onStartupAutoUpdating: updateStartupLoaderText,
+          onStateChange: () => hub3dCtrl?.syncState?.()
         });
+        hub3dCtrl?.syncState?.();
       }
     }
   }

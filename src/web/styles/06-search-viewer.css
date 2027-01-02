@@ -1207,6 +1207,23 @@ body.in-boss-mode .floating-hint-chip {
   top: 86px;
 }
 
+/* DEV-Channel-Pill kollisionsfrei über Desktop-Such-HUD & Tipps */
+body.is-dev-channel.in-search-view .floating-hint-chip {
+  top: calc(36px + env(safe-area-inset-top, 0px));
+}
+
+body.is-dev-channel.in-search-view .boss-hud {
+  top: calc(34px + env(safe-area-inset-top, 0px));
+}
+
+body.is-dev-channel.in-search-view.in-boss-mode .floating-hint-chip {
+  top: calc(108px + env(safe-area-inset-top, 0px));
+}
+
+body.is-dev-channel.in-search-view .scene-complete-banner {
+  top: calc(36px + env(safe-area-inset-top, 0px));
+}
+
 .hint-chip-body {
   flex: 1;
   min-width: 0;

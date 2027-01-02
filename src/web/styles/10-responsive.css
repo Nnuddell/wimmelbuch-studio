@@ -139,6 +139,25 @@
     top: calc(128px + env(safe-area-inset-top, 0px));
   }
 
+  /* DEV-Channel-Pill kollisionsfrei über Mobile-Such-HUD (Ziele 0/15, Tipps, Boss-HUD) */
+  body.is-dev-channel.in-search-view .viewer-hud-top-left {
+    top: calc(34px + env(safe-area-inset-top, 0px));
+  }
+
+  body.is-dev-channel.in-search-view .floating-hint-chip,
+  body.is-dev-channel.in-search-view .boss-hud,
+  body.is-dev-channel.in-search-view .update-banner {
+    top: calc(86px + env(safe-area-inset-top, 0px));
+  }
+
+  body.is-dev-channel.in-search-view.in-boss-mode .floating-hint-chip {
+    top: calc(156px + env(safe-area-inset-top, 0px));
+  }
+
+  body.is-dev-channel.in-search-view .scene-complete-banner {
+    top: max(84px, calc(env(safe-area-inset-top, 0px) + 76px));
+  }
+
   body.in-search-view .sidebar-toggle-btn {
     background: rgba(15, 23, 42, 0.86);
     color: #fff;
