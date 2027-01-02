@@ -878,10 +878,32 @@ self.addEventListener('install', (event) => {
   );
 });
 
+async function purgeStaleHub3dRuntimeFromMedia() {
+  try {
+    const media = await caches.open(MEDIA_CACHE);
+    const keys = await media.keys();
+    await Promise.all(
+      keys
+        .filter((k) => {
+          try {
+            const u = new URL(k.url);
+            return u.origin === self.location.origin && HUB3D_RUNTIME_PATHNAMES.has(u.pathname);
+          } catch {
+            return false;
+          }
+        })
+        .map((k) => media.delete(k))
+    );
+  } catch {
+    // Ignore media cache cleanup errors
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => ${activateFilterExpr}).map((k) => caches.delete(k))))
+      .then(() => purgeStaleHub3dRuntimeFromMedia())
       .then(() => self.clients.claim())
   );
 });

@@ -18,10 +18,18 @@ export const HUB3D_REQUIRED_OFFLINE_ASSETS = Object.freeze([
 
 export const HUB3D_REQUIRED_OFFLINE_MODULES = Object.freeze([
   './apartment-3d.js',
-  './vendor/three/three.module.js',
+  './apartment-3d-env.js',
+  './apartment-bookshelf-3d.js',
+  './apartment-collectibles-3d.js',
+  './trophy-inspector-3d.js',
+  './collectibles-ui.js',
+  './hub3d-options-ui.js',
   './vendor/three/three.core.js',
+  './vendor/three/three.module.js',
+  './vendor/three/addons/libs/meshopt_decoder.module.js',
   './vendor/three/addons/loaders/GLTFLoader.js',
-  './vendor/three/addons/libs/meshopt_decoder.module.js'
+  './vendor/three/addons/utils/BufferGeometryUtils.js',
+  './vendor/three/addons/utils/SkeletonUtils.js'
 ]);
 
 export const HUB3D_ASSET_FALLBACK_BYTES = Object.freeze({
@@ -210,9 +218,9 @@ export function resolveHub3dMode({
   if (offlineBundle) return { enabled: false, reason: 'offline-bundle' };
   if (!webgl) return { enabled: false, reason: 'no-webgl' };
   if (queryMode === '0') return { enabled: false, reason: 'query-2d' };
+  if (prefRaw === '0' && queryMode !== '1') return { enabled: false, reason: 'user-disabled' };
   if (isOffline && !glbCachedOffline) return { enabled: false, reason: 'offline-uncached' };
   if (queryMode === '1') return { enabled: true, reason: 'query-3d' };
-  if (prefRaw === '0') return { enabled: false, reason: 'user-disabled' };
   if (studioMode && prefRaw !== '1') return { enabled: false, reason: 'studio-default-2d' };
   if (reducedMotion && prefRaw !== '1') return { enabled: false, reason: 'reduced-motion' };
   return { enabled: true, reason: 'default-3d' };

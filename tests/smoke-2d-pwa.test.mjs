@@ -53,13 +53,22 @@ test('Smoke Suite 1 (2D, Responsive, Touch/Contrast, World 7/8, True-Offline 2D 
         assert.equal(posterRequests.length, 0, `direct_shelf=1 must not fetch any door-poster (${posterRequests.join(', ')})`);
         assert.equal(threeRequests.length, 0, `2D fallback must never request vendor/three or apartment-3d.js (${threeRequests.join(', ')})`);
 
-        // Check 2D spine titles are >= 9px on Mobile Portrait
-        const spineFonts = await page.evaluate(() =>
-          [...document.querySelectorAll('.book-spine-title')].map((el) => parseFloat(window.getComputedStyle(el).fontSize) || 0)
+        // Check 2D spine titles are >= 9px and never clip vertically on Mobile Portrait 390x844
+        const spineChecks = await page.evaluate(() =>
+          [...document.querySelectorAll('.book-spine-title')].map((el) => ({
+            text: (el.textContent || '').trim(),
+            fontSize: parseFloat(window.getComputedStyle(el).fontSize) || 0,
+            scrollHeight: el.scrollHeight,
+            clientHeight: el.clientHeight
+          }))
         );
-        assert.ok(spineFonts.length >= 1, 'Expected 2D book spines');
-        for (const px of spineFonts) {
-          assert.ok(px >= 9, `2D book spine title font-size must be >= 9px on mobile, got ${px}px`);
+        assert.ok(spineChecks.length >= 1, 'Expected 2D book spines');
+        for (const s of spineChecks) {
+          assert.ok(s.fontSize >= 9, `2D book spine title "${s.text}" font-size must be >= 9px on mobile, got ${s.fontSize}px`);
+          assert.ok(
+            s.scrollHeight <= s.clientHeight + 1,
+            `2D book spine title "${s.text}" clipped vertically on 390x844 (scrollHeight=${s.scrollHeight} > clientHeight=${s.clientHeight})`
+          );
         }
 
         // Open tutorial book -> cover frame size 343x570 (+/- 1px)
@@ -210,19 +219,30 @@ test('Smoke Suite 1 (2D, Responsive, Touch/Contrast, World 7/8, True-Offline 2D 
         await page.waitForSelector('#btn-book-browse-worlds', { timeout: 5000 });
 
         // Verify book spread margins do not touch close button above or page dots below on 844x390
+        // and sticky CTA does not overlap progressLabel on the Intro page
         const readerSpacing = await page.evaluate(() => {
           const closeR = document.getElementById('btn-close-book-reader')?.getBoundingClientRect();
           const boardR = document.querySelector('.book-spread-board')?.getBoundingClientRect();
           const stripR = document.getElementById('book-page-strip')?.getBoundingClientRect();
+          const progBlockR = document.querySelector('.book-page-prog-block')?.getBoundingClientRect();
+          const progLabelR = document.querySelector('.book-page-prog-block > span')?.getBoundingClientRect() || progBlockR;
+          const startBtnR = document.getElementById('btn-book-start-resume')?.getBoundingClientRect();
           return {
             topGap: closeR && boardR ? Number((boardR.top - closeR.bottom).toFixed(1)) : -1,
             bottomGap: stripR && boardR ? Number((stripR.top - boardR.bottom).toFixed(1)) : -1,
-            stripBottomOk: stripR ? stripR.bottom <= window.innerHeight + 1 : false
+            stripBottomOk: stripR ? stripR.bottom <= window.innerHeight + 1 : false,
+            progLabelBottom: progLabelR ? Number(progLabelR.bottom.toFixed(1)) : -1,
+            progBlockBottom: progBlockR ? Number(progBlockR.bottom.toFixed(1)) : -1,
+            startBtnTop: startBtnR ? Number(startBtnR.top.toFixed(1)) : -1
           };
         });
         assert.ok(readerSpacing.topGap >= 4, `844x390 reader top gap to close btn must be >= 4px, got ${readerSpacing.topGap}px`);
         assert.ok(readerSpacing.bottomGap >= 4, `844x390 reader bottom gap to page strip must be >= 4px, got ${readerSpacing.bottomGap}px`);
         assert.equal(readerSpacing.stripBottomOk, true, '844x390 page strip must fit inside viewport');
+        assert.ok(
+          readerSpacing.progLabelBottom > 0 && readerSpacing.startBtnTop > 0 && readerSpacing.progLabelBottom <= readerSpacing.startBtnTop,
+          `844x390 sticky CTA must not overlap progressLabel (progressLabel.bottom=${readerSpacing.progLabelBottom}, startBtn.top=${readerSpacing.startBtnTop})`
+        );
 
         // Trigger a live info toast and verify elementFromPoint on #btn-book-browse-worlds hits the button, not the toast
         const hitCheck = await page.evaluate(() => {

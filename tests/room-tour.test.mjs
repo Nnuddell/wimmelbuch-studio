@@ -57,6 +57,7 @@ test('room-tour variant & asset selection returns WebP stills only (no MP4s)', a
   assert.ok(ROOM_DOOR_CROSSFADE_MS > 0);
   assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.length, 7);
   assert.equal(HUB3D_REQUIRED_OFFLINE_ASSETS.includes('./assets/room-hub/trophies-s1.glb'), false);
+  assert.equal(HUB3D_REQUIRED_OFFLINE_MODULES.length, 13);
   assert.equal(HUB3D_REQUIRED_OFFLINE_MODULES.includes('./vendor/three/addons/libs/meshopt_decoder.module.js'), true);
 
   const files = await fs.readdir(path.join(PROJECT_ROOT, 'src', 'web', 'assets', 'room-tour'));
@@ -78,6 +79,7 @@ test('parseHub3dQueryOverride and resolveHub3dMode cover all 9 fallback & overri
   assert.deepEqual(resolveHub3dMode({ isOffline: true, glbCachedOffline: false }), { enabled: false, reason: 'offline-uncached' });
   assert.deepEqual(resolveHub3dMode({ queryMode: '1', prefRaw: '0', reducedMotion: true, studioMode: true }), { enabled: true, reason: 'query-3d' });
   assert.deepEqual(resolveHub3dMode({ prefRaw: '0' }), { enabled: false, reason: 'user-disabled' });
+  assert.deepEqual(resolveHub3dMode({ prefRaw: '0', isOffline: true, glbCachedOffline: false }), { enabled: false, reason: 'user-disabled' });
   assert.deepEqual(resolveHub3dMode({ studioMode: true, prefRaw: null }), { enabled: false, reason: 'studio-default-2d' });
   assert.deepEqual(resolveHub3dMode({ studioMode: true, prefRaw: '1' }), { enabled: true, reason: 'default-3d' });
   assert.deepEqual(resolveHub3dMode({ reducedMotion: true, prefRaw: null }), { enabled: false, reason: 'reduced-motion' });

@@ -2162,7 +2162,14 @@ def _post_optimize_hub_glb(glb_path):
         )
         return False
     before_mb = os.path.getsize(glb_path) / 1048576.0
-    res = subprocess.run([node, opt_script, glb_path], cwd=repo_root, capture_output=True, text=True)
+    res = subprocess.run(
+        [node, opt_script, glb_path],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     if res.returncode != 0:
         err_msg = (res.stderr or res.stdout or "").strip()[:300]
         print(

@@ -147,7 +147,15 @@ function createPlaqueAtlas(slotCount, maxAnisotropy = 4) {
     return geo;
   }
 
-  return { mat, tex, allocatePlaqueGeometry };
+  return {
+    mat,
+    tex,
+    allocatePlaqueGeometry,
+    dispose: () => {
+      tex.dispose();
+      mat.dispose();
+    }
+  };
 }
 
 function makeInvestigationStatusCard(status, width = 0.40, height = 0.36, maxAnisotropy = 4) {
@@ -819,6 +827,7 @@ export function createCollectibles3D({
     lastModel = model;
     disposeBatchGroup();
     clearDynamicGroup(root);
+    activePlaqueAtlas?.dispose?.();
     activePlaqueAtlas = null;
     vitrineDecorGroups.length = 0;
     lastBatchKey = '__init__';
@@ -1040,6 +1049,7 @@ export function createCollectibles3D({
     clearSelection();
     disposeBatchGroup();
     clearDynamicGroup(root);
+    activePlaqueAtlas?.dispose?.();
     activePlaqueAtlas = null;
     vitrineDecorGroups.length = 0;
     scene.remove(root);

@@ -7,10 +7,15 @@ import { discoverBooks } from '../src/scripts/discover-books.mjs';
 import {
   DEFAULT_HUB_GLB_PATH,
   inspectGlbBuffer,
-  isProtectedDynamicNodeName
+  isProtectedDynamicNodeName,
+  optimizeHubGlbBuffer
 } from '../src/scripts/optimize-hub-glb.mjs';
+import { HUB3D_WEB_FILES, PROD_VENDOR_THREE_FILES } from '../src/scripts/build-pages.mjs';
 import { TROPHY_THUMB_MAP } from '../src/web/collectibles-ui.js';
-import { computeHotspotScreenPlacement } from '../src/web/room-tour.js';
+import {
+  HUB3D_REQUIRED_OFFLINE_MODULES,
+  computeHotspotScreenPlacement
+} from '../src/web/room-tour.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -57,6 +62,11 @@ test('optimize-hub-glb helpers protect all dynamic nodes and apartment-hub.glb s
   const meshoptPath = path.join(PROJECT_ROOT, 'src', 'web', 'vendor', 'three', 'addons', 'libs', 'meshopt_decoder.module.js');
   const meshoptStat = await fs.stat(meshoptPath);
   assert.ok(meshoptStat.size > 10_000, 'Offline meshopt_decoder.module.js must exist');
+
+  // Verify idempotency guard: re-running optimizeHubGlbBuffer on already-compressed GLB skips cleanly and stays byte-identical
+  const secondPass = await optimizeHubGlbBuffer(glbBuf);
+  assert.equal(secondPass.skipped, true, 'Already meshopt-compressed GLB must be skipped without --force');
+  assert.equal(Buffer.compare(secondPass.buffer, glbBuf), 0, 'Skipped GLB buffer must remain byte-identical');
 });
 
 test('Dynamic trophy completeness check: strict 100% for Prod/S1 and zero-orphan dynamic validation for Dev/S2', async () => {
@@ -165,4 +175,16 @@ test('Issue #14 PR 1 code invariants: hotspot bounds, initPwaUpdater sync, updat
   assert.match(buildCode, /const shellCacheName = `\$\{cachePrefix\}\$\{rawVersion\}`;/);
   assert.match(buildCode, /const HUB3D_RUNTIME_URLS =/);
   assert.match(buildCode, /CACHE_HUB3D_RUNTIME/);
+  assert.match(buildCode, /purgeStaleHub3dRuntimeFromMedia/);
+
+  // Verify HUB3D_REQUIRED_OFFLINE_MODULES covers all 13 prod Hub3D + vendor/three runtime modules
+  const expected13 = [...HUB3D_WEB_FILES, ...PROD_VENDOR_THREE_FILES].map((f) => `./${f}`).sort();
+  assert.equal(HUB3D_REQUIRED_OFFLINE_MODULES.length, 13, 'Expected all 13 required 3D offline modules');
+  assert.deepEqual([...HUB3D_REQUIRED_OFFLINE_MODULES].sort(), expected13);
+
+  // Verify Clearcoat/Sheen physical preservation & activePlaqueAtlas dispose
+  const envCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'apartment-3d-env.js'), 'utf8');
+  assert.match(envCode, /hasPhysicalCoat[\s\S]*?MeshPhysicalMaterial[\s\S]*?clearcoat:/);
+  const colCode = await fs.readFile(path.join(PROJECT_ROOT, 'src', 'web', 'apartment-collectibles-3d.js'), 'utf8');
+  assert.match(colCode, /activePlaqueAtlas\?\.dispose\?\.\(\);/);
 });

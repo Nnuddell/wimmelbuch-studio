@@ -144,13 +144,23 @@ export async function optimizeHubGlbBuffer(
     quantizeTexcoord = 14,
     quantizeTangent = 12,
     level = 'high',
+    force = false,
     quiet = true
   } = {}
 ) {
-  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
-
   const rawBuf = Buffer.isBuffer(inputBuf) ? inputBuf : Buffer.from(inputBuf);
   const beforeStats = inspectGlbBuffer(rawBuf);
+
+  if (beforeStats.extensionsUsed.includes('EXT_meshopt_compression') && !force) {
+    return {
+      buffer: Buffer.from(rawBuf),
+      before: beforeStats,
+      after: beforeStats,
+      skipped: true
+    };
+  }
+
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
@@ -238,7 +248,8 @@ export async function optimizeHubGlbBuffer(
   return {
     buffer: outBuf,
     before: beforeStats,
-    after: afterStats
+    after: afterStats,
+    skipped: false
   };
 }
 
@@ -247,41 +258,55 @@ export async function optimizeHubGlbFile(inPath = DEFAULT_HUB_GLB_PATH, outPath 
   const absOut = path.resolve(outPath);
   const inputBuf = await fs.readFile(absIn);
   const res = await optimizeHubGlbBuffer(inputBuf, opts);
+  if (res.skipped && absIn === absOut) {
+    return { inPath: absIn, outPath: absOut, before: res.before, after: res.after, skipped: true };
+  }
   const tmpOut = `${absOut}.${process.pid}.tmp`;
   await fs.mkdir(path.dirname(absOut), { recursive: true });
   await fs.writeFile(tmpOut, res.buffer);
   await fs.rename(tmpOut, absOut);
-  return { inPath: absIn, outPath: absOut, before: res.before, after: res.after };
+  return { inPath: absIn, outPath: absOut, before: res.before, after: res.after, skipped: Boolean(res.skipped) };
 }
 
 function parseCliArgs(argv) {
   let inPath = DEFAULT_HUB_GLB_PATH;
   let outPath = '';
   let quiet = true;
+  let force = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if ((arg === '--in' || arg === '-i') && argv[i + 1]) {
       inPath = path.resolve(PROJECT_ROOT, argv[++i]);
     } else if ((arg === '--out' || arg === '-o') && argv[i + 1]) {
       outPath = path.resolve(PROJECT_ROOT, argv[++i]);
+    } else if (arg === '--force' || arg === '-f') {
+      force = true;
     } else if (arg === '--verbose') {
       quiet = false;
     } else if (!arg.startsWith('-')) {
       inPath = path.resolve(PROJECT_ROOT, arg);
     }
   }
-  return { inPath, outPath: outPath || inPath, quiet };
+  return { inPath, outPath: outPath || inPath, quiet, force };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { inPath, outPath, quiet } = parseCliArgs(process.argv.slice(2));
-  optimizeHubGlbFile(inPath, outPath, { quiet })
-    .then(({ before, after, outPath: finalPath }) => {
+  const { inPath, outPath, quiet, force } = parseCliArgs(process.argv.slice(2));
+  optimizeHubGlbFile(inPath, outPath, { quiet, force })
+    .then(({ before, after, outPath: finalPath, skipped }) => {
       const mbBefore = (before.byteLength / 1048576).toFixed(2);
       const mbAfter = (after.byteLength / 1048576).toFixed(2);
-      const savedPct = ((1 - after.byteLength / before.byteLength) * 100).toFixed(1);
+      if (skipped) {
+        console.log(
+          `INFO: GLB ist bereits mit EXT_meshopt_compression optimiert (${mbAfter} MB, unverändert — --force zum Neu-Kodieren):\n  ${finalPath}`
+        );
+        return;
+      }
+      const deltaBytes = after.byteLength - before.byteLength;
+      const deltaPct = before.byteLength > 0 ? ((deltaBytes / before.byteLength) * 100).toFixed(1) : '0.0';
+      const signedPct = deltaBytes > 0 ? `+${deltaPct}%` : `${deltaPct}%`;
       console.log(
-        `ERFOLG: GLB optimiert (${mbBefore} MB -> ${mbAfter} MB, -${savedPct}% | ` +
+        `ERFOLG: GLB optimiert (${mbBefore} MB -> ${mbAfter} MB, ${signedPct} | ` +
         `nodes=${after.nodeCount}, mats=${after.materialCount}, imgs=${after.imageCount}, ` +
         `anchors=${after.anchors.length}, uv2=${after.uv1Primitives}):\n  ${finalPath}`
       );

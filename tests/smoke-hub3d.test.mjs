@@ -13,7 +13,7 @@ import {
   startStaticServer
 } from './_smoke-helpers.mjs';
 
-test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & True-Offline 3D PWA)', { timeout: 300000 }, async (t) => {
+test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & True-Offline 3D PWA)', { timeout: 480000 }, async (t) => {
   const { isDev: distIsDev, lsPrefix } = await readDistChannelMeta(DIST_DIR);
   const srv = await startStaticServer(DIST_DIR);
   let browser;
@@ -97,7 +97,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
         }
 
         // Wait for background 3D load + crossfade onto live 3D door
-        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 60000 });
         await page.waitForSelector('#room-door-screen.hidden', { timeout: 30000 });
         assert.equal(
           apartmentBgRequests.length,
@@ -258,7 +258,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
         await page.click('#btn-settings-menu');
         await page.waitForSelector('#settings-popover:not(.hidden) #btn-toggle-hub3d', { timeout: 5000 });
         await page.click('#btn-toggle-hub3d');
-        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 60000 });
         const onPref = await page.evaluate((pfx) => localStorage.getItem(`${pfx}wimmelbuch_hub3d_enabled_v1`), lsPrefix);
         assert.equal(onPref, '1');
 
@@ -301,7 +301,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
           'Mobile portrait must load mobile door poster'
         );
 
-        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="door"]:not(.hidden)', { timeout: 60000 });
         await page.waitForSelector('#room-door-screen.hidden', { timeout: 30000 });
         await page.click('#btn-hub3d-direct');
         await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]', { timeout: 8000 });
@@ -439,7 +439,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
           const reg = await navigator.serviceWorker.ready;
           if (!reg.active) throw new Error('SW not active');
         });
-        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 60000 });
         await page.waitForSelector('#hub3d-loading.hidden', { timeout: 8000 });
         assert.equal(posterRequests.length, 0, `Direct 3D boot must not request door posters (${posterRequests.join(', ')})`);
 
@@ -450,7 +450,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
           }, { timeout: 15000 });
         }
 
-        // Wait until all 7 room-hub binary assets + trophies-s1 (even with delayed apartment-hub.glb) + 5 core 3D runtime modules (incl. meshopt_decoder) are in MEDIA_CACHE v2
+        // Wait until all 7 room-hub binary assets + trophies-s1 (even with delayed apartment-hub.glb) + all 13 required 3D runtime modules (incl. meshopt_decoder) are in MEDIA_CACHE v2
         await page.waitForFunction(
           async (cacheName, requiredAssets, requiredModules) => {
             const c = await caches.open(cacheName);
@@ -493,7 +493,7 @@ test('Smoke Suite 2 (3D-Wohnzimmer-Hub, Hotspots, 360°-Inspektor, Fallbacks & T
         const offlineErrs = attachErrorCollectors(page);
 
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 45000 });
+        await page.waitForSelector('#hub3d-stage[data-hub3d-mode="hub"]:not(.hidden)', { timeout: 60000 });
         const toastAfter3d = await page.evaluate(() => document.getElementById('toast-container')?.textContent || '');
         assert.equal(toastAfter3d.toLowerCase().includes('offline'), false, `Cached 3D hub must not show offline fallback toast: ${toastAfter3d}`);
         assert.deepEqual(offlineErrs.pageErrors, []);

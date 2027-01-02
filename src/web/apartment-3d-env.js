@@ -642,24 +642,62 @@ export function buildMergedMeshesByMaterial(
     );
     let key;
     if (canVColorBucket) {
-      const rBin = Math.round((Number(mat.roughness ?? 1) || 0) * 6) / 6;
-      const mBin = Math.round((Number(mat.metalness ?? 0) || 0) * 5) / 5;
+      const rBin = Math.round((Number(mat.roughness ?? 1) || 0) * 4) / 4;
+      const mBin = Math.round((Number(mat.metalness ?? 0) || 0) * 2) / 2;
       const emHex = mat.emissive?.getHexString?.() || '000000';
       const emInt = emHex === '000000' ? '0' : Number(mat.emissiveIntensity ?? 1).toFixed(2);
-      key = `vc|${rBin.toFixed(2)}|${mBin.toFixed(2)}|${emHex}|${emInt}|${mat.side ?? 0}|${hasNormal ? 1 : 0}`;
-      if (!buckets.has(key)) {
-        const batchMat = new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          vertexColors: true,
-          roughness: rBin,
-          metalness: mBin,
-          emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
-          emissiveIntensity: Number(mat.emissiveIntensity ?? 1),
-          envMapIntensity: Number(mat.envMapIntensity ?? (mBin > 0.5 ? 1.15 : 0.72)),
-          side: mat.side ?? THREE.FrontSide
-        });
-        batchMat.userData.isOwnedBatchMaterial = true;
-        buckets.set(key, { mat: batchMat, hasNormal, hasUv: false, hasUv1: false, useVertexColor: true, entries: [] });
+      const hasPhysicalCoat = Boolean(
+        mat.isMeshPhysicalMaterial &&
+        ((Number(mat.clearcoat) || 0) > 0.01 || (Number(mat.sheen) || 0) > 0.01)
+      );
+      if (hasPhysicalCoat) {
+        const rawCc = Number(mat.clearcoat) || 0;
+        const ccTier = rawCc > 0.45 ? 2 : rawCc > 0.01 ? 1 : 0;
+        const ccVal = ccTier === 2 ? 0.85 : ccTier === 1 ? 0.28 : 0;
+        const ccrVal = ccTier === 2 ? 0.06 : ccTier === 1 ? 0.18 : 0;
+        const rawSh = Number(mat.sheen) || 0;
+        const shTier = rawSh > 0.01 ? 1 : 0;
+        const shVal = shTier ? 0.85 : 0;
+        const shrVal = shTier ? 0.55 : 0;
+        const shHex = shTier ? (mat.sheenColor?.getHexString?.() || 'ffffff') : '000000';
+        const rPhys = (Number(mat.roughness ?? 0.35) || 0) < 0.28 ? 0.16 : 0.40;
+        const mPhys = (Number(mat.metalness ?? 0) || 0) > 0.5 ? 0.9 : 0;
+        key = `vcp|${rPhys.toFixed(2)}|${mPhys.toFixed(1)}|${ccTier}|${shTier}|${shHex}|${emHex}|${emInt}|${mat.side ?? 0}|${hasNormal ? 1 : 0}`;
+        if (!buckets.has(key)) {
+          const batchMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            vertexColors: true,
+            roughness: rPhys,
+            metalness: mPhys,
+            clearcoat: ccVal,
+            clearcoatRoughness: ccrVal,
+            sheen: shVal,
+            sheenRoughness: shrVal,
+            sheenColor: mat.sheenColor ? mat.sheenColor.clone() : new THREE.Color(0x000000),
+            emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+            emissiveIntensity: Number(mat.emissiveIntensity ?? 1),
+            envMapIntensity: Number(mat.envMapIntensity ?? (mPhys > 0.5 ? 1.15 : 0.72)),
+            side: mat.side ?? THREE.FrontSide
+          });
+          batchMat.userData.isOwnedBatchMaterial = true;
+          buckets.set(key, { mat: batchMat, hasNormal, hasUv: false, hasUv1: false, useVertexColor: true, entries: [] });
+        }
+      } else {
+        key = `vc|${rBin.toFixed(2)}|${mBin.toFixed(2)}|${emHex}|${emInt}|${mat.side ?? 0}|${hasNormal ? 1 : 0}`;
+        if (!buckets.has(key)) {
+          const batchMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            vertexColors: true,
+            roughness: rBin,
+            metalness: mBin,
+            emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+            emissiveIntensity: Number(mat.emissiveIntensity ?? 1),
+            envMapIntensity: Number(mat.envMapIntensity ?? (mBin > 0.5 ? 1.15 : 0.72)),
+            side: mat.side ?? THREE.FrontSide
+          });
+          batchMat.userData.isOwnedBatchMaterial = true;
+          buckets.set(key, { mat: batchMat, hasNormal, hasUv: false, hasUv1: false, useVertexColor: true, entries: [] });
+        }
       }
     } else {
       key = `${mat.uuid}|${hasNormal ? 1 : 0}|${hasUv ? 1 : 0}|${hasUv1 ? 1 : 0}`;

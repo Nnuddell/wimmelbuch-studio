@@ -344,11 +344,11 @@
 
   .shelf-bay {
     min-height: 0;
-    padding: 15px 6px 0;
+    padding: 8px 6px 0;
   }
 
   #view-overview.is-cover-locked .shelf-bay {
-    padding: 14px 6px 0;
+    padding: 7px 6px 0;
   }
 
   .book-spine-ribbon {
@@ -361,7 +361,7 @@
     aspect-ratio: 0.44;
     min-width: 38px;
     max-width: 54px;
-    min-height: 88px;
+    min-height: 98px;
   }
 
   .shelf-bookend-prop .shelf-prop-svg {
@@ -391,8 +391,23 @@
     font-size: 0.44rem;
   }
 
+  .book-spine,
+  .shelf-tier.has-mural .book-spine {
+    padding: 2px 1.5px 1px;
+    gap: 1px;
+  }
+
+  .book-spine-tag {
+    padding: 0.5px 2px;
+    line-height: 1;
+  }
+
+  .book-spine-foot {
+    gap: 0;
+  }
+
   #view-overview.is-cover-locked .book-spine {
-    min-height: 84px;
+    min-height: 94px;
   }
 
   .book-spine-title,
@@ -401,6 +416,8 @@
     line-height: 1.0;
     letter-spacing: -0.015em;
     padding: 1px 1px;
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
 
   .book-spine-lock-svg {
@@ -523,43 +540,59 @@
   }
 
   .book-page-inner {
-    padding: 8px 10px 8px;
-    gap: 4px;
+    padding: 6px 10px 6px;
+    gap: 3px;
     min-height: 100%;
     display: flex;
     flex-direction: column;
   }
 
+  .book-page-eyebrow {
+    font-size: 0.6rem;
+    line-height: 1.1;
+  }
+
   .book-page-title {
-    font-size: clamp(0.95rem, 2.3vw, 1.18rem);
-    line-height: 1.12;
+    font-size: clamp(0.9rem, 2.15vw, 1.08rem);
+    line-height: 1.08;
   }
 
   .book-page-sub {
-    font-size: 0.74rem;
-    line-height: 1.2;
+    font-size: 0.7rem;
+    line-height: 1.15;
   }
 
   .book-page-quote {
-    padding: 4px 8px;
-    font-size: 0.7rem;
-    line-height: 1.2;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    line-height: 1.15;
   }
 
   .book-page-rules {
-    padding: 5px 8px;
-    font-size: 0.72rem;
-    line-height: 1.24;
+    padding: 4px 8px;
+    font-size: 0.69rem;
+    line-height: 1.18;
   }
 
   .book-page-rules p {
-    font-size: 0.72rem;
-    line-height: 1.24;
+    margin: 2px 0 0;
+    font-size: 0.69rem;
+    line-height: 1.18;
+  }
+
+  .book-page-prog-block {
+    gap: 3px;
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .book-page-prog-track {
+    height: 5px;
   }
 
   .book-scene-story {
-    font-size: 0.74rem;
-    line-height: 1.26;
+    font-size: 0.72rem;
+    line-height: 1.22;
   }
 
   .book-page-actions {
@@ -567,8 +600,8 @@
     bottom: 0;
     z-index: 2;
     margin-top: auto;
-    padding-top: 10px;
-    background: linear-gradient(180deg, transparent 0%, var(--page-bg, #fbf5e8) 38%);
+    padding-top: 4px;
+    background: linear-gradient(180deg, transparent 0%, var(--page-bg, #fbf5e8) 32%);
     box-shadow: none;
     gap: 6px;
   }
